@@ -161,6 +161,9 @@ namespace SignalLost.Enemies.Desert
             // The ground starts to shake around the exit.
             Vector3 erupt = EruptAt;
             worm.UseGroundHeight(erupt.y);
+            // Sound: a deep rumble swelling up under the exit, the same as the worm swimming, but loud and close.
+            SignalLost.Audio.Sfx.PlayAt("worm_rumble", erupt, 1f, 0.9f, 80f);
+            SignalLost.Audio.Sfx.PlayAt("stone_rise", erupt, 0.9f, 0.5f, 60f);
             float t = 0f, nextPuff = 0f;
             while (t < 1.8f)
             {

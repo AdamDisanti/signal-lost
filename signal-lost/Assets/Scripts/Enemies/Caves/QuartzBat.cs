@@ -109,6 +109,9 @@ namespace SignalLost.Enemies.Caves
             if (Agent != null) Agent.updateRotation = false; // it faces the player, not where it flies
             orbitDirection = Random.value < 0.5f ? -1f : 1f;
             Halt();
+            // Sound: glassy wings flapping the whole time it's alive (it never lands while hunting).
+            var wings = SignalLost.Audio.Sfx.AddLoop(gameObject, "bat_flutter", 0.45f, true, 1.5f, 18f, childName: "Wing Sound");
+            if (wings != null) wings.Source.pitch = Random.Range(0.92f, 1.08f);
         }
 
         protected override void OnDisable()
@@ -125,6 +128,9 @@ namespace SignalLost.Enemies.Caves
 
         private void Enter(State next)
         {
+            // Sound: its chest crystal charges up before the swoop (the warning), then a whoosh as it dives.
+            if (next == State.WindUp && state != State.WindUp) SignalLost.Audio.Sfx.PlayAt("laser_charge", transform.position, 0.6f, 1.6f, 30f);
+            else if (next == State.Swoop && state != State.Swoop) SignalLost.Audio.Sfx.PlayAt("chain_swish", transform.position, 0.9f, 1f, 30f);
             if (next == State.WindUp || next == State.Swoop || next == State.Hang)
             {
                 if (!Diving.Contains(this)) Diving.Add(this);

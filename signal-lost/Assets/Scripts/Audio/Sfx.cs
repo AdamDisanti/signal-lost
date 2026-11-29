@@ -78,6 +78,19 @@ namespace SignalLost.Audio
             return clip;
         }
 
+        private static float lastAlert = float.NegativeInfinity;
+
+        /// <summary>
+        /// An enemy's surprised chirp when it first notices the player. A pack noticing at once chirps only every 0.3 s,
+        /// not all together.
+        /// </summary>
+        public static void EnemyAlert(Vector3 at)
+        {
+            if (Mathf.Abs(Time.time - lastAlert) < 0.3f) return;
+            lastAlert = Time.time;
+            PlayAt("enemy_alert", at + Vector3.up * 1.2f, 0.55f, Random.Range(0.92f, 1.12f), 28f);
+        }
+
         /// <summary>A random variant: Pick("crab_hit", 2) gives crab_hit_1 or crab_hit_2.</summary>
         public static string Pick(string prefix, int count) => prefix + "_" + Random.Range(1, count + 1);
 

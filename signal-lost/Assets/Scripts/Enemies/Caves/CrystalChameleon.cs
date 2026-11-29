@@ -196,6 +196,9 @@ namespace SignalLost.Enemies.Caves
 
         private void Enter(State next)
         {
+            // Sound: its crystal disguise cracks apart as it bursts out.
+            if (next == State.Emerging && state == State.Camouflaged)
+                SignalLost.Audio.Sfx.PlayAt("crystal_crack", transform.position + Vector3.up * 0.4f, 1f, UnityEngine.Random.Range(0.95f, 1.1f), 30f);
             state = next;
             stateTime = 0f;
         }

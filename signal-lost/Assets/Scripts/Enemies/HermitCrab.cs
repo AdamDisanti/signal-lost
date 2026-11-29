@@ -247,6 +247,7 @@ namespace SignalLost.Enemies
 
         private void Enter(State next)
         {
+            if (state == State.Idle && next == State.Chase) SignalLost.Audio.Sfx.EnemyAlert(transform.position); // it noticed you
             state = next;
             stateTime = 0f;
             rig.Windup = rig.Strike = 0f;

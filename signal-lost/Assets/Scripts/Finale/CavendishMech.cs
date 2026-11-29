@@ -175,6 +175,7 @@ namespace SignalLost.Finale
             AddLimbColliders();
             kneel = 1f; // dormant: kneeling by the wreck, powered down, until Wake
             Health.Invulnerable = true;
+            SetUpSound();
         }
 
         private void OnEnable()
@@ -238,6 +239,7 @@ namespace SignalLost.Finale
         {
             Current = State.Waking;
             kneel = 0f;
+            PhaseRoar(); // powering on
             ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + Vector3.up * 1f, Vector3.up, 60, 2.2f, 4f);
             CameraShake.Add(0.4f);
             yield return new WaitForSeconds(2.4f);
@@ -260,6 +262,7 @@ namespace SignalLost.Finale
             shield.gameObject.SetActive(false);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, shield.position, Vector3.up, 120, 0.25f, 14f);
             CameraShake.Add(0.5f);
+            SignalLost.Audio.Sfx.PlayAt("shield_shatter", shield.position, 1f, 1f, 120f);
             StartCoroutine(Stagger());
         }
 
@@ -271,6 +274,7 @@ namespace SignalLost.Finale
             kneel = 0f;
             Current = State.Fighting;
             nextAttack = Time.time + 1.2f;
+            PhaseRoar(); // the next phase begins
             PhaseStarted?.Invoke(Phase);
         }
 
@@ -341,6 +345,8 @@ namespace SignalLost.Finale
             Health.Invulnerable = true;
             shield.gameObject.SetActive(true);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, shield.position, Vector3.up, 80, 0.2f, 8f);
+            SignalLost.Audio.Sfx.PlayAt("magic_charge", shield.position, 1f, 0.7f, 120f);
+            SignalLost.Audio.Sfx.PlayAt("stone_rise", transform.position, 1f, 0.6f, 90f); // kneeling down
             ShieldRaised?.Invoke(Phase);
         }
 
@@ -366,6 +372,7 @@ namespace SignalLost.Finale
             kneel = 1f;
             ParticleBurst.Explosion(Rig.Reactor.position, 6f);
             CameraShake.Add(0.8f);
+            StartCoroutine(DefeatSound());
             Beaten?.Invoke();
         }
 
@@ -548,6 +555,12 @@ namespace SignalLost.Finale
 
         private Telegraph Paint(Telegraph.Shape shape, Vector3 origin, Quaternion facing, Vector2 size, Color color)
         {
+            // Every attack paints its warning first: that's the moment the weapon charges (once per volley).
+            if (Time.time >= nextChargeSound)
+            {
+                nextChargeSound = Time.time + 0.8f;
+                SignalLost.Audio.Sfx.PlayAt("laser_charge", Rig.CannonMuzzle.position, 1f, 0.6f, 90f);
+            }
             Telegraph t = Telegraph.Spawn(shape, origin, facing, size, color);
             telegraphs.Add(t);
             return t;
@@ -588,6 +601,7 @@ namespace SignalLost.Finale
             float nextTick = 0f, nextIce = 0f;
             Transform beamTransform = Beam();
             beamTransform.gameObject.SetActive(true);
+            SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.CannonMuzzle.position, 1f, 0.5f, 110f); // the cannon fires
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 float angle = Mathf.Lerp(from, -from, t / duration);
@@ -888,6 +902,11 @@ namespace SignalLost.Finale
 
         private IEnumerator Missile(Vector3 from, Vector3 to, float flight)
         {
+            if (Time.time >= nextLaunchSound) // a volley launches together: one whoosh every 0.12 s, not a wall of them
+            {
+                nextLaunchSound = Time.time + 0.12f;
+                SignalLost.Audio.Sfx.PlayAt("laser_shot_weak", from, 0.7f, Random.Range(0.55f, 0.7f), 80f);
+            }
             Telegraph circle = Paint(Telegraph.Shape.Disc, to, Quaternion.identity, new Vector2(barrageRadius, 0f), FinalePalette.Warning);
             Transform rocket = MudArt.Part(null, "Missile", from, Quaternion.identity, "finale_missile", k =>
             {
@@ -1130,6 +1149,7 @@ namespace SignalLost.Finale
         private void Blast(Vector3 centre, float radius, float damage, float shove)
         {
             CameraShake.Add(0.45f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", centre, 0.85f, Random.Range(0.72f, 0.82f), 90f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, centre, Vector3.up, 90, 0.8f, 10f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, centre, Vector3.up, 30, 2f, 3f);
             if (player != null && !player.IsRespawning)
@@ -1237,6 +1257,54 @@ namespace SignalLost.Finale
 
         // ---------- Animation ----------
 
+        // ---------- Sound ----------
+        // A heavy stomp per footfall, a servo whine while it walks and turns, its weapon charging at every warning, a
+        // welding crackle while it kneels to repair, and a roar (with an engine groan) as each phase begins.
+
+        private SignalLost.Audio.SfxLoop servo, welding;
+        private float nextChargeSound, nextLaunchSound, lastYaw;
+
+        private void SetUpSound()
+        {
+            servo = SignalLost.Audio.Sfx.AddLoop(gameObject, "car_engine", 0.35f, true, 6f, 60f, childName: "Servo Sound");
+            welding = SignalLost.Audio.Sfx.AddLoop(gameObject, "electric_sizzle", 0.6f, true, 6f, 60f, childName: "Repair Sound");
+            if (servo != null) { servo.Level = 0f; servo.Source.pitch = 1.8f; }
+            if (welding != null) { welding.Level = 0f; welding.Source.pitch = 0.6f; }
+            lastYaw = transform.eulerAngles.y;
+        }
+
+        private void UpdateSound(float strideBefore, float dt)
+        {
+            bool alive = Current == State.Fighting || Current == State.Staggered || Current == State.Waking;
+            // A footfall every half stride (each foot), once it's really walking.
+            if (alive && walkWeight > 0.3f && Mathf.Floor(stride / Mathf.PI) != Mathf.Floor(strideBefore / Mathf.PI))
+                SignalLost.Audio.Sfx.PlayAt("laser_slam", transform.position, 0.7f, Random.Range(0.42f, 0.5f), 90f);
+            float turning = dt > 0f ? Mathf.Abs(Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y)) / dt : 0f;
+            lastYaw = transform.eulerAngles.y;
+            if (servo != null) servo.Level = alive ? Mathf.Clamp01(walkWeight * 0.6f + turning / 90f) : 0f;
+            if (welding != null) welding.Level = Shielded && Current == State.Fighting ? 1f : 0f;
+        }
+
+        private void PhaseRoar()
+        {
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.5f, 120f);
+            SignalLost.Audio.Sfx.PlayAt("car_engine", Rig.Chest.position, 0.8f, 0.5f, 100f); // the mechanical groan under it
+        }
+
+        private IEnumerator DefeatSound()
+        {
+            if (servo != null) servo.Level = 0f;
+            if (welding != null) welding.Level = 0f;
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.4f, 150f);
+            for (int i = 0; i < 3; i++)
+            {
+                SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.Reactor.position + Random.insideUnitSphere * 2f, 1f, Random.Range(0.5f, 0.7f), 150f);
+                yield return new WaitForSeconds(0.45f);
+            }
+            yield return new WaitForSeconds(1f);
+            SignalLost.Audio.Sfx.Play("part_fanfare", 0.85f, 1f, SignalLost.Audio.SoundBus.Interface);
+        }
+
         private void Animate(float dt)
         {
             float ease = 1f - Mathf.Exp(-6f * dt);
@@ -1250,7 +1318,9 @@ namespace SignalLost.Finale
 
             float speed = agent.enabled ? new Vector2(agent.velocity.x, agent.velocity.z).magnitude : 0f;
             walkWeight = Mathf.Lerp(walkWeight, Mathf.Clamp01(speed / 2f), ease);
+            float strideBefore = stride;
             stride += speed * dt / 4.5f * Mathf.PI * 2f;
+            UpdateSound(strideBefore, dt);
             float swing = Mathf.Sin(stride) * 24f * walkWeight;
             float lift = Mathf.Max(0f, Mathf.Cos(stride)) * walkWeight;
             float bob = (Mathf.Abs(Mathf.Sin(stride)) * 0.25f) * walkWeight;
