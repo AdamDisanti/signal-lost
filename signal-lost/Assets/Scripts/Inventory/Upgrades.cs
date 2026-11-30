@@ -35,6 +35,8 @@ namespace SignalLost.Inventory
 
         // Crystal Caves: the raised scanner reveals camouflaged enemies (Scanner.IScannerDisruptable).
         public bool DisruptsCamouflage;
+        // The Chief Toad's reward: raising the scanner croaks and shows buried creatures (Scanner.CroakPulse).
+        public bool CroakPulse;
 
         // Supplies: what one use does.
         public int SoberUp;
@@ -183,6 +185,16 @@ namespace SignalLost.Inventory
                 Id = "crystal_disruptor", Name = "Crystal Disruptor", Slot = UpgradeSlot.Scanner, Region = UpgradeRegion.CrystalCaves,
                 Description = "A tuning fork that jams crystal energy. The scanner picks up creatures hiding as crystals, and holding it up close makes them burst out.",
                 Cost = new[] { (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 1) }, DisruptsCamouflage = true
+            },
+
+            // ---------- The Chief Toad's reward (docs/upgrades.md) ----------
+            // Sold with the tutorial's stock (which Eugene also carries in the desert, where it's most useful) once the
+            // Chief Toad's Toad Gland is in the pockets.
+            new Upgrade
+            {
+                Id = "croak_pulse", Name = "Croak Pulse", Slot = UpgradeSlot.Scanner, Region = UpgradeRegion.Tutorial, KeyItem = KeyItems.ToadGland,
+                Description = "The Chief Toad's gland, wired into the scanner. Raising it lets out a sonar croak that shows buried creatures through the sand.",
+                Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 3) }, CroakPulse = true
             },
 
             // ---------- Supplies ----------

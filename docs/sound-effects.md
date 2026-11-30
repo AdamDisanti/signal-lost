@@ -74,6 +74,8 @@ Picked row by row in "Signal Lost: Sound Effect Ideas". New clips come from `too
 
 Not done: the Tutorial's Mortar Frog sounds (left blank in the doc) and the rows marked No.
 
+**Scanner upgrades (11-29):** `disruptor_lock` (the Crystal Disruptor locking onto a disguised creature), `disruptor_zap` (shaking it loose) and `croak_pulse` (the Croak Pulse's croak and sonar ping), also from `polish_sfx.py`.
+
 ## Changing a sound
 
 - **Swap it:** replace the `.wav` with any sound that has the same file name. WAV, OGG and MP3 all work; keep the name and delete the old file. Record where a downloaded sound came from in [assets.md](assets.md).

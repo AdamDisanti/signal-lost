@@ -49,6 +49,21 @@ namespace SignalLost.Scanner
         }
         private bool disruptsCamouflage;
 
+        /// <summary>Croak Pulse owned: raising the scanner croaks, showing buried creatures nearby (<see cref="SignalLost.Scanner.CroakPulse"/>).</summary>
+        public bool CroakPulse { get; set; }
+
+        /// <summary>True while the scanner is up.</summary>
+        public bool IsRaised => scannerToggle != null && scannerToggle.IsRaised;
+
+        // Croak Pulse: a croak each time it's raised (at most every 3 s), then every 8 s while it's held up.
+        private const float CroakOnRaiseCooldown = 3f, CroakRepeat = 8f;
+        private float lastCroak = float.NegativeInfinity;
+        private bool wasRaised;
+        private static bool disruptorHintShown, croakHintShown;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetHints() => disruptorHintShown = croakHintShown = false;
+
         /// <summary>No signals at all while set (raised, it stays silent with an empty bar). The Crystal Caves story sets it
         /// until the first talk with Cavendish.</summary>
         public bool Silenced { get; set; }
@@ -66,6 +81,10 @@ namespace SignalLost.Scanner
 
         private void Update()
         {
+            bool raised = scannerToggle.IsRaised && !Silenced;
+            if (raised && CroakPulse && ((!wasRaised && Time.time - lastCroak >= CroakOnRaiseCooldown) || Time.time - lastCroak >= CroakRepeat))
+                Croak();
+            wasRaised = raised;
             if (!scannerToggle.IsRaised || Silenced)
             {
                 SetCurrentTarget(null);
@@ -104,7 +123,10 @@ namespace SignalLost.Scanner
                 IScannerDisruptable hider = Disguised(candidate);
                 if (hider != null && candidate.IsActive && !IsDefeated(candidate) &&
                     (hider.DisguisePosition - scanOrigin.position).sqrMagnitude <= hider.RevealRadius * hider.RevealRadius)
+                {
                     hider.Disrupt();
+                    SignalLost.Audio.Sfx.Play("disruptor_zap", 0.7f); // the scanner shaking it loose
+                }
             }
         }
         private void ScanForNearestTarget()
@@ -148,7 +170,28 @@ namespace SignalLost.Scanner
                 }
             }
 
+            // The Crystal Disruptor locking onto a creature hiding as a crystal: a crystal ping (and, the first time, a hint).
+            // Not for the route chameleons a quest leads past: those stay a surprise (the quest branch above).
+            bool lockOn = bestTarget != null && bestTarget != currentTarget && Disguised(bestTarget) != null;
             SetCurrentTarget(bestTarget);
+            if (lockOn) DisruptorLock();
+        }
+
+        private void DisruptorLock()
+        {
+            SignalLost.Audio.Sfx.Play("disruptor_lock", 0.6f);
+            if (disruptorHintShown) return;
+            disruptorHintShown = true;
+            SignalLost.UI.DialogueUi.Instance?.Subtitle("Scanner", "Crystal signal! Something's hiding as a crystal. Get close with the scanner up to shake it loose.", 4f);
+        }
+
+        private void Croak()
+        {
+            lastCroak = Time.time;
+            int revealed = SignalLost.Scanner.CroakPulse.Pulse(scanOrigin.position);
+            if (revealed == 0 || croakHintShown) return;
+            croakHintShown = true;
+            SignalLost.UI.DialogueUi.Instance?.Subtitle("Scanner", "Something's moving under the sand!", 3f);
         }
 
         private EnemySignalSource NearestQuestOverride()

@@ -55,7 +55,7 @@ namespace SignalLost.Player
         {
             float boltDamage = 1f, boltCooldown = 1f, finisherDamage = 1f, finisherStun = 0f, range = 0f, maxHealth = 0f, slide = 1f;
             int drinks = 0;
-            bool disrupts = false;
+            bool disrupts = false, croak = false;
             foreach (string id in inventory.Upgrades)
             {
                 Upgrade upgrade = UpgradeCatalog.Find(id);
@@ -69,6 +69,7 @@ namespace SignalLost.Player
                 slide += upgrade.SlideDistance;
                 drinks += upgrade.ExtraDrinks;
                 disrupts |= upgrade.DisruptsCamouflage;
+                croak |= upgrade.CroakPulse;
             }
             if (laser != null)
             {
@@ -81,6 +82,7 @@ namespace SignalLost.Player
             {
                 scanner.RangeBonus = range;
                 scanner.DisruptsCamouflage = disrupts;
+                scanner.CroakPulse = croak;
             }
             if (flask != null) flask.BlackoutBonus = drinks;
             if (movement != null) movement.SlideDistanceScale = slide;
