@@ -67,7 +67,14 @@ namespace SignalLost.Enemies.Desert
         {
             zigzagPhase = Random.value * 10f;
             Agent.autoBraking = false;
+            skitter = SignalLost.Audio.Sfx.AddLoop(gameObject, "crab_skitter", 0.35f, true, 1f, 16f, childName: "Skitter Sound");
+            zap = SignalLost.Audio.Sfx.AddLoop(gameObject, "electric_sizzle", 0.35f, true, 0.5f, 6f, childName: "Latched Sound");
+            if (skitter != null) { skitter.Level = 0f; skitter.Source.pitch = 1.5f; }
+            if (zap != null) zap.Level = 0f;
         }
+
+        // Sound: skittering in a pack, a chirp as it leaps, a crackle while it clings to the visor.
+        private SignalLost.Audio.SfxLoop skitter, zap;
 
         private void OnDestroy() => Latched.Remove(this);
 
@@ -81,8 +88,12 @@ namespace SignalLost.Enemies.Desert
         private void Enter(State next)
         {
             if (state == State.Latched && next != State.Latched) Latched.Remove(this);
+            if (next == State.Leap && state != State.Leap)
+                SignalLost.Audio.Sfx.PlayAt("tick_leap", transform.position + Vector3.up * 0.3f, 0.6f, Random.Range(0.9f, 1.15f), 22f);
             state = next;
             stateTime = 0f;
+            if (skitter != null) skitter.Level = next == State.Chase ? 1f : 0f;
+            if (zap != null) zap.Level = next == State.Latched ? 1f : 0f;
         }
 
         protected override void Tick(float dt)

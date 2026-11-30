@@ -29,6 +29,38 @@ namespace SignalLost.Finale
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Cache.Clear();
 
+        // Sound for every robot (the boss copies and the horde): a metal clang when hit, sparks and a bang when destroyed.
+        private SignalLost.Combat.Health health;
+        private float nextClang;
+
+        private void Awake()
+        {
+            health = GetComponent<SignalLost.Combat.Health>();
+            if (health == null) return;
+            health.Damaged += Clang;
+            health.Died += Destroyed;
+        }
+
+        private void OnDestroy()
+        {
+            if (health == null) return;
+            health.Damaged -= Clang;
+            health.Died -= Destroyed;
+        }
+
+        private void Clang(SignalLost.Combat.Health _, float amount, GameObject source)
+        {
+            if (amount <= 0f || Time.time < nextClang) return;
+            nextClang = Time.time + 0.12f;
+            SignalLost.Audio.Sfx.PlayAt("crab_block", transform.position + Vector3.up, 0.6f, Random.Range(1.15f, 1.35f), 30f);
+        }
+
+        private void Destroyed(SignalLost.Combat.Health _)
+        {
+            SignalLost.Audio.Sfx.PlayAt("car_explode", transform.position + Vector3.up, 0.8f, Random.Range(1f, 1.15f), 60f);
+            SignalLost.Audio.Sfx.PlayAt("hex_zap", transform.position + Vector3.up, 0.8f, 0.7f, 35f); // a dying electric crackle
+        }
+
         private IEnumerator Start()
         {
             // Some creatures build parts of their models a frame or two late; repaint twice to catch them.

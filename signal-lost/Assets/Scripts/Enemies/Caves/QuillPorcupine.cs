@@ -103,6 +103,9 @@ namespace SignalLost.Enemies.Caves
 
         private void Enter(State next)
         {
+            // Sound: its crystal quills rattle as it raises its back (the warning); a clack when it curls up.
+            if (next == State.WindUp && state != State.WindUp) SignalLost.Audio.Sfx.PlayAt("quill_rattle", transform.position + Vector3.up * 0.6f, 0.9f, 1f, 30f);
+            else if (next == State.Curl && state != State.Curl) SignalLost.Audio.Sfx.PlayAt("crab_block", transform.position + Vector3.up * 0.5f, 0.7f, 0.9f, 22f);
             state = next;
             stateTime = 0f;
             if (next == State.Curl) lastAimed = Time.time;
@@ -210,6 +213,8 @@ namespace SignalLost.Enemies.Caves
         private void FireFan()
         {
             Vector3 from = LaunchPoint;
+            SignalLost.Audio.Sfx.PlayAt("laser_shot_weak", from, 0.7f, 1.7f, 35f); // the volley: two pitches so it sounds like several quills
+            SignalLost.Audio.Sfx.PlayAt("laser_shot_weak", from, 0.5f, 1.95f, 35f);
             for (int i = 0; i < quillsPerFan; i++)
             {
                 float yaw = (i - (quillsPerFan - 1) * 0.5f) * fanSpread;

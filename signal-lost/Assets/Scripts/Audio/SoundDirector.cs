@@ -66,6 +66,9 @@ namespace SignalLost.Audio
         private const float FightRestartAfter = 20f;
 
         private SfxLoop ambience;
+        // The boat: water against the hull and the odd creak for the whole voyage, boarding to landing.
+        private SfxLoop boatWater;
+        private float nextCreak;
         private AudioSource music;
         private MusicLayer camp, fight, boss;
         private float lastHit = float.NegativeInfinity, lastFightSeen = float.NegativeInfinity;
@@ -93,6 +96,8 @@ namespace SignalLost.Audio
             Instance = this;
             Sfx.SetRoot(transform);
             ambience = Sfx.AddLoop(gameObject, "amb_meadow", AmbienceVolume, false, bus: SoundBus.Ambience, childName: "Ambience");
+            boatWater = Sfx.AddLoop(gameObject, "water_lap", 0.4f, false, childName: "Boat Water");
+            if (boatWater != null) boatWater.Level = 0f;
             // Music: one 2D track, looped sample-accurately (the clip is imported uncompressed so the loop has no gap).
             music = new GameObject("Music").AddComponent<AudioSource>();
             music.transform.SetParent(transform, false);
@@ -169,6 +174,9 @@ namespace SignalLost.Audio
         {
             string name = sceneName.ToLowerInvariant();
             if (name.Contains("desert")) return "amb_desert";
+            if (name.Contains("mudlands")) return "amb_swamp";
+            if (name.Contains("crystalcaves")) return "amb_cave";
+            if (name.Contains("wasteland")) return "amb_wasteland";
             if (name.Contains("tutorial")) return "amb_meadow"; // the title screen has music instead
             if (name.Contains("sandbox")) return "amb_wind";
             return null;
@@ -179,6 +187,7 @@ namespace SignalLost.Audio
             if (ambience != null) ambience.Level = Mathf.MoveTowards(ambience.Level, 1f, Time.unscaledDeltaTime / 2.5f);
             if (music != null) music.volume = MusicLevel * GameSettings.MusicVolume;
             UpdateGameMusic();
+            UpdateBoat();
             if (Time.unscaledTime >= nextScan)
             {
                 // Every second at first, then every 3 s (scanning is cheap but not free in big scenes).
@@ -355,6 +364,26 @@ namespace SignalLost.Audio
                 victim.GetComponentInParent<TrainingDummy>() != null ||
                 victim.GetComponentInParent<SignalLost.Finale.ShieldConduit>() != null) return;
             if (Vector3.Distance(victim.transform.position, player.position) < FightRadius) lastHit = Time.time;
+        }
+
+        // ---------- The boat ----------
+
+        private void UpdateBoat()
+        {
+            bool sailing = SignalLost.World.IslandVoyage.InProgress;
+            if (boatWater != null)
+            {
+                boatWater.Level = Mathf.MoveTowards(boatWater.Level, sailing ? 1f : 0f, Time.unscaledDeltaTime / 2f);
+                if (boatWater.Source != null) boatWater.Source.pitch = 0.85f; // lower and steadier than the pond
+            }
+            if (!sailing || Time.timeScale == 0f)
+            {
+                nextCreak = Time.unscaledTime + Random.Range(1.5f, 3f);
+                return;
+            }
+            if (Time.unscaledTime < nextCreak) return;
+            nextCreak = Time.unscaledTime + Random.Range(3.5f, 7f);
+            Sfx.Play(Random.value < 0.5f ? "boat_creak_1" : "boat_creak_2", 0.35f, Random.Range(0.9f, 1.1f));
         }
 
         // ---------- Menus ----------

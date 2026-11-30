@@ -99,12 +99,20 @@ namespace SignalLost.Enemies.Caves
             if (glow != null) glowIntensity = glow.intensity;
             orbitSign = Random.value < 0.5f ? -1f : 1f;
             Health.DamageModifier = (amount, _) => state == State.Shell ? amount * shellDamageShare : amount;
+            slime = SignalLost.Audio.Sfx.AddLoop(gameObject, "snail_slime", 0.45f, true, 1f, 12f, childName: "Slime Sound");
+            if (slime != null) slime.Level = 0f;
         }
+
+        // Sound: a soft slither while it crawls, its prism humming up before each pulse, a clack hiding in its shell.
+        private SignalLost.Audio.SfxLoop slime;
 
         private void Enter(State next)
         {
+            if (next == State.Pulse && state != State.Pulse) SignalLost.Audio.Sfx.PlayAt("magic_charge", transform.position + Vector3.up, 0.8f, 1f, 30f);
+            else if (next == State.Shell && state != State.Shell) SignalLost.Audio.Sfx.PlayAt("crab_block", transform.position + Vector3.up * 0.6f, 0.7f, 0.8f, 22f);
             state = next;
             stateTime = 0f;
+            if (slime != null) slime.Level = next == State.Crawl ? 1f : 0f;
             if (next == State.Shell || next == State.Poke || next == State.Pulse) Halt();
             if (next == State.Crawl) lastTrail = transform.position;
         }

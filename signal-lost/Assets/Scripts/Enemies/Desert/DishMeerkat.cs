@@ -80,6 +80,11 @@ namespace SignalLost.Enemies.Desert
 
         private void Enter(State next)
         {
+            // Sound: a soft scrape popping up out of the burrow, a quick swish ducking back in.
+            if (next == State.Rising && state != State.Rising)
+                SignalLost.Audio.Sfx.PlayAt("stone_rise", transform.position, 0.4f, Random.Range(1.6f, 1.8f), 25f);
+            else if (next == State.Ducking && (state == State.Rising || state == State.Watching || state == State.Shrieking))
+                SignalLost.Audio.Sfx.PlayAt("chain_swish", transform.position + Vector3.up * 0.4f, 0.5f, 1.4f, 22f);
             state = next;
             stateTime = 0f;
             bool up = next == State.Rising || next == State.Watching || next == State.Shrieking;

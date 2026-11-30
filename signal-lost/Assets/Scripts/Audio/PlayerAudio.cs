@@ -63,7 +63,8 @@ namespace SignalLost.Audio
             wakeUp = FindAnyObjectByType<WakeUpSequence>();
 
             string scene = SceneManager.GetActiveScene().name.ToLowerInvariant();
-            surface = scene.Contains("desert") ? "sand" : scene.Contains("tutorial") ? "grass" : "dirt";
+            surface = scene.Contains("desert") ? "sand" : scene.Contains("tutorial") ? "grass" :
+                      scene.Contains("mudlands") ? "mud" : scene.Contains("cave") ? "rock" : "dirt";
 
             chargeLoop = Sfx.AddLoop(gameObject, "laser_charge", 0.45f, false, childName: "Laser Charge Sound");
             if (chargeLoop != null)
@@ -239,7 +240,7 @@ namespace SignalLost.Audio
                 if (stride >= strideLength && FootstepsEnabled)
                 {
                     stride = 0f;
-                    Sfx.Play(Sfx.Pick("footstep_" + surface, 4), speed > 5.5f ? 0.3f : 0.22f, Random.Range(0.95f, 1.05f));
+                    Sfx.Play(Sfx.Pick("footstep_" + (OnWood() ? "wood" : surface), 4), speed > 5.5f ? 0.3f : 0.22f, Random.Range(0.95f, 1.05f));
                 }
             }
             else if (grounded) stride = 1.5f; // first step comes quickly after starting to move
@@ -365,6 +366,37 @@ namespace SignalLost.Audio
                 ringing = null;
             }
             wasWaking = waking;
+        }
+
+        private readonly RaycastHit[] floorHits = new RaycastHit[6];
+
+        /// <summary>
+        /// True when the player is standing on wood: a dock, its deck or the boat, or the Mudlands' planks, boardwalks
+        /// and bridges (found by name, so new wooden walkways only need a name with one of those words).
+        /// </summary>
+        private bool OnWood()
+        {
+            int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * 0.4f, Vector3.down, floorHits, 1.2f, ~0,
+                QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            Transform floor = null;
+            for (int i = 0; i < count; i++)
+            {
+                Transform hit = floorHits[i].collider.transform;
+                if (hit.IsChildOf(transform) || floorHits[i].distance >= nearest) continue;
+                nearest = floorHits[i].distance;
+                floor = hit;
+            }
+            if (floor == null) return false;
+            if (floor.GetComponentInParent<SignalLost.World.IslandDock>() != null || floor.GetComponentInParent<SignalLost.World.DockBoat>() != null)
+                return true;
+            for (Transform t = floor; t != null; t = t.parent)
+            {
+                string name = t.name;
+                if (name.Contains("Dock") || name.Contains("Deck") || name.Contains("Plank") || name.Contains("Boardwalk") ||
+                    name.Contains("Bridge") || name.Contains("Pier") || name.Contains("Boat")) return true;
+            }
+            return false;
         }
     }
 }

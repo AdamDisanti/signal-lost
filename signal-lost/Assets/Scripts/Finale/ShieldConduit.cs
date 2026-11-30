@@ -39,8 +39,12 @@ namespace SignalLost.Finale
             coil = transform.Find("Model/Coil");
             wreck = transform.Find("Model/Broken");
             glow = GetComponentInChildren<Light>(true);
+            // Sound: an electric hum while it powers the shield (it helps you find it), and a crackling bang when it breaks.
+            hum = SignalLost.Audio.Sfx.AddLoop(gameObject, "electric_sizzle", 0.7f, true, 3f, 35f, childName: "Hum Sound");
             SetLive(false);
         }
+
+        private SignalLost.Audio.SfxLoop hum;
 
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
@@ -53,6 +57,7 @@ namespace SignalLost.Finale
             signal.enabled = Live;
             if (coil != null) coil.gameObject.SetActive(!IsBroken);
             if (glow != null) glow.intensity = Live ? 2.5f : 0f;
+            if (hum != null) hum.Level = Live ? 1f : 0f;
         }
 
         public void ResetConduit()
@@ -71,6 +76,8 @@ namespace SignalLost.Finale
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, transform.position + Vector3.up * 1.4f, Vector3.up, 90, 0.2f, 10f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + Vector3.up, Vector3.up, 30, 1.2f, 2.5f);
             CameraShake.Add(0.2f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", transform.position + Vector3.up, 0.7f, 1.25f, 60f);
+            SignalLost.Audio.Sfx.PlayAt("hex_zap", transform.position + Vector3.up * 1.6f, 0.9f, 0.8f, 50f);
             Broken?.Invoke(this);
         }
 

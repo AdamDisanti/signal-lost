@@ -75,14 +75,22 @@ namespace SignalLost.Enemies.Desert
             limbScales = new Vector3[limbs.Length];
             for (int i = 0; i < limbs.Length; i++) if (limbs[i] != null) limbScales[i] = limbs[i].localScale;
             if (shell != null) shellRest = shell.localRotation;
+            rolling = SignalLost.Audio.Sfx.AddLoop(gameObject, "armadillo_roll", 0.7f, true, 2f, 30f, childName: "Roll Sound");
+            if (rolling != null) rolling.Level = 0f;
         }
 
         private void Enter(State next)
         {
+            // Sound: the spin-up is the warning; the hubcap rumbles along while it rolls.
+            if (next == State.Curl && state != State.Curl)
+                SignalLost.Audio.Sfx.PlayAt("rev", transform.position, 0.6f, Random.Range(1.55f, 1.7f), 30f);
             state = next;
             stateTime = 0f;
             if (next != State.Approach && next != State.Idle) Halt();
+            if (rolling != null) rolling.Level = next == State.Roll ? 1f : 0f;
         }
+
+        private SignalLost.Audio.SfxLoop rolling;
 
         protected override void Tick(float dt)
         {
@@ -167,6 +175,7 @@ namespace SignalLost.Enemies.Desert
                 rollDirection.y = 0f;
                 rollDirection.Normalize();
                 if (sparkMaterial != null) ImpactFlash.Spawn(sparkMaterial, wall.position + Vector3.up * 0.4f, 0.5f, 0.12f);
+                SignalLost.Audio.Sfx.PlayAt("crab_block", wall.position + Vector3.up * 0.4f, 0.8f, Random.Range(0.85f, 1f), 30f);
                 if (bounces > maxBounces) { Enter(State.Skid); return; }
             }
             if (AgentReady) Agent.Move(rollDirection * step);

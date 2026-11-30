@@ -97,6 +97,10 @@ namespace SignalLost.Enemies.Caves
 
         private void Enter(State next)
         {
+            // Sound: a snort as it rears (the warning), a whoosh for each charge, a crack when it hits a wall.
+            if (next == State.Rear && state != State.Rear) SignalLost.Audio.Sfx.PlayAt("ram_snort", transform.position + Vector3.up, 0.9f, Random.Range(0.95f, 1.08f), 28f);
+            else if ((next == State.Charge || next == State.Rebound) && state != next) SignalLost.Audio.Sfx.PlayAt("chain_swish", transform.position + Vector3.up, 0.8f, 0.7f, 30f);
+            else if (next == State.Aim && state == State.Charge) SignalLost.Audio.Sfx.PlayAt("crab_block", transform.position + transform.forward + Vector3.up, 0.9f, 0.7f, 30f);
             if (next != State.Charge) ClearMarkers(); // the wall ring stays up through the charge
             state = next;
             stateTime = 0f;
@@ -153,6 +157,7 @@ namespace SignalLost.Enemies.Caves
                 {
                     Enter(State.RicochetWindUp);
                     ring = GroundMarker.Spawn(ringMaterial, null, wallPoint, 0.7f);
+                    SignalLost.Audio.Sfx.PlayAt("crystal_ding", wallPoint, 0.8f, 1f, 35f); // the ring it's about to bounce off
                     ring.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal); // flat against the wall
                     return;
                 }
@@ -237,6 +242,7 @@ namespace SignalLost.Enemies.Caves
             {
                 hitThisMove = true;
                 if (TargetHealth != null) TargetHealth.TakeDamage(buttDamage, gameObject);
+                SignalLost.Audio.Sfx.PlayAt("crab_block", transform.position + transform.forward + Vector3.up, 1f, 0.75f, 25f);
                 Shove(transform.forward, buttShove);
             }
             if (stateTime >= buttTime) Enter(State.Recover);

@@ -48,6 +48,32 @@ All clips are in `Assets/Audio/Resources/SignalLostAudio/` and are played by fil
 | Interface | `ui_hover`, `ui_click`, `ui_open`, `ui_close`, `quest_chime`, `part_fanfare` |
 | Ambience loops | `amb_meadow` (wind and birds: tutorial, title screen), `amb_desert` (howling wind), `amb_wind` (sandbox), `fire_crackle`, `electric_sizzle`, `water_lap` |
 
+### Sound polish pass (Nicole, 11-29)
+
+Picked row by row in "Signal Lost: Sound Effect Ideas". New clips come from `tools/audio/polish_sfx.py` (built on `make_sfx.py`'s helpers); the rest reuse existing clips, pitched. Each sound is played from the creature's own script at the moment its behaviour changes.
+
+| Where | What plays |
+| --- | --- |
+| Every regular enemy | `enemy_alert` chirp the first time it notices you (again after it gave up): `DesertFodder.Notices`, `HermitCrab`, `MortarFrog`, via `Sfx.EnemyAlert` (a pack chirps at most every 0.3 s). Bosses roar instead. Their loops stop when they die. |
+| Ambience | `amb_swamp` (Mudlands), `amb_cave` (Crystal Caves), `amb_wasteland` (Wasteland), matched to the other ambiences (-21.5 LUFS): `SoundDirector.AmbienceFor` |
+| Boat | `water_lap` (pitched down) and `boat_creak_1/2` every 3.5-7 s for the whole voyage: `SoundDirector.UpdateBoat` |
+| Footsteps | `footstep_mud_1-4` (Mudlands), `footstep_rock_1-4` (Crystal Caves), `footstep_wood_1-4` on docks, decks, the boat, planks, boardwalks and bridges (by name): `PlayerAudio.OnWood`. **Footsteps are still switched off** (`PlayerAudio.FootstepsEnabled`, the lead's call on 10-23); these play once it's turned on. |
+| Dish Meerkat | `stone_rise` popping up, `chain_swish` ducking (no shriek, by choice) |
+| Jerry-Can Beetle | `water_lap` slosh loop while it waddles, `electric_sizzle` fuse loop with a `scanner_ping` beep on every blink (speeds up with the blinking), `car_explode` |
+| Hubcap Armadillo | `rev` spin-up (the warning), `armadillo_roll` loop while rolling, `crab_block` off each wall |
+| Snorkel Eel | `eel_snorkel` loop while it swims, `stone_rise` as the sand bulges (the warning), `mud_splat` + `crab_snip` as it bursts and bites |
+| Spark Tick | `crab_skitter` (pitched up) while chasing, `tick_leap` chirp, `electric_sizzle` while latched on |
+| Coreworm (and the Mecha-Worm) | `worm_rumble` loop on its head (louder underground), `electric_sizzle` core crackle while it glows, `crab_snip` when its mouth shuts, `car_explode` + `stone_rise` each time it breaks the surface, `kong_roar` (very low) on each roar and phase, two `car_explode`s and a dying roar at the end. The stage exit's ambush starts with `worm_rumble` + `stone_rise`. |
+| Crystal Chameleon | `crystal_crack` bursting out of its disguise |
+| Gem Ram | `ram_snort` rearing (the warning), `crab_block` headbutt, `crystal_ding` when the ricochet ring appears, `chain_swish` on each charge, `crab_block` off the wall |
+| Prism Snail | `snail_slime` loop while crawling, `magic_charge` before each pulse, `crab_block` hiding in its shell |
+| Quartz Bat | `bat_flutter` loop, `laser_charge` (pitched up) before the swoop (the warning), `chain_swish` swoop |
+| Quill Porcupine | `quill_rattle` wind-up (the warning), two `laser_shot_weak`s for the quill fan, `crab_block` curling up |
+| Cavendish's mech | `laser_slam` (very low) per footfall, `car_engine` servo whine while walking and turning, `laser_charge` at every attack warning, `laser_blast` beam, `car_explode` for every blast and missile impact, `laser_shot_weak` missile launches, `magic_charge` + `stone_rise` shield up, `electric_sizzle` repair loop, `shield_shatter`, `kong_roar` + engine groan as it wakes and each phase begins, then three explosions and `part_fanfare` when it's beaten |
+| Finale | `electric_sizzle` hum on live shield conduits, `car_explode` + `hex_zap` when one breaks; every robot (boss copies and horde) clangs (`crab_block`) when hit and blows up (`car_explode` + `hex_zap`); `warp_in` for each horde creature and (deeper) each robot boss; `rev` + `fire_crackle` on Burn-Bot's dash (Burnout); `buzzard_screech` on Mecha-Buzzard's dive (Old Buzzard); `crab_cheer` + `kart_horn` on the crew call-in |
+
+Not done: the Tutorial's Mortar Frog sounds (left blank in the doc) and the rows marked No.
+
 ## Changing a sound
 
 - **Swap it:** replace the `.wav` with any sound that has the same file name. WAV, OGG and MP3 all work; keep the name and delete the old file. Record where a downloaded sound came from in [assets.md](assets.md).
@@ -82,6 +108,6 @@ All clips are in `Assets/Audio/Resources/SignalLostAudio/` and are played by fil
 
 - These are synthesized placeholders. Burps and grunts in particular will sound better recorded by the team, as the design document suggests.
 - No music yet. Ambience uses the Music slider for now.
-- Only hermit crabs and the Chief Toad have creature sounds. The frog, desert fodder, desert mini-bosses and the Core Worm only get their fires; they'd need their own sounds.
+- The Mortar Frog has only its alert chirp; its wind-up, launch and splat are still to do.
 - Merchant purchases are still "coming soon". The cha-ching on spending scrap will start working once buying does.
 - Not yet checked in Unity Play Mode by the author. Run the checklist above and report anything off.

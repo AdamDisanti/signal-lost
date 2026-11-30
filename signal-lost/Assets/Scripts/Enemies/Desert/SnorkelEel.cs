@@ -62,7 +62,12 @@ namespace SignalLost.Enemies.Desert
         {
             base.Awake();
             if (wake != null) wakeRest = wake.localScale;
+            snorkel = SignalLost.Audio.Sfx.AddLoop(gameObject, "eel_snorkel", 0.55f, true, 1.5f, 20f, childName: "Snorkel Sound");
+            if (snorkel != null) snorkel.Level = 0f;
         }
+
+        // Sound: wheezing through its pipe while it swims under the sand.
+        private SignalLost.Audio.SfxLoop snorkel;
 
         protected override void OnEnable()
         {
@@ -86,8 +91,12 @@ namespace SignalLost.Enemies.Desert
 
         private void Enter(State next)
         {
+            // Sound: the sand rumbles as it bulges (the warning).
+            if (next == State.Surfacing && state != State.Surfacing)
+                SignalLost.Audio.Sfx.PlayAt("stone_rise", transform.position, 0.8f, 0.6f, 30f);
             state = next;
             stateTime = 0f;
+            if (snorkel != null) snorkel.Level = next == State.Burrowed && !IsDead ? 1f : next == State.Idle ? 0.35f : 0f;
             bool buried = next == State.Idle || next == State.Burrowed || next == State.Surfacing;
             // Underground only the pipe can be hit; the body collider is off so the player can walk over it.
             if (bodyCollider != null) bodyCollider.enabled = !buried && !IsDead;
@@ -156,6 +165,8 @@ namespace SignalLost.Enemies.Desert
                 ImpactFlash.Spawn(sandMaterial, transform.position + Vector3.up * 0.3f, 1.4f, 0.25f);
                 ExpandingRing.Spawn(sandMaterial, transform.position + Vector3.up * 0.05f, 1.8f, 0.3f, 0.12f);
             }
+            SignalLost.Audio.Sfx.PlayAt("mud_splat", transform.position + Vector3.up * 0.3f, 0.8f, Random.Range(1.1f, 1.3f), 30f);
+            SignalLost.Audio.Sfx.PlayAt("crab_snip", transform.position + Vector3.up * 0.8f, 0.8f, 0.75f, 25f);
             if (bitThisBurst || !TargetAlive) return;
             bitThisBurst = true;
             if (FlatDistance(Target.position) <= biteRange && TargetHealth != null) TargetHealth.TakeDamage(biteDamage, gameObject);
