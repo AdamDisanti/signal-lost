@@ -1,6 +1,6 @@
 # Crystal Caves: level flow
 
-The Crystal Caves version of [desert-dunes-flow.md](desert-dunes-flow.md). **Built on `feature/crystal-caves` (11-15)**, apart from the route fodder (skipped for now). See [How it was built](#how-it-was-built) at the end. The world itself is in [crystal-caves.md](crystal-caves.md). Positions are map metres (480 x 480 m, +Z north, centre 0,0).
+A walk-through of the Crystal Caves level flow. **Built on `feature/crystal-caves` (11-15)**, apart from the route fodder (skipped for now). See [How it was built](#how-it-was-built) at the end. The world itself is in [crystal-caves.md](crystal-caves.md). Positions are map metres (480 x 480 m, +Z north, centre 0,0).
 
 ## At a glance
 
