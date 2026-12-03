@@ -8,7 +8,7 @@ Adam's request (11-10): make clearing the adds fun and worth it. There are three
 
 There is also a test arena to try it all on a crowd of the finale's robot enemies.
 
-**Where it is on:** only the final boss level (Wasteland) and the melee test arena (Adam, 11-10: kept out of the rest of the game so it doesn't clash with the team's work). Both scenes' playtest loadout adds `MeleeLoadout`, which switches melee on and hands out Knuckles III and Moon Shoes III. Nothing is sold in a shop yet, and the shop, pockets menu, upgrade catalog and main HUD are unchanged. Everywhere else, Q still just swaps the laser and the scanner.
+**Where it is on:** the final boss level (Wasteland) and the melee test arena (Adam, 11-10), where the playtest loadout adds `MeleeLoadout` with Knuckles III and Moon Shoes III. Since 12-02 the **Crystal Caves** quest *Knuckle Down* also earns **Knuckles I** (no Moon Shoes) as the key item `gauss_knuckles` (see [crystal-caves-flow](crystal-caves-flow.md#knuckle-down-before-job-1-12-02)); `KnuckleUnlock` then adds `MeleeLoadout` at that tier on every later stage of the session (`MudlandsProgress.KnucklesFlag`), and the finale still raises it to III. Nothing is sold in a shop yet. Until the knuckles are earned, Q still just swaps the laser and the scanner.
 
 All numbers are provisional: they haven't been playtested.
 

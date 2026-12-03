@@ -308,6 +308,13 @@ namespace SignalLost.Editor
                     Place(MeadowAssetBuilder.PrefabPath(kind), plants, Ground(p), Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Vector3.one * Range(rng, 0.8f, 1.5f));
                 }
             }
+            // Knuckle Down's forge pad stays open. Removed after placing, so the random draws (and everything else) don't move.
+            foreach (Transform scatter in new[] { formations, rocks, pines, plants })
+                for (int i = scatter.childCount - 1; i >= 0; i--)
+                {
+                    Vector3 at = scatter.GetChild(i).position;
+                    if (Vector2.Distance(new Vector2(at.x, at.z), T.ForgePad) < T.ForgePadClearRadius) Object.DestroyImmediate(scatter.GetChild(i).gameObject);
+                }
         }
 
         // Pines, bushes, grass and rocks on the sea cliffs' terraces and along the cliff top, like the reference (11-10), so

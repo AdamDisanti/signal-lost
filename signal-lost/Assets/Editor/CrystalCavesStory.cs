@@ -83,7 +83,8 @@ namespace SignalLost.Editor
         private enum CM
         {
             Rock, Shell, ShellDark, ShellCrystal, Fur, FurDark, MoleCrystal, MoleNail, BearFur, Claw, Geode, GeodeCrystal, Paper, Ink,
-            AxolotlSkin, Gill, GillFringe, DarkBlue, Green, Orange, Purple, Pink, Cyan // the last six: the cave's crystal colours
+            AxolotlSkin, Gill, GillFringe, DarkBlue, Green, Orange, Purple, Pink, Cyan, // those six: the cave's crystal colours
+            Stone // Knuckle Down's cracked stones
         }
 
         private static Dictionary<CM, Material> caveMats;
@@ -118,6 +119,7 @@ namespace SignalLost.Editor
                 [CM.Purple] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Purple),
                 [CM.Pink] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Pink),
                 [CM.Cyan] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Cyan),
+                [CM.Stone] = TicketMaterial("KnuckleCrackedStone", new Color(0.74f, 0.8f, 0.88f), 0f), // pale blue-grey slabs, unlike the cave's rock
             };
         }
 
@@ -502,6 +504,7 @@ namespace SignalLost.Editor
                 "Defeat the Geode Bear. Look away when it yawns and stay out of reach of its swipes.",
                 "East of the Mole's hollow. Get those power nodes humming again.", "Whatever you do, don't watch it yawn.");
             data.ApplyModifiedPropertiesWithoutUndo();
+            LinkKnuckleQuest(story.GetComponent<CavesStory>(), Group(KnuckleGroupName, story.transform));
             band.SetActive(false);
             mole.gameObject.SetActive(false);
             bear.gameObject.SetActive(false);
@@ -697,6 +700,235 @@ namespace SignalLost.Editor
             live.name = "Live Core";
             Glint(live.transform, Vector3.zero, new Color(0.4f, 0.95f, 1f), 9f, 3f);
             return AddTask(holder.gameObject, "Restore the power node", "Node restored", new[] { dead }, new[] { live }, new Vector3(0f, 0.8f, 0f), new Vector3(1.2f, 1.6f, 1.2f));
+        }
+
+        // =====================================================================
+        // Knuckle Down: the gauss forge and the cracked stones at the cave mouth (before job 1)
+        // =====================================================================
+
+        private const string KnuckleGroupName = "Knuckle Down";
+        // The ledge's west end, about 43 m from the cave mouth and off the dock-camp and camp-cave sight lines; the terrain
+        // eases the ground level there (CrystalCavesTerrain.ForgePad), so no platform is needed.
+        private static Vector2 ForgeSpot => T.ForgePad;
+        // Just outside the cave's portal (z -148), where the floor is flat from x 114 to 128: two gaps of about 3 m stay open.
+        private static readonly Vector2[] StoneSpots = { new Vector2(114f, -152f), new Vector2(119.5f, -151f), new Vector2(125f, -152.5f) };
+        private const float CampClearRadius = 16f;
+        private const float PostHealth = 30f; // three Knuckles I punches (12 / 12 / 22)
+        private const int CrackStages = 3;
+
+        [MenuItem("Signal Lost/Crystal Caves/Install Knuckle Down Quest")]
+        public static void InstallKnuckleQuestMenu()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            InstallKnuckleQuest();
+        }
+
+        /// <summary>
+        /// Adds (or replaces) only Knuckle Down in CrystalCaves.unity and links it into the installed CavesStory; the rest
+        /// of the story and any hand edits are left as they are.
+        /// </summary>
+        public static void InstallKnuckleQuest()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            T.Generate();
+            var story = Object.FindAnyObjectByType<CavesStory>();
+            if (story == null) throw new InvalidOperationException("No CavesStory in the scene. Install the Crystal Caves story first.");
+            Transform old = story.transform.Find(KnuckleGroupName);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            LinkKnuckleQuest(story, Group(KnuckleGroupName, story.transform));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            ValidateStory();
+            Debug.Log("CRYSTAL_CAVES_KNUCKLE_QUEST_INSTALLED");
+        }
+
+        private static void LinkKnuckleQuest(CavesStory story, Transform parent)
+        {
+            (QuestTask forge, PunchPost[] posts) = BuildKnuckleQuest(parent);
+            var data = new SerializedObject(story);
+            data.FindProperty("forge").objectReferenceValue = forge;
+            SetObjects(data.FindProperty("posts"), posts);
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static (QuestTask, PunchPost[]) BuildKnuckleQuest(Transform parent)
+        {
+            Vector2 toCamp = T.Camp - ForgeSpot;
+            var holder = new GameObject("Gauss Forge").transform;
+            holder.SetParent(parent, false);
+            holder.SetPositionAndRotation(Ground(ForgeSpot), Quaternion.LookRotation(new Vector3(toCamp.x, 0f, toCamp.y)));
+
+            // A metal bench; on it the knuckles and their coil, glowing (taken when the forge is used).
+            Material metal = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellMetal.mat");
+            Material glow = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellGlow.mat");
+            Shape(holder, PrimitiveType.Cube, new Vector3(0f, 0.85f, 0f), Quaternion.identity, new Vector3(1.8f, 0.12f, 0.9f), metal).name = "Bench Top";
+            foreach (float x in new[] { -0.75f, 0.75f })
+                Shape(holder, PrimitiveType.Cube, new Vector3(x, 0.4f, 0f), Quaternion.identity, new Vector3(0.14f, 0.8f, 0.7f), metal).name = "Bench Leg";
+            // An anvil beside the bench (outside its E box), so it reads as a forge.
+            var anvil = new GameObject("Anvil").transform;
+            anvil.SetParent(holder, false);
+            anvil.localPosition = new Vector3(-1.55f, 0f, 0.05f);
+            Shape(anvil, PrimitiveType.Cube, new Vector3(0f, 0.12f, 0f), Quaternion.identity, new Vector3(0.5f, 0.24f, 0.4f), metal).name = "Foot";
+            Shape(anvil, PrimitiveType.Cube, new Vector3(0f, 0.36f, 0f), Quaternion.identity, new Vector3(0.24f, 0.26f, 0.22f), metal).name = "Waist";
+            Shape(anvil, PrimitiveType.Cube, new Vector3(-0.05f, 0.57f, 0f), Quaternion.identity, new Vector3(0.7f, 0.16f, 0.3f), metal).name = "Face";
+            Shape(anvil, PrimitiveType.Cube, new Vector3(-0.47f, 0.6f, 0f), Quaternion.Euler(0f, 0f, 12f), new Vector3(0.26f, 0.08f, 0.16f), metal).name = "Horn"; // pointing away from the bench
+            var anvilBox = anvil.gameObject.AddComponent<BoxCollider>();
+            anvilBox.center = new Vector3(-0.05f, 0.33f, 0f);
+            anvilBox.size = new Vector3(0.75f, 0.66f, 0.4f);
+            var knuckles = new GameObject("Knuckles On The Bench").transform;
+            knuckles.SetParent(holder, false);
+            foreach (float x in new[] { 0.05f, 0.45f })
+            {
+                Shape(knuckles, PrimitiveType.Cube, new Vector3(x, 0.96f, 0f), Quaternion.Euler(0f, 15f, 0f), new Vector3(0.32f, 0.1f, 0.14f), metal).name = "Duster";
+                Shape(knuckles, PrimitiveType.Sphere, new Vector3(x, 1.06f, 0f), Quaternion.identity, Vector3.one * 0.12f, glow).name = "Coil Core";
+            }
+            Glint(knuckles, new Vector3(0.25f, 1.3f, 0f), new Color(0.45f, 0.9f, 1f), 7f, 2.5f);
+            QuestTask forge = AddTask(holder.gameObject, "Assemble the Gaussian Brass Knuckles", "", new[] { knuckles.gameObject }, new GameObject[0],
+                new Vector3(0f, 0.7f, 0f), new Vector3(1.9f, 1.4f, 1f));
+
+            // The cracked stones half-blocking the cave mouth: clusters of pale, faceted slabs, unlike the cave's own rock.
+            List<StoneChunk> chunks = StoneChunks();
+            var cracks = new FlatMeshKit<CM>[CrackStages];
+            for (int stage = 0; stage < CrackStages; stage++) cracks[stage] = CrackKit(chunks, stage);
+            float[] turns = { -10f, 172f, 12f }; // the middle one turned round, so the three don't read as copies
+            var posts = new PunchPost[StoneSpots.Length];
+            for (int i = 0; i < StoneSpots.Length; i++)
+            {
+                var post = new GameObject($"Cracked Stone {i + 1}");
+                post.transform.SetParent(parent, false);
+                post.transform.SetPositionAndRotation(Ground(StoneSpots[i]), Quaternion.Euler(0f, turns[i % turns.Length], 0f));
+                var model = new GameObject("Stone").transform;
+                model.SetParent(post.transform, false);
+                GameObject rock = CaveKitProp("TaskCrackedStone", StoneKit(chunks), "Slabs", model);
+                var stages = new GameObject[CrackStages];
+                for (int stage = 0; stage < CrackStages; stage++)
+                {
+                    stages[stage] = CaveKitProp("TaskCrackedStoneCracks" + (stage + 1), cracks[stage], $"Cracks {stage + 1}", model);
+                    stages[stage].SetActive(stage == 0); // PunchPost shows the rest as it is punched
+                }
+                Bounds bounds = rock.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var body = post.AddComponent<BoxCollider>();
+                body.center = bounds.center;
+                body.size = bounds.size;
+                var health = new SerializedObject(post.AddComponent<SignalLost.Combat.Health>());
+                health.FindProperty("maxHealth").floatValue = PostHealth;
+                health.ApplyModifiedPropertiesWithoutUndo();
+                post.AddComponent<QuestSignalSource>().enabled = false;
+                var punch = new SerializedObject(post.AddComponent<PunchPost>());
+                punch.FindProperty("model").objectReferenceValue = model.gameObject;
+                SetObjects(punch.FindProperty("crackStages"), stages);
+                punch.ApplyModifiedPropertiesWithoutUndo();
+                posts[i] = post.GetComponent<PunchPost>();
+            }
+            return (forge, posts);
+        }
+
+        // One slab of a cracked stone: an irregular prism, its top slanted and bevelled. Sides are kept for the cracks.
+        private sealed class StoneChunk
+        {
+            public Vector3[] Base, Top;
+            public Vector3 Apex, Centre;
+            public float Weight; // how many cracks it gets (the big ones more)
+        }
+
+        // A cluster like stacked rubble (Amanda's reference, 12-02): a tall slab, a mid one, a low one and a small one, leaning
+        // together, about 3 m across and 2.4 m high. Sunk 0.3 m so no gap shows on uneven ground.
+        private static List<StoneChunk> StoneChunks()
+        {
+            var rng = new System.Random(9157);
+            float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            (Vector3 at, float radius, float height, int sides, float stretch)[] plan =
+            {
+                (new Vector3(0.35f, 0f, 0.1f), 0.75f, 2.35f, 5, 0.8f),
+                (new Vector3(-0.7f, 0f, -0.1f), 0.72f, 1.65f, 6, 0.9f),
+                (new Vector3(-0.2f, 0f, -0.75f), 0.5f, 1.0f, 5, 1f),
+                (new Vector3(1.2f, 0f, -0.3f), 0.48f, 0.85f, 5, 1f),
+            };
+            var chunks = new List<StoneChunk>();
+            foreach ((Vector3 at, float radius, float height, int sides, float stretch) in plan)
+            {
+                float start = R(0f, Mathf.PI * 2f);
+                Vector2 slant = new Vector2(R(-1f, 1f), R(-1f, 1f)).normalized;
+                Quaternion lean = Quaternion.Euler(R(-7f, 7f), 0f, R(-7f, 7f));
+                var chunk = new StoneChunk { Base = new Vector3[sides], Top = new Vector3[sides], Centre = at, Weight = height };
+                Vector3 topCentre = Vector3.zero;
+                for (int k = 0; k < sides; k++)
+                {
+                    float angle = start + k * Mathf.PI * 2f / sides + R(-0.25f, 0.25f);
+                    Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle) * stretch);
+                    float r = radius * R(0.85f, 1.1f);
+                    float top = height + radius * 0.4f * Vector2.Dot(slant, new Vector2(dir.x, dir.z)) + R(-0.06f, 0.06f);
+                    chunk.Base[k] = at + lean * (dir * r + Vector3.down * 0.3f);
+                    chunk.Top[k] = at + lean * (dir * r * R(0.72f, 0.85f) + Vector3.up * top);
+                    topCentre += chunk.Top[k];
+                }
+                chunk.Apex = topCentre / sides + Vector3.up * radius * 0.12f; // a shallow bevel, not a flat lid
+                chunks.Add(chunk);
+            }
+            return chunks;
+        }
+
+        private static FlatMeshKit<CM> StoneKit(List<StoneChunk> chunks)
+        {
+            var kit = new FlatMeshKit<CM>();
+            foreach (StoneChunk c in chunks)
+            {
+                int n = c.Base.Length;
+                for (int k = 0; k < n; k++)
+                {
+                    int j = (k + 1) % n;
+                    Vector3 outward = (c.Base[k] + c.Base[j] + c.Top[k] + c.Top[j]) * 0.25f - c.Centre;
+                    outward.y = 0f;
+                    kit.Tri(c.Base[k], c.Base[j], c.Top[j], outward, CM.Stone);
+                    kit.Tri(c.Base[k], c.Top[j], c.Top[k], outward, CM.Stone);
+                    kit.Tri(c.Top[k], c.Top[j], c.Apex, Vector3.up, CM.Stone);
+                }
+            }
+            return kit;
+        }
+
+        // One stage's cracks: thin dark lines running down the slabs' sides from near the top, more, longer and wider each
+        // stage. Each sits a hair off its face, so it reads as cut into the stone.
+        private static FlatMeshKit<CM> CrackKit(List<StoneChunk> chunks, int stage)
+        {
+            var kit = new FlatMeshKit<CM>();
+            var rng = new System.Random(4211 + stage * 97);
+            float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            float total = 0f;
+            foreach (StoneChunk c in chunks) total += c.Weight;
+            int count = 4 + stage * 3, steps = 4 + stage * 2;
+            float width = 0.035f + stage * 0.015f;
+            for (int i = 0; i < count; i++)
+            {
+                // A slab by size, then one of its sides.
+                float pick = R(0f, total);
+                StoneChunk c = chunks[^1];
+                foreach (StoneChunk candidate in chunks)
+                {
+                    if (pick < candidate.Weight) { c = candidate; break; }
+                    pick -= candidate.Weight;
+                }
+                int n = c.Base.Length, k = rng.Next(n), j = (k + 1) % n;
+                Vector3 b0 = c.Base[k], b1 = c.Base[j], t0 = c.Top[k], t1 = c.Top[j];
+                Vector3 normal = Vector3.Cross(t0 - b0, b1 - b0).normalized;
+                Vector3 outward = (b0 + b1 + t0 + t1) * 0.25f - c.Centre;
+                if (Vector3.Dot(normal, new Vector3(outward.x, 0f, outward.z)) < 0f) normal = -normal;
+                Vector3 On(float u, float v) => Vector3.Lerp(Vector3.Lerp(b0, b1, u), Vector3.Lerp(t0, t1, u), v) + normal * 0.012f;
+                float uu = R(0.25f, 0.75f), vv = R(0.6f, 0.92f);
+                Vector3 p = On(uu, vv);
+                for (int s = 0; s < steps; s++)
+                {
+                    uu = Mathf.Clamp(uu + R(-0.14f, 0.14f), 0.08f, 0.92f);
+                    vv = Mathf.Clamp(vv - R(0.08f, 0.15f), 0.18f, 0.95f); // down the face, never below the ground line
+                    Vector3 q = On(uu, vv);
+                    Vector3 along = q - p;
+                    if (along.sqrMagnitude > 1e-6f)
+                        kit.Box((p + q) * 0.5f, new Vector3(width, 0.03f, along.magnitude + width), Quaternion.LookRotation(along, normal), CM.Ink);
+                    p = q;
+                }
+            }
+            return kit;
         }
 
         private static Material NearestBatchMaterial(Vector3 at) =>
@@ -1126,6 +1358,27 @@ namespace SignalLost.Editor
                 }
                 reach.Add(($"job {i + 1}'s zone", Ground(zones[i])));
             }
+            // Knuckle Down: the forge near camp, clear of its stands, and the cracked stones at the cave mouth.
+            var forge = data.FindProperty("forge").objectReferenceValue as QuestTask;
+            Require(forge != null && forge.GetComponent<QuestSignalSource>() != null, "Knuckle Down: the forge is missing or has no quest signal.");
+            SerializedProperty postList = data.FindProperty("posts");
+            Require(postList.arraySize == StoneSpots.Length, $"Knuckle Down: expected {StoneSpots.Length} cracked stones.");
+            var knuckleSpots = new List<(string name, Vector3 at)> { (forge.name, forge.transform.position) };
+            for (int i = 0; i < postList.arraySize; i++)
+            {
+                var post = postList.GetArrayElementAtIndex(i).objectReferenceValue as PunchPost;
+                Require(post != null && post.GetComponent<QuestSignalSource>() != null && post.GetComponent<SignalLost.Combat.Health>() != null &&
+                        post.GetComponent<Collider>() != null, $"Knuckle Down: cracked stone {i + 1} is missing its signal, health or collider.");
+                knuckleSpots.Add((post.name, post.transform.position));
+            }
+            foreach ((string name, Vector3 at) in knuckleSpots)
+            {
+                Vector2 flat = new Vector2(at.x, at.z);
+                Require(Vector2.Distance(flat, T.Camp) > CampClearRadius, name + " is inside the camp's clear radius.");
+                Require(zones.All(z => Vector2.Distance(flat, z) > T.ZoneRadius) && TaskSpots.All(t => Vector2.Distance(flat, t) > 20f), name + " is near a job.");
+                reach.Add((name, at));
+            }
+
             SerializedProperty rack = data.FindProperty("rack");
             int rackSize = BaseCampBuilder.StandCount(BaseCampBuilder.StandSet.Caves);
             Require(rack.arraySize == rackSize, $"Expected the caves' {rackSize}-stand rack.");
