@@ -43,6 +43,9 @@ namespace SignalLost.Enemies.Desert
             if (bar != null) MiniBossHud.Unregister(bar);
             bar = worm != null ? new WormBar(worm) : null;
             if (bar != null) MiniBossHud.Register(bar);
+            // Its big bar is up: no second readout on the crosshair (12-05).
+            if (worm != null)
+                foreach (SignalLost.Combat.Health health in worm.GetComponentsInChildren<SignalLost.Combat.Health>(true)) health.HideReadout = true;
         }
 
         /// <summary>The worm as seen by the shared boss bar: its name, phase, health and phase notches.</summary>

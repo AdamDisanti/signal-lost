@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SignalLost.World
 {
     /// <summary>The look of each island, which decides what the mechanic, Cavendish and Eugene wear there.</summary>
-    public enum IslandLook { Meadow, Desert }
+    public enum IslandLook { Meadow, Desert, Swamp }
 
     /// <summary>
     /// Says which island this scene is (11-08), so the cast dresses for it (<see cref="Outfits"/>). One per scene;

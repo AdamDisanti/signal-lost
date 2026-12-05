@@ -215,8 +215,10 @@ namespace SignalLost.Mudlands
 
     /// <summary>
     /// The camera for a boss's entrance: a separate camera (the player's is switched off), letterbox bars, the HUD
-    /// out of the way, the player frozen and safe, the Drunk Driving car parked. Space skips. Bosses move the camera
-    /// with <see cref="Cut"/>, <see cref="Move"/> and <see cref="LookAt"/> and wait with <see cref="Wait"/>.
+    /// out of the way, the player frozen and safe, the Drunk Driving car parked. 12-05: it can't be skipped or walked out
+    /// of: Space no longer skips, and the player is held still every frame until it ends (getting out of the car used to
+    /// switch walking back on mid-scene). Bosses move the camera with <see cref="Cut"/>, <see cref="Move"/> and
+    /// <see cref="LookAt"/> and wait with <see cref="Wait"/>. <see cref="Skip"/> is left for test tools.
     /// </summary>
     public sealed class BossEntrance
     {
@@ -227,6 +229,7 @@ namespace SignalLost.Mudlands
         private bool wasInvulnerable;
         private Transform lookTarget;
         private Vector3 lookOffset;
+        private bool running;
 
         public Camera Camera => shot;
         public bool Skipped { get; private set; }
@@ -261,10 +264,28 @@ namespace SignalLost.Mudlands
             shot.fieldOfView = 50f;
             UiMenus.Open(host, true);
             MudHud.Letterbox(true);
+            running = true;
+            host.StartCoroutine(HoldPlayer());
+        }
+
+        // Whatever else switches walking back on (leaving the car, a respawn hand-off), it stays off until the end.
+        private IEnumerator HoldPlayer()
+        {
+            while (running)
+            {
+                if (movement != null && movement.enabled)
+                {
+                    movement.ResetMotion();
+                    movement.enabled = false;
+                }
+                if (player != null) player.Health.Invulnerable = true;
+                yield return null;
+            }
         }
 
         public void End()
         {
+            running = false;
             if (shot != null) UnityEngine.Object.Destroy(shot.gameObject);
             if (view != null) view.enabled = true;
             UiMenus.Close(host);
@@ -331,11 +352,8 @@ namespace SignalLost.Mudlands
                     Quaternion.LookRotation(lookTarget.position + lookOffset - shot.transform.position), Time.deltaTime * 6f);
         }
 
-        public bool CheckSkip()
-        {
-            if (!Skipped && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) Skipped = true;
-            return Skipped;
-        }
+        /// <summary>True once a test tool has skipped it (players can't).</summary>
+        public bool CheckSkip() => Skipped;
 
         public void Skip() => Skipped = true;
     }

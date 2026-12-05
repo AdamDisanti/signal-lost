@@ -168,8 +168,7 @@ namespace SignalLost.Mudlands
             "Now, the practical. Some oaf has barricaded the Rotwood haul road. 'Property of Kart Kong Raceway', if you please.",
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
             "Hold the drink button to chug your flask and call your ride. The kiosk will time you, apparently. Try to beat par.",
-            "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
-            "Oh, and the old logging track off our road, heading north-west? Jammed with logs. A car would shift them. Short cut to Rotwood."
+            "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time."
         };
         private static readonly string[] KongLines =
         {
@@ -246,7 +245,7 @@ namespace SignalLost.Mudlands
             if (kiosk != null) kiosk.PassedTest += Refresh;
             foreach (Destructible item in barricades) if (item != null) item.Broken += OnRoadwork;
             if (still != null) still.Broken += OnRoadwork;
-            foreach (SpiritGong gong in gongs) if (gong != null) gong.RungEvent += OnGong;
+            foreach (SpiritGong gong in gongs) if (gong != null) { gong.RungEvent += OnGong; gong.Missed += OnGongMissed; }
             if (dam != null) dam.Broken += OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut += OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated += Refresh;
@@ -265,7 +264,7 @@ namespace SignalLost.Mudlands
             if (kiosk != null) kiosk.PassedTest -= Refresh;
             foreach (Destructible item in barricades) if (item != null) item.Broken -= OnRoadwork;
             if (still != null) still.Broken -= OnRoadwork;
-            foreach (SpiritGong gong in gongs) if (gong != null) gong.RungEvent -= OnGong;
+            foreach (SpiritGong gong in gongs) if (gong != null) { gong.RungEvent -= OnGong; gong.Missed -= OnGongMissed; }
             if (dam != null) dam.Broken -= OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut -= OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated -= Refresh;
@@ -528,8 +527,19 @@ namespace SignalLost.Mudlands
         {
             if (spiritRoad != null) spiritRoad.RaiseNext();
             int rung = gongs.Count(g => g != null && g.Rung);
-            if (rung < gongs.Length) MudHud.Toast($"Something stirs under the water... ({rung} / {gongs.Length})", SpiritRoad.Spirit, 2.6f);
+            if (rung < gongs.Length) MudHud.Toast("Something stirs under the water...", SpiritRoad.Spirit, 2.6f);
             else MudHud.Toast("The Spirit Road rises out of the bog!", SpiritRoad.Spirit, 3f);
+            Setup(step);
+            Refresh();
+        }
+
+        // 12-05: a gong rung out of turn. No words: the road that has risen crashes back into the bog, and every gong is
+        // unrung, so the next one to ring is I again.
+        private void OnGongMissed(SpiritGong gong)
+        {
+            if (step != Step.Gongs) return;
+            if (spiritRoad != null) spiritRoad.Collapse();
+            foreach (SpiritGong each in gongs) if (each != null) each.Unring();
             Setup(step);
             Refresh();
         }
@@ -731,7 +741,6 @@ namespace SignalLost.Mudlands
                     int down = barricades.Count(b => b != null && b.IsBroken);
                     string text = $"Smash the haul road's barricades and still with the car (past Rotwood, north-west). " +
                                   $"Barricades {down} / {barricades.Length}, still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
-                    if (logJam != null && !logJam.IsBroken) text += "\nShort cut: ram the log jam off the camp road.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north-west past Rotwood. Break his go-kart first.";
@@ -742,11 +751,10 @@ namespace SignalLost.Mudlands
                 case Step.Gongs:
                 {
                     int rung = gongs.Count(g => g != null && g.Rung);
-                    return $"Ring the spirit gongs in Sinkmire Bog (north-east of camp) in order: gong {SpiritGong.Numeral(Mathf.Min(NextGong, 3))} next, {rung} / {gongs.Length} rung. " +
-                           "Don't stand on the stepping stones too long.";
+                    return $"Ring the three spirit gongs in Sinkmire Bog, north-east of camp, in order. {rung} / {gongs.Length} rung.";
                 }
                 case Step.Dam:
-                    return "Break the mud dam at the far end of the Spirit Road. Only an explosion will do: shoot the barrels at its foot, or crash the car into it.";
+                    return "Break the mud dam at the far end of the Spirit Road.";
                 case Step.Lanterns:
                     return $"Put out the cursed lanterns on the Lantern Road, north of Gumbo Flats: shoot them or ram the poles. " +
                            $"{lanterns.Count(l => l != null && l.Out)} / {lanterns.Length} out.";
@@ -756,7 +764,7 @@ namespace SignalLost.Mudlands
                 case Step.ReportTest: return "Passed! Show Cavendish your Learner's Permit back at camp.";
                 case Step.ReportPractical: return "Practical passed! Report to Cavendish at camp.";
                 case Step.ReportKong: return "Take the starter motor to Cavendish at camp.";
-                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish: it's a short cut home across the bog.";
+                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish at camp.";
                 case Step.ReportDam: return "The flood is draining. Report to Cavendish at camp.";
                 case Step.ReportSilt: return "Take the gyro stabilizer to Cavendish at camp.";
                 case Step.ReportLanterns: return "The road's dark. Report to Cavendish at camp.";
@@ -785,8 +793,8 @@ namespace SignalLost.Mudlands
             foreach (Destructible item in barricades) Signal(item, step == Step.Practical && item != null && !item.IsBroken);
             Signal(still, step == Step.Practical && still != null && !still.IsBroken);
             Signal(logJam, false);
-            int next = NextGong;
-            foreach (SpiritGong gong in gongs) Signal(gong, step == Step.Gongs && gong != null && !gong.Rung && gong.Order == next);
+            // 12-05: every gong not yet rung (the numerals on them say the order; the scanner doesn't).
+            foreach (SpiritGong gong in gongs) Signal(gong, step == Step.Gongs && gong != null && !gong.Rung);
             Signal(dam, step == Step.Dam && dam != null && !dam.IsBroken);
             foreach (CursedLantern lantern in lanterns) Signal(lantern, step == Step.Lanterns && lantern != null && !lantern.Out);
             foreach (CursedLantern lantern in hexLanterns) Signal(lantern, step == Step.HexLanterns && lantern != null && !lantern.Out, true);

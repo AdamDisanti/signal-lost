@@ -53,6 +53,9 @@ namespace SignalLost.Enemies.Desert
         {
             Ensure();
             if (boss != null && !Engaged.Contains(boss)) Engaged.Add(boss);
+            // The big bar says it all: no second, smaller readout on the crosshair when you aim at it (12-05).
+            if (boss is Component part)
+                foreach (SignalLost.Combat.Health health in part.GetComponentsInChildren<SignalLost.Combat.Health>(true)) health.HideReadout = true;
         }
 
         public static void Unregister(IBossBar boss) => Engaged.Remove(boss);
