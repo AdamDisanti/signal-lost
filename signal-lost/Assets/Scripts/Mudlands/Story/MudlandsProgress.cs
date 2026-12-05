@@ -22,6 +22,11 @@ namespace SignalLost.Mudlands
         /// job), so this flag is what keeps Drunk Driving unlocked on every stage after the Mudlands in the same session.
         /// </summary>
         public const string PermitFlag = "permit";
+        /// <summary>
+        /// Set once the Gaussian Brass Knuckles are earned in the Crystal Caves (<see cref="SignalLost.Melee.KnuckleUnlock"/>):
+        /// keeps them on every later stage of the session, as <see cref="PermitFlag"/> does for the car.
+        /// </summary>
+        public const string KnucklesFlag = "knuckles";
 
         private static readonly HashSet<string> Flags = new HashSet<string>();
 

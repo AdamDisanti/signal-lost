@@ -37,7 +37,7 @@ Menu **Signal Lost > Crystal Caves Enemies > Quartz Bat**:
   - **Separate rings:** at spawn each bat picks its own circle radius (**Radius Spread**, 0.6 m) and flying height (**Height Spread**, 0.4 m) within that much of the defaults. The lowest ring is 2.9 m up, still above the laser's 2.1 m reach.
   - **Taking turns:** a shared count allows at most **Max Divers** (default 2, range 1-4) bats to be winding up, swooping or hanging low at once. A bat whose swoop timer is up keeps circling until a turn frees. A dead or disabled bat frees its turn at once. `QuartzBat.DivingCount` exposes the count.
 - **Shooting:** only bolts that hit the chest crystal do damage. Bolts that hit its wings or body glance off. A full-charge burst nearby doesn't hurt it either.
-- **Melee:** swings hurt it anywhere, but only reach it while it swoops or hangs low.
+- **Melee:** swings hurt it anywhere, but only reach it while it swoops or hangs low. Since 12-02 punches count too (they used to do nothing: its filter only knew the laser swing). A punch hits it exactly as hard as the laser's swing at the same combo step (10 / 10 / 20), whatever the knuckle tier (Amanda: Knuckles I = a laser swing).
 - **Stun:** the laser's combo finisher stuns it, like all fodder ([enemy rules](enemy-rules.md)). It spins in place in the air.
 - **Leash:** a 14 m territory with the shared leash and heal rule, like all fodder. Once it engages, it follows the player out of that 14 m area and only gives up past 28 m (fixed 11-11: it used to freeze in the air 4 s after the player left the 14 m area).
 - **Movement:** its NavMeshAgent walks the ground under it, which keeps it inside cave walls; the model flies above that point. It needs a NavMesh like the other fodder.

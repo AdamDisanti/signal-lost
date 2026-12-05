@@ -43,6 +43,11 @@ namespace SignalLost.Editor
         public static readonly Vector2 Camp = new Vector2(150f, -166f);
         public const float CampHeight = 11f;
         public const float CampClearRadius = 16f; // kept open around the camp for the trophy stands of later levels
+        /// <summary>Knuckle Down's gauss forge (12-02): the ledge's west end, eased level at its own height so the bench stands flat.</summary>
+        public static readonly Vector2 ForgePad = new Vector2(102f, -188f);
+        private const float ForgePadInner = 3.5f, ForgePadOuter = 9f;
+        /// <summary>No bushes, rocks or trees this close to the forge.</summary>
+        public const float ForgePadClearRadius = 6f;
 
         // The cove: rocks stepping down from the ledge to the water, where the dock starts. It points at the cave mouth,
         // so the mouth can be seen from the dock up the cove.
@@ -201,15 +206,23 @@ namespace SignalLost.Editor
         // stacked rock blocks, with a flat pad for the camp and lower ground at the top of the cove.
         private static float ShelfHeight(float x, float z)
         {
+            float h = OpenShelfHeight(x, z);
+            // The forge's pad, at the ground's own height under its centre, so it levels the spot without a mound or a pit.
+            h = Pad(h, x, z, ForgePad, ForgePadInner, ForgePadOuter, OpenShelfHeight(ForgePad.x, ForgePad.y));
+            // The camp's pad goes last, so nothing else tilts it: the whole camp stands on level ground.
+            return Pad(h, x, z, Camp, CampClearRadius - 2f, CampClearRadius + 8f, CampHeight);
+        }
+
+        // The ledge before the forge's and the camp's pads.
+        private static float OpenShelfHeight(float x, float z)
+        {
             Polar(x, z, out float r, out float angle);
             float inland = Smooth(CoastAt(angle), MassifAt(angle) + 10f, r);
             float h = 9.5f + 4f * inland + 2.2f * Noise(x, z, 26f, 7f) + Noise(x, z, 9f, 8f);
             // Soft terraces, 2 m apart: each step is a rounded rise, gentle enough to walk up anywhere.
             float level = Mathf.Floor(h / 2f);
             h = Mathf.Lerp(h, (level + Smooth(0.25f, 0.75f, h / 2f - level)) * 2f, 0.35f);
-            h = Pad(h, x, z, CoveTop, 8f, 36f, CoveTopHeight); // eased over a wide circle, so the ledge rises gently from the cove
-            // The camp's pad goes last, so nothing else tilts it: the whole camp stands on level ground.
-            return Pad(h, x, z, Camp, CampClearRadius - 2f, CampClearRadius + 8f, CampHeight);
+            return Pad(h, x, z, CoveTop, 8f, 36f, CoveTopHeight); // eased over a wide circle, so the ledge rises gently from the cove
         }
 
         // The cove's rocks: from the top of the cove (0) down to the water's edge (1), then on under the water, in low

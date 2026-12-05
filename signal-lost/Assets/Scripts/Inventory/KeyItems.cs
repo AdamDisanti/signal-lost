@@ -12,13 +12,15 @@ namespace SignalLost.Inventory
         public const string KartWheel = "kart_wheel";
         public const string MudstoneBead = "mudstone_bead";
         public const string WitchEmber = "witch_ember";
+        public const string GaussKnuckles = "gauss_knuckles";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [LearnersPermit] = "Learner's Permit",
             [KartWheel] = "Kart Wheel",
             [MudstoneBead] = "Mudstone Bead",
-            [WitchEmber] = "Witch Ember"
+            [WitchEmber] = "Witch Ember",
+            [GaussKnuckles] = "Gaussian Brass Knuckles"
         };
 
         public static string Name(string id)
