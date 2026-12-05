@@ -24,14 +24,19 @@ namespace SignalLost.Mudlands
     /// smash breaks a wall.</item>
     /// <item><b>Earth rush:</b> punches the ground and a line of spikes runs at you over cracking ground (20). Jump or
     /// sidestep; he is winded for 1.2 s after.</item>
-    /// <item><b>Phase 2:</b> a pillar leap with an elbow drop (24 in a ring), and a listening stance that parries melee
-    /// from the front with a palm strike (12, a big shove). Hit him from the side or behind.</item>
+    /// <item><b>Phase 2, Stone Fist (65%):</b> a pillar leap with an elbow drop (24 in a ring), and a listening stance
+    /// that parries melee from the front with a palm strike (12, a big shove). Hit him from the side or behind.</item>
+    /// <item><b>Phase 3, Landslide (30%, 12-04):</b> "The mountain wakes." The earth rush splits into three lines in a fan,
+    /// mud balls come five at a time, and the <b>tremor</b>: he raises both arms (a 13.5 m ring warns), then slams his palms
+    /// into the ground and three rings of rock spikes burst out from him one after another (12 a spike; jump each ring as
+    /// it reaches you). He is winded after it.</item>
+    /// <item>Phase names on the boss bar: Still Water, Stone Fist, Landslide.</item>
     /// </list>
     /// 480 HP. Drops the Gyro Stabilizer and a Mudstone Bead (Shockwave Shocks).
     /// </summary>
     public sealed class MudbenderOtter : MudBoss
     {
-        private enum State { Idle, Reposition, MudBall, Wall, Rush, Winded, Pillar, Leap, Stance, Palm, Dazed, Opener, Stomp }
+        private enum State { Idle, Reposition, MudBall, Wall, Rush, Winded, Pillar, Leap, Stance, Palm, Dazed, Opener, Stomp, Tremor }
 
         private static readonly Color Fur = new Color(0.42f, 0.28f, 0.18f), Cream = new Color(0.9f, 0.82f, 0.66f),
             Robe = new Color(0.27f, 0.52f, 0.28f), RobeDark = new Color(0.16f, 0.34f, 0.2f), Blindfold = new Color(0.96f, 0.96f, 0.94f);
@@ -45,6 +50,53 @@ namespace SignalLost.Mudlands
         private FirstPersonController playerMovement;
 
         public override string Subtitle => "Master of the Muddy Way";
+
+        // ---------- Phases (12-04: three named phases, like the desert bosses) ----------
+        // Phase 2 is the base class's (Phase Two At, 65% in the Mudlands scene); phase 3, Landslide, is his own.
+
+        private const float LandslideAt = 0.30f, LandslideShift = 1.6f;
+        private bool landslide, landslidePending, landslideAnnounced;
+        private float landslideShiftStart, landslideShiftUntil = float.NegativeInfinity, nextTremor;
+
+        public override float PhaseThreeAt => LandslideAt;
+        public override int DisplayPhase => landslide ? 3 : Phase;
+        public override string PhaseTitle => DisplayPhase >= 3 ? "Landslide" : DisplayPhase == 2 ? "Stone Fist" : "Still Water";
+        public override bool InPhaseShift => base.InPhaseShift || Time.time < landslideShiftUntil;
+
+        private void CheckLandslide()
+        {
+            if (landslide || Phase != 2 || IsDead || Health == null || Health.Normalized > LandslideAt) return;
+            landslide = landslidePending = true; // starts as soon as he's on his feet (not mid-leap or mid-throw)
+        }
+
+        private void StartLandslide()
+        {
+            landslidePending = false;
+            landslideAnnounced = false;
+            Enter(State.Idle);
+            Halt();
+            landslideShiftStart = Time.time;
+            landslideShiftUntil = Time.time + LandslideShift;
+            nextTremor = landslideShiftUntil + 1.2f;
+            nextRush = Mathf.Max(nextRush, landslideShiftUntil + 4f);
+        }
+
+        // The Landslide shift: he sinks into his stance, then stamps and the dojo shakes ("The mountain wakes.").
+        private void UpdateLandslideShift()
+        {
+            Halt();
+            float s = Time.time - landslideShiftStart;
+            if (Random.value < 0.35f)
+                Dust(Home + Random.insideUnitSphere.Flatten() * DojoRadius, 6, 0.8f);
+            if (landslideAnnounced || s < 0.6f) return;
+            landslideAnnounced = true;
+            Say("The mountain wakes.", new Color(0.8f, 1f, 0.8f), 2.2f, 4f);
+            SignalLost.Enemies.Desert.MiniBossHud.Message("SILT: LANDSLIDE!", new Color(0.75f, 1f, 0.6f));
+            Sfx.PlayAt("gong", transform.position, 1f, 0.6f, 60f);
+            Sfx.PlayAt("laser_slam", transform.position, 1f, 0.4f, 60f);
+            CameraShake.Add(0.5f);
+            Dust(transform.position, 50, 1.2f);
+        }
 
         // ---------- Model ----------
 
@@ -361,6 +413,7 @@ namespace SignalLost.Mudlands
 
         protected override void TickCombat(float dt)
         {
+            if (landslidePending && state != State.Leap && state != State.Pillar && state != State.Opener) { StartLandslide(); return; }
             stateTime += dt;
             UpdateShove(dt);
             Listen();
@@ -392,6 +445,7 @@ namespace SignalLost.Mudlands
                     break;
                 case State.Opener: UpdateOpener(dt); break;
                 case State.Stomp: UpdateStomp(dt); break;
+                case State.Tremor: UpdateTremor(dt); break;
             }
         }
 
@@ -400,6 +454,13 @@ namespace SignalLost.Mudlands
             TurnToward(heard, 240f * dt);
             if (boulder != null) { Enter(State.Opener); return; } // the opening throw got interrupted (a car wall)
             float distance = PlayerDistance;
+            if (landslide && Time.time >= nextTremor && distance < TremorReach + 0.5f)
+            {
+                Enter(State.Tremor);
+                ring = GroundRing.Spawn(transform.position, TremorReach, new Color(0.75f, 1f, 0.5f, 0.35f), this);
+                Say("HRRMMM...", new Color(0.8f, 1f, 0.8f), TremorWindup, 5f);
+                return;
+            }
             if (Phase == 2 && Time.time >= nextStance && distance < 6f) { Enter(State.Stance); Say("...", Blindfold, 1.2f, 4f); return; }
             if (Phase == 2 && Time.time >= nextPillar && distance > 5f) { Enter(State.Pillar); return; }
             if (distance < 4f && state != State.Reposition)
@@ -494,12 +555,12 @@ namespace SignalLost.Mudlands
             float windup = Phase == 2 ? 0.55f : 0.7f;
             if (held.childCount > 0) held.GetChild(0).localScale = Vector3.one * Mathf.Clamp01(stateTime / windup);
             if (stateTime < windup) return;
-            int count = Phase == 2 ? 3 : 1;
+            int count = landslide ? 5 : Phase == 2 ? 3 : 1;
             Vector3 aim = heard;
             Vector3 side = Vector3.Cross(Vector3.up, (aim - transform.position).Flatten().normalized);
             for (int i = 0; i < count; i++)
             {
-                Vector3 target = aim + side * (count == 1 ? 0f : (i - 1) * 4f);
+                Vector3 target = aim + side * ((i - (count - 1) * 0.5f) * (count >= 5 ? 3.2f : 4f));
                 Transform ball = MudArt.Part(null, "Mud Ball", Vector3.zero, Quaternion.identity, "otter_mudball", MudBallMesh);
                 GameObject owner = gameObject;
                 float distance = Vector3.Distance(held.position, target);
@@ -513,7 +574,7 @@ namespace SignalLost.Mudlands
             }
             if (Quiet) Say("?", Blindfold, 0.8f, 5f);
             Sfx.PlayAt("chain_swish", transform.position, 0.8f, 0.6f, 35f);
-            nextBall = Time.time + (Phase == 2 ? 2.2f : 3f);
+            nextBall = Time.time + (landslide ? 2.6f : Phase == 2 ? 2.2f : 3f);
             Enter(State.Idle);
         }
 
@@ -617,13 +678,63 @@ namespace SignalLost.Mudlands
             {
                 nextSpike = Time.time + 0.11f;
                 spikesLaid++;
-                RockSpike.Spawn(Ground(rushFrom + rushDirection * (1.5f + spikesLaid * 1.25f)), gameObject, 20f);
+                // Landslide: the rush splits into three lines in a fan (the middle one straight at you).
+                int lines = landslide ? 3 : 1;
+                for (int line = 0; line < lines; line++)
+                {
+                    Vector3 direction = Quaternion.Euler(0f, (line - (lines - 1) * 0.5f) * 24f, 0f) * rushDirection;
+                    RockSpike.Spawn(Ground(rushFrom + direction * (1.5f + spikesLaid * 1.25f)), gameObject, 20f);
+                }
             }
             if (spikesLaid >= 15 && stateTime > 2.4f)
             {
                 Enter(State.Winded);
                 Say("*huff*", Blindfold, 1.2f, 4f);
                 nextRush = Time.time + 8f;
+            }
+        }
+
+        // The tremor (Landslide only, when you're within his usual 14 m): arms up while a 13.5 m ring fills, then both
+        // palms into the ground and three rings of rock spikes burst out from him one after another (4.5, 9 and 13.5 m,
+        // 0.5 s apart). Each spike does 12 and a jump clears it; standing between the rings is safe. Winded afterwards:
+        // the opening.
+        private const float TremorWindup = 1.1f, TremorReach = 13.5f, TremorRingGap = 0.5f;
+        private static readonly float[] TremorRings = { 4.5f, 9f, 13.5f };
+        private int tremorRingsDone;
+
+        private void UpdateTremor(float dt)
+        {
+            Halt();
+            TurnToward(heard, 200f * dt);
+            if (ring != null) ring.Progress = Mathf.Clamp01(stateTime / TremorWindup);
+            if (stateTime < TremorWindup) { tremorRingsDone = 0; return; }
+            if (ring != null) { ring.Finish(); ring = null; }
+            int due = Mathf.Min(TremorRings.Length, 1 + Mathf.FloorToInt((stateTime - TremorWindup) / TremorRingGap));
+            while (tremorRingsDone < due)
+            {
+                if (tremorRingsDone == 0)
+                {
+                    CameraShake.Add(0.45f);
+                    Dust(transform.position, 40, 1f);
+                    Sfx.PlayAt("laser_slam", transform.position, 1f, 0.5f, 50f);
+                    Say("HA!", new Color(0.8f, 1f, 0.8f), 0.8f, 6f);
+                }
+                float radius = TremorRings[tremorRingsDone];
+                int spikes = Mathf.Max(8, Mathf.RoundToInt(radius * Mathf.PI * 2f / 1.8f));
+                float start = Random.value * 360f;
+                for (int i = 0; i < spikes; i++)
+                {
+                    float angle = (start + i * 360f / spikes) * Mathf.Deg2Rad;
+                    RockSpike.Spawn(Ground(transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius), gameObject, 12f);
+                }
+                Sfx.PlayAt("stone_rise", transform.position, 0.9f, 0.8f - tremorRingsDone * 0.1f, 50f);
+                tremorRingsDone++;
+            }
+            if (tremorRingsDone >= TremorRings.Length && stateTime > TremorWindup + TremorRings.Length * TremorRingGap + 0.3f)
+            {
+                nextTremor = Time.time + Random.Range(9f, 11f);
+                Enter(State.Winded);
+                Say("*huff*", Blindfold, 1.2f, 4f);
             }
         }
 
@@ -671,6 +782,12 @@ namespace SignalLost.Mudlands
         // ---------- Reactions ----------
 
         protected override void OnBossHit(float amount, GameObject source, Vector3 away)
+        {
+            ReactToHit(amount, source);
+            CheckLandslide();
+        }
+
+        private void ReactToHit(float amount, GameObject source)
         {
             if (state == State.Stance)
             {
@@ -724,7 +841,11 @@ namespace SignalLost.Mudlands
             Sfx.PlayAt("gong", transform.position, 0.8f, 0.8f, 60f);
         }
 
-        protected override void UpdatePhaseShift(float dt) => Halt();
+        protected override void UpdatePhaseShift(float dt)
+        {
+            if (Time.time < landslideShiftUntil) UpdateLandslideShift();
+            else Halt();
+        }
 
         protected override void OnReset()
         {
@@ -734,6 +855,8 @@ namespace SignalLost.Mudlands
             pillar = null;
             DropBoulder();
             AgentUtil.Reenable(Agent, 8f);
+            landslide = landslidePending = false;
+            landslideShiftUntil = float.NegativeInfinity;
             Enter(State.Idle);
         }
 
@@ -832,6 +955,28 @@ namespace SignalLost.Mudlands
                     lean = 60f * Mathf.Clamp01(stateTime / 0.9f);
                     armRLift = -120f;
                     armLLift = -40f;
+                    break;
+                case State.Tremor:
+                    if (stateTime < TremorWindup)
+                    {
+                        // Both arms rising high over his head as the ring fills, sinking into a deep stance.
+                        float rise = Mathf.Clamp01(stateTime / TremorWindup);
+                        armRLift = Mathf.Lerp(-80f, -175f, rise);
+                        armLLift = Mathf.Lerp(-100f, -175f, rise);
+                        legs = -45f;
+                        spread = 30f;
+                        lean = -10f * rise;
+                    }
+                    else
+                    {
+                        // Palms driven into the ground.
+                        legs = -60f;
+                        spread = 34f;
+                        armRLift = 30f;
+                        armLLift = 30f;
+                        lean = 45f;
+                        torsoY -= 0.15f;
+                    }
                     break;
                 case State.Stomp:
                     // Crouched low, arms drawn back, ready to stamp.

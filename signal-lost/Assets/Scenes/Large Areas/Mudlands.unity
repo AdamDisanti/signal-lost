@@ -98936,7 +98936,7 @@ MonoBehaviour:
   displayName: Kart Kong
   partName: Auxiliary Starter Motor
   arenaRadius: 34
-  phaseTwoAt: 0.5
+  phaseTwoAt: 0.3
   phaseShiftTime: 1.5
   patrolPoints: []
   patrolRadius: 9
@@ -104551,7 +104551,7 @@ MonoBehaviour:
   displayName: Granny Drowse
   partName: Antigrav Coil
   arenaRadius: 28
-  phaseTwoAt: 0.5
+  phaseTwoAt: 0.65
   phaseShiftTime: 1.5
   patrolPoints: []
   patrolRadius: 9
@@ -112335,7 +112335,7 @@ MonoBehaviour:
   displayName: Clutch McCheddar
   partName: Landing Gear
   arenaRadius: 36
-  phaseTwoAt: 0.66
+  phaseTwoAt: 0.65
   phaseShiftTime: 1.5
   patrolPoints: []
   patrolRadius: 9
@@ -118985,7 +118985,7 @@ MonoBehaviour:
   displayName: Silt the Mudbender
   partName: Gyro Stabilizer
   arenaRadius: 22
-  phaseTwoAt: 0.5
+  phaseTwoAt: 0.65
   phaseShiftTime: 1.5
   patrolPoints: []
   patrolRadius: 9

@@ -22,7 +22,7 @@ namespace SignalLost.Mudlands
     /// <b>rev and ram</b> (stops, revs with smoking tyres for 0.8 s, then charges in a nearly straight line, a comedy
     /// "BONK!" for 4 and a small shove; a miss ends in a skid) and the <b>donut</b> (when you're close: a ring warning,
     /// then he spins on the spot flinging mud, 3 inside 4 m, leaving a slowing mud patch). The kart stage is meant to be
-    /// nearly harmless. The kart soaks up 75% of damage, and gives out at half health if it hasn't broken by then.</item>
+    /// nearly harmless. The kart soaks up 75% of damage, and gives out at 65% health if it hasn't broken by then.</item>
     /// <item><b>Breaking the kart:</b> a charged bolt (20+), the combo finisher, a heavy jump smash or the car. The kart
     /// spins out and falls apart (every scrap part flies off on its own, away from where he lands), he's thrown clear
     /// and lands on his backside holding the steering wheel, stares at it, gets up, beats his chest and screams
@@ -37,8 +37,11 @@ namespace SignalLost.Mudlands
     /// gallop; dazed if he hits a tyre wall), and a banana snack (sits on the ground and peels a real banana; heals 12%
     /// unless a heavy hit makes him choke; the peel slips him if he charges over it). He picks among the moves that suit
     /// your distance and rarely repeats one.</item>
-    /// <item><b>Furious</b> (base phase 2, half health): he roars and pounds the ground; quicker wind-ups, two tyres per
-    /// toss, three per bowl, a backhand with each arm, two spine volleys.</item>
+    /// <item><b>Furious</b> (base phase 2, at 30% health): he roars and pounds the ground; quicker wind-ups, two tyres per
+    /// toss, three per bowl, a backhand with each arm, two spine volleys, and the <b>tyre rain</b> (chest-beat, then five
+    /// tyres hurled high that come down on marked rings round you, 18 each, and roll off when they land).</item>
+    /// <item><b>Phase names</b> on the boss bar (12-04, like the desert bosses): 1 <i>Joyride</i> (the kart), 2
+    /// <i>Tantrum</i> (from the kart breaking, at 65% at the latest), 3 <i>Going Bananas</i> (30%).</item>
     /// </list>
     /// The body is a code-built rig posed every frame (two-bone IK for the arms and legs; a knuckle-walk and a gallop
     /// gait with planted hands and feet), with a flapping scarf tail and flag. 520 HP. Drops the Auxiliary Starter Motor
@@ -46,7 +49,7 @@ namespace SignalLost.Mudlands
     /// </summary>
     public sealed class KartKong : MudBoss
     {
-        private enum State { Laps, Rev, Ram, Donut, Breaking, Idle, Swipe, Pound, Rush, Dazed, Toss, Snack, Choke, Slip, Leap, Roar, Spines, Volley }
+        private enum State { Laps, Rev, Ram, Donut, Breaking, Idle, Swipe, Pound, Rush, Dazed, Toss, Snack, Choke, Slip, Leap, Roar, Spines, Volley, TyreRain }
         private enum Gesture { None, Wave, ThumbsUp, FistPump, Honk, Vroom, Whee }
 
         // Alien: purple fur, lilac skin, bone tusks and spines with violet-glowing tips, amber slit eyes. Enraged, the
@@ -80,7 +83,7 @@ namespace SignalLost.Mudlands
 
         private State state = State.Laps;
         private float stateTime, nextBump, nextDonut, nextRush, nextToss, nextPound, nextSnack, nextLapEmote, eaten;
-        private float nextLeap, nextRoar, nextSpines, nextVolley, idleUntil, nextSteam;
+        private float nextLeap, nextRoar, nextSpines, nextVolley, nextTyreRain, idleUntil, nextSteam;
         private bool kartBroken, interrupted, poundLanded, roared, enraged;
         private int lap, shots;
         private State lastMove = State.Idle;
@@ -119,6 +122,10 @@ namespace SignalLost.Mudlands
 
         public override string Subtitle => "Speedway champion (self-declared)";
         public override int DisplayPhase => !kartBroken ? 1 : Phase == 2 ? 3 : 2;
+        /// <summary>The kart gives out at this fraction of his health if nothing has broken it yet (the bar's first notch).</summary>
+        private const float KartGivesOutAt = 0.65f;
+        public override float[] PhaseMarks => new[] { KartGivesOutAt, PhaseTwoAt };
+        public override string PhaseTitle => DisplayPhase >= 3 ? "Going Bananas" : DisplayPhase == 2 ? "Tantrum" : "Joyride";
         public bool KartBroken => kartBroken;
 
         protected override void Awake()
@@ -959,6 +966,7 @@ namespace SignalLost.Mudlands
                 case State.Roar: UpdateRoar(dt, quick); break;
                 case State.Spines: UpdateSpines(dt, quick); break;
                 case State.Volley: UpdateVolley(dt, quick); break;
+                case State.TyreRain: UpdateTyreRain(dt, quick); break;
                 default: Enter(State.Idle); break; // a kart state with no kart: never sit back down
             }
         }
@@ -1000,6 +1008,7 @@ namespace SignalLost.Mudlands
                 if (distance > 7f && distance < 20f && now >= nextLeap) Offer(State.Leap, 2.4f);
                 if (distance > 5f && now >= nextToss) Offer(State.Toss, 2f);
                 if (distance > 5f && distance < 26f && now >= nextVolley) Offer(State.Volley, 2f);
+                if (Phase == 2 && distance > 4f && distance < 24f && now >= nextTyreRain) Offer(State.TyreRain, 2.6f);
             }
             if (count == 0)
             {
@@ -1614,6 +1623,54 @@ namespace SignalLost.Mudlands
             if (run > 1.3f) { Enter(State.Idle); nextRush = Time.time + 5f; }
         }
 
+        // Tyre rain (Going Bananas only): beats his chest ("OOH OOH AAH!"), then hurls five tyres high into the air, one
+        // from each hand in turn. Each comes down on a marked ring (the first on you, the rest within 6 m of you): 18 and
+        // a shove inside 1.8 m, then it rolls off away from where it landed. One in five is burning. Keep moving.
+        private const float TyreRainWindup = 0.8f, TyreRainGap = 0.3f, TyreRainRing = 1.8f;
+        private const int TyreRainCount = 5;
+
+        private void UpdateTyreRain(float dt, float quick)
+        {
+            Halt();
+            TurnToward(PlayerPosition, 260f * dt);
+            float windup = TyreRainWindup * quick;
+            if (stateTime < windup)
+            {
+                if (stateTime < dt) Say("OOH OOH AAH!", Angry, windup + 0.4f, 6f);
+                if (Mathf.Repeat(stateTime, 0.14f) < dt) Sfx.PlayAt("player_land", transform.position, 0.6f, 0.6f, 30f);
+                return;
+            }
+            int due = Mathf.Min(TyreRainCount, 1 + Mathf.FloorToInt((stateTime - windup) / (TyreRainGap * quick)));
+            while (shots < due)
+            {
+                Vector2 scatter = shots == 0 ? Vector2.zero : Random.insideUnitCircle.normalized * Random.Range(2.5f, 6f);
+                Vector3 land = Ground(PlayerPosition + new Vector3(scatter.x, 0f, scatter.y));
+                bool burning = Random.value < 0.2f;
+                Vector3 from = transform.TransformPoint(new Vector3(shots % 2 == 0 ? 0.6f : -0.6f, 2.6f, 0.3f));
+                Transform model = MudArt.Part(null, "Tyre", Vector3.zero, Quaternion.identity, burning ? "kong3_tire_burning" : "kong3_tire", RollingTire.Mesh(burning));
+                GameObject owner = gameObject;
+                Vector3 kongAt = transform.position;
+                Lob.Throw(model, from, land, 1.15f + shots * 0.04f, 9f, at =>
+                {
+                    CameraShake.Add(0.15f);
+                    Dust(at, 18, 0.7f);
+                    Sfx.PlayAt("car_crash", at, 0.45f, 1.3f, 35f);
+                    HurtInCircle(at, TyreRainRing, 18f, 3f);
+                    Vector3 away = (at - kongAt).Flatten();
+                    if (away.sqrMagnitude < 0.01f) away = Random.insideUnitSphere.Flatten();
+                    RollingTire.Spawn(at, Quaternion.Euler(0f, Random.Range(-35f, 35f), 0f) * away.normalized, burning, owner, 6.5f);
+                }, TyreRainRing, new Color(1f, 0.45f, 0.2f, 0.5f));
+                Sfx.PlayAt("chain_swish", transform.position, 0.9f, 0.45f, 35f);
+                shots++;
+            }
+            if (shots >= TyreRainCount && stateTime > windup + TyreRainCount * TyreRainGap * quick + 0.4f)
+            {
+                nextTyreRain = Time.time + 10f;
+                nextToss = Mathf.Max(nextToss, Time.time + 2f);
+                Enter(State.Idle);
+            }
+        }
+
         // The tyre toss: reaches behind his back and pulls out a tyre (don't ask), hoists it overhead, hurls it. It
         // lands ahead of you and rolls at you. One in four is a burning tyre.
         private const float TossReach = 0.35f, TossLift = 0.8f;
@@ -1719,6 +1776,7 @@ namespace SignalLost.Mudlands
             {
                 if (heavy) { BreakKart(); return; }
                 if (!IsDead) Health.Heal(amount * 0.75f); // the kart takes most of it
+                if (!IsDead && Health.Normalized <= KartGivesOutAt) { BreakKart(); return; } // worn down: it gives out
                 Say("*clang*", new Color(0.85f, 0.85f, 0.85f), 0.5f, 4f);
                 return;
             }
@@ -1736,7 +1794,7 @@ namespace SignalLost.Mudlands
         protected override void OnPhaseTwo()
         {
             roared = false;
-            // Furious always means on foot: if he's somehow still driving at half health, the kart gives out now.
+            // Furious always means on foot: if he's somehow still driving at 30% health, the kart gives out now.
             if (!kartBroken) { BreakKart(); return; }
             // Whatever he was in the middle of (a snack, a leap in the air, a wind-up) stops for the roar.
             if (state != State.Breaking) Enter(State.Idle);
@@ -1744,7 +1802,7 @@ namespace SignalLost.Mudlands
             Sfx.PlayAt("kong_roar", transform.position, 1f, 0.8f, 60f);
         }
 
-        // Half health: standing tall, roaring and beating his chest, then both fists into the ground (no damage).
+        // Going Bananas (30%): standing tall, roaring and beating his chest, then both fists into the ground (no damage).
         protected override void UpdatePhaseShift(float dt)
         {
             Halt();
@@ -1780,6 +1838,7 @@ namespace SignalLost.Mudlands
             spineGrowth = 1f;
             bristle = 0f;
             lastMove = State.Idle;
+            nextTyreRain = 0f;
             Enter(State.Laps);
             BananaPeel.ClearAll();
         }
@@ -1874,6 +1933,7 @@ namespace SignalLost.Mudlands
                 case State.Choke: target = ChokePose(t); rate = 14f; look = 0.2f; mood = Mood.Hurt; break;
                 case State.Slip: target = SlipPose(t, ref rate); look = 0f; mood = Mood.Shock; break;
                 case State.Toss: target = TossPose(t); rate = 16f; mood = Mood.Angry; break;
+                case State.TyreRain: target = TyreRainPose(t); rate = 16f; mood = stateTime < TyreRainWindup * Quick ? Mood.Angry : Mood.Furious; break;
                 case State.Snack: target = SnackPose(dt, t, ref rate, ref look); mood = Mood.Laugh; break;
                 case State.Leap: target = LeapPose(t, ref rate, ref lift); look = 0.5f; mood = Mood.Furious; break;
                 case State.Roar: target = RoarPose(t, ref rate); look = stateTime < RoarWindup * Quick ? 0.2f : 0.9f; mood = stateTime < RoarWindup * Quick ? Mood.Angry : Mood.Furious; break;
@@ -2174,6 +2234,33 @@ namespace SignalLost.Mudlands
                 FootLRot = Quaternion.Euler(0f, -18f, 0f),
                 FootRRot = Quaternion.Euler(0f, 18f, 0f),
             };
+        }
+
+        // Tyre rain: the chest-beat, then one arm after the other flings up overhead as each tyre goes (a tyre appears in
+        // the throwing hand on the way up), with a hop of the hips on every throw.
+        private Pose TyreRainPose(float t)
+        {
+            float quick = Quick, windup = TyreRainWindup * quick;
+            if (stateTime < windup) return ChestBeat(t, 4f);
+            Pose p = StandPose(t);
+            float throws = (stateTime - windup) / (TyreRainGap * quick);
+            int i = Mathf.Min(Mathf.FloorToInt(throws), TyreRainCount - 1);
+            float k = Mathf.Clamp01(throws - i);
+            var low = new Vector3(0.62f, 1.55f, 0.65f);
+            var high = new Vector3(0.42f, 3.35f, 0.35f);
+            // The throwing arm sweeps up and holds; the other comes back down ready for the next.
+            Vector3 up = Vector3.Lerp(low, high, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 2.2f)));
+            Vector3 down = Vector3.Lerp(high, low, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.6f)));
+            bool rightThrows = i % 2 == 0;
+            Vector3 right = rightThrows ? up : down, left = rightThrows ? down : up;
+            p.HandR = right;
+            p.HandL = new Vector3(-left.x, left.y, left.z);
+            p.HandRRot = Bone(Vector3.up + Vector3.forward * 0.3f, Vector3.forward);
+            p.HandLRot = Bone(Vector3.up + Vector3.forward * 0.3f, Vector3.forward);
+            p.Spine = Quaternion.Euler(-14f, rightThrows ? -8f : 8f, 0f);
+            p.Head = Quaternion.Euler(-30f, 0f, 0f);
+            p.Hip.y += 0.08f * Mathf.Sin(k * Mathf.PI);
+            return p;
         }
 
         // Up tall, head back, fists drumming on his chest.

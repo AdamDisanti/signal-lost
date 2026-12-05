@@ -25,12 +25,12 @@ namespace SignalLost.Mudlands
     /// <item><b>Entrance:</b> the true Akira slide: he blasts past a camera low on the road, throws the chopper sideways
     /// and slides <i>away</i> from it in slow motion, bike laid over toward the lens, left boot braking in a fan of
     /// sparks, three smoke trails and the tail light streaking; then the aviators, the line, the gang and his name.</item>
-    /// <item><b>Phase 1:</b> ride-by ram (feet down, burnout and headlight flash, then a charge), donuts (inside boot
+    /// <item><b>Phase 1, Easy Rider:</b> ride-by ram (feet down, burnout and headlight flash, then a charge), donuts (inside boot
     /// planted, chain twirling, flinging mud), mud rooster (waves bye-bye over his shoulder, then a cone of mud: mud in
     /// your eyes), gang call (a two-finger whistle: biker mice).</item>
-    /// <item><b>Phase 2 (66%):</b> he wraps his chain round his fist; adds a ramp jump (a no-footer in the air onto a
+    /// <item><b>Phase 2, Chain Gang (65%):</b> he wraps his chain round his fist; adds a ramp jump (a no-footer in the air onto a
     /// marked shadow) and a chain whip; bigger gangs; quicker rams.</item>
-    /// <item><b>Phase 3 (33%):</b> he slaps the nitro button: purple exhaust and underglow, double rams, donuts leave a
+    /// <item><b>Phase 3, Nitro (30%):</b> he slaps the nitro button: purple exhaust and underglow, double rams, donuts leave a
     /// ring of fire.</item>
     /// <item><b>Wipe-outs:</b> a ram into the gas pumps or the ramp's side, a full-charge bolt during a ram, or the car:
     /// the bike slides out from under him, he tumbles, sits dazed, dusts himself off and gets back on (3 s at 1.5x
@@ -38,7 +38,7 @@ namespace SignalLost.Mudlands
     /// <item><b>The getaway:</b> at 15% he stops taking damage and pulls a wheelie up the Gator Causeway. Drunk Driving
     /// is free for the chase; ram him before the jump ramp short of the County Line and he goes over the handlebars.
     /// If he reaches it he lines up, hits the nitro and jumps out of bounds (slow motion off the lip, a whip and a
-    /// wave at the top, gone over the ridge's treeline with a twinkle), heals back to 33% and roars back
+    /// wave at the top, gone over the ridge's treeline with a twinkle), heals back to 30% and roars back
     /// into the lot.</item>
     /// </list>
     /// 1100 HP. Drops the Landing Gear (the stage's main part) and Clutch's Aviators (a camp trophy).
@@ -49,7 +49,7 @@ namespace SignalLost.Mudlands
         private enum Gesture { None, Point, Beckon, Wave, FistPump, Whistle, Toss }
 
         public const string TrophyId = "clutch_aviators";
-        private const float EscapeAt = 0.15f, PhaseThree = 0.33f, WipeOutTime = 3f;
+        private const float EscapeAt = 0.15f, PhaseThree = 0.30f, WipeOutTime = 3f;
 
         [Header("Clutch")]
         [SerializeField] private GameObject gangPrefab;
@@ -128,6 +128,8 @@ namespace SignalLost.Mudlands
         public override string Subtitle => "President, Swamp Rats MC";
         public override float PhaseThreeAt => PhaseThree;
         public override int DisplayPhase => Stage;
+        // Phase names on the boss bar (12-04, like the desert bosses).
+        public override string PhaseTitle => DisplayPhase >= 3 ? "Nitro" : DisplayPhase == 2 ? "Chain Gang" : "Easy Rider";
         public override bool ShowsOwnTitle => true;
         private int Stage => Health.Normalized <= PhaseThree ? 3 : Phase;
         public bool Escaping => state == State.Getaway;

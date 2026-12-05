@@ -2020,10 +2020,11 @@ namespace SignalLost.Editor
             }
 
             // ---------- The bosses ----------
-            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.5f, 28f);
+            // Phase 2 at 65% (Kong: his Going Bananas at 30%; his phase 2 is the kart breaking); phase 3 at 30% in each boss (12-04).
+            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.3f, 28f);
             AddSpawner(kong, creatures[typeof(Mudpuppy)], 4, 7f);
-            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.5f, 17f);
-            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.5f, 22f);
+            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.65f, 17f);
+            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.65f, 22f);
             for (int i = 0; i < 8; i++)
             {
                 float a = i / 8f * Mathf.PI * 2f;
@@ -2033,7 +2034,7 @@ namespace SignalLost.Editor
                 post.transform.rotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 180f, 0f);
                 post.AddComponent<MudProp>().Configure(MudModels.Kind.LanternPost, i);
             }
-            MudBossEncounter clutch = Boss<ClutchMcCheddar>(gameplay, "Clutch McCheddar", Lot, 36f, 1100f, 1.1f, 2.6f, "Landing Gear", "", 0.66f, 30f);
+            MudBossEncounter clutch = Boss<ClutchMcCheddar>(gameplay, "Clutch McCheddar", Lot, 36f, 1100f, 1.1f, 2.6f, "Landing Gear", "", 0.65f, 30f);
             var neon = new GameObject("Neon").transform;
             neon.SetParent(clutch.transform, false);
             neon.position = GroundAt(Lot + new Vector2(0f, 24f)) + new Vector3(0f, 6.6f, -5.95f); // the sign on the roadhouse's front gable
