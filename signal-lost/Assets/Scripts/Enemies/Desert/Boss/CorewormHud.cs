@@ -130,7 +130,7 @@ namespace SignalLost.Enemies.Desert
             GUI.color = new Color(0f, 0f, 0f, 0.85f);
             foreach (float at in boss.PhaseThresholds)
                 GUI.DrawTexture(new Rect(back.x + back.width * at - 1.5f, back.y - 3f, 3f, back.height + 6f), white);
-            string label = boss.Invulnerable ? $"{boss.DisplayName}   —   {boss.PhaseName}   (invulnerable)" : $"{boss.DisplayName}   —   {boss.PhaseName}";
+            string label = boss.Invulnerable ? $"{boss.DisplayName}   (invulnerable)" : boss.DisplayName; // no phase names (12-04)
             Shadowed(new Rect(back.x, back.y + back.height + 4f, back.width, 26f), label, nameStyle, Color.white);
         }
 
