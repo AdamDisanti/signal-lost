@@ -58,6 +58,8 @@ namespace SignalLost.Finale
                 return false;
             }
             activeUntil = Time.time + Duration;
+            SignalLost.Audio.Sfx.Play("crab_cheer", 0.8f);   // Eugene and the Bucket Brothers charge in
+            SignalLost.Audio.Sfx.Play("kart_horn", 0.5f, 1.1f);
             readyAt = activeUntil + Cooldown;
             Transform view = GetComponentInChildren<Camera>() != null ? GetComponentInChildren<Camera>().transform : transform;
             Vector3 back = -Vector3.ProjectOnPlane(view.forward, Vector3.up).normalized;

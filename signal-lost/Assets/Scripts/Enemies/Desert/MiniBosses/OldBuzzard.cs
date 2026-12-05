@@ -187,6 +187,9 @@ namespace SignalLost.Enemies.Desert
 
         private void Enter(State next)
         {
+            // Sound: a screech as it starts its dive-bomb, while its shadow grows under you.
+            if (next == State.DiveWindup && state != State.DiveWindup)
+                SignalLost.Audio.Sfx.PlayAt("buzzard_screech", transform.position, 1f, Random.Range(0.95f, 1.05f), 90f);
             state = next;
             stateTime = 0f;
             struck = false;

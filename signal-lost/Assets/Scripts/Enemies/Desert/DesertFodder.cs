@@ -225,9 +225,18 @@ namespace SignalLost.Enemies.Desert
         /// </summary>
         protected bool Notices()
         {
-            if (!TargetAlive) return false;
-            if (Alerted && FlatDistance(target.position) <= alertedDetectRange) return true;
-            return territory.Contains(target.position);
+            bool noticed = TargetAlive && ((Alerted && FlatDistance(target.position) <= alertedDetectRange) || territory.Contains(target.position));
+            if (noticed && !noticing) AlertChirp();
+            noticing = noticed || (noticing && !ReturningHome && TargetAlive);
+            return noticed;
+        }
+
+        private bool noticing;
+
+        /// <summary>A short surprised chirp the first time it notices the player (again after it gave up). Bosses roar instead.</summary>
+        private void AlertChirp()
+        {
+            if (!(this is DesertMiniBoss)) SignalLost.Audio.Sfx.EnemyAlert(transform.position);
         }
 
         /// <summary>
@@ -366,6 +375,10 @@ namespace SignalLost.Enemies.Desert
             SetColliders(false);
             if (AgentReady) Agent.isStopped = true;
             if (Agent != null) Agent.enabled = false;
+            // Its looping sounds (rolling, skittering, snorkelling) stop; an enemy that keeps one going after death
+            // (the Jerry-Can's fuse) turns it back on in OnDeath or Paint. Bosses manage their own.
+            if (!(this is DesertMiniBoss))
+                foreach (SignalLost.Audio.SfxLoop loop in GetComponentsInChildren<SignalLost.Audio.SfxLoop>()) loop.Level = 0f;
             OnDeath();
         }
     }
