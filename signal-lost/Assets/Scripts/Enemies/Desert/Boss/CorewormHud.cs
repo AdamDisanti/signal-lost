@@ -3,27 +3,28 @@ using UnityEngine;
 namespace SignalLost.Enemies.Desert
 {
     /// <summary>
-    /// PLACEHOLDER IMGUI for the desert stage boss: a wide health bar split into four phases, the boss's name card,
-    /// subtitles and full-screen fades for the cutscene. Banners still go through <see cref="MiniBossHud"/>.
+    /// PLACEHOLDER IMGUI for the desert stage boss: the boss's name card, subtitles and full-screen fades for the
+    /// cutscene. Its health bar and banners go through <see cref="MiniBossHud"/> (since 12-04 every boss but the final
+    /// one shares that bar, which was restyled after this worm's own).
     /// The shared HUD prefab is untouched.
     /// </summary>
     public sealed class CorewormHud : MonoBehaviour
     {
         private static CorewormHud instance;
-        private static Coreworm boss;
+        private static WormBar bar;
         private static float fade, fadeFrom, fadeTo, fadeStart, fadeLength;
         private static Color fadeColor = Color.black;
         private static string cardTitle, cardSubtitle, subtitle;
         private static float cardStart, cardUntil, subtitleUntil;
 
         private Texture2D white;
-        private GUIStyle titleStyle, subStyle, nameStyle, subtitleStyle;
+        private GUIStyle titleStyle, subStyle, subtitleStyle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             instance = null;
-            boss = null;
+            bar = null;
             fade = fadeFrom = fadeTo = 0f;
             fadeLength = 0f;
             cardUntil = subtitleUntil = 0f;
@@ -39,7 +40,50 @@ namespace SignalLost.Enemies.Desert
         public static void ShowBoss(Coreworm worm)
         {
             Ensure();
-            boss = worm;
+            if (bar != null) MiniBossHud.Unregister(bar);
+            bar = worm != null ? new WormBar(worm) : null;
+            if (bar != null) MiniBossHud.Register(bar);
+        }
+
+        /// <summary>The worm as seen by the shared boss bar: its name, phase, health and phase notches.</summary>
+        private sealed class WormBar : IBossBar
+        {
+            private const float ShiftFlash = 1f; // seconds the bar flashes white when a new phase starts
+
+            public readonly Coreworm Worm;
+            private readonly float[] marks;
+            private int lastPhase;
+            private float shiftUntil = float.NegativeInfinity;
+
+            public WormBar(Coreworm worm)
+            {
+                Worm = worm;
+                var thresholds = worm.PhaseThresholds;
+                marks = new float[thresholds != null ? thresholds.Count : 0];
+                for (int i = 0; i < marks.Length; i++) marks[i] = thresholds[i];
+                lastPhase = worm.Phase;
+            }
+
+            /// <summary>Gone: destroyed or beaten.</summary>
+            public bool Over => Worm == null || Worm.IsDefeated;
+
+            public void Tick()
+            {
+                if (Worm == null) return;
+                if (Worm.Phase != lastPhase)
+                {
+                    if (Worm.Phase > lastPhase) shiftUntil = Time.time + ShiftFlash;
+                    lastPhase = Worm.Phase;
+                }
+            }
+
+            public string DisplayName => Worm != null ? Worm.DisplayName : "";
+            public int DisplayPhase => Worm != null ? Worm.Phase : 1;
+            public string PhaseTitle => Worm == null ? "" : Worm.Invulnerable ? Worm.PhaseName + "   (invulnerable)" : Worm.PhaseName;
+            public float HealthFraction => Worm != null ? Worm.HealthFraction : 0f;
+            public float[] PhaseMarks => marks;
+            public bool InPhaseShift => Time.time < shiftUntil;
+            public bool Regenerating => false;
         }
 
         /// <summary>Fades the screen to <paramref name="alpha"/> (1 is solid) over some seconds.</summary>
@@ -70,8 +114,24 @@ namespace SignalLost.Enemies.Desert
             subtitleUntil = Time.time + seconds;
         }
 
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+            // Leaving the scene mid-fight: take the worm's bar off the shared list so the next scene doesn't show it.
+            if (bar != null)
+            {
+                MiniBossHud.Unregister(bar);
+                bar = null;
+            }
+        }
+
         private void Update()
         {
+            if (bar != null)
+            {
+                bar.Tick();
+                if (bar.Over) ShowBoss(null);
+            }
             float k = fadeLength > 0f ? Mathf.Clamp01((Time.time - fadeStart) / fadeLength) : 1f;
             fade = Mathf.Lerp(fadeFrom, fadeTo, k);
         }
@@ -83,12 +143,9 @@ namespace SignalLost.Enemies.Desert
                 white = Texture2D.whiteTexture;
                 titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 54, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
                 subStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Italic, alignment = TextAnchor.MiddleCenter };
-                nameStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
                 subtitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             }
             GUI.depth = -10;
-
-            if (boss != null && !boss.IsDefeated) DrawBar();
 
             if (Time.time < cardUntil)
             {
@@ -113,25 +170,6 @@ namespace SignalLost.Enemies.Desert
                 Shadowed(new Rect(Screen.width * 0.15f, Screen.height - 150f, Screen.width * 0.7f, 60f), subtitle, subtitleStyle, new Color(1f, 1f, 1f, a));
             }
             GUI.color = Color.white;
-        }
-
-        private void DrawBar()
-        {
-            float width = Mathf.Min(Screen.width * 0.7f, 900f);
-            Rect back = new Rect((Screen.width - width) * 0.5f, 22f, width, 22f);
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.DrawTexture(new Rect(back.x - 3f, back.y - 3f, back.width + 6f, back.height + 6f), white);
-            GUI.color = new Color(0.25f, 0.08f, 0.04f, 0.9f);
-            GUI.DrawTexture(back, white);
-            Color[] colors = { new Color(1f, 0.62f, 0.2f), new Color(0.9f, 0.75f, 0.45f), new Color(1f, 0.42f, 0.15f), new Color(1f, 0.95f, 0.8f) };
-            GUI.color = colors[Mathf.Clamp(boss.Phase - 1, 0, 3)];
-            GUI.DrawTexture(new Rect(back.x, back.y, back.width * boss.HealthFraction, back.height), white);
-            // Notches where each new phase begins.
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            foreach (float at in boss.PhaseThresholds)
-                GUI.DrawTexture(new Rect(back.x + back.width * at - 1.5f, back.y - 3f, 3f, back.height + 6f), white);
-            string label = boss.Invulnerable ? $"{boss.DisplayName}   —   {boss.PhaseName}   (invulnerable)" : $"{boss.DisplayName}   —   {boss.PhaseName}";
-            Shadowed(new Rect(back.x, back.y + back.height + 4f, back.width, 26f), label, nameStyle, Color.white);
         }
 
         private static void Shadowed(Rect rect, string text, GUIStyle style, Color color)
