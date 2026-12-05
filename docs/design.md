@@ -648,6 +648,14 @@ Adam's planning sessions; see [final boss](final-boss.md).
   - the scene added to the build list.
 - **Open:** balance, the mech's final look, the approach and cutscenes, and the island order in between.
 
+## One boss health bar for every boss (12-04-26)
+
+- Christian: the boss bars weren't the same on every level. The Core Worm had its own (wide, thick, dark-red track, phase name under it) and every other boss used the thinner mini-boss bar. Decision: every boss except the final one (Cavendish keeps the Wasteland's own `FinaleHud` bar) uses the Core Worm's look.
+- Built in `MiniBossHud` (the shared bar): wide bar (up to 900 px at 1080p) on a dark-red track in a black frame, black notches where each phase starts, "NAME — Phase" under it. Kept from the old mini-boss bar: amber > orange > red > crimson fill by phase, green pulse while healing, white flash during a phase change, several bars stacking. Sizes follow the UI canvas scale (1920x1080, match 0.5) and the width leaves room for the quest tracker in the top-right corner.
+- The Core Worm now registers with `MiniBossHud` through `CorewormHud.ShowBoss` (its own bar drawing was removed; the name card, subtitles and fades stay in `CorewormHud`). Its bar flashes white for 1 s when a phase starts and shows "(invulnerable)" after the phase name while it can't be hurt. `Coreworm.cs` is unchanged.
+- Regular enemies were already the same everywhere (the crosshair readout in `GameHud`); unchanged.
+- **Open:** Eugene the merchant crab (tutorial mini-boss) has no boss bar, only the crosshair readout.
+
 ## Melee, rage and Moon Shoes (11-10)
 
 Adam's request and answers; see [melee, rage and Moon Shoes](melee-rage.md).
