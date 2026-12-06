@@ -7,7 +7,7 @@ The playable tutorial from the 10-22-26 meeting notes ("Major tutorial rework"),
 
 ## How it plays
 
-1. **Crash.** The mechanic comes to in the burning cockpit. Cavendish's face appears at the smashed side window and he hauls them out through it, onto the grass; they black out, then catch two glimpses of Cavendish dragging them across the meadow, then wake by his campfire with Cavendish sitting across from them. **Space** skips the opening.
+1. **Crash.** The mechanic comes to in the burning cockpit. Cavendish's face appears at the smashed side window and he hauls them out through it, onto the grass; they black out, then catch two glimpses of Cavendish dragging them across the meadow, then wake by his campfire with Cavendish sitting across from them. Since 12-06 the opening plays as drone footage in the [cutscene](cutscenes.md) format: a drone circles the wreck, Cavendish appears at the window and hauls them out, then come two drag shots. Holding **Space** skips it. The older first-person version (`droneOpening` off) works as described above, and **Space** skips it too.
 2. **A Rude Awakening.** Cavendish introduces himself, notices the Gleebinglorb Republic Maintenance Corps patch, and sends the mechanic to search the crash site.
 3. **Salvage Run.** Two items are hidden in the wreck, and each glints only within about 8 m:
    - the **mining laser** is wedged under a rib in the open reactor bay;
@@ -106,7 +106,7 @@ Run **Signal Lost > Tutorial > Rebuild Tutorial Level**. It rebuilds the shipwre
 
 Runtime code:
 
-- `Scripts/Story/TutorialStory.cs`: the stages, opening, conversations, quest tracker and scanner targets. Turn off **Play Opening** to start by the fire.
+- `Scripts/Story/TutorialStory.cs`: the stages, opening, conversations, quest tracker and scanner targets. Turn off **Play Opening** to start by the fire; turn off **Drone Opening** for the older first-person crash.
 - `Scripts/Enemies/CrabCousin.cs`
 - `MerchantCrab` (cousins field)
 - `PickupGlint` (visible distance)

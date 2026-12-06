@@ -1015,7 +1015,7 @@ namespace SignalLost.Editor
         {
             Transform camp = Instance(BaseCampBuilder.PrefabPath, level).transform;
             camp.position = GroundAt(Camp);
-            // The second island (11-22): Clutch's stand joins the tutorial's. The desert's and the caves' come later.
+            // The third island (final order, 12-05): the caves' rack and Clutch's stand join the tutorial's. The desert's comes later.
             foreach (var set in BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Mudlands))
                 BaseCampBuilder.AddStands(camp, set);
             clear.Add(new Vector3(Camp.x, Camp.y, 12f));

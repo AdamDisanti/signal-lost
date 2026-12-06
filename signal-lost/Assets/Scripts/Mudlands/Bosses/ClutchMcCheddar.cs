@@ -46,6 +46,9 @@ namespace SignalLost.Mudlands
     /// </summary>
     public sealed class ClutchMcCheddar : MudBoss
     {
+        /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
+        public override bool IsStageBoss => true;
+
         private enum State { Circle, Line, Ram, Donuts, Rooster, Gang, ToRamp, Jump, Whip, WipeOut, Rally, Nitro, Getaway, Escaped, Returning, Caught }
         private enum Gesture { None, Point, Beckon, Wave, FistPump, Whistle, Toss }
 

@@ -27,12 +27,12 @@ namespace SignalLost.Enemies.Desert
     /// part with its own Health that forwards hits here (one hit per swing). All numbers are placeholders.
     /// </summary>
     [RequireComponent(typeof(Health))]
-    public sealed class Coreworm : MonoBehaviour
+    public sealed partial class Coreworm : MonoBehaviour
     {
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private enum HitKind { Armor, Core, Vent }
-        private enum Attack { Charge, Breach, Spit, Slam, Ambush, Beam, Barrage, BeamAndBarrage, ChargeThenSlam, SpitAndSpiral, Nova }
+        private enum Attack { Charge, Breach, Spit, Slam, Ambush, Beam, Barrage, BeamAndBarrage, ChargeThenSlam, SpitAndSpiral, Nova, Grab }
 
         private static readonly string[] PhaseNames = { "The Hunt", "Sandstorm", "Collapse", "Meltdown" };
 
@@ -186,6 +186,10 @@ namespace SignalLost.Enemies.Desert
             foreach (Health box in ventHitboxes) Relay(box, HitKind.Vent);
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            // The knuckles' boss combo (Adam, 12-06): climb the head, wherever it goes, between phase changes.
+            // (12-06) Only while its head is up out of the sand, and not while it has the player in its mouth.
+            SignalLost.Melee.BossClimbTarget.Attach(this, health, displayName, () => Fighting && !IsDefeated && !Invulnerable && HeadAboveSand && !Grabbing, () => GetComponent<SignalLost.Finale.Robotify>() != null,
+                () => SignalLost.Melee.BossClimbs.FloorFromMarks(health, phaseThresholds), head);
             BuildBeam();
             SetUpSound();
             // Its hit boxes move every frame: on a kinematic body that is cheap; without one Unity treats them as
@@ -423,6 +427,8 @@ namespace SignalLost.Enemies.Desert
 
         private void StopFight()
         {
+            if (Grabbing) EndSwallow(false); // whatever stops it lets go of the player first
+            StopClip();
             if (fight != null) StopCoroutine(fight);
             fight = null;
             foreach (Coroutine item in side) if (item != null) StopCoroutine(item);
@@ -479,13 +485,14 @@ namespace SignalLost.Enemies.Desert
             Attack[] pool;
             switch (Phase)
             {
-                case 1: pool = new[] { Attack.Charge, Attack.Breach, Attack.Spit, Attack.Slam }; break;
-                case 2: pool = new[] { Attack.Ambush, Attack.Ambush, Attack.Charge, Attack.Spit, Attack.Breach }; break;
-                case 3: pool = new[] { Attack.Beam, Attack.Barrage, Attack.BeamAndBarrage, Attack.Breach, Attack.Charge }; break;
+                // (12-06) The grab comes up in every phase (CorewormGrab.cs).
+                case 1: pool = new[] { Attack.Charge, Attack.Breach, Attack.Spit, Attack.Slam, Attack.Grab }; break;
+                case 2: pool = new[] { Attack.Ambush, Attack.Ambush, Attack.Charge, Attack.Spit, Attack.Breach, Attack.Grab }; break;
+                case 3: pool = new[] { Attack.Beam, Attack.Barrage, Attack.BeamAndBarrage, Attack.Breach, Attack.Charge, Attack.Grab }; break;
                 default:
                     pool = attacksThisPhase % 4 == 3
                         ? new[] { Attack.Nova }
-                        : new[] { Attack.BeamAndBarrage, Attack.ChargeThenSlam, Attack.SpitAndSpiral, Attack.Breach, Attack.Barrage };
+                        : new[] { Attack.BeamAndBarrage, Attack.ChargeThenSlam, Attack.SpitAndSpiral, Attack.Breach, Attack.Barrage, Attack.Grab };
                     break;
             }
             Attack pick = pool[UnityEngine.Random.Range(0, pool.Length)];
@@ -507,6 +514,7 @@ namespace SignalLost.Enemies.Desert
                     break;
                 case Attack.SpitAndSpiral: yield return SpitAndSpiral(); break;
                 case Attack.Nova: yield return CoreNova(); break;
+                case Attack.Grab: yield return GrabAttack(); break;
             }
         }
 
@@ -1451,6 +1459,7 @@ namespace SignalLost.Enemies.Desert
         {
             if (!movedThisFrame) currentSpeed = Mathf.MoveTowards(currentSpeed, 0f, SwimAcceleration * Time.deltaTime); // eases off, never drops to 0 in one frame
             movedThisFrame = false;
+            ApplyGrabPose();
             bodyTimer.Restart();
             PlaceBody();
             bodyTimer.Stop();
@@ -1501,7 +1510,7 @@ namespace SignalLost.Enemies.Desert
             glow = Mathf.Lerp(glow, glowTarget, 1f - Mathf.Exp(-6f * dt));
             for (int i = 0; i < jaws.Length; i++)
                 if (jaws[i] != null)
-                    jaws[i].localRotation = jawRest[i] * Quaternion.Euler(-48f * mouth + Mathf.Sin(Time.time * 7f + i) * 3f * mouth, 0f, 0f);
+                    jaws[i].localRotation = jawRest[i] * Quaternion.Euler(-48f * mouth - GrabJaw * 0.8f + Mathf.Sin(Time.time * 7f + i) * 3f * mouth, 0f, 0f);
 
             float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * (4f + glow * 6f));
             if (coreRenderer != null)
@@ -1701,7 +1710,7 @@ namespace SignalLost.Enemies.Desert
                 core.SetParent(null, true);
                 foreach (Collider collider in core.GetComponentsInChildren<Collider>(true)) Destroy(collider);
                 foreach (Health box in core.GetComponentsInChildren<Health>(true)) Destroy(box);
-                EngineCorePickup.Create(core, partName, dropAt, SignalLost.Progression.StageProgress.CrystalCaves); // the desert's next island (11-22)
+                EngineCorePickup.Create(core, partName, dropAt, SignalLost.Progression.StageProgress.Finale); // the desert is the last island before the finale (final order, 12-05)
                 coreRenderer = null; // it's the pickup's now
                 coreLight = null;
                 core = null;

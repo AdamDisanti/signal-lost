@@ -291,7 +291,7 @@ namespace SignalLost.Enemies.Caves
             var fists = source.GetComponent<SignalLost.Melee.PlayerFists>();
             var gear = source.GetComponent<PlayerGear>();
             MiningLaser laser = gear != null ? gear.Laser : null;
-            if (fists == null || fists.IsFinishing || laser == null || laser.ComboDamage.Count == 0) return amount;
+            if (fists == null || fists.IsSmashing || laser == null || laser.ComboDamage.Count == 0) return amount;
             return laser.ComboDamage[Mathf.Clamp(fists.ComboStep - 1, 0, laser.ComboDamage.Count - 1)];
         }
 

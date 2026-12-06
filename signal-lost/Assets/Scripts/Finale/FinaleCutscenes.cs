@@ -1,0 +1,1068 @@
+using System.Collections;
+using System.Collections.Generic;
+using SignalLost.Audio;
+using SignalLost.Cutscenes;
+using SignalLost.Effects;
+using SignalLost.Melee;
+using SignalLost.Player;
+using SignalLost.UI;
+using SignalLost.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SignalLost.Finale
+{
+    /// <summary>
+    /// The final level's cutscenes (Adam, 12-06; docs/cutscenes.md), written with the <see cref="Cutscene"/> system:
+    /// <list type="bullet">
+    /// <item><b>The boss intro</b> (<see cref="Intro"/>): drone footage of the player and Eugene facing Cavendish in his
+    /// mech, then back to the player's eyes as it stands up. Eugene sends his cousins in at the start of the fight
+    /// (the usual call-in, so they leave after it and can be called again).</item>
+    /// <item><b>The ending</b> (<see cref="FinaleEnding"/>): the mech falls and blows apart, Cavendish crawls out and
+    /// surrenders, the player spares or executes him, the ship is rebuilt over a few days and nights, goodbyes, and the
+    /// flight to the space casino, ending on "[insert credits]".</item>
+    /// </list>
+    /// </summary>
+    public static class FinaleCutscenes
+    {
+        public static Cutscene Intro(FinaleEncounter encounter, System.Action wake)
+        {
+            CavendishMech mech = encounter.Mech;
+            Transform eugene = null;
+            CutscenePlayer p = null;
+            Vector3 Mech() => mech.transform.position;
+            Vector3 Cockpit() => mech.Rig != null && mech.Rig.Cockpit != null ? mech.Rig.Cockpit.position : Mech() + Vector3.up * 17f;
+            Vector3 PlayerAt() => p != null && p.Player != null ? p.Player.transform.position : encounter.transform.position;
+            Vector3 Toward() { Vector3 d = Mech() - PlayerAt(); d.y = 0f; return d.sqrMagnitude > 0.1f ? d.normalized : Vector3.forward; }
+            Vector3 Side() => Vector3.Cross(Vector3.up, Toward());
+
+            return Cutscene.Make("Boss intro")
+                .Add(player =>
+                {
+                    p = player;
+                    // The player stops where they are, facing the mech; Eugene scuttles up beside them.
+                    CutsceneActor.Face(p.Player.transform, Mech());
+                    GameObject[] crew = encounter.CrewPrefabs;
+                    if (crew.Length > 0 && crew[0] != null)
+                    {
+                        GameObject e = CutsceneActor.Puppet(p, crew[0], PlayerAt() - Side() * 2.2f - Toward() * 3f, Quaternion.LookRotation(Toward()), "Eugene (cutscene)");
+                        eugene = e != null ? e.transform : null;
+                    }
+                    return null;
+                })
+                // A wide, slow establishing shot: the two of them small in front of the kneeling mech by the wreck.
+                .Shot(() => PlayerAt() - Toward() * 16f - Side() * 10f + Vector3.up * 9f, () => Vector3.Lerp(PlayerAt(), Mech(), 0.6f) + Vector3.up * 6f, 55f)
+                .Move(() => eugene, () => PlayerAt() + Side() * -1.8f, 1.4f, hop: true, wait: false)
+                .Say("Cavendish", "Ah, mechanic. Right on time. You always were dependable.")
+                // Up at the cockpit, past the mechanic's shoulder.
+                .Shot(() => PlayerAt() - Toward() * 3.2f + Side() * 1.4f + Vector3.up * 2.4f, Cockpit, 42f)
+                .Say("Eugene", "Cavendish? Buddy? What... what IS that thing?")
+                // Down from the cockpit at the two of them.
+                .Shot(() => Cockpit() + Vector3.up * 1.5f - Toward() * 4f, () => PlayerAt() + Vector3.up * 1f, 38f)
+                .Say("Cavendish", "Every part you fetched. Kept SAFE, just as I promised. Now they keep ME safe.")
+                .Say("Cavendish", "Did you really think I'd let you fly off and leave me on this rock? Again?")
+                // The two of them, side on.
+                .Shot(() => PlayerAt() + Side() * 7f + Vector3.up * 1.8f, () => PlayerAt() - Side() * 0.9f + Vector3.up * 1.1f, 45f)
+                .Say("Eugene", "I can't believe this. We shared a log, Cav!")
+                .Say("Mechanic", "Climb out of that thing, Cavendish. Nobody has to get hurt.")
+                .Shot(() => PlayerAt() - Toward() * 14f + Vector3.up * 3f, () => Cockpit() - Vector3.up * 4f, 50f, glide: true)
+                .Do(() => wake?.Invoke())
+                .Say("Cavendish", "Oh, somebody is going to get hurt, mechanic. It just won't be me.", 3.2f)
+                .Do(() => CameraShake.Add(0.5f))
+                .Wait(1.4f)
+                .FirstPerson();
+        }
+
+        /// <summary>Eugene's battle cry as he sends the cousins in at the start of the fight.</summary>
+        public static readonly string EugeneCharge = "Bucket Brothers! Get in there, boys!";
+    }
+
+    /// <summary>
+    /// The ending after the mech goes down (Adam, 12-06). Runs as one long chain of cutscenes with two stretches of
+    /// play between them (thanking Eugene and the cousins, then boarding the ship):
+    /// <list type="number">
+    /// <item>Fade in on the mech toppling all the way to the ground and blowing apart, its parts flying everywhere.</item>
+    /// <item>Cavendish crawls out of the wreckage, hurt, waving a white flag. The player chooses: spare him (he takes the
+    /// raft out to sea, where a huge flying sea creature bursts out and swallows him whole: "karma is a beach") or
+    /// execute him (the laser vaporises him).</item>
+    /// <item>The rebuild: drone footage over the wreck while the sun rises and sets on three days, the player, Eugene
+    /// and the cousins hopping about the hull with welding sparks, the burnt wreck turning back into a ship.</item>
+    /// <item>Play: thank Eugene and the cousins (E on Eugene), they say goodbye; then E on the ship.</item>
+    /// <item>Into the cockpit, three swigs of scotch, take-off, out into space, the course plotted to the space casino,
+    /// into orbit round it, fade to black: "[insert credits]".</item>
+    /// </list>
+    /// </summary>
+    public sealed class FinaleEnding : MonoBehaviour
+    {
+        public enum Stage { None, Fall, Choice, Rebuild, Goodbyes, Board, Flight, Credits }
+
+        private FinaleEncounter encounter;
+        private CavendishMech mech;
+        private readonly List<GameObject> debris = new List<GameObject>();
+        private readonly List<Transform> crew = new List<Transform>();
+        private Transform cavendish, ship, eugene;
+        private Transform burnt, clean;
+        private DockBoat boat;
+        private Light sun;
+        private Quaternion sunRest;
+        private float sunIntensity, ambientRest;
+        private Color ambientSky, fogColor;
+        private bool fogWas;
+        private Transform whale;
+
+        public Stage Current { get; private set; }
+        /// <summary>0 spared, 1 executed, -1 not yet.</summary>
+        public int Verdict { get; private set; } = -1;
+        public bool CavendishGone { get; private set; }
+        public bool Rebuilt { get; private set; }
+        public bool Thanked { get; private set; }
+        public Transform Whale => whale;
+        public Transform Ship => ship;
+        public Transform Eugene => eugene;
+        public static FinaleEnding Running { get; private set; }
+
+        public static FinaleEnding Begin(FinaleEncounter encounter)
+        {
+            var ending = encounter.gameObject.AddComponent<FinaleEnding>();
+            ending.encounter = encounter;
+            ending.mech = encounter.Mech;
+            Running = ending;
+            ending.StartCoroutine(ending.Opening());
+            return ending;
+        }
+
+        private void OnDestroy()
+        {
+            if (Running == this) Running = null;
+            RestoreSky();
+        }
+
+        private PlayerLife Player => FindFirstObjectByType<PlayerLife>();
+
+        // ---------- 1-2. The fall, the surrender and the verdict ----------
+
+        private IEnumerator Opening()
+        {
+            Current = Stage.Fall;
+            yield return new WaitForSeconds(2.2f); // the "THE SAFEKEEPER IS DOWN!" moment, in play
+            yield return ScreenFade.Instance.FadeTo(1f, 0.9f);
+            FindShip();
+            Vector3 mechAt = mech.transform.position;
+            Vector3 toArena = encounter.transform.position - mechAt;
+            toArena.y = 0f;
+            toArena = toArena.sqrMagnitude > 1f ? toArena.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(Vector3.up, toArena);
+            Vector3 watch = mechAt + toArena * 30f;
+
+            Cutscene fall = Cutscene.Make("Ending: the fall")
+                .Add(p =>
+                {
+                    foreach (FinaleEncounter.Add add in FinaleEncounter.Adds) if (add.Go != null) Destroy(add.Go);
+                    CutsceneActor.PlacePlayer(p, watch, mechAt);
+                    return null;
+                })
+                .Shot(() => mechAt + side * 44f + toArena * 18f + Vector3.up * 10f, () => mechAt + Vector3.up * 8f, 50f)
+                .FadeIn(0.7f)
+                .Run(MechFalls)
+                .Shot(() => mechAt + side * 58f + toArena * 30f + Vector3.up * 22f, () => mechAt + toArena * 10f + Vector3.up * 3f, 55f)
+                .Run(MechBlowsUp)
+                .Wait(2.4f)
+                .Add(p => { SpawnCavendish(p, mechAt + toArena * 14f); return null; })
+                .Shot(() => mechAt + toArena * 22f + side * 6f + Vector3.up * 3f, () => cavendish != null ? cavendish.position + Vector3.up * 0.8f : mechAt, 45f)
+                .Run(CavendishCrawlsOut)
+                .Say("Cavendish", "*cough* Alright! Alright... I yield! Mercy, mechanic. Please.")
+                .Shot(() => watch + side * 5f + toArena * 1f + Vector3.up * 2.2f, () => Vector3.Lerp(watch, mechAt + toArena * 14f, 0.5f) + Vector3.up * 1f, 48f)
+                .Say("Cavendish", "I only wanted off this rock. Same as you. Same as anyone!")
+                .Say("Mechanic", "You stole my ship, Cav. Then you tried to kill me with it.")
+                .Do(() => Current = Stage.Choice)
+                .Choice("What do you do with Cavendish?", new[] { "Spare him: let him take the raft", "Execute him with the laser" }, i => Verdict = i)
+                .Branch(() => Verdict == 1, Execute(), Spare());
+            fall.Play(() => StartCoroutine(Rebuild()));
+        }
+
+        private IEnumerator MechFalls(CutscenePlayer p)
+        {
+            mech.enabled = false;
+            var agent = mech.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null) agent.enabled = false;
+            Transform root = mech.transform;
+            Vector3 pivot = root.position;
+            Vector3 axis = root.right;
+            float fallen = 0f;
+            Sfx.PlayAt("car_crash", pivot + Vector3.up * 8f, 1f, 0.5f, 200f);
+            for (float t = 0f; t < 1.7f && !p.Skipping; t += Time.deltaTime)
+            {
+                float k = Mathf.Clamp01(t / 1.7f);
+                float want = 84f * k * k; // tipping, faster and faster
+                root.RotateAround(pivot, axis, want - fallen);
+                fallen = want;
+                if (Random.value < 0.25f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, root.position + Vector3.up * Random.Range(4f, 16f), Random.onUnitSphere, 20, 0.12f, 12f);
+                yield return null;
+            }
+            root.RotateAround(pivot, axis, 84f - fallen);
+            CameraShake.Add(1f);
+            Sfx.PlayAt("stone_rise", pivot, 1f, 0.6f, 200f);
+            Vector3 fwd = Vector3.Cross(axis, Vector3.up);
+            for (int i = 0; i < 6; i++)
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sand, pivot + fwd * (i * 3.2f) + Vector3.up * 0.5f, Vector3.up, 60, 1.6f, 6f, 70f);
+            yield return p.WaitStep(0.9f);
+        }
+
+        private IEnumerator MechBlowsUp(CutscenePlayer p)
+        {
+            Transform root = mech.transform;
+            Vector3 middle = root.position;
+            var parts = new List<Renderer>();
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+                if (r.enabled && r.gameObject.activeInHierarchy && (r is MeshRenderer) && !r.gameObject.name.Contains("Shield") &&
+                    !(mech.Rig != null && mech.Rig.Pilot != null && r.transform.IsChildOf(mech.Rig.Pilot)))
+                {
+                    parts.Add(r);
+                    middle = Vector3.Lerp(middle, r.bounds.center, 1f / parts.Count);
+                }
+            // A chain of blasts along the fallen body first.
+            for (int i = 0; i < 5 && !p.Skipping; i++)
+            {
+                Vector3 at = parts.Count > 0 ? parts[Random.Range(0, parts.Count)].bounds.center : middle;
+                ParticleBurst.Explosion(at, 5f);
+                Sfx.PlayAt("car_explode", at, 0.9f, Random.Range(0.8f, 1.1f), 250f);
+                CameraShake.Add(0.4f);
+                yield return p.WaitStep(0.22f);
+            }
+            // Then it goes up: every part flies.
+            ParticleBurst.Explosion(middle, 14f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, middle, Vector3.up, 120, 3f, 22f, 80f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, middle, Vector3.up, 300, 0.2f, 40f, 90f);
+            Sfx.PlayAt("car_explode", middle, 1f, 0.6f, 400f);
+            CameraShake.Add(1f);
+            foreach (Renderer r in parts)
+            {
+                Transform t = r.transform;
+                Vector3 size = r.bounds.size;
+                if (size.magnitude < 0.3f) { r.enabled = false; continue; }
+                t.SetParent(null, true);
+                var box = t.gameObject.AddComponent<BoxCollider>();
+                var filter = t.GetComponent<MeshFilter>();
+                if (filter != null && filter.sharedMesh != null)
+                {
+                    box.center = filter.sharedMesh.bounds.center;
+                    box.size = Vector3.Max(filter.sharedMesh.bounds.size, Vector3.one * 0.2f);
+                }
+                var body = t.gameObject.AddComponent<Rigidbody>();
+                body.mass = Mathf.Clamp(size.magnitude * 20f, 10f, 400f);
+                body.AddExplosionForce(body.mass * Random.Range(22f, 40f), middle - Vector3.up * 4f, 60f, 1.5f, ForceMode.Impulse);
+                body.AddTorque(Random.onUnitSphere * body.mass * 8f, ForceMode.Impulse);
+                debris.Add(t.gameObject);
+            }
+            if (mech.Rig != null && mech.Rig.Pilot != null) mech.Rig.Pilot.gameObject.SetActive(false);
+            mech.gameObject.SetActive(false);
+            yield return p.WaitStep(3.2f);
+            foreach (GameObject piece in debris)
+                if (piece != null && piece.TryGetComponent(out Rigidbody body)) body.isKinematic = true; // settled: the wreckage stays where it fell
+        }
+
+        private void SpawnCavendish(CutscenePlayer p, Vector3 at)
+        {
+            GameObject prefab = mech.PilotPrefab;
+            GameObject cav = prefab != null ? CutsceneActor.Puppet(p, prefab, at - Vector3.up * 1.2f, Quaternion.identity, "Cavendish (cutscene)") : null;
+            if (cav == null)
+            {
+                cav = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                Destroy(cav.GetComponent<Collider>());
+                cav.transform.position = at;
+            }
+            p.Keep(cav);
+            cavendish = cav.transform;
+            CutsceneActor.Face(cavendish, p.Player.transform.position);
+            // A white flag on a stick, tied to his back.
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(pole.GetComponent<Collider>());
+            pole.transform.SetParent(cavendish, false);
+            pole.transform.localPosition = new Vector3(0.15f, 1.6f, -0.6f);
+            pole.transform.localScale = new Vector3(0.05f, 0.8f, 0.05f);
+            pole.GetComponent<Renderer>().sharedMaterial = SignalLost.Mudlands.MudArt.Paint(new Color(0.45f, 0.32f, 0.2f));
+            var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(flag.GetComponent<Collider>());
+            flag.transform.SetParent(cavendish, false);
+            flag.transform.localPosition = new Vector3(0.15f, 2.15f, -0.95f);
+            flag.transform.localScale = new Vector3(0.03f, 0.45f, 0.65f);
+            flag.GetComponent<Renderer>().sharedMaterial = SignalLost.Mudlands.MudArt.Paint(new Color(0.96f, 0.95f, 0.92f));
+            flag.name = "White Flag";
+        }
+
+        private IEnumerator CavendishCrawlsOut(CutscenePlayer p)
+        {
+            if (cavendish == null) yield break;
+            Vector3 down = cavendish.position, up = CutsceneActor.Ground(down + Vector3.up * 1.2f);
+            Sfx.PlayAt("scrap_clink_1", up, 1f, 0.8f, 40f);
+            for (float t = 0f; t < 1.2f && !p.Skipping; t += Time.deltaTime)
+            {
+                cavendish.position = Vector3.Lerp(down, up, Mathf.SmoothStep(0f, 1f, t / 1.2f)) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 10f)) * 0.08f;
+                ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, cavendish.position + Vector3.up * 0.4f, Vector3.up, 1, 0.6f, 1f);
+                yield return null;
+            }
+            cavendish.position = up;
+            // A few limping steps toward the player, stopping a good few paces short (room for the shots between them).
+            float gap = Vector3.Distance(Flat3(up), Flat3(p.Player.transform.position));
+            Vector3 to = Vector3.MoveTowards(up, p.Player.transform.position, Mathf.Clamp(gap - 5f, 0f, 6f));
+            yield return CutsceneActor.Walk(p, cavendish, to, 2.2f, true);
+            CutsceneActor.Face(cavendish, p.Player.transform.position);
+        }
+
+        // The laser: the mechanic raises it, a beam, and Cavendish is gone in a flash of ash.
+        private Cutscene Execute()
+        {
+            Vector3 Cav() => cavendish != null ? cavendish.position + Vector3.up * 0.8f : transform.position;
+            float sideSign = 1f;
+            return Cutscene.Make("Ending: execute")
+                .Add(p =>
+                {
+                    CutsceneActor.Face(p.Player.transform, Cav());
+                    // Whichever side has the clearer view (no boulder or wreckage between the drone and the two of them).
+                    Vector3 mid = Vector3.Lerp(p.Player.transform.position + Vector3.up * 1.1f, Cav(), 0.5f);
+                    Vector3 across = Vector3.Cross(Vector3.up, Flat(Cav() - p.Player.transform.position));
+                    sideSign = Blocked(mid, mid + across * 7f + Vector3.up * 0.5f) && !Blocked(mid, mid - across * 7f + Vector3.up * 0.5f) ? -1f : 1f;
+                    return null;
+                })
+                // Side-on, both in frame: the mechanic on one side, Cavendish on the other.
+                .Shot(() => Vector3.Lerp(p0().Player.transform.position, Cav(), 0.5f) + Vector3.Cross(Vector3.up, Flat(Cav() - p0().Player.transform.position)) * 7f * sideSign + Vector3.up * 1.6f,
+                    () => Vector3.Lerp(p0().Player.transform.position + Vector3.up * 1.1f, Cav(), 0.5f), 48f)
+                .Say("Mechanic", "Safe keeping's over, Cav.")
+                .Say("Cavendish", "Wait, wait! Let's not be hasty, old friend--")
+                .Run(Vaporise)
+                .Shot(() => p0().Player.transform.position + Flat(Cav() - p0().Player.transform.position) * 4f + Vector3.up * 1.8f, () => p0().Player.transform.position + Vector3.up * 1.3f, 42f)
+                .Say("Mechanic", "...Rest easy, you overgrown hamster.");
+        }
+
+        private static CutscenePlayer p0() => CutscenePlayer.Current;
+
+        private static bool Blocked(Vector3 from, Vector3 to)
+        {
+            foreach (RaycastHit hit in Physics.SphereCastAll(from, 0.4f, (to - from).normalized, Vector3.Distance(from, to), ~0, QueryTriggerInteraction.Ignore))
+                if (!(hit.collider is CharacterController) && hit.collider.GetComponentInParent<SignalLost.Combat.Health>() == null) return true;
+            return false;
+        }
+
+        private static Vector3 Flat3(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 0.0001f ? v.normalized : Vector3.forward;
+        }
+
+        private IEnumerator Vaporise(CutscenePlayer p)
+        {
+            if (cavendish == null) yield break;
+            DroneCam drone = p.Drone;
+            if (drone != null) drone.FigureArmRaise = 85f;
+            Vector3 Hand() => p.Player.transform.position + Vector3.up * 1.35f + p.Player.transform.forward * 0.6f + p.Player.transform.right * 0.25f;
+            var beam = new GameObject("Execution Beam").AddComponent<LineRenderer>();
+            p.Own(beam.gameObject);
+            beam.sharedMaterial = EffectMaterials.Additive(EffectMaterials.Look.Beam);
+            beam.positionCount = 2;
+            beam.startColor = beam.endColor = new Color(1f, 0.45f, 0.2f);
+            Sfx.PlayAt("laser_charge", Hand(), 1f, 1f, 30f);
+            for (float t = 0f; t < 1f && !p.Skipping; t += Time.deltaTime)
+            {
+                beam.widthMultiplier = 0.03f + 0.03f * Mathf.Sin(t * 60f);
+                beam.SetPosition(0, Hand());
+                beam.SetPosition(1, Vector3.Lerp(Hand(), cavendish.position + Vector3.up * 0.8f, t));
+                yield return null;
+            }
+            Sfx.PlayAt("laser_shot_strong", Hand(), 1f, 0.8f, 60f);
+            Sfx.PlayAt("laser_blast", cavendish.position, 1f, 0.9f, 60f);
+            CameraShake.Add(0.6f);
+            Vector3 at = cavendish.position + Vector3.up * 0.8f;
+            for (float t = 0f; t < 0.7f; t += Time.deltaTime)
+            {
+                beam.widthMultiplier = 0.5f * (1f - t / 0.7f) + 0.05f;
+                beam.SetPosition(0, Hand());
+                beam.SetPosition(1, at);
+                if (cavendish != null) cavendish.localScale = Vector3.one * Mathf.Max(0.01f, 1f - t / 0.35f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, Random.onUnitSphere, 14, 0.15f, 10f, 180f);
+                if (!p.Skipping) yield return null;
+            }
+            ParticleBurst.Explosion(at, 2.5f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, at, Vector3.up, 40, 1.2f, 2f, 60f, new Color(0.2f, 0.19f, 0.18f));
+            if (cavendish != null) Destroy(cavendish.gameObject);
+            cavendish = null;
+            CavendishGone = true;
+            // A little scorched heap of ash where he stood.
+            var ash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(ash.GetComponent<Collider>());
+            ash.transform.position = CutsceneActor.Ground(at);
+            ash.transform.localScale = new Vector3(1.2f, 0.18f, 1.2f);
+            ash.GetComponent<Renderer>().sharedMaterial = SignalLost.Mudlands.MudArt.Paint(new Color(0.12f, 0.11f, 0.1f));
+            debris.Add(ash);
+            Destroy(beam.gameObject);
+            if (drone != null) drone.FigureArmRaise = 0f;
+        }
+
+        // Spared: he takes the raft out to sea, safe at last, until something enormous bursts out of the water.
+        private Cutscene Spare()
+        {
+            Vector3 dock = Vector3.zero, sea = Vector3.forward;
+            Vector3 Boat() => boat != null ? boat.transform.position : dock + sea * 40f;
+            return Cutscene.Make("Ending: spare")
+                .Say("Mechanic", "Go. Take the raft. And don't ever come back.")
+                .Say("Cavendish", "Bless you, mechanic! You won't regret this! Truly!")
+                .FadeOut(0.8f)
+                .Add(p =>
+                {
+                    boat = FindFirstObjectByType<DockBoat>();
+                    dock = boat != null && boat.Dock != null ? boat.Dock.transform.position : (boat != null ? boat.transform.position : p.Player.transform.position);
+                    sea = boat != null ? Flat(boat.transform.position - Vector3.zero) : Vector3.forward;
+                    // The player on the dock, Cavendish aboard.
+                    CutsceneActor.PlacePlayer(p, dock - sea * 2f, Boat());
+                    if (boat != null && cavendish != null)
+                    {
+                        boat.Sailing = true;
+                        cavendish.SetParent(boat.transform, true);
+                        cavendish.position = boat.CavendishSeat.position;
+                        cavendish.rotation = Quaternion.LookRotation(sea);
+                    }
+                    return null;
+                })
+                .Shot(() => dock - sea * 6f + Vector3.Cross(Vector3.up, sea) * 5f + Vector3.up * 4f, Boat, 45f)
+                .FadeIn(0.8f)
+                .Together(SailAway)
+                .Say("Cavendish", "Ha! Free! FREE! So long, mechanic! Cavendish sails again!")
+                .Shot(() => dock + Vector3.up * 5f - sea * 6f, () => Boat() + Vector3.up * 14f, 62f, glide: true)
+                .Wait(2.5f)
+                .Run(WhaleStrikes)
+                .Shot(() => dock - sea * 6f + Vector3.up * 2.2f + Vector3.Cross(Vector3.up, sea) * 1.5f, () => p0().Player.transform.position + Vector3.up * 1.3f, 40f)
+                .Do(() => CutsceneActor.Face(p0().Player.transform, Boat()))
+                .Wait(1f)
+                .Say("Mechanic", "Well... karma is a beach.")
+                .Say("Mechanic", "He had it coming anyway, I guess.");
+        }
+
+        private IEnumerator SailAway(CutscenePlayer p)
+        {
+            if (boat == null) yield break;
+            Vector3 sea = Flat(boat.transform.position);
+            if (boat.Wake != null) boat.Wake.emitting = true;
+            Transform t = boat.transform;
+            Quaternion facing = Quaternion.LookRotation(sea);
+            while (boat != null && !CavendishGone)
+            {
+                t.position += sea * 5f * Time.deltaTime;
+                t.rotation = Quaternion.Slerp(t.rotation, facing * boat.Rock(Time.time), 1f - Mathf.Exp(-2f * Time.deltaTime));
+                yield return null;
+            }
+        }
+
+        private IEnumerator WhaleStrikes(CutscenePlayer p)
+        {
+            Vector3 boatAt = boat != null ? boat.transform.position : p.Player.transform.position + Vector3.forward * 60f;
+            Vector3 sea = Flat(boatAt);
+            float waterY = boatAt.y;
+            whale = EndingProps.Load("SkyWhale");
+            if (whale == null)
+            {
+                // No model: the raft just goes under in a great splash.
+                ParticleBurst.Spawn(ParticleBurst.Kind.Water, boatAt, Vector3.up, 300, 1.4f, 18f, 30f);
+                if (boat != null) boat.gameObject.SetActive(false);
+                CavendishGone = true;
+                yield return p.WaitStep(1.5f);
+                yield break;
+            }
+            p.Own(whale.gameObject);
+            whale.localScale = Vector3.one * 1.1f;
+            Transform wingL = EndingProps.Find(whale, "WingL"), wingR = EndingProps.Find(whale, "WingR"), tail = EndingProps.Find(whale, "Tail");
+            Quaternion wingLRest = wingL != null ? wingL.localRotation : Quaternion.identity, wingRRest = wingR != null ? wingR.localRotation : Quaternion.identity;
+            Quaternion tailRest = tail != null ? tail.localRotation : Quaternion.identity;
+            // It comes up from deep below, mouth first, through the raft, and on up into the sky: across the dock's
+            // view (side-on, so it reads as a whale with wings rather than a bulge in the water).
+            Vector3 across = Vector3.Cross(Vector3.up, sea);
+            Vector3 start = boatAt - across * 30f + Vector3.down * 36f;
+            Vector3 through = boatAt + Vector3.up * 6f;
+            Vector3 sky = boatAt + across * 70f + sea * 25f + Vector3.up * 75f;
+            Sfx.PlayAt("worm_rumble", boatAt, 1f, 0.5f, 300f);
+            CameraShake.Add(0.3f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Water, boatAt, Vector3.up, 60, 0.8f, 4f, 80f);
+            yield return p.WaitStep(0.8f);
+            bool swallowed = false, splashed = false;
+            float seconds = 5.5f;
+            Vector3 last = start;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                // A quadratic curve through the raft at about a third of the way.
+                Vector3 a = Vector3.Lerp(start, through, Mathf.Clamp01(k / 0.33f));
+                Vector3 at = k < 0.33f ? a : Vector3.Lerp(through, sky, (k - 0.33f) / 0.67f);
+                at.y += k > 0.33f ? Mathf.Sin((k - 0.33f) / 0.67f * Mathf.PI) * 10f : 0f;
+                Vector3 dir = at - last;
+                if (dir.sqrMagnitude > 0.0001f) whale.rotation = Quaternion.Slerp(whale.rotation, Quaternion.LookRotation(dir.normalized), 1f - Mathf.Exp(-8f * Time.deltaTime));
+                whale.position = at - whale.forward * 21f; // its mouth leads
+                last = at;
+                float flap = Mathf.Sin(t * 3.2f) * 28f;
+                if (wingL != null) wingL.localRotation = wingLRest * Quaternion.AngleAxis(flap, Vector3.forward);
+                if (wingR != null) wingR.localRotation = wingRRest * Quaternion.AngleAxis(-flap, Vector3.forward);
+                if (tail != null) tail.localRotation = tailRest * Quaternion.AngleAxis(Mathf.Sin(t * 2.4f) * 16f, Vector3.right);
+                if (!splashed && whale.position.y + 18f > waterY)
+                {
+                    splashed = true;
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Water, boatAt, Vector3.up, 500, 1.8f, 26f, 40f);
+                    Sfx.PlayAt("water_lap", boatAt, 1f, 0.4f, 300f);
+                    Sfx.PlayAt("kong_roar", boatAt, 1f, 0.45f, 400f);
+                    CameraShake.Add(0.7f);
+                }
+                if (!swallowed && k >= 0.33f)
+                {
+                    swallowed = true;
+                    Sfx.PlayAt("crab_snip", boatAt, 1f, 0.3f, 300f);
+                    if (boat != null) { boat.Sailing = true; boat.gameObject.SetActive(false); }
+                    if (cavendish != null) cavendish.gameObject.SetActive(false);
+                    CavendishGone = true;
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Water, boatAt + Vector3.up * 4f, Vector3.up, 200, 1.2f, 14f, 60f);
+                }
+                if (p.Skipping) break;
+                yield return null;
+            }
+            if (!swallowed)
+            {
+                if (boat != null) boat.gameObject.SetActive(false);
+                if (cavendish != null) cavendish.gameObject.SetActive(false);
+                CavendishGone = true;
+            }
+            whale.gameObject.SetActive(false);
+        }
+
+        // ---------- 3. The rebuild ----------
+
+        private IEnumerator Rebuild()
+        {
+            Current = Stage.Rebuild;
+            Vector3 shipAt = ship != null ? ship.position : encounter.transform.position;
+            Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward;
+            Cutscene timelapse = Cutscene.Make("Ending: the rebuild")
+                .FadeOut(0.8f)
+                .Add(p =>
+                {
+                    CutsceneActor.PlacePlayer(p, shipAt + Vector3.Cross(Vector3.up, front) * 9f, shipAt);
+                    SpawnCrew(p, shipAt, front);
+                    return null;
+                })
+                // Above the hull (a focus inside it pulls the drone in through the plating).
+                .Orbit(() => ShipBounds().center + Vector3.up * (ShipBounds().extents.y + 1f), ShipBounds().extents.magnitude + 22f, 14f, 14f, null, 55f)
+                .FadeIn(0.8f)
+                .Line("", "Over the next few days...", 3f)
+                .Run(Timelapse)
+                .Shot(() => ShipBounds().center + (front * 0.8f + Vector3.Cross(Vector3.up, front) * 0.6f) * (ShipBounds().extents.magnitude + 12f) + Vector3.up * 4f,
+                    () => ShipBounds().center + Vector3.up * ShipBounds().extents.y * 0.6f, 50f)
+                .Say("Eugene", "There she is! Good as new... ish. Mostly the ish.")
+                .Say("Mechanic", "She's beautiful. I couldn't have done it without you lot.")
+                .FirstPerson();
+            bool done = false;
+            timelapse.Play(() => done = true);
+            yield return new WaitUntil(() => done);
+            Goodbyes();
+        }
+
+        private void SpawnCrew(CutscenePlayer p, Vector3 shipAt, Vector3 front)
+        {
+            GameObject[] prefabs = encounter.CrewPrefabs;
+            Vector3 side = Vector3.Cross(Vector3.up, front);
+            for (int i = 0; i < prefabs.Length; i++)
+            {
+                if (prefabs[i] == null) continue;
+                Vector3 at = shipAt + front * 10f + side * ((i - (prefabs.Length - 1) * 0.5f) * 2.2f);
+                GameObject crab = CutsceneActor.Puppet(p, prefabs[i], at, Quaternion.LookRotation(-front), i == 0 ? "Eugene (ending)" : prefabs[i].name + " (ending)");
+                if (crab == null) continue;
+                p.Keep(crab); // they stay for the goodbyes
+                crew.Add(crab.transform);
+                if (i == 0) eugene = crab.transform;
+            }
+        }
+
+        private IEnumerator Timelapse(CutscenePlayer p)
+        {
+            FindSky();
+            const float seconds = 14f, days = 3f;
+            Vector3 shipAt = ship != null ? ship.position : encounter.transform.position;
+            Bounds hull = ShipBounds();
+            var targets = new Vector3[crew.Count + 1];
+            var froms = new Vector3[crew.Count + 1];
+            float nextHop = 0f;
+            bool swapped = false;
+            int debrisCleared = 0;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                SetTimeOfDay(k * days);
+                if (t >= nextHop)
+                {
+                    nextHop = t + 0.7f;
+                    for (int i = 0; i <= crew.Count; i++)
+                    {
+                        Transform who = i < crew.Count ? crew[i] : p.Player.transform;
+                        if (who == null) continue;
+                        froms[i] = who.position;
+                        Vector2 r = Random.insideUnitCircle.normalized * Random.Range(hull.extents.magnitude * 0.55f, hull.extents.magnitude * 0.85f);
+                        targets[i] = CutsceneActor.Ground(new Vector3(hull.center.x + r.x, shipAt.y + 5f, hull.center.z + r.y));
+                    }
+                }
+                float hop = 1f - (nextHop - t) / 0.7f;
+                for (int i = 0; i <= crew.Count; i++)
+                {
+                    Transform who = i < crew.Count ? crew[i] : p.Player.transform;
+                    if (who == null || targets[i] == Vector3.zero) continue;
+                    who.position = Vector3.Lerp(froms[i], targets[i], Mathf.SmoothStep(0f, 1f, hop)) + Vector3.up * Mathf.Sin(hop * Mathf.PI) * 0.6f;
+                    CutsceneActor.Face(who, hull.center);
+                }
+                if (p.Drone != null) p.Drone.FigureWalking = true;
+                // Welding: sparks on the hull, often.
+                if (Random.value < Time.deltaTime * 14f)
+                {
+                    Vector3 spot = hull.center + Vector3.Scale(Random.insideUnitSphere, hull.extents) * 0.9f;
+                    GaussFx.Pop(spot, (spot - hull.center).normalized, 0.4f, 10);
+                    if (Random.value < 0.3f) Sfx.PlayAt("electric_sizzle", spot, 0.5f, Random.Range(0.9f, 1.3f), 60f);
+                }
+                // The mech's scattered parts get hauled in, one by one.
+                int clearTo = Mathf.FloorToInt(k * 1.2f * debris.Count);
+                while (debrisCleared < Mathf.Min(clearTo, debris.Count))
+                {
+                    GameObject piece = debris[debrisCleared++];
+                    if (piece != null) piece.SetActive(false);
+                }
+                if (!swapped && k > 0.55f)
+                {
+                    swapped = true;
+                    if (burnt != null && clean != null)
+                    {
+                        burnt.gameObject.SetActive(false);
+                        clean.gameObject.SetActive(true);
+                    }
+                    // The wreck's smoke and fires (on the ship or set around it) go out.
+                    float reach = hull.extents.magnitude + 15f;
+                    foreach (ParticleSystem smoke in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+                        if (smoke.main.loop && Vector3.Distance(Flat3(smoke.transform.position), Flat3(hull.center)) < reach) smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, hull.center, Vector3.up, 80, 2.5f, 3f, 90f, new Color(0.9f, 0.9f, 0.9f));
+                    Sfx.PlayAt("part_fanfare", hull.center, 0.7f, 1f, 200f);
+                }
+                if (p.Skipping) break;
+                yield return null;
+            }
+            if (p.Drone != null) p.Drone.FigureWalking = false;
+            foreach (GameObject piece in debris) if (piece != null) piece.SetActive(false);
+            if (burnt != null && clean != null) { burnt.gameObject.SetActive(false); clean.gameObject.SetActive(true); }
+            SetTimeOfDay(days + 0.08f); // a fresh morning
+            Rebuilt = true;
+            Sfx.Play("part_fanfare", 0.9f);
+            // Everyone back in a row in front of her.
+            Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward, side = Vector3.Cross(Vector3.up, front);
+            for (int i = 0; i < crew.Count; i++)
+                if (crew[i] != null)
+                {
+                    crew[i].position = CutsceneActor.Ground(shipAt + front * 12f + side * ((i - (crew.Count - 1) * 0.5f) * 2.2f));
+                    CutsceneActor.Face(crew[i], shipAt + front * 20f);
+                }
+            CutsceneActor.PlacePlayer(p, shipAt + front * 17f, shipAt + front * 12f);
+        }
+
+        private void FindShip()
+        {
+            foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t.name == "Model (Burnt)" && t.parent != null && t.parent.name == "Hull")
+                {
+                    burnt = t;
+                    clean = t.parent.Find("Model");
+                    ship = t.parent.parent != null ? t.parent.parent : t.parent;
+                    return;
+                }
+        }
+
+        private Bounds ShipBounds()
+        {
+            var b = new Bounds(ship != null ? ship.position : encounter.transform.position, Vector3.one * 8f);
+            if (ship == null) return b;
+            bool first = true;
+            foreach (Renderer r in ship.GetComponentsInChildren<Renderer>())
+            {
+                if (r is ParticleSystemRenderer) continue;
+                if (first) { b = r.bounds; first = false; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
+        // ---------- The sky (the timelapse's days and nights) ----------
+
+        private void FindSky()
+        {
+            if (sun != null) return;
+            sun = RenderSettings.sun;
+            if (sun == null)
+                foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (l.type == LightType.Directional) { sun = l; break; }
+            if (sun == null) return;
+            sunRest = sun.transform.rotation;
+            sunIntensity = sun.intensity;
+            ambientRest = RenderSettings.ambientIntensity;
+            ambientSky = RenderSettings.ambientSkyColor;
+            fogColor = RenderSettings.fogColor;
+            fogWas = RenderSettings.fog;
+        }
+
+        /// <summary>Time of day in days from now (0 = the scene's own light; whole numbers come round to it again).</summary>
+        private void SetTimeOfDay(float days)
+        {
+            if (sun == null) return;
+            float turn = days * 360f;
+            sun.transform.rotation = Quaternion.AngleAxis(turn, Vector3.right) * sunRest;
+            float elevation = Vector3.Dot(-sun.transform.forward, Vector3.up);
+            float day = Mathf.Clamp01(elevation * 3f + 0.2f);
+            sun.intensity = Mathf.Lerp(0.05f, sunIntensity, day);
+            sun.color = Color.Lerp(new Color(0.55f, 0.62f, 1f), Color.white, day);
+            RenderSettings.ambientIntensity = Mathf.Lerp(0.25f, ambientRest, day);
+            RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.08f, 0.1f, 0.2f), ambientSky, day);
+            RenderSettings.fogColor = Color.Lerp(new Color(0.05f, 0.06f, 0.12f), fogColor, day);
+        }
+
+        private void RestoreSky()
+        {
+            if (sun == null) return;
+            sun.transform.rotation = sunRest;
+            sun.intensity = sunIntensity;
+            sun.color = Color.white;
+            RenderSettings.ambientIntensity = ambientRest;
+            RenderSettings.ambientSkyColor = ambientSky;
+            RenderSettings.fogColor = fogColor;
+            RenderSettings.fog = fogWas;
+        }
+
+        // ---------- 4. Goodbyes (play) ----------
+
+        private void Goodbyes()
+        {
+            Current = Stage.Goodbyes;
+            GameplayOverlay.Instance.SetQuest("Homeward Bound", "The ship is fixed! Thank Eugene and the cousins before you go.");
+            if (eugene != null)
+            {
+                var talk = eugene.gameObject.AddComponent<EndingInteraction>();
+                talk.Setup("Thank Eugene and the cousins", () =>
+                {
+                    Destroy(talk);
+                    Thank();
+                });
+                var collider = eugene.gameObject.AddComponent<CapsuleCollider>();
+                collider.center = Vector3.up * 0.8f;
+                collider.radius = 1.1f;
+                collider.height = 2.2f;
+            }
+            else Thank();
+        }
+
+        /// <summary>Thanks the crew (as if E was pressed on Eugene; for tests too).</summary>
+        public void Thank()
+        {
+            if (Thanked) return;
+            Thanked = true;
+            if (eugene != null && eugene.TryGetComponent(out EndingInteraction talk)) Destroy(talk);
+            Vector3 shipAt = ship != null ? ship.position : transform.position;
+            Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward;
+            Vector3 E() => eugene != null ? eugene.position + Vector3.up * 0.6f : shipAt;
+            Cutscene.Make("Ending: goodbyes")
+                .Add(p => { CutsceneActor.Face(p.Player.transform, E()); return null; })
+                .Shot(() => p0().Player.transform.position - Flat(E() - p0().Player.transform.position) * 3f + Vector3.up * 1.9f + Vector3.Cross(Vector3.up, front) * 1.2f, E, 45f)
+                .Say("Mechanic", "Eugene. Boys. Thank you. For everything. I mean it.")
+                .Say("Eugene", "Aw, shucks. Go on, get outta here before I start leaking from the eyestalks.")
+                .Do(() => Sfx.Play("crab_cheer", 0.9f))
+                .Shot(() => E() + front * 7f + Vector3.up * 2.5f, () => E() - front * 1f, 50f)
+                .Say("Eugene", "The Bucket Brothers will never forget you, pal. Drop us a postcard from the stars!")
+                .Say("Mechanic", "Look after yourselves. And stay away from capybaras.")
+                .FirstPerson()
+                .Play(ReadyToBoard);
+        }
+
+        private void ReadyToBoard()
+        {
+            Current = Stage.Board;
+            GameplayOverlay.Instance.SetQuest("Homeward Bound", $"Board your ship ({SignalLost.Core.KeyBindings.Hint("interact")}).");
+            if (ship == null) { Board(); return; }
+            var board = ship.gameObject.AddComponent<EndingInteraction>();
+            board.Setup("Board the ship", () =>
+            {
+                Destroy(board);
+                Board();
+            });
+        }
+
+        // ---------- 5. The flight ----------
+
+        /// <summary>Boards the ship (as if E was pressed on it; for tests too).</summary>
+        public void Board()
+        {
+            if (Current == Stage.Flight || Current == Stage.Credits) return;
+            Current = Stage.Flight;
+            if (ship != null && ship.TryGetComponent(out EndingInteraction board)) Destroy(board);
+            StartCoroutine(Flight());
+        }
+
+        private IEnumerator Flight()
+        {
+            Vector3 shipAt = ship != null ? ship.position : transform.position;
+            Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward, side = Vector3.Cross(Vector3.up, front);
+            Bounds hull = ShipBounds();
+            Transform flyer = null;
+            Vector3 cockpit = hull.center + front * hull.extents.magnitude * 0.42f + Vector3.up * hull.extents.y * 0.35f;
+            Vector3 space = shipAt + Vector3.up * 2600f;
+            Transform casino = null;
+            GameObject flask = null;
+            Vector3 Flyer() => flyer != null ? flyer.position : shipAt;
+
+            Cutscene flight = Cutscene.Make("Ending: the flight")
+                .Shot(() => shipAt + side * 16f + front * 6f + Vector3.up * 4f, () => hull.center, 50f)
+                .Move(() => p0().Player.transform, () => shipAt + side * 3.5f + front * 2f, 2.2f)
+                .FadeOut(0.5f)
+                .Add(p =>
+                {
+                    // A flying copy of the ship (the real one is static scenery); the real one hides.
+                    if (ship != null)
+                    {
+                        flyer = CutsceneActor.Puppet(p, ship.gameObject, ship.position, ship.rotation, "Ship (flight)").transform;
+                        flyer.position = ship.position;
+                        foreach (ParticleSystem ps in flyer.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);
+                        foreach (Renderer r in ship.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                    }
+                    // Into the cockpit.
+                    CutsceneActor.PlacePlayer(p, cockpit, cockpit + front * 3f);
+                    p.Player.transform.position = cockpit;
+                    return null;
+                })
+                .Shot(() => p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f, () => p0().Player.transform.position + Vector3.up * 1.2f, 50f)
+                .FadeIn(0.5f)
+                .Say("Mechanic", "Right then. One for the road.", 2.2f)
+                .Run(p => Swigs(p, f => flask = f))
+                .Say("Mechanic", "Ahh. Okay. Two for the road. Let's go home.", 2.6f)
+                .Shot(() => shipAt + side * 40f - front * 10f + Vector3.up * 6f, Flyer, 50f, showPlayer: false)
+                .Run(p => TakeOff(p, flyer, front))
+                .FadeOut(0.6f)
+                .Add(p =>
+                {
+                    // Space: a starfield, the planet below, and the ship flying on.
+                    if (flask != null) Destroy(flask);
+                    RenderSettings.fog = false;
+                    FindSky();
+                    p.Own(EndingProps.Stars(space, 900f, 1500).gameObject);
+                    p.Own(EndingProps.Planet(space + Vector3.down * 1300f + front * 300f, 1150f, new Color(0.16f, 0.42f, 0.62f), new Color(0.55f, 0.47f, 0.3f)).gameObject);
+                    if (flyer != null)
+                    {
+                        flyer.SetPositionAndRotation(space, Quaternion.LookRotation(front));
+                    }
+                    if (p.Drone != null && p.Drone.Camera != null)
+                    {
+                        p.Drone.Camera.clearFlags = CameraClearFlags.SolidColor;
+                        p.Drone.Camera.backgroundColor = Color.black;
+                        p.Drone.Camera.farClipPlane = Mathf.Max(p.Drone.Camera.farClipPlane, 4000f);
+                    }
+                    return null;
+                })
+                .Shot(() => Flyer() - front * 28f + side * 10f + Vector3.up * 8f, () => Flyer() + front * 10f, 55f, showPlayer: false)
+                .Together(p => Cruise(p, () => flyer, front, 25f))
+                .FadeIn(1f)
+                .Say("Mechanic", "Space. Sweet, empty, capybara-free space.")
+                .Run(p => NavScreen(p))
+                .Say("Mechanic", "Course set: the Lucky Comet. Let's see if my luck's better than my landings.")
+                .FadeOut(0.6f)
+                .Add(p =>
+                {
+                    casino = EndingProps.Load("SpaceCasino");
+                    if (casino != null)
+                    {
+                        p.Own(casino.gameObject);
+                        casino.position = space + front * 900f + Vector3.up * 40f;
+                        casino.rotation = Quaternion.Euler(18f, 0f, 8f);
+                    }
+                    if (flyer != null) flyer.position = space + front * 600f;
+                    return null;
+                })
+                .Shot(() => Flyer() - front * 30f + Vector3.up * 14f + side * 20f, () => casino != null ? casino.position : Flyer() + front * 200f, 55f, showPlayer: false)
+                .FadeIn(0.8f)
+                .Run(p => Orbit(p, flyer, () => casino != null ? casino.position : space + front * 900f))
+                .Do(() => Current = Stage.Credits)
+                .Card("[insert credits]", "", 4f)
+                .Add(p => { p.KeepBlackAtEnd(); return null; });
+            bool done = false;
+            flight.Play(() => done = true);
+            yield return new WaitUntil(() => done);
+            // Stay on the card (credits to come). Any key goes back to the title screen.
+            ScreenFade.Instance.Set(1f);
+            ScreenFade.Instance.SetCaption("[insert credits]", "Thanks for playing  -  press any key");
+            yield return new WaitForSecondsRealtime(1.5f);
+            while (UnityEngine.InputSystem.Keyboard.current == null || !UnityEngine.InputSystem.Keyboard.current.anyKey.wasPressedThisFrame) yield return null;
+            ScreenFade.Instance.SetCaption("");
+            if (Application.CanStreamedLevelBeLoaded("MainMenu")) UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+
+        private IEnumerator Swigs(CutscenePlayer p, System.Action<GameObject> made)
+        {
+            DroneCam drone = p.Drone;
+            GameObject flask = null;
+            if (drone != null && drone.FigureArm != null)
+            {
+                flask = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(flask.GetComponent<Collider>());
+                flask.name = "Scotch";
+                flask.transform.SetParent(drone.FigureArm, false);
+                flask.transform.localPosition = new Vector3(0f, -0.55f, 0.08f);
+                flask.transform.localScale = new Vector3(0.09f, 0.12f, 0.09f);
+                flask.GetComponent<Renderer>().sharedMaterial = SignalLost.Mudlands.MudArt.Paint(new Color(0.62f, 0.38f, 0.12f), 0.6f);
+            }
+            made?.Invoke(flask);
+            Sfx.Play("flask_uncork", 0.8f);
+            for (int i = 0; i < 3 && !p.Skipping; i++)
+            {
+                for (float t = 0f; t < 0.5f && !p.Skipping; t += Time.deltaTime) { if (drone != null) drone.FigureArmRaise = Mathf.Lerp(0f, 150f, t / 0.5f); yield return null; }
+                Sfx.Play("flask_glug", 0.9f, 1f - i * 0.05f);
+                yield return p.WaitStep(0.7f);
+                for (float t = 0f; t < 0.4f && !p.Skipping; t += Time.deltaTime) { if (drone != null) drone.FigureArmRaise = Mathf.Lerp(150f, 20f, t / 0.4f); yield return null; }
+                yield return p.WaitStep(0.35f);
+            }
+            if (drone != null) drone.FigureArmRaise = 0f;
+            Sfx.Play("flask_ahh", 0.9f);
+            yield return p.WaitStep(0.6f);
+            Sfx.Play("flask_burp", 0.8f);
+        }
+
+        private IEnumerator TakeOff(CutscenePlayer p, Transform flyer, Vector3 front)
+        {
+            if (flyer == null) yield break;
+            Vector3 from = flyer.position;
+            Quaternion rest = flyer.rotation;
+            Sfx.PlayAt("rev", from, 1f, 0.6f, 300f);
+            for (float t = 0f; t < 3.2f && !p.Skipping; t += Time.deltaTime)
+            {
+                float k = t / 3.2f;
+                flyer.position = from + Vector3.up * (16f * k * k) + Random.insideUnitSphere * 0.05f * (1f - k);
+                CameraShake.Add(Time.deltaTime * 0.6f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - front * 6f + Vector3.down * 1f, -front + Vector3.down, 3, 1f, 8f, 20f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sand, from + Random.insideUnitSphere * 6f, Vector3.up, 2, 1.5f, 3f, 80f);
+                yield return null;
+            }
+            Sfx.PlayAt("laser_slam", flyer.position, 1f, 0.5f, 400f);
+            Vector3 lift = flyer.position;
+            for (float t = 0f; t < 3.4f && !p.Skipping; t += Time.deltaTime)
+            {
+                float k = t / 3.4f;
+                flyer.rotation = rest * Quaternion.Euler(-35f * Mathf.SmoothStep(0f, 1f, k * 2f), 0f, 0f);
+                flyer.position = lift + (flyer.forward) * (220f * k * k) + Vector3.up * 60f * k;
+                ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - flyer.forward * 6f, -flyer.forward, 4, 1.4f, 14f, 15f);
+                yield return null;
+            }
+        }
+
+        private IEnumerator Cruise(CutscenePlayer p, System.Func<Transform> flyer, Vector3 front, float speed)
+        {
+            while (true)
+            {
+                Transform f = flyer();
+                if (f != null)
+                {
+                    f.position += front * speed * Time.deltaTime;
+                    f.rotation = Quaternion.Slerp(f.rotation, Quaternion.LookRotation(front), 1f - Mathf.Exp(-1.5f * Time.deltaTime));
+                    if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, f.position - f.forward * 6f, -f.forward, 2, 0.8f, 10f, 10f);
+                }
+                yield return null;
+            }
+        }
+
+        private IEnumerator NavScreen(CutscenePlayer p)
+        {
+            Canvas canvas = UiTheme.CreateCanvas("Nav Computer", 49);
+            p.Own(canvas.gameObject);
+            var root = (RectTransform)canvas.transform;
+            RectTransform panel = UiTheme.Place(UiTheme.Rect("Panel", root), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(1100f, 560f));
+            UiTheme.Stretch(UiTheme.Panel("Back", panel, new Color(0.02f, 0.06f, 0.1f, 0.92f), new Color(0.3f, 0.9f, 1f, 0.9f), 1f).rectTransform);
+            TMPro.TextMeshProUGUI title = UiTheme.Label("Title", panel, 34f, new Color(0.4f, 0.95f, 1f), TMPro.TextAlignmentOptions.Left, TMPro.FontStyles.Bold);
+            title.text = "NAV COMPUTER  //  PLOT COURSE";
+            UiTheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -20f), new Vector2(1000f, 44f));
+            TMPro.TextMeshProUGUI status = UiTheme.Label("Status", panel, 26f, UiTheme.Text, TMPro.TextAlignmentOptions.Left);
+            UiTheme.Place(status.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 24f), new Vector2(1040f, 80f));
+            Vector2 a = new Vector2(-380f, -40f), b = new Vector2(380f, 60f);
+            Image Dot(string name, Vector2 at, Color c, float size)
+            {
+                Image dot = UiTheme.Circle(name, panel, c, true);
+                UiTheme.Place(dot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), at, new Vector2(size, size));
+                return dot;
+            }
+            Dot("Here", a, new Color(0.4f, 0.95f, 1f), 34f);
+            Dot("Casino", b, new Color(1f, 0.3f, 0.7f), 46f);
+            TMPro.TextMeshProUGUI here = UiTheme.Label("Here Label", panel, 22f, UiTheme.Muted, TMPro.TextAlignmentOptions.Center);
+            here.text = "YOU ARE HERE";
+            UiTheme.Place(here.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), a + new Vector2(0f, -40f), new Vector2(300f, 30f));
+            TMPro.TextMeshProUGUI there = UiTheme.Label("Casino Label", panel, 24f, new Color(1f, 0.5f, 0.8f), TMPro.TextAlignmentOptions.Center, TMPro.FontStyles.Bold);
+            there.text = "THE LUCKY COMET\n<size=18>space casino  -  open all cycles</size>";
+            UiTheme.Place(there.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), b + new Vector2(0f, 62f), new Vector2(420f, 60f));
+            var dots = new List<Image>();
+            for (int i = 1; i < 24; i++) { Image d = Dot("Route " + i, Vector2.Lerp(a, b, i / 24f) + Vector2.up * Mathf.Sin(i / 24f * Mathf.PI) * 70f, new Color(1f, 0.85f, 0.4f), 10f); d.enabled = false; dots.Add(d); }
+            Sfx.Play("scanner_raise", 0.8f);
+            status.text = "Plotting course...";
+            for (int i = 0; i < dots.Count; i++)
+            {
+                dots[i].enabled = true;
+                if (i % 4 == 0) Sfx.Play("scanner_ping", 0.4f, 1f + i * 0.02f);
+                yield return p.WaitStep(0.09f);
+            }
+            foreach (Image d in dots) d.enabled = true;
+            Sfx.Play("quest_chime", 0.8f);
+            status.text = "<color=#7CF29C>ROUTE LOCKED.</color>  Destination: THE LUCKY COMET (space casino).  ETA: 3 jumps.\nOn arrival: drinks, cards, and absolutely no capybaras.";
+            yield return p.WaitStep(3.2f);
+            Destroy(canvas.gameObject);
+        }
+
+        private IEnumerator Orbit(CutscenePlayer p, Transform flyer, System.Func<Vector3> centre)
+        {
+            if (flyer == null) { yield return p.WaitStep(3f); yield break; }
+            Vector3 c = centre();
+            Vector3 from = flyer.position;
+            float radius = 140f;
+            Vector3 start = c + (from - c).normalized * radius;
+            for (float t = 0f; t < 2.5f && !p.Skipping; t += Time.deltaTime)
+            {
+                Vector3 to = Vector3.Lerp(from, start, Mathf.SmoothStep(0f, 1f, t / 2.5f));
+                Vector3 dir = to - flyer.position;
+                if (dir.sqrMagnitude > 0.0001f) flyer.rotation = Quaternion.Slerp(flyer.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-4f * Time.deltaTime));
+                flyer.position = to;
+                yield return null;
+            }
+            float angle = Mathf.Atan2(start.z - c.z, start.x - c.x);
+            for (float t = 0f; t < 5f && !p.Skipping; t += Time.deltaTime)
+            {
+                angle += Time.deltaTime * 0.35f;
+                Vector3 to = c + new Vector3(Mathf.Cos(angle), 0.05f, Mathf.Sin(angle)) * radius;
+                Vector3 dir = to - flyer.position;
+                if (dir.sqrMagnitude > 0.0001f) flyer.rotation = Quaternion.Slerp(flyer.rotation, Quaternion.LookRotation(dir) * Quaternion.Euler(0f, 0f, 18f), 1f - Mathf.Exp(-4f * Time.deltaTime));
+                flyer.position = to;
+                yield return null;
+            }
+        }
+    }
+
+    /// <summary>A one-off "press E" target for the ending's play stretches (thank the crew, board the ship).</summary>
+    public sealed class EndingInteraction : MonoBehaviour, IInteractable
+    {
+        private string prompt;
+        private System.Action use;
+
+        public void Setup(string label, System.Action action)
+        {
+            prompt = label;
+            use = action;
+        }
+
+        public string Prompt => prompt;
+        public bool CanInteract(PlayerInteractor player) => use != null && !CutscenePlayer.Playing;
+
+        public bool Interact(PlayerInteractor player)
+        {
+            if (use == null || CutscenePlayer.Playing) return false;
+            System.Action action = use;
+            use = null;
+            action();
+            return true;
+        }
+    }
+}

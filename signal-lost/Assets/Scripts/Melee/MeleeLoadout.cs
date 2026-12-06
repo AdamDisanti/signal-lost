@@ -4,11 +4,12 @@ using UnityEngine;
 namespace SignalLost.Melee
 {
     /// <summary>
-    /// Switches the melee update on for one player (docs/melee-rage.md). It is kept to the final boss level and the melee
-    /// test arena (Adam, 11-10: so it doesn't touch the rest of the game while the team works on it); both add this through
-    /// their playtest loadout (<see cref="SignalLost.Finale.FinaleLoadout"/>).
-    /// It adds the fists to the Q cycle (<see cref="PlayerGear.AddFists"/>), the rage meter and the double jump's
-    /// effect, and gives the Gaussian Brass Knuckles and Moon Shoes at the tiers set here. They aren't sold in any shop yet,
+    /// Switches melee on for one player (docs/melee-rage.md). Since 12-05 every player has it (Adam: melee starts early;
+    /// <see cref="KnuckleUnlock"/> adds it to every scene's player with bare fists, then raises the knuckles' tier as the
+    /// story earns them: I in the Crystal Caves, II from Clutch, III from Briarwing). The final boss level and the melee
+    /// test arena raise both tiers to III through their playtest loadout (<see cref="SignalLost.Finale.FinaleLoadout"/>).
+    /// It adds the fists to the Q cycle (<see cref="PlayerGear.AddFists"/>), the rage meter, the knuckles' life steal
+    /// (<see cref="MeleeLifeSteal"/>), the boss combo (<see cref="BossCombo"/>) and the double jump's effect. The knuckles and Moon Shoes aren't sold in any shop,
     /// so the tiers' numbers live here instead of in the upgrade catalog. The arena's testing keys change the tiers.
     /// </summary>
     [DisallowMultipleComponent]
@@ -20,8 +21,9 @@ namespace SignalLost.Melee
         private static readonly float[] ShoeSpeed = { 1f, 1.08f, 1.16f, 1.22f };
         private static readonly float[] ShoeJump = { 1f, 1.2f, 1.4f, 1.55f };
 
-        [SerializeField, Range(0, 3)] private int knuckleTier = 3;
-        [SerializeField, Range(0, 3)] private int shoeTier = 3;
+        // Bare fists and no shoes until something raises them (12-05; they defaulted to III when only the finale had melee).
+        [SerializeField, Range(0, 3)] private int knuckleTier;
+        [SerializeField, Range(0, 3)] private int shoeTier;
 
         private PlayerFists fists;
         private FirstPersonController movement;
@@ -29,8 +31,9 @@ namespace SignalLost.Melee
         public static string Numeral(int tier) => tier switch { 1 => "I", 2 => "II", 3 => "III", _ => "" };
 
         /// <summary>
-        /// Gaussian Brass Knuckles tier (0 bare fists): 1 the magnet lunge; 2 overcharge marks, chain lightning and the
-        /// magnet pull; 3 finishers. Each tier also hits harder and runs faster with the fists up.
+        /// Gaussian Brass Knuckles tier (0 bare fists): 1 the magnet lunge and the ground smash; 2 overcharge marks, chain
+        /// lightning, the magnet pull and the air slam; 3 bigger smashes that set off marks. Each tier also hits harder,
+        /// heals more per hit and runs faster with the fists up.
         /// </summary>
         public int KnuckleTier
         {
@@ -58,6 +61,8 @@ namespace SignalLost.Melee
             fists = GetComponent<PlayerFists>();
             if (fists == null) fists = gameObject.AddComponent<PlayerFists>();
             if (GetComponent<RageMeter>() == null) gameObject.AddComponent<RageMeter>();
+            if (GetComponent<MeleeLifeSteal>() == null) gameObject.AddComponent<MeleeLifeSteal>();
+            if (GetComponent<BossCombo>() == null) gameObject.AddComponent<BossCombo>();
             if (movement != null && GetComponent<MoonShoesFx>() == null) gameObject.AddComponent<MoonShoesFx>();
             gear.AddFists(fists);
             Apply();

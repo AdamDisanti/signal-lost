@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using SignalLost.Cutscenes;
 using SignalLost.Enemies;
 using SignalLost.Inventory;
 using SignalLost.NPC;
@@ -45,6 +46,8 @@ namespace SignalLost.Story
         [Header("Opening")]
         [Tooltip("Off: start awake by the fire (handy while testing).")]
         [SerializeField] private bool playOpening = true;
+        [Tooltip("On: the opening is drone footage (the cutscene system, like the finale's). Off: the older first-person version through the mechanic's eyes.")]
+        [SerializeField] private bool droneOpening = true;
         [Tooltip("The mechanic's eyes in the pilot seat.")]
         [SerializeField] private Transform cockpitView;
         [Tooltip("The smashed cockpit window Cavendish hauls the mechanic out through (its forward points out of the ship).")]
@@ -118,7 +121,7 @@ namespace SignalLost.Story
             "You did it! The Chief Toad, beaten by a space mechanic with a rusty laser. Splendid.",
             "And that crown looks rather fetching on the stand. Every chief we topple goes up there, I say.",
             "That cooling system's a start on the ship, too. There are plenty more parts out there, mind.",
-            "Rest up by the fire, mechanic. Tomorrow: the Mudlands. Bring boots."
+            "Rest up by the fire, mechanic. Tomorrow: the Crystal Caves. Mind your head."
         };
         private const string GearUpTitle = "Kitted Out";
         private const string PondTitle = "Pond Life";
@@ -183,7 +186,8 @@ namespace SignalLost.Story
             Signal(merchant, false);
             Signal(laserPickup, false);
             Timer.Begin();
-            if (playOpening) StartCoroutine(Opening());
+            if (playOpening && droneOpening) DroneOpening();
+            else if (playOpening) StartCoroutine(Opening());
             else BeginGreeting();
         }
 
@@ -494,8 +498,8 @@ namespace SignalLost.Story
         {
             SetStage(Stage.DemoComplete);
             Signal(cavendish, false);
-            // The boat at the south-west dock sails to the next island, the Mudlands, from now on (islands 11-07; order 11-22).
-            SignalLost.Progression.StageProgress.ClearStage(SignalLost.Progression.StageProgress.Tutorial, SignalLost.Progression.StageProgress.Mudlands);
+            // The boat at the south-west dock sails to the next island, the Crystal Caves, from now on (islands 11-07; final order 12-05).
+            SignalLost.Progression.StageProgress.ClearStage(SignalLost.Progression.StageProgress.Tutorial, SignalLost.Progression.StageProgress.CrystalCaves);
             GameplayOverlay.Instance.SetQuest(ToadTitle, "Chief Toad defeated. Thanks for playing the demo! The boat at the dock past camp can take you to the next island.", true);
             DemoEndCard.Show(Timer.Finish(), Timer.Deaths);
         }
@@ -731,7 +735,188 @@ namespace SignalLost.Story
             return skipped;
         }
 
-        /// <summary>Skips the opening (as if Space was pressed). For tests and debugging.</summary>
-        public void SkipOpening() => skipped = true;
+        /// <summary>Skips the opening (as if Space was held). For tests and debugging.</summary>
+        public void SkipOpening()
+        {
+            skipped = true;
+            if (openingCutscene != null) CutscenePlayer.SkipCurrent();
+        }
+
+        // ---------- Opening, as drone footage (12-06) ----------
+
+        private CutscenePlayer openingCutscene;
+        private int dragging = -1;
+
+        /// <summary>
+        /// The crash in the cutscene format the finale uses: a drone circling the burning wreck while the mechanic comes
+        /// to inside; Cavendish climbing up to the smashed window and hauling them out; two shots of him dragging them
+        /// across the meadow by the shoulders; black, then the old wake-up by the campfire.
+        /// </summary>
+        private void DroneOpening()
+        {
+            SetStage(Stage.Opening);
+            Transform cav = cavendish.transform;
+            Vector3 seat = cav.position;
+            Quaternion seatFacing = cav.rotation;
+            Transform cavVisual = cav.Find("Visual");
+            Vector3 seated = cavVisual != null ? cavVisual.localPosition : Vector3.zero;
+            if (cavVisual != null) cavVisual.localPosition = seated + Vector3.up * cavendishSitDrop; // standing to drag
+            ShowHands(false);
+            wake.HideEyes();
+            ScreenFade.Instance.Set(1f);
+            float reach = SignalLost.NPC.CavendishPose.ReachOf(cavendish);
+
+            Vector3 window = cockpitWindow != null ? cockpitWindow.position : (cockpitView != null ? cockpitView.position : cav.position);
+            Vector3 outward = cockpitWindow != null ? Vector3.ProjectOnPlane(cockpitWindow.forward, Vector3.up).normalized
+                : (cockpitView != null ? -Vector3.ProjectOnPlane(cockpitView.forward, Vector3.up).normalized : Vector3.forward);
+            Vector3 side = Vector3.Cross(Vector3.up, outward);
+            // Shots look at points just outside the hull: a focus inside it would pull the drone in through the plating.
+            Vector3 wreck = window + outward * 0.8f;
+            Vector3 Root() => player.transform.position;
+
+            Cutscene scene = Cutscene.Make("Opening: the crash")
+                .Add(p =>
+                {
+                    if (cockpitView != null) PlaceEyes(cockpitView.position, cockpitView.rotation);
+                    return null;
+                })
+                // 1. The wreck burning in the meadow; the mechanic inside, coming to.
+                .Orbit(() => wreck + Vector3.up * 0.5f, 20f, 8f, 6f, Mathf.Atan2(outward.x + side.x, outward.z + side.z) * Mathf.Rad2Deg, 50f, false)
+                .FadeIn(1.6f)
+                .Wait(0.6f)
+                .Say("Mechanic", "...ngh...", 2f)
+                .Say("Mechanic", "Why is everything... on fire...?")
+                // 2. Cavendish clambers up to the smashed window and peers in.
+                .Shot(() => window + outward * 5f + side * 3.2f + Vector3.up * 0.6f, () => window + outward * 0.5f, 44f, showPlayer: false)
+                .Run(p => ClimbToWindow(p, window, outward, reach))
+                .Say("Cavendish", "Good heavens. Right, out you come, mechanic. Upsy-daisy.")
+                // 3. Hauled out through the frame onto the grass.
+                .Shot(() => window + outward * 6f + side * 8f + Vector3.up * 2f, () => window + outward * 3f - Vector3.up * 0.6f, 48f)
+                .Run(p => HaulOut(p, window, outward, reach))
+                .Line("Mechanic", "...hhh...", 2f)
+                .Wait(1.2f);
+
+            // 4. Dragged across the meadow by the shoulders, the wreck smoking behind.
+            for (int i = 0; i < dragGlimpses.Length; i++)
+            {
+                Transform glimpse = dragGlimpses[i];
+                if (glimpse == null) continue;
+                int index = i;
+                bool last = i == dragGlimpses.Length - 1;
+                Vector3 back = Vector3.ProjectOnPlane(glimpse.forward, Vector3.up).normalized; // toward the wreck
+                Vector3 across = Vector3.Cross(Vector3.up, back);
+                scene.FadeOut(0.7f)
+                    .Add(p =>
+                    {
+                        dragging = index;
+                        p.Background(DragAlong(p, glimpse.position, back, reach, index));
+                        return null;
+                    });
+                if (!last)
+                    scene.Shot(() => Root() - back * 1.2f + across * 5.5f + Vector3.up * 1.3f, () => Root() - back * 1.2f + Vector3.up * 0.4f, 45f)
+                        .FadeIn(0.7f)
+                        .Say("Cavendish", "Hang on, mate. I've got you.")
+                        .Wait(1.2f);
+                else
+                    scene.Shot(() => Root() - back * 1f + across * 1.5f + Vector3.up * 8f, () => Root() - back * 1.4f, 50f)
+                        .FadeIn(0.7f)
+                        .Say("Cavendish", "You're heavier than you look, you know.")
+                        .Say("Mechanic", "...capybara...?", 2f)
+                        .Say("Cavendish", "Shh. Nearly there. Have a little nap.");
+            }
+            scene.FadeOut(1.4f)
+                .Add(p => { p.KeepBlackAtEnd(); return null; });
+
+            openingCutscene = scene.Play(() =>
+            {
+                // 5. Awake by the fire, Cavendish across from them (the eyelids open on the camp).
+                openingCutscene = null;
+                dragging = -1;
+                DialogueUi.Instance?.ClearSubtitle();
+                cav.SetPositionAndRotation(seat, seatFacing);
+                if (cavVisual != null) cavVisual.localPosition = seated;
+                Transform spawn = PlayerSpawnPoint.Current != null ? PlayerSpawnPoint.Current.transform : player.transform;
+                body.enabled = false;
+                player.transform.SetPositionAndRotation(spawn.position, Quaternion.Euler(0f, spawn.eulerAngles.y, 0f));
+                view.localRotation = Quaternion.identity;
+                body.enabled = true;
+                ShowHands(true);
+                wake.SetEyes(0f);
+                ScreenFade.Instance.Set(0f);
+                wake.Play(true, CampMumble);
+                StartCoroutine(GreetAfterWaking());
+            });
+        }
+
+        private IEnumerator GreetAfterWaking()
+        {
+            yield return null;
+            yield return new WaitUntil(() => !wake.Playing);
+            BeginGreeting();
+        }
+
+        // Up the side of the wreck to the window, facing in.
+        private IEnumerator ClimbToWindow(CutscenePlayer p, Vector3 window, Vector3 outward, float reach)
+        {
+            Transform cav = cavendish.transform;
+            float head = CavendishHeadHeight();
+            Quaternion facingIn = Quaternion.LookRotation(-outward);
+            Vector3 peek = window + outward * (reach > 0f ? reach + 0.15f : 0.8f) + Vector3.up * (0.1f - head);
+            Vector3 below = peek + Vector3.down * 0.9f + outward * 0.4f;
+            for (float t = 0f; t < 1.3f && !p.Skipping; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / 1.3f);
+                cav.SetPositionAndRotation(Vector3.Lerp(below, peek, k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 8f)) * 0.05f, facingIn);
+                yield return null;
+            }
+            cav.SetPositionAndRotation(peek, facingIn);
+        }
+
+        // Head first out of the frame and down onto the grass, laid on their back; he backs off pulling and ends up
+        // standing at their head.
+        private IEnumerator HaulOut(CutscenePlayer p, Vector3 window, Vector3 outward, float reach)
+        {
+            Transform cav = cavendish.transform;
+            Transform root = player.transform;
+            Quaternion facingIn = Quaternion.LookRotation(-outward);
+            Vector3 inside = window - outward * 0.6f + Vector3.down * 1f;
+            Vector3 landing = window + outward * 2.8f; // clear of the sloping hull, on the grass
+            landing.y = GroundBelow(landing) + 0.25f;
+            Vector3 over = window + outward * 1.2f + Vector3.up * 0.4f;
+            Vector3 start = cav.position;
+            Vector3 standing = landing + outward * (2f + reach);
+            standing.y = GroundBelow(standing);
+            root.rotation = facingIn; // feet toward the ship, head out (they lean back onto it)
+            for (float t = 0f; t < 1.6f && !p.Skipping; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / 1.6f);
+                root.position = (1f - k) * (1f - k) * inside + 2f * (1f - k) * k * over + k * k * landing;
+                if (p.Drone != null) p.Drone.FigureLean = Mathf.Lerp(40f, 88f, k);
+                cav.SetPositionAndRotation(Vector3.Lerp(start, standing, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.6f * 1.3f))), facingIn);
+                yield return null;
+            }
+            root.position = landing;
+            if (p.Drone != null) p.Drone.FigureLean = 88f;
+            cav.SetPositionAndRotation(standing, facingIn);
+        }
+
+        // Dragged away from the wreck at walking pace, lying on their back, Cavendish backing along at their head.
+        private IEnumerator DragAlong(CutscenePlayer p, Vector3 from, Vector3 back, float reach, int index)
+        {
+            Transform cav = cavendish.transform;
+            Transform root = player.transform;
+            for (float travelled = 0f; dragging == index; travelled += dragSpeed * Time.deltaTime)
+            {
+                Vector3 at = from - back * travelled;
+                at.y = GroundBelow(at) + 0.25f;
+                root.SetPositionAndRotation(at, Quaternion.LookRotation(back));
+                if (p.Drone != null) p.Drone.FigureLean = 88f;
+                float sway = Mathf.Sin(Time.time * 4.2f);
+                Vector3 c = at - back * (2f + reach * 0.8f);
+                c.y = GroundBelow(c) + Mathf.Abs(sway) * 0.06f;
+                cav.SetPositionAndRotation(c, Quaternion.LookRotation(back) * Quaternion.Euler(12f, 0f, sway * 4f));
+                yield return null;
+            }
+        }
     }
 }

@@ -228,16 +228,22 @@ public static class CoreSystemsSmoke
         // Every tier of every line (11-07: tiers cost more each step).
         foreach (ScrapType type in ScrapInfo.All) pockets.AddScrap(type, 300);
         foreach (Upgrade tier in UpgradeCatalog.All.Where(u => u.OneOff && !pockets.Owns(u.Id)))
+        {
+            if (tier.KeyItem != null) pockets.AddKeyItem(tier.KeyItem); // e.g. the Skimmer Keycard (desert Act 2, 12-05)
             Check(pockets.Buy(tier), "Bought " + tier.Name + ".");
+        }
         Check(UpgradeCatalog.All.Where(u => u.Tiers > 1 && u.Tier > 1).All(u => u.Cost.Sum(c => c.amount) > UpgradeCatalog.Find(u.Requires).Cost.Sum(c => c.amount)),
             "Every tier costs more scrap than the one before it.");
-        Check(Mathf.Approximately(gear.Laser.MaxShotDamage, boltBefore * 1.3f), "Overclocked Coil III: bolts hit 30% harder in all.");
-        Check(Mathf.Approximately(gear.Laser.ShotCooldown, cooldownBefore * 0.75f), "Quick-Cool Fins III: bolt cooldowns 25% shorter in all.");
-        Check(Mathf.Approximately(gear.Laser.FinisherStun, stunBefore + 0.5f), "Heavy Slam III: the finisher stuns 0.5 s longer.");
-        Check(Mathf.Approximately(scannerController.Range, rangeBefore + 10f), "Long-Nose Antenna III: +10 m scanner range.");
-        Check(flask.BlackoutAfterStacks == 7, "Cast-Iron Liver II: seven drinks before a blackout.");
-        Check(Mathf.Approximately(life.Health.Max, 130f), "Padded Overalls III: 130 max health.");
-        Check(Mathf.Approximately(movement.SlideDistanceScale, 1.3f), "Slick Kneepads III: slides 30% further.");
+        // Every installed upgrade adds up (12-06: the totals come from the catalog, since later islands' upgrades
+        // such as the Mudlands' Bootleg Capacitor and Swamp Waders stack with the tutorial lines).
+        float Sum(Func<Upgrade, float> stat) => pockets.Upgrades.Select(UpgradeCatalog.Find).Where(u => u != null).Sum(stat);
+        Check(Mathf.Approximately(gear.Laser.MaxShotDamage, boltBefore * (1f + Sum(u => u.BoltDamage))), $"Bolts hit {Sum(u => u.BoltDamage) * 100f:0}% harder in all (Overclocked Coil III and the rest).");
+        Check(Mathf.Approximately(gear.Laser.ShotCooldown, cooldownBefore * Mathf.Max(0.1f, 1f + Sum(u => u.BoltCooldown))), $"Bolt cooldowns {-Sum(u => u.BoltCooldown) * 100f:0}% shorter in all (Quick-Cool Fins III and the rest).");
+        Check(Mathf.Approximately(gear.Laser.FinisherStun, stunBefore + Sum(u => u.FinisherStun)), $"Slams stun {Sum(u => u.FinisherStun):0.0} s longer (Heavy Slam III).");
+        Check(Mathf.Approximately(scannerController.Range, rangeBefore + Sum(u => u.ScannerRange)), $"+{Sum(u => u.ScannerRange):0} m scanner range (Long-Nose Antenna III).");
+        Check(flask.BlackoutAfterStacks == 5 + (int)Sum(u => u.ExtraDrinks), $"{flask.BlackoutAfterStacks} drinks before a blackout (Cast-Iron Liver II).");
+        Check(Mathf.Approximately(life.Health.Max, 100f + Sum(u => u.MaxHealth)), $"{life.Health.Max:0} max health (Padded Overalls III).");
+        Check(Mathf.Approximately(movement.SlideDistanceScale, 1f + Sum(u => u.SlideDistance)), $"Slides {Sum(u => u.SlideDistance) * 100f:0}% further (Slick Kneepads III, Swamp Waders).");
         MerchantMenuUi.Instance.ShowTab(0);
         Check(MerchantMenuUi.Instance.ListingCount == 0, "Maxed lines leave the shop.");
         int wiringBefore = pockets.Scrap(ScrapType.Wiring);
@@ -250,8 +256,9 @@ public static class CoreSystemsSmoke
         MerchantMenuUi.Instance.ShowPurchased();
         yield return 0.2f;
         var list = MerchantMenuUi.Instance.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
-        Check(MerchantMenuUi.Instance.ListingCount == 7 && list != null && list.content.rect.height > list.viewport.rect.height,
-            "All seven upgrade lines show under Purchased (top tier only), in a list that scrolls.");
+        int linesOwned = UpgradeCatalog.Installed(pockets.Upgrades).Count(); // every island's lines (12-06: no longer seven)
+        Check(MerchantMenuUi.Instance.ListingCount == linesOwned && list != null && list.content.rect.height > list.viewport.rect.height,
+            $"All {linesOwned} upgrade lines show under Purchased (top tier only), in a list that scrolls.");
         yield return Capture("ShopPurchased");
         list.verticalNormalizedPosition = 0f;
         yield return 0.2f;

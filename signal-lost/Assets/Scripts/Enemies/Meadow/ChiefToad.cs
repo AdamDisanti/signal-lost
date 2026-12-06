@@ -38,6 +38,9 @@ namespace SignalLost.Enemies.Meadow
     /// </summary>
     public sealed class ChiefToad : DesertMiniBoss
     {
+        /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
+        public override bool IsStageBoss => true;
+
         private enum State { Approach, Recover, BeamCharge, Beam, BladeWindup, Blades, SlamCrouch, SlamAir, ScreamWindup, Scream, SpinCharge, Spin, Overflow }
 
         [Header("Rig")]

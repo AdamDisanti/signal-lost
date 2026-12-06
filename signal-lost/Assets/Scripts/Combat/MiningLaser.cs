@@ -81,8 +81,6 @@ namespace SignalLost.Combat
         [SerializeField, Min(1f)] private float maxShotSpeed = 45f;
         [SerializeField, Min(0.01f)] private float minShotRadius = 0.06f;
         [SerializeField, Min(0.01f)] private float maxShotRadius = 0.2f;
-        [Tooltip("Distance a bolt travels before fading out.")]
-        [SerializeField, Min(1f)] private float shotRange = 30f;
         [Tooltip("Seconds after a full-charge shot before charging can start again.")]
         [SerializeField, Min(0f)] private float shotCooldown = 0.5f;
         [Tooltip("Seconds after a shot charged 10% or less. Cooldowns scale linearly between this and Shot Cooldown " +
@@ -225,7 +223,14 @@ namespace SignalLost.Combat
         public float BoltCooldownMultiplier { get; set; } = 1f;
         public float FinisherDamageMultiplier { get; set; } = 1f;
         public float FinisherStunBonus { get; set; }
-        public float ShotRange => shotRange;
+        /// <summary>
+        /// How far a bolt flies: until it hits something (Adam, 12-05: "range should be infinite until it hits
+        /// something"; it was 30 m and long shots at the Wasteland mech fizzled out). Only a safety cap for bolts fired
+        /// into the open sky.
+        /// </summary>
+        public const float MaxShotRange = 1000f;
+
+        public float ShotRange => MaxShotRange;
         /// <summary>Damage of each swing of the combo, in order.</summary>
         public IReadOnlyList<float> ComboDamage => comboDamage;
         /// <summary>Time.time of the last melee or bolt hit on something with Health, for hit markers.</summary>
@@ -516,8 +521,8 @@ namespace SignalLost.Combat
         {
             // Aim where the crosshair points, but launch from the tool tip.
             Vector3 origin = aimOrigin.position;
-            Vector3 aimPoint = origin + aimOrigin.forward * shotRange;
-            if (TryNearestHit(origin, aimOrigin.forward, shotRange, out RaycastHit hit)) aimPoint = hit.point;
+            Vector3 aimPoint = origin + aimOrigin.forward * MaxShotRange;
+            if (TryNearestHit(origin, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) aimPoint = hit.point;
 
             Vector3 tip = muzzlePoint.position;
             Vector3 direction = aimPoint - tip;
@@ -528,7 +533,7 @@ namespace SignalLost.Combat
                 Mathf.Lerp(minShotDamage, maxShotDamage, charge) * BoltDamageMultiplier,
                 Mathf.Lerp(minShotSpeed, maxShotSpeed, charge),
                 Mathf.Lerp(minShotRadius, maxShotRadius, charge),
-                shotRange, hitMask, transform, OnBoltHit);
+                MaxShotRange, hitMask, transform, OnBoltHit);
             if (charge >= 1f && fullChargeBlastRadius > 0f) bolt.SetBlast(fullChargeBlastRadius, blastEdgeDamage, blastKnockback);
 
             cooldownLength = CooldownFor(charge);
@@ -543,7 +548,7 @@ namespace SignalLost.Combat
         private void UpdateTarget()
         {
             CurrentTarget = null;
-            if (!TryNearestHit(aimOrigin.position, aimOrigin.forward, shotRange, out RaycastHit hit)) return;
+            if (!TryNearestHit(aimOrigin.position, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) return;
             Health target = hit.collider.GetComponentInParent<Health>();
             if (target == null || target.IsDead) return;
             var merchant = target.GetComponent<SignalLost.NPC.MerchantCrab>();

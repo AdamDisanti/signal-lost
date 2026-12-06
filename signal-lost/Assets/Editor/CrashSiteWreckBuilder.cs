@@ -21,13 +21,21 @@ namespace SignalLost.Editor
     {
         public const string Folder = "Assets/Prefabs/Enviornment objects/TutorialCrashSite/Shipwreck";
         public const string ShipPath = Folder + "/StrippedShipwreck.prefab";
+        /// <summary>The ship's look, modelled in Blender (tools/blender/crashed_ship.py): clean for the tutorial, burnt for the Wasteland.</summary>
+        public const string ModelFolder = Folder + "/Models";
+        public const string ShipModelPath = ModelFolder + "/CrashedShip.fbx", BurntModelPath = ModelFolder + "/CrashedShipBurnt.fbx",
+            DebrisModelPath = ModelFolder + "/CrashDebris.fbx";
+        public const string ModelName = "Model", BurntModelName = "Model (Burnt)";
+        // The ship's FBX (meshes under an empty root) comes in a quarter turn back about X from the hull's axes
+        // (measured: its length along -Y); the debris pieces, which have no root, come in upright.
+        private static readonly Quaternion ModelTurn = Quaternion.Euler(-90f, 0f, 0f);
         public static readonly string[] DebrisNames =
         {
             "HullChunk", "HullPanel", "HullPanelSmall", "Crate", "Barrel", "Pipe", "Rib", "Seat",
             "Gear", "CableBundle", "Strut", "BrokenWing", "ScorchMark"
         };
 
-        private enum Mat { Hull, Stripe, Interior, Metal, Scorch, Yellow, Black, Fault, Cable, Crate, NavGreen, Seam, Glass }
+        private enum Mat { Hull, Stripe, Interior, Metal, Scorch, Yellow, Black, Fault, Cable, Crate, NavGreen, Seam, Glass, BurntHull, BurntStripe, Soot, Rust, Ember }
 
         private static readonly Dictionary<Mat, Material> Materials = new Dictionary<Mat, Material>();
 
@@ -39,6 +47,7 @@ namespace SignalLost.Editor
             EnsureFolder(Folder + "/Materials");
             EnsureFolder(Folder + "/Debris");
             BuildMaterials();
+            ConfigureModels();
             BuildShip();
             BuildDebris();
             AssetDatabase.SaveAssets();
@@ -63,6 +72,12 @@ namespace SignalLost.Editor
             Material("WreckCrate", Mat.Crate, new Color(0.23f, 0.42f, 0.46f), 0.3f, 0.2f);
             Material("WreckNavLight", Mat.NavGreen, new Color(0.2f, 1f, 0.45f), 0.6f, 0f, new Color(0.3f, 2.2f, 0.7f));
             Material("WreckPanelSeam", Mat.Seam, new Color(0.3f, 0.29f, 0.27f), 0.2f, 0.2f);
+            // The burnt Wasteland wreck's (12-06).
+            Material("WreckBurntHull", Mat.BurntHull, new Color(0.34f, 0.32f, 0.3f), 0.2f, 0.2f);
+            Material("WreckBurntStripe", Mat.BurntStripe, new Color(0.45f, 0.2f, 0.09f), 0.2f, 0.05f);
+            Material("WreckSoot", Mat.Soot, new Color(0.1f, 0.095f, 0.09f), 0.05f, 0f);
+            Material("WreckRust", Mat.Rust, new Color(0.42f, 0.2f, 0.1f), 0.15f, 0.3f);
+            Material("WreckEmber", Mat.Ember, new Color(1f, 0.4f, 0.12f), 0.3f, 0f, new Color(2.4f, 0.7f, 0.15f));
             GlassMaterial();
         }
 
@@ -182,7 +197,124 @@ namespace SignalLost.Editor
             foreach (Renderer part in hull.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(part.bounds);
             hull.transform.localPosition = new Vector3(0f, -bounds.min.y - 0.8f, 0f);
 
+            DressWithModel(hull.transform);
             SavePrefab(root, ShipPath);
+        }
+
+        // ---------- The Blender model (12-06) ----------
+
+        // Import settings for the three models: static meshes in metres, axes baked, no cameras, lights or animation,
+        // their materials remapped by name onto the Wreck* materials above. Readable, for the wings' mesh colliders.
+        private static void ConfigureModels()
+        {
+            foreach (string path in new[] { ShipModelPath, BurntModelPath, DebrisModelPath })
+            {
+                if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
+                {
+                    Debug.LogWarning("Shipwreck: no model at " + path + "; run tools/blender/crashed_ship.py");
+                    continue;
+                }
+                importer.bakeAxisConversion = false;
+                importer.useFileScale = true;
+                importer.globalScale = 1f;
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.importAnimation = false;
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.importBlendShapes = false;
+                importer.addCollider = false;
+                importer.isReadable = true;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+                foreach (Material material in Materials.Values)
+                    importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), material.name), material);
+                importer.SaveAndReimport();
+            }
+        }
+
+        /// <summary>
+        /// The look comes from the Blender model (Adam, 12-06: "same layout, new model"); the generated hull stays under it
+        /// for what the game relies on: both skins' colliders, the reactor bay with the laser's socket, the engine bay,
+        /// cockpit, hatch and markings, and the poses other builders take from it. The model is built on the same
+        /// stations, so it sits at the hull's origin. The burnt one (the Wasteland's) waits inactive beside it.
+        /// </summary>
+        private static void DressWithModel(Transform hull)
+        {
+            var clean = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+            var burnt = AssetDatabase.LoadAssetAtPath<GameObject>(BurntModelPath);
+            if (clean == null || burnt == null)
+            {
+                Debug.LogWarning("Shipwreck: the Blender models are missing, keeping the generated look");
+                return;
+            }
+            var generated = new Bounds(hull.position, Vector3.zero);
+            foreach (string part in new[] { "Fuselage", "Wings And Fin", "Hull Details" })
+            {
+                Transform t = hull.Find(part);
+                if (t == null) continue;
+                if (t.TryGetComponent(out MeshRenderer renderer))
+                {
+                    if (part == "Fuselage") generated = LocalBounds(hull, renderer);
+                    UnityEngine.Object.DestroyImmediate(renderer);
+                }
+                // The model's own wings collide instead (the burnt one's port wing is snapped off).
+                if (part == "Wings And Fin" && t.TryGetComponent(out MeshCollider wings)) UnityEngine.Object.DestroyImmediate(wings);
+            }
+            Bounds model = AddModel(hull, clean, ModelName, true);
+            AddModel(hull, burnt, BurntModelName, false);
+            Debug.Log($"SHIPWRECK_MODEL_FIT generated fuselage {generated.min:F2}..{generated.max:F2}, model {model.min:F2}..{model.max:F2}");
+        }
+
+        private static Bounds AddModel(Transform hull, GameObject asset, string name, bool active)
+        {
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, hull);
+            model.name = name;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = ModelTurn;
+            model.transform.localScale = Vector3.one;
+            var bounds = new Bounds(model.transform.position, Vector3.zero);
+            bool any = false;
+            var wings = new Bounds();
+            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                filter.gameObject.isStatic = true;
+                if (filter.name.EndsWith("Wings And Fin"))
+                {
+                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                    if (filter.TryGetComponent(out Renderer wing)) wings = LocalBounds(hull, wing);
+                }
+                if (filter.name.EndsWith("Hull Shell") && filter.TryGetComponent(out Renderer shell))
+                {
+                    Bounds local = LocalBounds(hull, shell);
+                    if (!any) bounds = local; else bounds.Encapsulate(local);
+                    any = true;
+                }
+            }
+            model.SetActive(active);
+            // Port wing tip at x -10.5, the starboard stub to about 6.3 (a mirrored import would swap them).
+            Debug.Log($"SHIPWRECK_MODEL_WINGS {name} {wings.min:F2}..{wings.max:F2}");
+            return bounds;
+        }
+
+        // A renderer's mesh box in another transform's space.
+        private static Bounds LocalBounds(Transform space, Renderer renderer)
+        {
+            Bounds b = renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh != null ? filter.sharedMesh.bounds : new Bounds();
+            Matrix4x4 m = space.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
+            var box = new Bounds(m.MultiplyPoint3x4(b.min), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                box.Encapsulate(m.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z)));
+            return box;
+        }
+
+        /// <summary>Shows the burnt model on a placed wreck instead of the clean one (the Wasteland's, after the fire).</summary>
+        public static bool UseBurntModel(GameObject ship)
+        {
+            Transform hull = ship != null ? ship.transform.Find("Hull") : null;
+            Transform clean = hull != null ? hull.Find(ModelName) : null, burnt = hull != null ? hull.Find(BurntModelName) : null;
+            if (clean == null || burnt == null) return false;
+            clean.gameObject.SetActive(false);
+            burnt.gameObject.SetActive(true);
+            return true;
         }
 
         private static Vector3 Ring(int s, int j) => CleanRing(s, j) + Noise(s * 31 + j % Sides) * Damage(s, j);
@@ -494,7 +626,8 @@ namespace SignalLost.Editor
             foreach (Vector3 corner in new[] { a, b, c, d }) lift = Mathf.Max(lift, Vector3.Dot(corner - centre, normal));
             Vector3 up = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
             var size = new Vector2((((c + d) - (a + b)) * 0.5f).magnitude, (((b + c) - (a + d)) * 0.5f).magnitude);
-            return new HullSpot(centre + normal * (lift + 0.025f), Quaternion.LookRotation(-normal, up), size);
+            // Clear of the model's raised plates too (3.5 cm proud of the face).
+            return new HullSpot(centre + normal * (lift + 0.075f), Quaternion.LookRotation(-normal, up), size);
         }
 
         // Text on a spot, kept inside it (with a margin) so it never runs off its panel.
@@ -594,6 +727,7 @@ namespace SignalLost.Editor
             Mesh mesh = SaveMesh("Debris" + name, kit.Build("Debris" + name));
             var root = new GameObject(name);
             AddPart(root.transform, "Visual", mesh, false);
+            ModelVisual(root.transform, name, mesh.bounds);
             if (collision == Collision.Box)
             {
                 var box = root.AddComponent<BoxCollider>();
@@ -608,6 +742,56 @@ namespace SignalLost.Editor
             }
             root.isStatic = true;
             SavePrefab(root, DebrisPath(name));
+        }
+
+        // The Blender model's piece of the same name, if it has one, in place of the generated look, stretched to the
+        // generated piece's box so its collider and everything placed against it (the scanner's lean-to) still fit.
+        private static void ModelVisual(Transform root, string name, Bounds generated)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(DebrisModelPath);
+            if (asset == null) return;
+            MeshFilter source = null;
+            foreach (MeshFilter filter in asset.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.name == "Debris" + name) source = filter;
+            if (source == null || !source.TryGetComponent(out MeshRenderer sourceRenderer)) return;
+
+            Transform old = root.Find("Visual");
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root, false);
+            var piece = new GameObject("Debris" + name).transform;
+            piece.SetParent(visual, false);
+            // Its pose in the model (axes are baked, so normally none), turned to point the same way as the generated one.
+            Matrix4x4 local = asset.transform.worldToLocalMatrix * source.transform.localToWorldMatrix;
+            piece.localPosition = local.GetPosition();
+            piece.localRotation = local.rotation;
+            piece.localScale = local.lossyScale;
+            piece.gameObject.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            piece.gameObject.AddComponent<MeshRenderer>().sharedMaterials = sourceRenderer.sharedMaterials;
+            piece.gameObject.isStatic = true;
+            Bounds Box()
+            {
+                Bounds b = source.sharedMesh.bounds;
+                Matrix4x4 m = Matrix4x4.TRS(piece.localPosition, piece.localRotation, piece.localScale);
+                var box = new Bounds(m.MultiplyPoint3x4(b.min), Vector3.zero);
+                for (int i = 0; i < 8; i++)
+                    box.Encapsulate(m.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z)));
+                return box;
+            }
+            Bounds fitted = Box();
+            if (Mathf.Sign(fitted.center.x) != Mathf.Sign(generated.center.x) && Mathf.Abs(generated.center.x) > 0.3f)
+            {
+                // The broken wing reaches the other way: turn it round.
+                piece.localRotation = Quaternion.Euler(0f, 180f, 0f) * piece.localRotation;
+                piece.localPosition = Quaternion.Euler(0f, 180f, 0f) * piece.localPosition;
+                fitted = Box();
+            }
+            Vector3 scale = new Vector3(generated.size.x / Mathf.Max(0.01f, fitted.size.x), generated.size.y / Mathf.Max(0.01f, fitted.size.y),
+                generated.size.z / Mathf.Max(0.01f, fitted.size.z));
+            visual.localScale = scale;
+            visual.localPosition = generated.center - Vector3.Scale(scale, fitted.center);
+            visual.gameObject.isStatic = true;
+            Debug.Log($"SHIPWRECK_DEBRIS_FIT {name} model {fitted.size:F2} stretched {scale:F2}");
         }
 
         // ---------- Shape helpers ----------
