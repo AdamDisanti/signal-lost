@@ -294,6 +294,22 @@ Adam's requests after reading how the mirrors work. Planned with him first.
 - **Mirrors lock:** once a mirror is turned onto its target it locks with a chime, sparks and a gold lamp on top, and can't be turned again (Adam: easier for a first playthrough).
 - **Overload wipe:** it now goes through any protection (a climb, a slam) except god mode.
 
+## No scrap, the last stand beam and the drone view (12-06, overnight)
+
+- **No scrap in the final fight:** from the intro on, nothing drops scrap (`ScrapPickup.Block`, held by `FinaleEncounter`). Only the shield tasks' items drop: the Charged robots' light motes. The robot copies of earlier bosses already skipped their ship parts and the Engine Core.
+- **The last stand beam (phase 3):** when the mech's health passes 25% and again at 12%, it stops and pours everything into the reactor (`CavendishMech.LastStand`).
+  - A huge red strip lights up on the ground, 18 m wide, from its feet through the player to past the far side of the arena. Glowing red edges follow the ground where the flat paint would sink under the hills.
+  - The moment it starts, the game drops to 10% speed for 3 s of real time and the drone camera climbs high over the arena to show the strip, the mech and the player. The warning reads "LAST STAND BEAM! Get out of the red zone before it fires!". The player can't be hurt meanwhile.
+  - Then full speed and first person (once their feet are on the ground), and 5 s until it fires. Anyone still in the strip is wiped, cover or not; god mode still survives. The phase restarts through the usual retry, and its beams come again.
+  - It can't be climbed with the boss combo while it charges, and it waits if the player is already climbing it.
+- **The drone view for every instruction window:** while a window is open, the camera leaves the player's eyes and slowly circles high over what the window is about (the kneeling mech, the mote bank, the arena's mirrors). The first-person camera used to bounce about when a phase started mid-jump or mid-combo. When the window closes, first person comes back once the player's feet are on the ground (`DroneCam.ReleaseWhenGrounded`). `DroneCam` is the shared third-person view, also used by the Sand Worm's grab and the cutscenes.
+- **Tests:** `FinaleSmoke` checks:
+  - no scrap from a horde robot;
+  - the zoom-out (10% speed, the drone, the player immune) and the strip running through the player;
+  - full speed again;
+  - surviving outside the strip;
+  - being wiped inside it, and the retry.
+
 ## Open questions
 
 - Balance: mech health (6000), the robots' 70% health, the horde's growth, damage, attack timings and the shield thresholds all need playtesting against the 15-minute cap.

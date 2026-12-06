@@ -38,8 +38,10 @@ namespace SignalLost.Melee
         [SerializeField, Min(3f)] private float startRange = 12f;
         [Tooltip("Knuckle tier the combo unlocks at.")]
         [SerializeField, Range(1, 3)] private int tierNeeded = 3;
-        [Tooltip("Degrees off the crosshair the boss's middle may be when the pull misses its body.")]
-        [SerializeField, Min(1f)] private float aimCone = 9f;
+        [Tooltip("Degrees off the crosshair the boss's middle may be when the pull misses its body (12-06: 9 was hard on small, quick mini-bosses).")]
+        [SerializeField, Min(1f)] private float aimCone = 14f;
+        [Tooltip("Once a boss is selected (outlined in blue), it stays selected while its middle is within this many degrees of the crosshair.")]
+        [SerializeField, Min(1f)] private float stickyCone = 28f;
         [SerializeField, Min(0.1f)] private float pullTime = 0.55f;
         [Tooltip("A whole combo's damage as a share of a stage boss's maximum health (no knuckle or rage bonus).")]
         [SerializeField, Range(0.01f, 0.5f)] private float bossShare = 0.08f;
@@ -67,6 +69,15 @@ namespace SignalLost.Melee
         public int RageNeeded => rageNeeded;
         /// <summary>Pulled onto, climbing or about to slam a boss: the player is held there.</summary>
         public bool Holding => Current == Step.Pulling || Current == Step.Climbing || Current == Step.SlamReady;
+        /// <summary>
+        /// The boss a right click would start the combo on right now: the fists up, the rage and knuckles for it, and a
+        /// climbable boss in range and in the crosshair. It is outlined in blue (<see cref="ComboTargetFx"/>) and the
+        /// knuckles spark (Adam, 12-06). Null when there's none.
+        /// </summary>
+        public IBossClimb Selected { get; private set; }
+        /// <summary>The blue outline on the selected boss.</summary>
+        public ComboTargetFx TargetFx => targetFx;
+        private ComboTargetFx targetFx;
         /// <summary>Share of the time left before the grip goes (1 just punched).</summary>
         public float GripLeft => Current == Step.Climbing ? Mathf.Clamp01(1f - (Time.time - lastPunch) / grace)
             : Current == Step.SlamReady ? Mathf.Clamp01(1f - (Time.time - lastPunch) / slamGrace) : 0f;
@@ -123,8 +134,15 @@ namespace SignalLost.Melee
             if (GetComponent<BossComboView>() == null) gameObject.AddComponent<BossComboView>();
         }
 
+        private void OnDestroy()
+        {
+            if (targetFx != null) Destroy(targetFx.gameObject);
+        }
+
         private void OnDisable()
         {
+            Selected = null;
+            if (targetFx != null) targetFx.Show(null);
             if (Holding) LetGo(false, Vector3.zero);
             EndFall();
             if (Instance == this) Instance = null;
@@ -142,7 +160,7 @@ namespace SignalLost.Melee
         public bool TryStart()
         {
             if (!Ready || movement == null) return false;
-            IBossClimb boss = Aimed();
+            IBossClimb boss = Selected != null && Selected.CanBeClimbed && InRange(Selected) ? Selected : Aimed();
             if (boss == null) return false;
             Begin(boss);
             return true;
@@ -283,6 +301,24 @@ namespace SignalLost.Melee
         }
 
         // ---------- Every frame ----------
+
+        private void Update()
+        {
+            // Which boss a right click would start on: shown on the boss and on the knuckles before the click.
+            bool canPick = Ready && fists != null && fists.isActiveAndEnabled && movement != null && movement.enabled;
+            IBossClimb pick = null;
+            if (canPick)
+            {
+                // Sticky: once selected, a quick small boss stays selected while it's roughly in the crosshair.
+                if (Selected != null && !(Selected is Component gone && gone == null) && Selected.CanBeClimbed && InRange(Selected)
+                    && Vector3.Angle(eye.forward, Selected.ClimbCentre - eye.position) <= stickyCone)
+                    pick = Selected;
+                else pick = Aimed();
+            }
+            Selected = pick;
+            if (targetFx == null && pick != null) targetFx = ComboTargetFx.Create();
+            if (targetFx != null) targetFx.Show(pick);
+        }
 
         private void LateUpdate()
         {

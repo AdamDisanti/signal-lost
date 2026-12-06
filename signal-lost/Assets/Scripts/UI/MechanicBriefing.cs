@@ -30,6 +30,8 @@ namespace SignalLost.UI
             public string Steps;
             public Color Color = UiTheme.Accent;
             public Action<Diagram> Draw;
+            /// <summary>What the zoomed-out drone view looks at while it's open (default: the player).</summary>
+            public Func<Vector3> Focus;
         }
 
         private static MechanicBriefing instance;
@@ -87,6 +89,7 @@ namespace SignalLost.UI
         private float readFor, shownAt;
         private float normalFixedStep = -1f;
         private Health guarded;
+        private DroneCam drone;
 
         private void Awake()
         {
@@ -119,6 +122,10 @@ namespace SignalLost.UI
                 Hold();
                 ShowingChanged?.Invoke(true);
             }
+            // The big zoomed-out drone view behind the window (Adam, 12-06: the first-person camera bounced about
+            // depending on when the phase started, mid-jump or mid-combo).
+            if (drone == null) drone = DroneCam.ForPlayer();
+            if (drone != null) drone.Take(this, drone.WideShot(content.Focus, 22f, 13f));
         }
 
         // Slow the world, protect the player, free the cursor.
@@ -139,6 +146,9 @@ namespace SignalLost.UI
             if (normalFixedStep > 0f) Time.fixedDeltaTime = normalFixedStep;
             if (guarded != null) guarded.Unguard(this);
             guarded = null;
+            // Back to first person once the player's feet are on the ground.
+            if (drone != null) drone.ReleaseWhenGrounded(this);
+            drone = null;
             UiMenus.Close(this);
         }
 

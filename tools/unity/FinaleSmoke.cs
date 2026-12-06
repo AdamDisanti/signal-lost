@@ -207,6 +207,21 @@ public static class FinaleSmoke
         yield return 0.2f;
         Aim();
         Check(combo.InRange(mech), "From 10 m it's in range.");
+        // (12-06) In range and in the crosshair, the boss is selected: outlined in blue, sparks flying, knuckles crackling.
+        yield return 0.15f;
+        Aim();
+        yield return 0.15f;
+        Check(combo.Selected == (SignalLost.Melee.IBossClimb)mech && combo.TargetFx != null && combo.TargetFx.Showing && knuckles.KnucklesSparking,
+            $"Aimed at from 10 m, the mech is selected for the combo: outlined in blue ({combo.TargetFx?.Area.size}) with the knuckles sparking.");
+        yield return CaptureFrom("Combo_Selected", mech.transform.position + mech.transform.forward * 26f + mech.transform.right * 10f + Vector3.up * 9f, mech.ClimbCentre - Vector3.up * 3f);
+        Vector3 aside = Quaternion.Euler(0f, 70f, 0f) * (mech.ClimbCentre - view.transform.position);
+        view.transform.rotation = Quaternion.LookRotation(aside);
+        life.transform.rotation = Quaternion.LookRotation(new Vector3(aside.x, 0f, aside.z));
+        for (Transform t = view.transform.parent; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
+        yield return 0.15f;
+        Check(combo.Selected == null && !knuckles.KnucklesSparking, "Looking well away from it, nothing is selected and the knuckles calm down.");
+        Aim();
+        yield return 0.15f;
 
         // Letting go of the grip (right click) drops the player, rage kept.
         life.Health.Invulnerable = false; // as in play
@@ -260,6 +275,8 @@ public static class FinaleSmoke
         Check(topY > halfwayY + 3f && halfwayY > startY + 3f, $"Each punch climbs higher: {startY - groundY:0.0} m, {halfwayY - groundY:0.0} m at 5, {topY - groundY:0.0} m at 10.");
         Check(Vector3.Angle(side0, side2) > 120f, $"The punches hop the player round the mech ({Vector3.Angle(side0, side2):0} degrees round after two).");
         yield return CaptureDrone("Combo_Top", comboView);
+        // (No horde robots under the drop: a kill there would give rage and spoil the "landing gives none" check.)
+        foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
         combo.Drive(false, true, true);
         Check(combo.SlamCharge > 0f, "Holding left and right click together charges the slam.");
         typeof(SignalLost.Melee.BossCombo).GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(combo, null);
@@ -306,6 +323,14 @@ public static class FinaleSmoke
         Check(cap == 2 && atCap == 0 && ticks > 40 && ticks < 170,
             $"Spark Ticks are rare: {ticks} of 1200 picks ({ticks / 1200f:P0}, aiming for 1 in 12), and none once {cap} are alive ({live} now, {atCap} picked at the cap).");
         Check(FinaleEncounter.Adds.All(a => a.Go.GetComponent<Robotify>() != null), "They are Cavendish's robot versions.");
+        // (12-06) Nothing in the final fight drops scrap: only the shield tasks' motes.
+        int scrapBefore = UnityEngine.Object.FindObjectsByType<SignalLost.Inventory.ScrapPickup>().Length;
+        FinaleEncounter.Add scrapVictim = FinaleEncounter.Adds.FirstOrDefault(a => a.Health != null && a.Go.GetComponent<SignalLost.Inventory.ScrapDropper>() != null);
+        if (scrapVictim.Health != null) scrapVictim.Health.TakeDamage(scrapVictim.Health.Max * 10f, life.gameObject);
+        yield return 0.5f;
+        int scrapAfter = UnityEngine.Object.FindObjectsByType<SignalLost.Inventory.ScrapPickup>().Length;
+        Check(SignalLost.Inventory.ScrapPickup.Blocked && SignalLost.Inventory.ScrapPickup.Spawn(SignalLost.Inventory.ScrapType.ScrapMetal, life.transform.position, Vector3.up) == null && scrapAfter == scrapBefore,
+            $"Enemies in the final fight drop no scrap ({(scrapVictim.Health != null ? scrapVictim.Go.name : "no scrap dropper in the horde")}: {scrapBefore} -> {scrapAfter} chunks on the ground).");
         int earlyCap = encounter.HordeCap;
         yield return CaptureFrom("Horde", life.transform.position + Vector3.up * 6f - life.transform.forward * 6f, FinaleEncounter.Adds[0].Go.transform.position);
 
@@ -504,6 +529,40 @@ public static class FinaleSmoke
         Check(burning >= fires + 6, $"Three volleys leave burning craters ({fires} -> {burning} patches).");
         var legs = mech.GetComponent<UnityEngine.AI.NavMeshAgent>();
         Check(legs.enabled && legs.isOnNavMesh, "The mech lands back on the NavMesh, free to move.");
+
+        // ---------- The last stand beam (12-06): phase 3's wipe ----------
+        Vector3 stripFrom = Vector3.zero, stripDir = Vector3.forward;
+        float stripLength = 0f, stripWidth = 0f;
+        mech.LastStandWarned += (o, d, l, w, sec) => { stripFrom = o; stripDir = d; stripLength = l; stripWidth = w; };
+        yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
+        life.Health.Invulnerable = false;
+        Teleport(life, mech.transform.position + mech.transform.forward * 16f);
+        yield return 0.3f;
+        mech.Health.TakeDamage(mech.Health.Current - mech.Health.Max * 0.24f, life.gameObject);
+        yield return WaitFor(() => mech.LastStanding, 6f, "Past a quarter of its health in phase 3, it starts the last stand beam.");
+        yield return 0.05f;
+        var droneCam = life.GetComponent<DroneCam>();
+        Check(encounter.LastStandZoom && Mathf.Abs(Time.timeScale - FinaleEncounter.LastStandSlow) < 0.001f && life.Health.Invulnerable && droneCam != null && droneCam.Showing,
+            $"The moment it charges: slow motion ({Time.timeScale:P0}), the drone zooms out over the arena, the player can't be hurt meanwhile.");
+        Check(stripLength > 40f && stripWidth >= 16f && CavendishMech.InStrip(life.transform.position, stripFrom, stripDir, stripLength, stripWidth),
+            $"A huge red strip on the ground ({stripWidth:0} x {stripLength:0} m) runs from its feet through the player.");
+        yield return 1f; // about a second into the 3 s zoom-out
+        yield return CaptureUi("LastStand_Zoom", droneCam.Camera);
+        yield return WaitFor(() => !encounter.LastStandZoom, 6f, "After about 3 s it's back to full speed.");
+        Check(Mathf.Approximately(Time.timeScale, 1f) && !life.Health.Invulnerable, "Full speed again, and the player can be hurt.");
+        // Step out sideways: the beam fires down the strip and misses.
+        Teleport(life, life.transform.position + Vector3.Cross(Vector3.up, stripDir) * (stripWidth * 0.5f + 5f));
+        yield return WaitFor(() => !droneCam.Showing, 3f, "Feet on the ground: back to first person.");
+        yield return WaitFor(() => !mech.LastStanding, 10f, "The beam fires and the mech recovers.");
+        Check(!life.Health.IsDead && !life.IsRespawning && mech.LastStandsFired == 1, $"Out of the red zone, the player survives the beam ({life.Health.Current:0} health).");
+        // Inside the strip it's a wipe: the phase restarts.
+        yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
+        Check(mech.ForceLastStand(), "Forced again with the player standing in it...");
+        yield return WaitFor(() => !encounter.LastStandZoom, 6f, "(the zoom-out passes)");
+        yield return WaitFor(() => life.Health.IsDead || life.IsRespawning, 10f, "...the beam wipes the player.");
+        yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting && mech.Phase == 3 && !life.IsRespawning, 15f, "The phase restarts through the usual retry.");
+        Check(mech.LastStandsFired == 0 && !mech.LastStanding, "Back at phase 3's start, its last stand beams will come again.");
+        yield return 1f;
 
         mech.Health.TakeDamage(mech.Health.Max, life.gameObject);
         yield return WaitFor(() => encounter.Current == FinaleEncounter.State.Won, 3f, "Phase 3 fights to zero: the mech goes down.");

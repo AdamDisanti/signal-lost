@@ -5,6 +5,7 @@ using SignalLost.Effects;
 using SignalLost.Enemies;
 using SignalLost.Enemies.Desert;
 using SignalLost.Player;
+using SignalLost.Inventory;
 using SignalLost.Progression;
 using SignalLost.UI;
 using UnityEngine;
@@ -160,6 +161,7 @@ namespace SignalLost.Finale
             mech.ShieldRaised += OnShieldRaised;
             mech.PhaseStarted += OnPhaseStarted;
             mech.Beaten += OnBeaten;
+            mech.LastStandWarned += OnLastStand;
             FinaleHud.Ensure(this);
             if (arena != null) mech.SetArena(transform.position, arena.Radius - 4f);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", "Cavendish is waiting at the wreck.");
@@ -168,6 +170,9 @@ namespace SignalLost.Finale
         private void OnDestroy()
         {
             if (running == this) running = null;
+            ScrapPickup.Unblock(this);
+            if (mech != null) mech.LastStandWarned -= OnLastStand;
+            if (LastStandZoom) { Time.timeScale = 1f; Time.fixedDeltaTime = 0.02f; }
             if (player != null)
             {
                 player.Health.DamageModifier = null;
@@ -204,6 +209,8 @@ namespace SignalLost.Finale
         private IEnumerator Intro()
         {
             Current = State.Intro;
+            // From here on nothing drops scrap: only the shield tasks' motes (Adam, 12-06).
+            ScrapPickup.Block(this);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", "...");
             foreach (string line in IntroLines)
             {
@@ -229,6 +236,7 @@ namespace SignalLost.Finale
         {
             if (Current != State.Waiting && Current != State.Intro) return;
             StopAllCoroutines();
+            ScrapPickup.Block(this);
             mech.Wake();
             BeginFighting();
         }
@@ -275,10 +283,22 @@ namespace SignalLost.Finale
             for (int i = 0; i < 2; i++) SpawnAdd(true);
             UpdateTaskText();
             // How it works, the first time each comes up this run (Adam, 12-06): the robots, then the task.
-            MechanicBriefing.ShowOnce(BossBriefings.RobotsKey, () => BossBriefings.Robots(wipeSeconds));
-            if (phase == 1) MechanicBriefing.ShowOnce(BossBriefings.MotesKey, BossBriefings.Motes);
-            else MechanicBriefing.ShowOnce(BossBriefings.MirrorsKey, BossBriefings.Mirrors);
+            // The drone view behind each one looks at what it's about: the kneeling mech, the bank, the arena's mirrors.
+            Vector3 MechChest() => mech != null ? mech.transform.position + Vector3.up * 6f : transform.position;
+            MechanicBriefing.ShowOnce(BossBriefings.RobotsKey, () => Focused(BossBriefings.Robots(wipeSeconds), MechChest));
+            if (phase == 1)
+            {
+                Vector3 bank = Motes != null ? Motes.transform.position + Vector3.up : MechChest();
+                MechanicBriefing.ShowOnce(BossBriefings.MotesKey, () => Focused(BossBriefings.Motes(), () => bank));
+            }
+            else MechanicBriefing.ShowOnce(BossBriefings.MirrorsKey, () => Focused(BossBriefings.Mirrors(), () => transform.position + Vector3.up * 3f));
             TryEndRepair();
+        }
+
+        private static MechanicBriefing.Content Focused(MechanicBriefing.Content content, System.Func<Vector3> focus)
+        {
+            content.Focus = focus;
+            return content;
         }
 
         // The repair is over once both robots are beaten and the task is done.
@@ -455,6 +475,64 @@ namespace SignalLost.Finale
             foreach (Add add in Adds)
                 if (add.Go != null && add.Health != null && !add.Health.IsDead && IsTick(add.Go)) count++;
             return count;
+        }
+
+        // ---------- The last stand beam (phase 3) ----------
+
+        /// <summary>Seconds of real time the slow-motion zoom-out lasts when the last stand beam starts charging.</summary>
+        public const float LastStandZoomSeconds = 3f;
+        /// <summary>The game's speed during that zoom-out.</summary>
+        public const float LastStandSlow = 0.1f;
+        /// <summary>True while the last stand beam's slow-motion zoom-out is showing.</summary>
+        public bool LastStandZoom { get; private set; }
+
+        private void OnLastStand(Vector3 origin, Vector3 direction, float length, float width, float seconds)
+        {
+            Say("Cavendish: If I can't leave this rock, NEITHER CAN YOU! Everything into the reactor!", 4f);
+            StartCoroutine(LastStandZoomOut(origin, direction, length));
+        }
+
+        // Adam, 12-06: "a quick time 3rd person zoom out slow motion view telling the player what is about to happen":
+        // the game drops to a tenth of its speed, the drone climbs high over the arena to show the whole red strip and
+        // where the player stands in it, and the warning says to get out. The player can't be hurt meanwhile. Then full
+        // speed, first person (once their feet are down), and a few seconds to clear the strip.
+        private IEnumerator LastStandZoomOut(Vector3 origin, Vector3 direction, float length)
+        {
+            if (player == null) yield break;
+            LastStandZoom = true;
+            Vector3 middle = origin + direction * length * 0.45f;
+            Vector3 side = Vector3.Cross(Vector3.up, direction);
+            // Off to the side of the strip, so it runs across the shot, and the player's side of it.
+            float playerSide = Mathf.Sign(Vector3.Dot(player.transform.position - origin, side));
+            if (playerSide == 0f) playerSide = 1f;
+            DroneCam drone = DroneCam.For(player);
+            drone.Take(this, new DroneCam.Shot
+            {
+                Focus = () => Vector3.Lerp(middle, player.transform.position, 0.35f),
+                Position = () => middle + side * playerSide * length * 0.5f - direction * length * 0.2f + Vector3.up * length * 0.42f,
+                FieldOfView = 60f,
+                Follow = 2.2f,
+            });
+            player.Health.Guard(this);
+            float normalFixed = Time.fixedDeltaTime;
+            MiniBossHud.Message("LAST STAND BEAM!", new Color(1f, 0.25f, 0.2f), LastStandZoomSeconds * LastStandSlow + 3f,
+                "Get out of the red zone before it fires!");
+            for (float t = 0f; t < LastStandZoomSeconds; )
+            {
+                // (The pause menu sets the speed to 0; the clock waits for it.)
+                if (Time.timeScale > 0f)
+                {
+                    Time.timeScale = LastStandSlow;
+                    Time.fixedDeltaTime = normalFixed * LastStandSlow;
+                    t += Time.unscaledDeltaTime;
+                }
+                yield return null;
+            }
+            if (Time.timeScale > 0f) Time.timeScale = 1f;
+            Time.fixedDeltaTime = normalFixed;
+            player.Health.Unguard(this);
+            drone.ReleaseWhenGrounded(this);
+            LastStandZoom = false;
         }
 
         // ---------- Retries ----------

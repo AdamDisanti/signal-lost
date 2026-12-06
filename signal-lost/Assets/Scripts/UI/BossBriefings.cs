@@ -153,12 +153,13 @@ namespace SignalLost.UI
             Color = Gauss,
             Steps =
                 $"<color=#73E6FF>1.</color> Fists out ({Key("fists")}), <b>{rageNeeded}+ rage</b>, within <b>{startRange:0} m</b> of the boss.\n" +
-                $"<color=#73E6FF>2.</color> Aim at it and <b>hold</b> {Key("charge")}: the magnet pulls you on.\n" +
+                $"<color=#73E6FF>2.</color> Aim at it until it's <b><color=#5A8CFF>outlined in blue</color></b> and your knuckles spark, then <b>hold</b> {Key("charge")}: the magnet pulls you on.\n" +
                 $"<color=#73E6FF>3.</color> <b>Keep holding</b> {Key("charge")} and press {Key("attack")} <b>{punches} times</b>: each punch hops you round and up.\n" +
                 $"<color=#73E6FF>4.</color> At the top, hold <b>both</b> buttons to <b>SLAM</b>.\n" +
                 $"<size=85%><color=#A9B4CC>Let go of {KeyBindings.Hint("charge")} and you fall off (rage kept). You can't be hurt while climbing.</color></size>",
             Draw = d =>
             {
+                d.Ring(new Vector2(0f, -10f), 330f, 3f, new Color(0.35f, 0.6f, 1f, 0.8f)); // the blue outline: selected
                 d.Box(new Vector2(0f, -10f), new Vector2(120f, 300f), MechColor, 0f, "BOSS");
                 Vector2 prev = Vector2.zero;
                 for (int i = 0; i < punches; i++)

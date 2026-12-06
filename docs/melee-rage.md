@@ -122,6 +122,21 @@ Adam's requests: hold the grip through the combo, a reasonable start range, no f
   - The tutorial's big crab isn't a boss in this sense (not a `DesertMiniBoss`), so it can't be climbed.
 - **Third person (`BossComboView`):** from the pull to the landing, a drone camera circles the boss slowly (9°/s) at 9–26 m depending on its size, showing the mechanic model (`MechanicModel` in the island's outfit, with the knuckles) hopping round and up the boss, punching with alternating arms, and slamming. It goes back to first person on landing. The HUD prompt moves up while the drone view is showing.
 
+### Which boss the combo will start on (12-06, overnight)
+
+Adam: "make it more clear when the player can select the boss for the combo ... It is hard to hit the smaller bosses and minibosses."
+
+- **Selected:** with the fists up, the rage and the knuckles for it, the boss in range and in the crosshair is *selected* (`BossCombo.Selected`). Right click starts the combo on it.
+- **The outline (`ComboTargetFx`):** while a boss is selected, it stands in a clearly outlined blue column:
+  - bright rings at its feet and over its head, joined by edges that slowly turn;
+  - a faint see-through wall between them;
+  - big blue sparks shooting outwards off the rings all the time, with a flash of sparks and a zap the moment it locks on.
+
+  Small bosses get at least a person-sized column.
+- **The knuckles:** while a boss is selected they blaze the outline's blue, pulse, and crackle with little arcs and sparks off both gloves (`PlayerFists.KnucklesSparking`).
+- **Easier to aim:** the aim-assist cone went from 9 to 14 degrees, and once selected a boss stays selected while it's within 28 degrees of the crosshair, so a quick flier doesn't flicker in and out.
+- **The HUD** says "<NAME> SELECTED: right click, start the boss combo!" in blue, and before that "Aim at <name> until it's outlined in blue". The combo's instruction window says the same.
+
 ## Rage
 
 | Rule | Value |

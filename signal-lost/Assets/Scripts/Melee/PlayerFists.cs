@@ -812,10 +812,37 @@ namespace SignalLost.Melee
             float stacks = rage != null ? rage.Stacks : 0f;
             float pulse = rage != null && rage.Maxed ? 0.6f + 0.4f * Mathf.Sin(Time.time * 10f) : 0f;
             float charge = (pullTarget != null || IsSmashing) ? 1.5f : 0f;
-            float intensity = 1.4f + stacks * 0.18f + glowFlash * 3f + pulse + charge;
+            // A boss is outlined for the combo: the knuckles blaze the outline's blue and crackle (Adam, 12-06).
+            bool selected = combo != null && combo.Selected != null;
+            float ready = selected ? 3.5f + 1.5f * Mathf.Sin(Time.time * 18f) : 0f;
+            float intensity = 1.4f + stacks * 0.18f + glowFlash * 3f + pulse + charge + ready;
             Color color = Color.Lerp(GaussFx.Energy, Color.white, Mathf.Clamp01(glowFlash * 0.4f + pulse * 0.3f));
+            if (selected) color = Color.Lerp(ComboTargetFx.Blue, Color.white, 0.2f + 0.2f * Mathf.Sin(Time.time * 23f));
             foreach (Material material in glowMaterials)
                 if (material != null) material.SetColor("_EmissionColor", color * intensity);
+            if (selected) SparkKnuckles();
+        }
+
+        private float nextKnuckleSpark;
+
+        /// <summary>True while the knuckles are sparking because a boss is selected for the combo (for checks).</summary>
+        public bool KnucklesSparking => combo != null && combo.Selected != null && glowMaterials.Count > 0;
+
+        // Little arcs jumping off both gloves and a spit of sparks, a few times a second.
+        private void SparkKnuckles()
+        {
+            if (Time.time < nextKnuckleSpark) return;
+            nextKnuckleSpark = Time.time + Random.Range(0.05f, 0.11f);
+            foreach (var fit in new[] { rightKnuckles, leftKnuckles })
+            {
+                if (fit.glowing == null || fit.glowing.Count == 0) continue;
+                Renderer r = fit.glowing[Random.Range(0, fit.glowing.Count)];
+                if (r == null || !r.gameObject.activeInHierarchy) continue;
+                Vector3 at = r.bounds.center;
+                Vector3 jump = Random.onUnitSphere * Random.Range(0.06f, 0.14f);
+                GaussFx.Bolt(at, at + jump, 0.012f, 0.08f, Random.value < 0.3f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, jump, 2, 0.02f, 1.6f, 50f, Color.Lerp(ComboTargetFx.Blue, Color.white, 0.4f));
+            }
         }
 
         // ---------- Hand poses ----------

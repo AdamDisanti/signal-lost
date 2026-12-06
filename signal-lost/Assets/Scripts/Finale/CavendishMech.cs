@@ -94,6 +94,15 @@ namespace SignalLost.Finale
         [SerializeField] private float magnetTime = 2.2f, magnetPull = 4.8f, magnetRange = 45f, magnetCooldown = 14f;
         [SerializeField] private float slamRadius = 12.5f, slamDamage = 36f;
 
+        [Header("Last stand beam (phase 3; Adam, 12-06: a wipe mechanic)")]
+        [Tooltip("Health fractions in phase 3 where it fires the last stand beam (once each).")]
+        [SerializeField] private float[] lastStandAt = { 0.25f, 0.12f };
+        [Tooltip("Seconds of warning (the red zone on the ground) before it fires; the slow-motion zoom-out comes first.")]
+        [SerializeField, Min(2f)] private float lastStandWindup = 5f;
+        [Tooltip("Width of the zone the beam blasts: anyone inside when it fires is wiped.")]
+        [SerializeField, Min(6f)] private float lastStandWidth = 18f;
+        [SerializeField, Min(0.3f)] private float lastStandFire = 1.8f;
+
         [Header("Repairing (while shielded)")]
         [Tooltip("Seconds between the light rocket volleys it sends while it repairs.")]
         [SerializeField, Min(2f)] private float repairVolleyEvery = 12f;
@@ -106,6 +115,16 @@ namespace SignalLost.Finale
         public event Action<int> ShieldRaised;
         public event Action<int> PhaseStarted;
         public event Action Beaten;
+        /// <summary>
+        /// The last stand beam is charging (phase 3): the zone's start on the ground, its direction, length and width,
+        /// and the seconds until it fires. The encounter shows the slow-motion zoom-out.
+        /// </summary>
+        public event Action<Vector3, Vector3, float, float, float> LastStandWarned;
+        /// <summary>The last stand beam is charging or firing.</summary>
+        public bool LastStanding { get; private set; }
+        /// <summary>Last stand beams fired since phase 3 started (for tests).</summary>
+        public int LastStandsFired => lastStandsDone;
+        private int lastStandsDone;
 
         public string DisplayName => displayName;
         public State Current { get; private set; } = State.Dormant;
@@ -312,6 +331,8 @@ namespace SignalLost.Finale
             fires.Clear();
             IcePatch.ClearAll();
             Phase = Mathf.Clamp(phase, 1, 3);
+            lastStandsDone = 0; // back to the phase's start: its beams come again
+            LastStanding = false;
             Shielded = false;
             shield.gameObject.SetActive(false);
             SetHealthFraction(PhaseStart);
@@ -468,7 +489,7 @@ namespace SignalLost.Finale
 
         public Health Body => Health;
         public string ClimbName => displayName;
-        public bool CanBeClimbed => Health != null && !Health.IsDead && !Health.Invulnerable && !Shielded
+        public bool CanBeClimbed => Health != null && !Health.IsDead && !Health.Invulnerable && !Shielded && !LastStanding
                                     && (Current == State.Fighting || Current == State.Staggered);
         public Vector3 ClimbCentre => Rig.Chest.position + Vector3.up * 3.5f;
         public bool IsMiniBoss => false;
@@ -548,6 +569,14 @@ namespace SignalLost.Finale
                 return;
             }
             if (attack != null) return;
+            // Phase 3's last stand: the moment its health passes each mark, before anything else.
+            if (Phase >= 3 && lastStandsDone < lastStandAt.Length && HealthFraction <= lastStandAt[lastStandsDone])
+            {
+                lastStandsDone++;
+                Halt();
+                attack = StartCoroutine(Run(LastStand()));
+                return;
+            }
             Transform target = PickTarget(false);
             float distance = Flat(target.position - transform.position);
             if (distance < stompRadius - 1f) { if (closeSince < 0f) closeSince = Time.time; }
@@ -616,6 +645,15 @@ namespace SignalLost.Finale
             };
         }
 
+        /// <summary>Fires the last stand beam now (for tests). Returns false if it's busy or not fighting.</summary>
+        public bool ForceLastStand()
+        {
+            if (Current != State.Fighting || attack != null || Climbed) return false;
+            Halt();
+            attack = StartCoroutine(Run(LastStand()));
+            return true;
+        }
+
         /// <summary>Starts a named attack straight away (for tests). Returns false if it's busy or not fighting.</summary>
         public bool ForceAttack(string name)
         {
@@ -650,6 +688,8 @@ namespace SignalLost.Finale
         {
             StopAllCoroutines();
             attack = null;
+            LastStanding = false;
+            if (beamShaft != null) beamShaft.localScale = Vector3.one;
             AttackName = "";
             foreach (Telegraph t in telegraphs)
                 if (t != null) t.Clear();
@@ -762,6 +802,153 @@ namespace SignalLost.Finale
             lean = 0f;
             laserReady = Time.time + Cooldown(laserCooldown);
             yield return new WaitForSeconds(0.5f);
+        }
+
+        // ---------- Reactor: the last stand beam (phase 3) ----------
+
+        // Everything into the reactor: a huge strip lights up red on the ground from its feet, through where the player
+        // stands, to the arena's far side. The encounter freezes the moment in a slow-motion zoom-out so the player sees
+        // it coming; then the reactor charges for a few seconds, and a beam many times the chest laser's size fires
+        // down the strip, the ground erupting along it. Anyone still inside is wiped (cover doesn't help; god mode does).
+        private IEnumerator LastStand()
+        {
+            AttackName = "Last stand beam";
+            LastStanding = true;
+            Vector3 origin = Ground(transform.position);
+            Vector3 toward = Flat3(player.transform.position - origin);
+            Vector3 direction = toward.sqrMagnitude > 0.01f ? toward.normalized : Flat3(transform.forward).normalized;
+            Quaternion facing = Quaternion.LookRotation(direction);
+            float length = Mathf.Max(arenaRadius * 2f + 14f, Flat(player.transform.position - origin) + 30f);
+            var warning = new Color(1f, 0.12f, 0.08f, 0.6f);
+            Telegraph zone = Paint(Telegraph.Shape.Strip, origin, facing, new Vector2(lastStandWidth, length), warning);
+            // The flat paint sinks under the hills past the levelled arena: glowing edges drawn over the ground show it all.
+            GameObject edges = StripEdges(origin, direction, length, lastStandWidth);
+            temporaries.Add(edges);
+            LastStandWarned?.Invoke(origin, direction, length, lastStandWidth, lastStandWindup);
+            doors = 1f;
+            armsWide = 1f;
+            crouch = 0.5f;
+            lean = -0.25f;
+            SignalLost.Audio.Sfx.PlayAt("laser_charge_full", Rig.ChestMuzzle.position, 1f, 0.3f, 300f);
+            float nextSiren = 0f;
+            for (float t = 0f; t < lastStandWindup; t += Time.deltaTime)
+            {
+                float k = t / lastStandWindup;
+                Face(origin + direction * 10f, Time.deltaTime, 3f);
+                zone.Progress = k;
+                reactorBoost = 1f + k;
+                laserLight.intensity = Mathf.Lerp(4f, 28f, k);
+                if (Time.time >= nextSiren)
+                {
+                    nextSiren = Time.time + Mathf.Lerp(0.8f, 0.25f, k);
+                    SignalLost.Audio.Sfx.PlayAt("laser_charge", Rig.ChestMuzzle.position, 1f, Mathf.Lerp(0.5f, 1.2f, k), 300f);
+                }
+                if (Random.value < 0.8f) // the arena's energy drawn into the reactor
+                {
+                    Vector3 from = Rig.ChestMuzzle.position + Random.onUnitSphere * Mathf.Lerp(9f, 3f, k);
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, from, Rig.ChestMuzzle.position - from, 4, 0.18f, 10f, 0f, FinalePalette.Reactor);
+                }
+                CameraShake.Add(Time.deltaTime * 0.25f * k);
+                yield return null;
+            }
+            Unpaint(zone);
+            temporaries.Remove(edges);
+            Destroy(edges);
+
+            // Fire.
+            Transform beamTransform = Beam();
+            beamTransform.gameObject.SetActive(true);
+            SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.ChestMuzzle.position, 1f, 0.25f, 400f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.ChestMuzzle.position, 1f, 0.4f, 400f);
+            CameraShake.Add(1f);
+            Vector3 end = origin + direction * length + Vector3.up * 0.4f;
+            float nextBlast = 0f, nextCheck = 0f;
+            for (float t = 0f; t < lastStandFire; t += Time.deltaTime)
+            {
+                Vector3 muzzle = Rig.ChestMuzzle.position;
+                PlaceBeam(muzzle, end);
+                float width = lastStandWidth * 0.28f * (1f + Mathf.Sin(Time.time * 50f) * 0.08f);
+                beamShaft.localScale = new Vector3(width, width, (end - muzzle).magnitude);
+                laserLight.intensity = 30f + Random.Range(-4f, 4f);
+                if (Time.time >= nextBlast)
+                {
+                    // The ground erupts all along the strip.
+                    nextBlast = Time.time + 0.06f;
+                    Vector3 at = origin + direction * Random.Range(4f, length) + Vector3.Cross(Vector3.up, direction) * Random.Range(-0.5f, 0.5f) * lastStandWidth;
+                    ParticleBurst.Explosion(Ground(at), Random.Range(3f, 5.5f));
+                }
+                if (Time.time >= nextCheck)
+                {
+                    nextCheck = Time.time + 0.1f;
+                    if (player != null && !player.IsRespawning && InStrip(player.transform.position, origin, direction, length, lastStandWidth))
+                        playerHealth.TakeUnblockableDamage(playerHealth.Max * 50f, gameObject);
+                    foreach (AllyCrab crab in AllyCrab.Live)
+                        if (crab != null && InStrip(crab.transform.position, origin, direction, length, lastStandWidth)) crab.Knock(direction);
+                }
+                yield return null;
+            }
+            beamTransform.gameObject.SetActive(false);
+            beamShaft.localScale = Vector3.one;
+            laserLight.intensity = 0f;
+            reactorBoost = 0f;
+            yield return new WaitForSeconds(0.6f);
+            doors = 0f;
+            armsWide = 0f;
+            crouch = 0f;
+            lean = 0f;
+            LastStanding = false;
+            yield return new WaitForSeconds(1f);
+        }
+
+        // The strip's outline over the real ground: both long edges and the far end, red and glowing, a little above it.
+        private GameObject StripEdges(Vector3 origin, Vector3 direction, float length, float width)
+        {
+            var root = new GameObject("Last Stand Zone Edges");
+            Vector3 side = Vector3.Cross(Vector3.up, direction) * width * 0.5f;
+            var material = SignalLost.Melee.GaussFx.SoftMaterial;
+            void Edge(Vector3 a, Vector3 b)
+            {
+                var line = new GameObject("Edge").AddComponent<LineRenderer>();
+                line.transform.SetParent(root.transform, false);
+                line.sharedMaterial = material;
+                line.useWorldSpace = true;
+                line.widthMultiplier = 0.9f;
+                line.startColor = line.endColor = new Color(1f, 0.15f, 0.1f, 0.95f);
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                int points = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a, b) / 2.5f) + 1, 2, 60);
+                line.positionCount = points;
+                for (int i = 0; i < points; i++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, i / (float)(points - 1));
+                    line.SetPosition(i, HighGround(p) + Vector3.up * 0.35f);
+                }
+            }
+            Edge(origin + side, origin + side + direction * length);
+            Edge(origin - side, origin - side + direction * length);
+            Edge(origin + side + direction * length, origin - side + direction * length);
+            return root;
+        }
+
+        // The ground under a point, even on a hill well above the arena's floor (scenery only).
+        private Vector3 HighGround(Vector3 point)
+        {
+            float best = float.NegativeInfinity;
+            foreach (RaycastHit hit in Physics.RaycastAll(point + Vector3.up * 40f, Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider is CharacterController || hit.collider.GetComponentInParent<Health>() != null) continue;
+                if (hit.collider.GetComponentInParent<AllyCrab>() != null) continue;
+                best = Mathf.Max(best, hit.point.y); // (RaycastAll's hits come in no order: the top one is the ground)
+            }
+            return new Vector3(point.x, float.IsNegativeInfinity(best) ? Home.y : best, point.z);
+        }
+
+        /// <summary>Whether <paramref name="point"/> is inside a strip on the ground (start, direction, length, width).</summary>
+        public static bool InStrip(Vector3 point, Vector3 origin, Vector3 direction, float length, float width)
+        {
+            Vector3 d = Flat3(point - origin);
+            float along = Vector3.Dot(d, direction);
+            float across = Vector3.Dot(d, Vector3.Cross(Vector3.up, direction));
+            return along >= -2f && along <= length && Mathf.Abs(across) <= width * 0.5f;
         }
 
         // The beam floods the ground along its line, from the mech's feet to where it lands: the player (or a crab)

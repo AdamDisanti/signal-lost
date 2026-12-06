@@ -863,3 +863,18 @@ Adam's requests after reading how the mirrors work. Details in [final boss](fina
 Adam: "Many quests throughout the game reference cardinal directions but there is no compass." He chose a strip at the top of the screen. Details in [core player](core-player.md#hud-and-menus).
 
 - **My calls:** north is world +Z (checked against the Mudlands map and the quests that already say "north-west of camp"). The heading readout is a three-digit number with no degree sign, because the HUD font has none. The shared boss bar (`MiniBossHud`), the finale's top bar and the boss-combo panel all moved down 58 reference pixels to make room. The compass hides with the status bar (no player, full-screen menus).
+
+## Boss fight polish (12-06, overnight)
+
+Adam's overnight list; details in [final boss](final-boss.md#no-scrap-the-last-stand-beam-and-the-drone-view-12-06-overnight) and [melee](melee-rage.md#which-boss-the-combo-will-start-on-12-06-overnight).
+
+- **Adam's answers:**
+  - Enemies in the final fight drop no scrap, only the boss mechanic's items.
+  - The last stand beam is an instant wipe.
+- **My calls (worth a look in play):**
+  - **When the last stand fires:** twice, when phase 3 passes 25% and 12% health.
+  - **Strip and warning:** the zone is an 18 m strip through the player. After the slow-motion zoom-out there are 5 s to get out.
+  - **The zoom-out:** 3 s of real time at 10% speed.
+  - **Combo selection:** the outline is a blue column, not a shader outline of the boss's shape. The project has no outline shader, and the column reads on every boss.
+  - **Aim assist:** 14° to select, 28° to stay selected.
+  - **The shared drone camera:** the briefings' drone view circles what the window is about. It is the same camera as the beam's, the worm grab's and the cutscenes'.

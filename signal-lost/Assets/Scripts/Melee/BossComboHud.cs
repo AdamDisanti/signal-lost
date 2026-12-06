@@ -46,7 +46,7 @@ namespace SignalLost.Melee
         {
             var root = (RectTransform)transform;
             panel = UiTheme.Panel("Combo", root, UiTheme.PanelColor, new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.9f), 0.8f);
-            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -70f - HudCompass.TopInset), new Vector2(560f, 104f));
+            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(560f, 104f));
             placed = p;
             group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
@@ -112,6 +112,15 @@ namespace SignalLost.Melee
             }
             if (combo.Current != BossCombo.Step.None) return false;
 
+            // A boss is outlined in blue: one click away (Adam, 12-06).
+            if (combo.Selected != null)
+            {
+                Set($"{combo.Selected.ClimbName.ToUpperInvariant()} SELECTED", $"<b>{magnet}</b>  Start the boss combo!",
+                    Color.Lerp(ComboTargetFx.Blue, Color.white, 0.3f + pulse * 0.4f), 1f, ComboTargetFx.Blue);
+                MechanicBriefing.ShowOnce(BossBriefings.ComboKey, () => BossBriefings.Combo(combo.StartRange, combo.RageNeeded, combo.PunchesNeeded));
+                return true;
+            }
+
             // Near a boss you could climb: what it takes, or that it's ready.
             PlayerFists fists = combo.GetComponent<PlayerFists>();
             RageMeter rage = combo.GetComponent<RageMeter>();
@@ -123,7 +132,7 @@ namespace SignalLost.Melee
                 var gear = combo.GetComponent<PlayerGear>();
                 bool fistsOut = gear == null || gear.InHand == PlayerGear.Held.Fists;
                 string how = !fistsOut ? $"<b>{KeyBindings.Hint("fists")}</b> fists, then hold <b>{magnet}</b> at {boss.ClimbName}"
-                    : combo.InRange(boss) ? $"Aim at {boss.ClimbName}: hold <b>{magnet}</b> magnet pull"
+                    : combo.InRange(boss) ? $"Aim at {boss.ClimbName} until it's outlined in blue"
                     : $"Get within {combo.StartRange:0} m of {boss.ClimbName}";
                 Set("BOSS COMBO READY", how, Color.Lerp(RageHud.Gauss, Color.white, pulse * 0.5f), 1f, RageHud.Gauss);
                 // The first time it's ready this run: how it works (Adam, 12-06).
