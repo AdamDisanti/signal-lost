@@ -121,6 +121,14 @@ namespace SignalLost.Melee
 
         public void ResetStacks() => Set(0, -Stacks);
 
+        /// <summary>Holds the stacks where they are for now (no draining), as if something had just been killed: the boss combo keeps them up while the player climbs.</summary>
+        public void KeepUp()
+        {
+            if (Stacks == 0) return;
+            lastKill = Time.time;
+            nextDrain = Time.time + HoldSeconds;
+        }
+
         private void ResetStacks(string _) => ResetStacks();
 
         private void OnKilled(Health dead, GameObject killer)

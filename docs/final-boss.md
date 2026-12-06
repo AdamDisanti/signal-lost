@@ -28,7 +28,7 @@ All cutscenes are in-engine and skippable.
 
 ### The mech
 
-- **Look:** a tall humanoid "power ranger" mech, about 15 m, with Cavendish visible in a glass cockpit.
+- **Look:** since 12-05, a Pacific Rim / Decepticon war machine about 20.5 m tall, modelled in Blender. Cavendish is visible in a glass canopy in its head (see [the boss overhaul](#the-boss-overhaul-12-05)).
 - **Weapons:** each island's main part is one weapon.
 - **Armour:** the mini-boss parts are bolted on as armour and trim, so players recognise what they handed over.
 - **Weak spot:** the Reactor Core is its heart.
@@ -71,7 +71,7 @@ The scene is `Scenes/Large Areas/Wasteland.unity`. Build it with **Signal Lost >
   - An arrival dock where the tutorial's departure dock was.
   - The arena is levelled ground south of the wreck, about 80 m across. It has boulder and hull-chunk cover, and seven scrap heaps for the conduits.
 - **The mech** (`Scripts/Finale/MechModel.cs`, `CavendishMech.cs`):
-  - Built in code like the Mudlands bosses, with the parts as described above.
+  - Built in code like the Mudlands bosses, with the parts as described above. Replaced on 12-05 by the Blender model ([the boss overhaul](#the-boss-overhaul-12-05)).
   - The little capybara ears on the helmet are a nod to the pilot.
   - Phase 1's weapons work:
     - **Freezing sweep:** a blue wedge on the ground, then a beam that sweeps across it, leaving ice that slows you. Cover blocks it.
@@ -186,23 +186,22 @@ The difficulty pass went too far, so the shield phases became **repair stages**:
 1. Open `Scenes/Large Areas/Wasteland.unity` and press Play, or right-arrow to it from the Desert Dunes (testing tool).
 2. **Loadout:** health reads 130 / 130, and the pockets show every upgrade installed.
 3. **Intro:** walk north into the arena. Cavendish and Eugene talk, and the mech stands up by the wreck.
-4. **Weapons:**
-   - **Freezing sweep:** a blue wedge appears, then the beam sweeps across it. Hide behind a boulder and you take nothing. Step on the ice and you slow down.
-   - **Thruster charge:** a red strip appears, then the mech dashes along it and leaves fire behind.
-   - **Stomp:** stand under the mech and it stamps.
-   - **Thruster lunge:** a big red ring chases you, then locks, and the mech lands on it with a ring of fire.
-   - **Rocket barrage:** a cluster of red circles appears round you, then a second one where you ran.
-   - **From phase 2:** the coolant tidal wave (jump the blue wall as it reaches you) and the scrap magnet (sprint away from the mech, or get slammed).
-   - **Phase 3:** the napalm flyover leaves a long line of fire.
-   - Robot creatures keep coming the whole time, more of them as the fight goes on.
-5. **Reactor Core:** shoot the glowing core on its chest. It takes more damage than the body.
-6. **Shield task:**
+4. **Weapons** (since 12-05; it rests a few seconds after each):
+   - **Chest laser:** the chest doors open and a green wedge appears, then a thick beam from the reactor sweeps across it, scorching the ground. Hide behind a boulder and you take nothing.
+   - **Rocket barrage:** the shoulder-pod hatches flip open, missiles streak up, and red circles appear round you, then a second cluster where you ran (a third in phase 3).
+   - **Thruster charge:** a red strip appears, then the mech dashes along it on its thrusters and leaves fire behind.
+   - **Stomp:** stand under the mech and it stamps, sending a dust ring out.
+   - **From phase 2:** the coolant tidal wave (it raises the gauntlet, then punches the ground; jump the blue wall as it reaches you) and the scrap magnet (sprint away from the mech, or get slammed).
+   - Robot creatures keep coming the whole time, more of them as the fight goes on. Spark Ticks are rare.
+5. **Reactor Core:** shoot the glowing core on its chest. It takes more damage than the body. Shots anywhere on the mech count, even from far away.
+6. **Boss combo:** brawl through the robots with the fists to 8 rage. "BOSS COMBO READY" appears. Aim at the mech and right-click: the magnet pull carries you onto its shin. Left-click ten times to punch your way up to the canopy, then hold left and right click together to slam. You fall off, and the mech kneels, stunned, for a few seconds.
+7. **Shield task:**
    - At two-thirds health the mech kneels to repair, shielded. Burn-Bot and Witch-Bot arrive and are listed under the boss bar. Raise the scanner (Q): it beeps toward the nearest conduit.
    - Beat both robots and break the three conduits. The mech staggers, and phase 2 starts.
-7. **Eugene's crew:** press G. Eugene and all ten cousins scuttle in and fight for 15 s, then the widget counts down 60 s.
-8. **Dying:** die in phase 2. You respawn at the arena's south edge, and the boss bar is back at two-thirds, not full.
-9. **The car:** with the car out (hold F), ram the mech. It explodes and hurts the mech, but the mech keeps fighting.
-10. **The end:** at one-third, it repairs again and the Mecha-Worm and Mecha-Buzzard arrive. Finish phases 2 and 3. "THE SAFEKEEPER IS DOWN!" appears, and the mech slumps, smoking.
+8. **Eugene's crew:** press G. Eugene and all ten cousins scuttle in and fight for 15 s, then the widget counts down 60 s.
+9. **Dying:** die in phase 2. You respawn at the arena's south edge, and the boss bar is back at two-thirds, not full.
+10. **The car:** with the car out (hold F), ram the mech. It explodes and hurts the mech, but the mech keeps fighting.
+11. **The end:** at one-third, it repairs again and the Mecha-Worm and Mecha-Buzzard arrive. Finish phases 2 and 3. "THE SAFEKEEPER IS DOWN!" appears, and the mech slumps, smoking.
 
 Checked on a disposable copy of the project in batch mode:
 
@@ -226,10 +225,32 @@ Adam: "the biggest issue with the boss is that the player takes too much damage 
 - **Healing in the fight:** the knuckles' life steal (Knuckles III: 6% of melee damage, up to 9% at full rage), and the air slam's dive can't be hurt.
 - The robot mini-bosses can no longer be finished with V (the finisher is gone); the smash hits them like any big enemy.
 
+## The boss overhaul (12-05)
+
+Adam's request: a new Blender model, the laser hitting reliably, melee that works on the boss, more fodder and fewer face-latching ticks, and a fairer fight. Planned with Adam before building; the decisions are recorded here.
+
+- **The model** (`tools/blender/cavendish_mech.py` → `Prefabs/Enviornment objects/Wasteland/Models/CavendishMech.fbx`; Blender source `art/cavendish-mech/`):
+  - "Pacific Rim meets a Decepticon": about 20.5 m tall, 30% bigger than the old 15.5 m code-built mech. Dark gunmetal with Cavendish's off-white armour and orange trim, spiked pauldrons, back fins and angry eye strips.
+  - Cavendish (the current capybara model) stands in a glass canopy in the head, with capybara ears on the helmet.
+  - The stolen parts are still there: the **Reactor Core** behind two chest doors; **Flight Control Module** rocket pods on the shoulders, with hatches; the **Cooling System** gauntlet (left) and a scrap claw (right); the **Engine Core** turbine and two thrusters on the back; the Mudlands' **Landing Gear** struts and wheels on the shins; the desert's fuel tank and wing panels; and the **Navigation Computer** dish.
+  - Rigid parts on named pivots, posed in code (`MechModel.Build` straightens the FBX's pivots and swaps its named materials for the game's). `Editor/CavendishMechImport.cs` keeps the import settings.
+- **Animations** (all in `CavendishMech.Animate`): walking, crouching and kneeling, a slump when beaten; the head tracks the player; the chest doors swing open to fire; the pod hatches flip up; the arms spread for the laser, raise and slam the gauntlet for the wave, reach in to weld while repairing, and claw at a climbing player.
+- **Six attacks** (the lunge and the napalm flyover are cut): the chest laser (it replaces the freezing sweep), the rocket barrage, the stomp, the thruster charge, and from phase 2 the tidal wave and the scrap magnet. Effects: a thick reactor beam with a flare and scorch marks, missiles with fins and fire trails rising out of the pods, dust and coolant shockwave rings, and thruster jets.
+- **Hard but fair** (Adam: "about 2–3 deaths for a new player", replacing November's "very hard, 5+ deaths"):
+  - Wind-ups ×1.8 (`windupScale`; it was 1.3) and cooldowns ×1.8 (`cooldownScale`).
+  - A 4.5 s breather after every attack (`attackGap`; it was 0.9 s).
+  - Phase speed-ups 1 / 1.1 / 1.2 (they were 1 / 1.2 / 1.4). It walks at 5 m/s (it was 6.5) and turns slower.
+  - Its damage is a little lower too (for example charge 35, stomp 32, missiles 22, wave 28), still scaled by `mechDamage` (0.7). The fire it leaves burns out sooner.
+- **Hitboxes:** colliders cover the whole body on its joints (head, pods, pauldrons, arms, thighs, shins, feet, hips, chest, backpack), and the reactor stands proud of the chest. Missed hits came from the old mech having no colliders on its arms, head, shoulders or thighs, together with the laser's 30 m range.
+- **The laser, game-wide:** bolts fly until they hit something, with a 1000 m safety cap (`MiningLaser.MaxShotRange`). Past 60 m a bolt stops shedding light and sparks.
+- **The boss combo:** see [melee](melee-rage.md#the-boss-combo-12-05). While the player is on it, the mech stops attacking and struggles. The slam staggers it for 3 s.
+- **The horde:** a new add every 3.5 s, up to 10 at once (it was 5.5 s and 6), so there's more to punch for rage. Spark Ticks (the face-latchers) are about 1 in 12 spawns, and at most 2 are alive at once. Crabs, armadillos and Mudpuppies fill the rest.
+
+Checked in a disposable copy of the project in batch Play mode: `FinaleSmoke` passes, with new checks for the model's size, the pilot, the pacing, shots at nine body parts, the full boss combo (no combo at 7 rage, the pull, no damage while climbing, ten punches climbing from 3 m to 16 m up, the slam spending the rage, 877 damage, the stagger, the landing), and Spark Tick rarity (8% of picks, none at the cap). Screenshots confirmed the model, the canopy and each attack's effects. Not yet hand-played in the editor.
+
 ## Open questions
 
 - Balance: mech health (6000), the robots' 70% health, the horde's growth, damage, attack timings and the shield thresholds all need playtesting against the 15-minute cap.
-- The mech's look is preliminary (Adam expects to revise it).
 - Do crew pinches count for anything beyond chip damage (for example, interrupting an attack)?
 - Should the shield phases have a time limit (an enrage)?
 - Where the approach's enemies come from, once each island's enemies exist.
