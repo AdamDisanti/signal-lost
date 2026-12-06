@@ -104,6 +104,7 @@ public static class MeleeSmoke
 
         // ---------- The compass (12-06): north is +Z, east +X ----------
         var compass = SignalLost.UI.GameHud.Instance.Compass;
+        Quaternion facingBefore = life.transform.rotation; // put back after: later checks place things by the player's facing
         Face(life.transform.position + Vector3.right * 10f);
         yield return 0.1f;
         Check(compass != null && compass.Facing == "E", $"Facing +X the compass reads east ({compass?.Facing}, {compass?.Heading:0}).");
@@ -114,6 +115,8 @@ public static class MeleeSmoke
         Check(shownLetters.Contains("N") && shownLetters.Contains("W") && shownLetters.Contains("NW"), $"The strip shows the letters around north-west ({string.Join(" ", shownLetters)}).");
         yield return 1f; // let it fade in for the capture
         yield return Capture("Compass");
+        life.transform.rotation = facingBefore;
+        yield return null;
 
         // ---------- Gear keys (12-06): Q scanner, 1 laser, 2 fists ----------
         Check(gear.InHand == PlayerGear.Held.Laser, "The laser is out to start with.");
