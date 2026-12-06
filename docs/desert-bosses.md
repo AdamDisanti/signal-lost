@@ -78,6 +78,20 @@ Moves:
 
 Openings: after the third swipe, the lunge, the spinning dive and the dive bomb. Its throat glow is a weak spot (extra damage) while it barrages.
 
+**The bloom wyvern (12-06).** Lawson wanted it more visually interesting, with more than its three main attacks. Phase 2 is now **Bloom**.
+- **Look:** neon veins along its wings and spine, wingtip and tail light trails in flight, and a throat light. They shift green, then violet, then magenta.
+- **More health:** 1900 health and 170 poise.
+- **Five new moves:**
+  - **Briar Wall:** hedges rise round you. In phase 1 they form a corridor; from phase 2 they form a cage with two gaps.
+  - **Wing Gust:** three beats that throw you back. Cover shelters you.
+  - **Tail Spear:** it turns its back and spears its tail out. From phase 2 a hedge grows along the spear.
+  - **Spore Bloom** (phase 2+): pods that burst into stinging clouds and then into thorns. Shoot them first.
+  - **Strafe Run** (phase 2+): a fast, low pass that rakes thorns.
+- **The Roost** grows hedges, blooms into a maze and withers into thorn fields.
+- **Before the fight**, it circles overhead while its brood fights you.
+
+See [desert boss rework](desert-boss-rework.md).
+
 ## Cindermaw, the Ash Drake (the Mesa Pass)
 
 *A wingless ground dragon from the mesas that ate the ship's rocket thruster and grew round it. The thruster now sits fused into its spine, fed by the fire in its gut.* Ship part: **rocket thruster**.
@@ -152,6 +166,26 @@ Moves:
 
 Weak spot: the fuel tank on its back. A charged bolt to the tank makes it backfire, staggering it for 2.5 s (kept from Sludge).
 
+**The storm forge (12-06).** Lawson wanted lightning in every phase and a fight as strong as Cindermaw's.
+- **Look:** neon arcs on its pincers and stinger from the first second.
+- **More health:** 2100 health and 210 poise.
+- **Six new moves:**
+  - **Arc Slam:** a ring of lightning to jump.
+  - **Static Lance:** a bolt down a marked line.
+  - **Conduit:** every oil pool nearby goes up.
+  - **Thunder Charge** (phase 2+).
+  - **Overcharge** (phase 2+): it electrifies the hull plates.
+  - **Storm Call** (phase 3+): three waves of strikes.
+- **Every lightning move lights oil.**
+- **The sump changes with each phase:**
+  - the tank floods it with oil;
+  - the derrick falls into a bridge;
+  - a storm sky comes in.
+- **Two lightning rods:** shoot one to turn its stored charge on the scorpion.
+- **Before the fight**, three waves fight you at the sump.
+
+See [desert boss rework](desert-boss-rework.md).
+
 ## How it's built
 
 - **Models and animation** (Blender 5.x, `tools/blender/`):
@@ -174,9 +208,9 @@ Weak spot: the fuel tank on its back. A charged bolt to the tank makes it backfi
 
 | Boss | Health | Phases start at | Poise |
 | --- | --- | --- | --- |
-| Briarwing | 1300 | 65%, 30% | 150 |
+| Briarwing | 1900 (1300 before 12-06) | 65%, 30% | 170 (was 150) |
 | Cindermaw | 1500 | 75%, 45%, 20% | 170 |
-| Pitchclaw | 1700 | 70%, 40%, 15% | 190 |
+| Pitchclaw | 2100 (1700 before 12-06) | 70%, 40%, 15% | 210 (was 190) |
 
 Damage per hit, as tuned: swipes, claws and snaps 18-22; tail strikes, lunges and stabs 24-28; slams, charges, pounces, crushes and leaps 30-35; dive bomb 35; Supernova 45. Lingering hazards and fuel splashes do 4-9 per tick, and the scorpion's tail snare totals 46. Every number is a serialized field on the prefab.
 

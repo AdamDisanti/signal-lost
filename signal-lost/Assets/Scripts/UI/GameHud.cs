@@ -31,6 +31,7 @@ namespace SignalLost.UI
         private PlayerGear gear;
         private PlayerFlask flask;
         private PlayerInteractor interactor;
+        private PropellerHat hat;
         private Health health;
         private float trail = 1f, hurtFlash, nextFind, shownHealth = -1f, lowHealthLevel;
         private Image lowHealthImage;
@@ -115,6 +116,7 @@ namespace SignalLost.UI
             gear = life.GetComponent<PlayerGear>();
             flask = life.GetComponent<PlayerFlask>();
             interactor = life.GetComponent<PlayerInteractor>();
+            hat = life.GetComponent<PropellerHat>();
             health = life.Health;
             health.Damaged += OnHurt;
             life.RespawnStarted += OnRespawnStarted;
@@ -185,6 +187,7 @@ namespace SignalLost.UI
             UpdateHands();
             UpdateScrap();
             UpdateCrosshair();
+            UpdateHat();
             portrait.Set(health.Normalized, flask != null ? flask.Drunkenness : 0f, life.IsDead || life.IsRespawning);
         }
 
@@ -279,6 +282,86 @@ namespace SignalLost.UI
                 comboFills[i].color = recharging ? new Color(1f, 0.55f, 0.25f) : UiTheme.Accent;
                 SetFill(comboFills[i], recharging ? Mathf.Clamp01(left * comboPips.Count - i) : i < laser.ComboStep ? 1f : 0f, false);
             }
+        }
+
+        // The propeller hat (docs/propeller-hat.md): a small panel above the left end of the status bar, shown once the hat
+        // is owned. A spinning propeller icon, a bar (flight left, then the recharge filling up) and a status line.
+        private RectTransform hatGroup, hatIcon;
+        private Image hatIconImage;
+        private Sprite[] hatIconFrames;
+        private int hatIconFrame;
+        private Image hatFill;
+        private TextMeshProUGUI hatTitle, hatInfo;
+
+        private void UpdateHat()
+        {
+            if (hat == null) hat = life.GetComponent<PropellerHat>(); // added by the controller, maybe after the first bind
+            bool owned = hat != null && hat.Owned;
+            if (hatGroup.gameObject.activeSelf != owned) hatGroup.gameObject.SetActive(owned);
+            if (!owned) return;
+            PropellerHat.Phase phase = hat.State;
+            if (Stale(hatTitle, Key(KeyBindings.Version)))
+                hatTitle.text = $"PROPELLER HAT  <size=80%>{KeyBindings.Hint("propeller_hat")}</size>";
+            float fill;
+            Color color;
+            long key;
+            string text = null;
+            switch (phase)
+            {
+                case PropellerHat.Phase.Flying:
+                    fill = hat.FlightLeft / Mathf.Max(0.01f, hat.FlightSeconds);
+                    color = fill < 0.25f ? new Color(1f, 0.55f, 0.25f) : new Color(0.4f, 0.9f, 1f);
+                    key = Key(1, Mathf.CeilToInt(hat.FlightLeft * 10f), KeyBindings.Version);
+                    if (Stale(hatInfo, key))
+                        text = $"Flying  {hat.FlightLeft:0.0}s   <color=#A9B4CC>{KeyBindings.Display("jump")} up  {KeyBindings.Display("crouch")} down</color>";
+                    break;
+                case PropellerHat.Phase.Gliding:
+                    fill = 0f;
+                    color = new Color(1f, 0.55f, 0.25f);
+                    if (Stale(hatInfo, Key(2))) text = "Out of puff: gliding down";
+                    break;
+                case PropellerHat.Phase.Cooldown:
+                    fill = 1f - hat.CooldownLeft / Mathf.Max(0.01f, hat.CooldownSeconds);
+                    color = new Color(0.45f, 0.55f, 0.7f);
+                    if (Stale(hatInfo, Key(3, Mathf.CeilToInt(hat.CooldownLeft * 10f)))) text = $"Recharging  {hat.CooldownLeft:0.0}s";
+                    break;
+                default:
+                    fill = 1f;
+                    color = UiTheme.Good;
+                    if (Stale(hatInfo, Key(4))) text = "Ready to fly";
+                    break;
+            }
+            if (text != null) hatInfo.text = text;
+            hatFill.color = color;
+            hatFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+            // The frames are a quarter of a half turn apart (the two blades look alike every 180 degrees).
+            if (hatIconFrames.Length > 0)
+            {
+                int frame = (int)(Mathf.Repeat(hat.PropellerAngle, 180f) / (180f / hatIconFrames.Length)) % hatIconFrames.Length;
+                if (frame != hatIconFrame)
+                {
+                    hatIconFrame = frame;
+                    hatIconImage.sprite = hatIconFrames[frame];
+                }
+            }
+        }
+
+        private const string HatIconPath = "SignalLost/PropellerHatIcon";
+
+        // The icon strip cut into square frames, drawn with hard pixel edges.
+        private static Sprite[] HatIconFrames()
+        {
+            var strip = Resources.Load<Texture2D>(HatIconPath);
+            if (strip == null || strip.height <= 0) return new Sprite[0];
+            strip.filterMode = FilterMode.Point;
+            int count = Mathf.Max(1, strip.width / strip.height);
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                frames[i] = Sprite.Create(strip, new Rect(i * strip.height, 0f, strip.height, strip.height), new Vector2(0.5f, 0.5f), 100f);
+                frames[i].name = "Propeller Hat Icon " + i;
+            }
+            return frames;
         }
 
         // Red screen edges that beat like a heart (lub-dub every 0.86 s, matching the heartbeat sound), stronger the
@@ -482,6 +565,26 @@ namespace SignalLost.UI
                 scrapCounts[i] = UiTheme.Label("Count", chip, 26f, UiTheme.Text, TextAlignmentOptions.Left, FontStyles.Bold);
                 UiTheme.Place(scrapCounts[i].rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(110f, 32f));
             }
+            // Propeller hat panel, above the left end of the status bar.
+            Image hatPanel = UiTheme.Panel("Propeller Hat", root, UiTheme.PanelColor, UiTheme.Edge, 1.2f);
+            hatGroup = UiTheme.Place(hatPanel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(-760f, BottomReserved - 4f), new Vector2(380f, 84f));
+            hatGroup.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            // The pixel-art hat (PropellerHatIcon: four 48 px frames of the modelled hat, its propeller a quarter turn apart).
+            hatIcon = UiTheme.Place(UiTheme.Rect("Icon", hatGroup), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(42f, 0f), new Vector2(72f, 72f));
+            hatIconImage = hatIcon.gameObject.AddComponent<Image>();
+            hatIconImage.raycastTarget = false;
+            hatIconImage.preserveAspect = true;
+            hatIconFrames = HatIconFrames();
+            if (hatIconFrames.Length > 0) hatIconImage.sprite = hatIconFrames[0];
+            else hatIconImage.enabled = false;
+            hatTitle = UiTheme.Label("Title", hatGroup, 20f, UiTheme.Accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            UiTheme.Place(hatTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(84f, -8f), new Vector2(290f, 26f));
+            hatFill = Meter(hatGroup, new Vector2(84f, -36f), new Vector2(280f, 10f), new Vector2(0f, 1f));
+            hatInfo = UiTheme.Label("Info", hatGroup, 18f, UiTheme.Text, TextAlignmentOptions.BottomLeft);
+            UiTheme.Place(hatInfo.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(84f, 6f), new Vector2(290f, 26f));
+            OneLine(hatInfo);
+            hatGroup.gameObject.SetActive(false);
+
             scrapToast = UiTheme.Label("Scrap Toast", root, 26f, UiTheme.Text, TextAlignmentOptions.Right, FontStyles.Bold);
             UiTheme.Place(scrapToast.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(752f, BottomReserved), new Vector2(900f, 36f));
             scrapToast.alpha = 0f;

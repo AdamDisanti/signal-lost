@@ -291,6 +291,12 @@ namespace SignalLost.Combat
 
         /// <summary>True while the laser is raised overhead for a jump smash; swings and shots wait.</summary>
         public bool SmashRaised => smashRaised;
+        /// <summary>How far through the swing (0-1), for the player's arm clips (PlayerArms).</summary>
+        public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / swingLength) : 0f;
+        /// <summary>The swing's strike: "Jab", "Bash" or "Slam" (the names of the arm clips' laser strikes).</summary>
+        public string StrikeName => comboStep == ComboLength - 1 && ComboLength > 1 ? "Slam" : comboStep % 2 == 0 ? "Jab" : "Bash"; // as CurrentStrike
+        /// <summary>How far through the smash landing (0-1), or -1 when not landing one.</summary>
+        public float SmashLanding => Time.time - smashStruckAt < SmashStrikeTime ? (Time.time - smashStruckAt) / SmashStrikeTime : -1f;
 
         /// <summary>Raises the laser overhead (diving) or lowers it again without striking.</summary>
         public void SetSmashRaised(bool raised)
