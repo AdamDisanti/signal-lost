@@ -59,6 +59,9 @@ namespace SignalLost.Melee
         /// </summary>
         public static IDisposable As(KillKind kind) => new Scope(kind);
 
+        /// <summary>True while a punch, pound or finisher is dealing its damage (inside <see cref="As"/>).</summary>
+        public static bool DealingMelee => context != KillKind.Any;
+
         private readonly struct Scope : IDisposable
         {
             private readonly KillKind previous;

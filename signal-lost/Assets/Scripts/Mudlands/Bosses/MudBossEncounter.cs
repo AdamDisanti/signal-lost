@@ -17,7 +17,9 @@ namespace SignalLost.Mudlands
     /// <summary>
     /// One boss's fight in the level: the boss is not there until the story arms it (Cavendish gave directions), then
     /// coming within <see cref="triggerRadius"/> of its arena plays its entrance and starts the fight (its fodder
-    /// spawner joins in through the boss). Beaten, it reports back to the story.
+    /// spawner joins in through the boss). Beaten, it reports back to the story. 12-05: if the player dies during the
+    /// fight, the boss leaves (it resets and vanishes) and the encounter waits again, so coming back plays the entrance
+    /// again.
     /// </summary>
     public sealed class MudBossEncounter : MonoBehaviour
     {
@@ -48,11 +50,30 @@ namespace SignalLost.Mudlands
         private void OnEnable()
         {
             if (boss != null) boss.Beaten += OnBeaten;
+            if (player != null) player.Health.Died += OnPlayerDied;
         }
 
         private void OnDisable()
         {
             if (boss != null) boss.Beaten -= OnBeaten;
+            if (player != null) player.Health.Died -= OnPlayerDied;
+        }
+
+        // The player died in this fight: the boss resets itself on the same event (DesertMiniBoss); a frame later, once it
+        // has, it leaves, and the encounter is armed again for the player's return.
+        private void OnPlayerDied(Health _)
+        {
+            if (Current != State.Fighting || boss == null || boss.IsDead) return;
+            StartCoroutine(Leave());
+        }
+
+        private IEnumerator Leave()
+        {
+            yield return null;
+            if (Current != State.Fighting || boss == null || boss.IsDead) yield break;
+            boss.gameObject.SetActive(false);
+            Current = State.Armed;
+            Signal(true);
         }
 
         /// <summary>The story has given the directions: the boss waits for the player.</summary>
@@ -65,7 +86,7 @@ namespace SignalLost.Mudlands
 
         private void Update()
         {
-            if (Current != State.Armed || player == null || player.IsRespawning || UiMenus.AnyOpen) return;
+            if (Current != State.Armed || player == null || player.IsRespawning || player.Health.IsDead || UiMenus.AnyOpen) return;
             Vector3 offset = player.transform.position - transform.position;
             offset.y = 0f;
             if (offset.magnitude <= triggerRadius) StartCoroutine(Run());

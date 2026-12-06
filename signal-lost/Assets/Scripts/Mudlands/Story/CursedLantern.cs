@@ -10,9 +10,10 @@ namespace SignalLost.Mudlands
     /// <summary>
     /// Quests "Lights Out": a cursed lantern burning green. The road ones stand on poles: shoot them out, or ram the
     /// pole with the car. The hex lanterns (the second quest) burn on rooftops and the windmill, out of the car's reach:
-    /// they only appear when the curse jumps to them (<see cref="Reveal"/>), and have to be shot down. While its quest
-    /// is on, each one throws a tall green beam over the trees. It breaks with a shriek and releases the creatures it
-    /// was holding (a group switched on); a hex lantern's guards turn up with it instead.
+    /// they only appear when the curse jumps to them (<see cref="Reveal"/>), and have to be shot down. Its glow is the
+    /// lantern's own: a small green flame in an iron cage that flickers (12-05; it used to throw a tall beam over the
+    /// trees while its quest was on). It breaks with a shriek and releases the creatures it was holding (a group switched
+    /// on); a hex lantern's guards turn up with it instead.
     /// </summary>
     [RequireComponent(typeof(Destructible))]
     public sealed class CursedLantern : MonoBehaviour
@@ -23,12 +24,13 @@ namespace SignalLost.Mudlands
         [Tooltip("Height of the flame above the pivot (the pole lantern's is 3.8 m).")]
         [SerializeField] private float flameHeight = 3.8f;
         private Destructible pole;
-        private QuestBeacon beacon;
+        private Light flame;
+        private float flameIntensity, flicker;
 
         public bool Ready { get; set; }
         public bool Out { get; private set; }
         public bool Hex => hex;
-        /// <summary>Its quest is on: the beam shows.</summary>
+        /// <summary>Its quest is on: the flame burns a little brighter.</summary>
         public bool Beacon { get; set; }
         public event Action<CursedLantern> PutOut;
 
@@ -46,11 +48,7 @@ namespace SignalLost.Mudlands
             pole.Broken += OnBroken;
         }
 
-        private void Start()
-        {
-            Vector3 flame = transform.InverseTransformPoint(Flame);
-            beacon = QuestBeacon.Attach(transform, flame, MudPalette.Curse, hex ? 70f : 40f, hex ? 3.4f : 2f, hex ? 14f : 0f, 3f, 0.25f);
-        }
+        private void Start() => flicker = Random.value * 10f;
 
         private Vector3 Flame => transform.position + transform.up * flameHeight * transform.lossyScale.y;
 
@@ -74,14 +72,7 @@ namespace SignalLost.Mudlands
             ParticleBurst.Spawn(ParticleBurst.Kind.Mist, top, Vector3.zero, 50, 1f, 5f, 80f, new Color(0.5f, 1f, 0.4f, 0.8f));
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, top, Vector3.zero, 30, 0.1f, 6f, 80f, new Color(0.5f, 1f, 0.4f));
             Sfx.PlayAt("cackle", top, 1f, 1.6f, 60f);
-            if (beacon != null)
-            {
-                // The beam is a child of the lantern, whose parts fly off as debris: keep it where it stands while it fades.
-                beacon.transform.SetParent(null, true);
-                beacon.Strength = 0f;
-                Destroy(beacon.gameObject, 2f);
-                beacon = null;
-            }
+            if (flame != null) flame.enabled = false;
             if (released != null && !hex)
             {
                 released.SetActive(true);
@@ -105,9 +96,22 @@ namespace SignalLost.Mudlands
 
         private void Update()
         {
-            if (beacon != null) beacon.Strength = Beacon && !Out ? 1f : 0f;
-            if (Out || Random.value > (hex ? 0.6f : 0.25f)) return;
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Flame + Vector3.up * 0.3f, Vector3.up, 1, 0.06f, 0.6f, 40f, new Color(0.5f, 1f, 0.4f));
+            if (Out) return;
+            if (flame == null)
+            {
+                // The prop builds its model (and the lamp in it) when it wakes; pick the lamp up once it's there.
+                flame = GetComponentInChildren<Light>(true);
+                if (flame != null) flameIntensity = flame.intensity;
+            }
+            if (flame != null)
+            {
+                // A guttering flame: two slow waves and a quick shiver, never quite steady.
+                float t = Time.time + flicker;
+                float wave = 0.82f + 0.1f * Mathf.Sin(t * 2.3f) + 0.06f * Mathf.Sin(t * 5.7f) + 0.05f * (Mathf.PerlinNoise(t * 9f, flicker) - 0.5f);
+                flame.intensity = flameIntensity * wave * (Beacon ? 1f : 0.75f);
+            }
+            if (Random.value > (hex ? 0.06f : 0.03f)) return;
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Flame + Vector3.up * 0.15f, Vector3.up, 1, 0.04f, 0.4f, 30f, new Color(0.5f, 1f, 0.4f));
         }
     }
 }

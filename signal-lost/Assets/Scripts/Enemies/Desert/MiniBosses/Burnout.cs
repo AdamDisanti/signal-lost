@@ -171,6 +171,12 @@ namespace SignalLost.Enemies.Desert
 
         private void Enter(State next)
         {
+            // Sound: the rocket engine roars and its exhaust crackles on every thruster dash.
+            if (next == State.Dash && state != State.Dash)
+            {
+                SignalLost.Audio.Sfx.PlayAt("rev", transform.position, 1f, Random.Range(1.15f, 1.3f), 60f);
+                SignalLost.Audio.Sfx.PlayAt("fire_crackle", transform.position, 0.8f, 1.3f, 40f);
+            }
             state = next;
             stateTime = 0f;
             swingHit = false;

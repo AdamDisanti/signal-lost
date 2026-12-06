@@ -109,6 +109,9 @@ namespace SignalLost.Enemies.Caves
             if (Agent != null) Agent.updateRotation = false; // it faces the player, not where it flies
             orbitDirection = Random.value < 0.5f ? -1f : 1f;
             Halt();
+            // Sound: glassy wings flapping the whole time it's alive (it never lands while hunting).
+            var wings = SignalLost.Audio.Sfx.AddLoop(gameObject, "bat_flutter", 0.45f, true, 1.5f, 18f, childName: "Wing Sound");
+            if (wings != null) wings.Source.pitch = Random.Range(0.92f, 1.08f);
         }
 
         protected override void OnDisable()
@@ -125,6 +128,9 @@ namespace SignalLost.Enemies.Caves
 
         private void Enter(State next)
         {
+            // Sound: its chest crystal charges up before the swoop (the warning), then a whoosh as it dives.
+            if (next == State.WindUp && state != State.WindUp) SignalLost.Audio.Sfx.PlayAt("laser_charge", transform.position, 0.6f, 1.6f, 30f);
+            else if (next == State.Swoop && state != State.Swoop) SignalLost.Audio.Sfx.PlayAt("chain_swish", transform.position, 0.9f, 1f, 30f);
             if (next == State.WindUp || next == State.Swoop || next == State.Hang)
             {
                 if (!Diving.Contains(this)) Diving.Add(this);
@@ -273,8 +279,20 @@ namespace SignalLost.Enemies.Caves
         {
             if (Time.frameCount == crystalHitFrame) return amount;
             if (source == null || source.GetComponentInParent<PlayerLife>() == null) return amount;
+            if (SignalLost.Melee.RageMeter.DealingMelee) return PunchDamage(amount, source);
             MiningLaser laser = source.GetComponentInParent<MiningLaser>();
             return laser != null && laser.IsSwinging ? amount : 0f;
+        }
+
+        // A punch hits a bat as hard as the laser's swing at the same combo step (Amanda, 12-02: Knuckles I = a laser swing).
+        // shortcut: ignores rage and higher knuckle tiers on bats; scale with fists.DamageMultiplier if bats reach the finale.
+        private static float PunchDamage(float amount, GameObject source)
+        {
+            var fists = source.GetComponent<SignalLost.Melee.PlayerFists>();
+            var gear = source.GetComponent<PlayerGear>();
+            MiningLaser laser = gear != null ? gear.Laser : null;
+            if (fists == null || fists.IsFinishing || laser == null || laser.ComboDamage.Count == 0) return amount;
+            return laser.ComboDamage[Mathf.Clamp(fists.ComboStep - 1, 0, laser.ComboDamage.Count - 1)];
         }
 
         // ---------- Death ----------

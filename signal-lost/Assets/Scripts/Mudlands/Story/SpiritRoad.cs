@@ -12,7 +12,8 @@ namespace SignalLost.Mudlands
     /// spirit gong rung raises one of its three sections out of the water, with bubbles and a rumble; the third makes
     /// it whole, a dry road straight across the bog from the camp side to the dam, wide enough for the car. Its slabs
     /// have glowing edges so it reads at night and in the car. Risen slabs count as dry land (<see cref="MudZone.Dry"/>),
-    /// so you don't wade on them and the car doesn't stall.
+    /// so you don't wade on them and the car doesn't stall. 12-05: a gong rung out of turn brings every risen section
+    /// crashing back down into the bog (<see cref="Collapse"/>), and the gongs start again at I.
     /// </summary>
     public sealed class SpiritRoad : MonoBehaviour
     {
@@ -22,8 +23,9 @@ namespace SignalLost.Mudlands
         [SerializeField, Min(0.5f)] private float riseSeconds = 3.2f;
 
         private Vector3[] rest;
-        private float[] startedAt;
+        private float[] startedAt, fallingAt, fallFrom;
         private bool[] dry;
+        private System.Collections.Generic.List<Bounds>[] dryBoxes;
 
         public int SectionCount => sections.Length;
         public int Risen { get; private set; }
@@ -38,10 +40,15 @@ namespace SignalLost.Mudlands
         {
             rest = new Vector3[sections.Length];
             startedAt = new float[sections.Length];
+            fallingAt = new float[sections.Length];
+            fallFrom = new float[sections.Length];
             dry = new bool[sections.Length];
+            dryBoxes = new System.Collections.Generic.List<Bounds>[sections.Length];
             for (int i = 0; i < sections.Length; i++)
             {
                 startedAt[i] = -1f;
+                fallingAt[i] = -1f;
+                dryBoxes[i] = new System.Collections.Generic.List<Bounds>();
                 if (sections[i] == null) continue;
                 rest[i] = sections[i].localPosition;
                 sections[i].localPosition = rest[i] + Vector3.down * sunk;
@@ -72,6 +79,7 @@ namespace SignalLost.Mudlands
             if (Risen >= sections.Length) return;
             int index = Risen++;
             if (sections[index] == null) return;
+            fallingAt[index] = -1f;
             if (instant)
             {
                 sections[index].localPosition = rest[index];
@@ -85,11 +93,57 @@ namespace SignalLost.Mudlands
             CameraShake.Add(0.25f);
         }
 
+        /// <summary>
+        /// Every section that is up (or on its way) breaks loose and crashes back into the bog with a great splash; the
+        /// road counts as water again and the next gong rung raises the first section.
+        /// </summary>
+        public void Collapse()
+        {
+            bool any = false;
+            for (int i = 0; i < sections.Length; i++)
+            {
+                if (sections[i] == null || (startedAt[i] < 0f && !dry[i])) continue;
+                any = true;
+                startedAt[i] = -1f;
+                fallingAt[i] = Time.time + i * 0.12f;
+                fallFrom[i] = Mathf.Max(0f, rest[i].y - sections[i].localPosition.y); // a section still rising falls from where it is
+                foreach (Bounds box in dryBoxes[i]) MudZone.Dry.Remove(box);
+                dryBoxes[i].Clear();
+                dry[i] = false;
+            }
+            Risen = 0;
+            if (!any) return;
+            Sfx.PlayAt("stone_rise", Middle(0), 1f, 0.45f, 140f);
+            CameraShake.Add(0.35f);
+        }
+
         private void Update()
         {
             for (int i = 0; i < sections.Length; i++)
             {
-                if (startedAt[i] < 0f || dry[i] || sections[i] == null) continue;
+                if (sections[i] == null) continue;
+                if (fallingAt[i] >= 0f)
+                {
+                    float f = Time.time - fallingAt[i];
+                    if (f < 0f) continue;
+                    // Drops like a stone: a lurch, then down faster and faster, the water closing over it.
+                    float down = Mathf.Min(sunk, fallFrom[i] + 9f * f * f + 0.15f * Mathf.Sin(f * 30f) * Mathf.Exp(-f * 6f));
+                    sections[i].localPosition = rest[i] + Vector3.down * down;
+                    if (f < Time.deltaTime * 1.5f)
+                        foreach (BoxCollider slab in sections[i].GetComponentsInChildren<BoxCollider>())
+                        {
+                            Vector3 at = slab.transform.position;
+                            at.y = MudlandsWater.Level;
+                            ParticleBurst.Spawn(ParticleBurst.Kind.Water, at, Vector3.up, 16, 0.5f, 6f, 50f, new Color(0.45f, 0.5f, 0.45f, 0.8f));
+                        }
+                    if (down >= sunk)
+                    {
+                        fallingAt[i] = -1f;
+                        Sfx.PlayAt("water_lap", Middle(i), 1f, 0.6f, 90f);
+                    }
+                    continue;
+                }
+                if (startedAt[i] < 0f || dry[i]) continue;
                 float k = Mathf.Clamp01((Time.time - startedAt[i]) / riseSeconds);
                 float eased = 1f - (1f - k) * (1f - k) * (1f - k);
                 sections[i].localPosition = rest[i] + Vector3.down * (sunk * (1f - eased)) +
@@ -120,7 +174,11 @@ namespace SignalLost.Mudlands
             if (dry[index]) return;
             dry[index] = true;
             Physics.SyncTransforms();
-            foreach (BoxCollider slab in sections[index].GetComponentsInChildren<BoxCollider>()) MudZone.Dry.Add(slab.bounds);
+            foreach (BoxCollider slab in sections[index].GetComponentsInChildren<BoxCollider>())
+            {
+                MudZone.Dry.Add(slab.bounds);
+                dryBoxes[index].Add(slab.bounds);
+            }
             SectionRisen?.Invoke(index);
         }
 

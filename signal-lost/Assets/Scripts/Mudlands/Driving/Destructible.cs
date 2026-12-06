@@ -118,6 +118,7 @@ namespace SignalLost.Mudlands
         private void Awake()
         {
             health = GetComponent<Health>();
+            health.HideReadout = true; // scenery: no name or health bar on the crosshair (12-05)
             if (toughness != Toughness.Any) health.DamageModifier = Filter;
         }
 

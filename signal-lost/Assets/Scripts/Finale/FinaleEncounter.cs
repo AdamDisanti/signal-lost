@@ -270,6 +270,7 @@ namespace SignalLost.Finale
                 };
                 ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, point + Vector3.up, Vector3.up, 80, 0.2f, 10f);
                 ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, point, Vector3.up, 40, 2f, 3f);
+                SignalLost.Audio.Sfx.PlayAt("warp_in", point + Vector3.up, 1f, 0.7f, 80f); // a robot boss arrives: a bigger, deeper warp
             }
         }
 
@@ -327,6 +328,7 @@ namespace SignalLost.Finale
             if (arena != null)
                 foreach (ITerritorial enemy in spawned.GetComponentsInChildren<ITerritorial>()) enemy.Territory.Zone = arena;
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, point, Vector3.up, 30, 0.6f, 5f);
+            SignalLost.Audio.Sfx.PlayAt("warp_in", point + Vector3.up, 0.6f, UnityEngine.Random.Range(0.95f, 1.1f), 40f);
             Adds.Add(new Add { Go = spawned, Health = spawned.GetComponent<Health>() });
         }
 

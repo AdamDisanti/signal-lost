@@ -242,8 +242,16 @@ namespace SignalLost.Mudlands
                 case Kind.CursedLantern:
                     k.Rod(Vector3.zero, new Vector3(0f, 4.2f, 0f), 0.13f, 6, DarkWood);
                     k.Rod(new Vector3(0f, 4.1f, 0f), new Vector3(0.5f, 4.3f, 0f), 0.06f, 5, DarkWood);
-                    k.Box(new Vector3(0.55f, 3.8f, 0f), new Vector3(0.35f, 0.45f, 0.35f), MudPalette.DarkMetal);
-                    k.Ball(new Vector3(0.55f, 3.8f, 0f), 0.18f, MudPalette.Curse, 1, 4f);
+                    // 12-05: an open iron cage (a cap, a base and four bars) with the green flame inside, rather than a box.
+                    k.Prism(new Vector3(0.55f, 4.03f, 0f), Quaternion.identity, 0.2f, 0.08f, 0.1f, 6, MudPalette.DarkMetal);
+                    k.Prism(new Vector3(0.55f, 3.55f, 0f), Quaternion.identity, 0.19f, 0.19f, 0.06f, 6, MudPalette.DarkMetal);
+                    for (int bar = 0; bar < 4; bar++)
+                    {
+                        float a = (bar + 0.5f) * Mathf.PI * 0.5f;
+                        var off = new Vector3(Mathf.Cos(a) * 0.15f, 0f, Mathf.Sin(a) * 0.15f);
+                        k.Rod(new Vector3(0.55f, 3.58f, 0f) + off, new Vector3(0.55f, 4.04f, 0f) + off * 0.9f, 0.018f, 4, MudPalette.DarkMetal);
+                    }
+                    k.Ball(new Vector3(0.55f, 3.8f, 0f), 0.11f, MudPalette.Curse, 1, 2.2f);
                     break;
                 case Kind.LanternPost:
                     k.Rod(Vector3.zero, new Vector3(0f, 3f, 0f), 0.1f, 6, DarkWood);

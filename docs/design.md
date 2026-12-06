@@ -409,7 +409,8 @@ Adam's "Final tutorial tweaking" notes, with his answers. See [tutorial](tutoria
 ## Demo round (meeting notes 10-23-26, second list)
 
 - **Music:** the title screen plays "Signal lost main menu music" on a seamless loop (imported uncompressed so the loop has no gap); the Music slider controls it.
-- **Camp music (11-21):** Nicole's "signal_lost_campgrounds" (synth, 118 BPM, 36-bar loop) plays quietly near Cavendish: at every camp and on the boat. It is full volume within 18 m of him, fading out by 30 m, at 0.3 of the Music slider so it stays in the background. It never plays in a fight: it fades out in 1.5 s when the player is hurt, anything within 30 m of them is hurt, a boss bar is up, or the final fight's horde is out. It drifts back in over 5 s after 8 s of calm, and pauses rather than restarts, so it picks up where it left off (`SoundDirector`, the "Camp music" constants).
+- **Camp music (11-21):** Nicole's "signal_lost_campgrounds" (synth, 118 BPM, 36-bar loop) plays quietly near Cavendish: at every camp and on the boat. It is full volume within 18 m of him, fading out by 30 m, at 0.3 of the Music slider so it stays in the background. It never plays in a fight: it fades out in 1.5 s whenever the fight or final boss music plays, and drifts back in over 5 s after, and pauses rather than restarts, so it picks up where it left off (`SoundDirector`, the "Camp music" constants).
+- **Fight and final boss music (11-29):** "signal_lost_fight" (E minor, 140 BPM, 16-bar loop built on the camp track's rising arpeggio) plays in fights everywhere: while the player is inside a living enemy's territory (where it attacks), while a boss or mini-boss is engaged or the Core Worm is fighting, or for 3 s after combat damage (to the player from an enemy, or to a creature within 30 m; hazards, destructibles and the training dummy don't count). It stays 5 s after the fight ends, fades in over 0.8 s and out over 3 s, at 0.5 of the Music slider. "signal_lost_final_boss" (E minor, 150 BPM, 32 bars: the camp theme turned sinister, then the camp chords at full power) replaces it in the Wasteland final fight, from the intro until it's won, at 0.6. Both resume after a short break and start from the top after 20 s of silence. The camp music fades out while either plays (`SoundDirector`, `MusicLayer`).
 - **Low health:** at 30 health or less, a pulsing red vignette, a heartbeat and a "drink [F]" reminder.
 - **Chief Toad in the tutorial:** spawned only after Cavendish's quest; a short rise-from-the-pond cutscene with his boss bar; 3-5 frogs kept alive during the fight (no scrap from them); beaten, he drops a loot pile including his crown.
 - **Base camp and trophies:** the camp is one prefab (`Prefabs/Core/BaseCamp.prefab`) with three trophy stands, to be placed in every later level. Boss trophies are picked up from the loot and set on a stand; placed trophies are saved to disk (`CampSave`), and New Game clears them. This is the game's first real save data.
@@ -647,6 +648,14 @@ Adam's planning sessions; see [final boss](final-boss.md).
   - the scene added to the build list.
 - **Open:** balance, the mech's final look, the approach and cutscenes, and the island order in between.
 
+## One boss health bar for every boss (12-04-26)
+
+- Christian: the boss bars weren't the same on every level. The Core Worm had its own (wide, thick, dark-red track, phase name under it) and every other boss used the thinner mini-boss bar. Decision: every boss except the final one (Cavendish keeps the Wasteland's own `FinaleHud` bar) uses the Core Worm's look.
+- Built in `MiniBossHud` (the shared bar): wide bar (up to 900 px at 1080p) on a dark-red track in a black frame, black notches where each phase starts, "NAME — Phase" under it. Kept from the old mini-boss bar: amber > orange > red > crimson fill by phase, green pulse while healing, white flash during a phase change, several bars stacking. Sizes follow the UI canvas scale (1920x1080, match 0.5) and the width leaves room for the quest tracker in the top-right corner.
+- The Core Worm now registers with `MiniBossHud` through `CorewormHud.ShowBoss` (its own bar drawing was removed; the name card, subtitles and fades stay in `CorewormHud`). Its bar flashes white for 1 s when a phase starts and shows "(invulnerable)" after the phase name while it can't be hurt. `Coreworm.cs` is unchanged.
+- Regular enemies were already the same everywhere (the crosshair readout in `GameHud`); unchanged.
+- **Open:** Eugene the merchant crab (tutorial mini-boss) has no boss bar, only the crosshair readout.
+
 ## Melee, rage and Moon Shoes (11-10)
 
 Adam's request and answers; see [melee, rage and Moon Shoes](melee-rage.md).
@@ -680,6 +689,27 @@ Adam's request and answers; see [melee, rage and Moon Shoes](melee-rage.md).
 
 - Christian: the scanner pointed at the nearest objective of any of three parallel quest lines, so it flipped between them. Decision: the Mudlands runs one quest at a time (10 in a chain), and every quest ends with a trip back to Cavendish. He chose to keep the walk back as the loop rather than radio check-ins, and to make it worth it (pay, Eugene restocking, ship parts on a pile at camp, world changes) with short cuts on the way. Details in [Mudlands](mudlands.md), section 4.
 - Shared code: the scanner, `QuestSignalSource` and `QuestTask` are unchanged (one quest's signals at a time is enough). One small hook in `MerchantMenuUi` (`Stocked`, `RestockNote`) lets a level hold back shop stock; it does nothing unless a level sets it.
+
+## Mudlands bosses: three named phases (12-04-26)
+
+- Christian: "To better match the rest of the game, give each miniboss and boss in the mudlands 3 named phases with changes or added attacks in each phase", then "Make it the same phase ranges as the desert. add new attacks if needed. Ensure they all work and make sense in the kit."
+- Decision: every Mudlands boss changes at 65% and 30% (Briarwing's ranges, the desert's three-phase boss), with names on the boss bar. Kart Kong: Joyride / Tantrum / Going Bananas (his phase 2 is still the kart breaking, at 65% at the latest). Silt: Still Water / Stone Fist / Landslide. Granny Drowse: Forty Winks / Wide Awake / Witching Hour. Clutch: Easy Rider / Chain Gang / Nitro.
+- New attacks where a phase only got faster or didn't exist: Kong's **tyre rain** (Going Bananas), Silt's **tremor** plus a three-line earth rush and five mud balls (Landslide), the witch's **hex storm** plus eight globs and three spore pods (Witching Hour). Clutch's phases already added moves; only his thresholds (66/33 to 65/30) and names changed. Details in [the Mudlands](mudlands.md#6-bosses).
+- Choices made without a ruling, to confirm: the phase names; Silt's tremor reaches 13.5 m and fires whenever you're within 14 m (his usual fighting distance is 8-14 m; a shorter one rarely fired in testing); Silt's and the witch's third phase start with a 1.6 s pause and a banner like the Chief Toad's overflow; Kong's tyres appear over his hands rather than in them.
+- Checked in Unity (12-04, Play mode, god mode, phases forced with a git-ignored helper): every phase name and change for all four bosses, the tremor (burst frames), the hex storm, the tyre rain, Kong's kart giving out when worn down, 0 errors.
+
+## Mudlands road blocks you can't walk round (12-04-26)
+
+- Christian, playing the Mudlands: "short cuts make no sense. there are road blocks but you can just walk around them, i dont want any text saying like 'a car would break this'. Make the environment look more natural", then "i dont want signs that obviously say short cut".
+- Decision: the ground makes the blocks real. **The Bluffs**, a cliff-faced wooded ridge from the south-west ring to near the Flats road, now stands between the camp road and Rotwood; the Logging Chute is a narrow cutting through it and the log jam fills the cutting wall to wall. **The Haul Cut**: the haul road runs down a cutting from the edge of Rotwood to a hollow round the still, and each barricade is a line of three that closes it bank to bank. The tops of the cliffs carry a line of trees and rocks with a low invisible fence through them, because the character controller can hop up slopes steeper than its limit.
+- Text: the "SHORT CUT" signs are gone, and so are the toasts when you shoot something only a car or a blast can break (it just shudders), Cavendish's log-jam line and the tracker's short-cut line. Cavendish still briefs the Practical (drive through the barricades); that is the quest itself.
+- Moved for it: the log jam (into the cutting), the sawmill (to the west edge of Rotwood), the haul road turtle (3 m off the middle) and two possums (into the cutting). Details in [the Mudlands](mudlands.md), section 4.
+
+## Mudlands polish after a playthrough (12-05-26)
+
+- Christian's list: gaps in the log jam; no name or health bar on breakable things, the cursed lanterns or bosses (the big bar is enough); gongs with subtle indicators that are part of the gong and go away after the quest, I/II/III inscribed on them, subtle wrong-order feedback, the Spirit Road crashing down on a wrong order with a restart at gong 1, parkour between the gongs, no clipping between road and stones; subtler lantern glow; fewer, less hand-holdy signs; darker mud roads; boss cutscenes you must watch, and a boss that despawns when you die and plays its cutscene again; Cavendish and Eugene properly seated, with mushroom-inspired swamp outfits only in the Mudlands.
+- Decisions: the crosshair readout is hidden through one new `Health.HideReadout` flag (set by Mudlands breakables and by every boss registered with the big bar), so other enemies are unchanged. The gongs moved into a line beside the Spirit Road so the stones run gong to gong without crossing it. The scanner now points at every unrung gong, not just the next one (the numerals tell the order). Road signs were deleted rather than redesigned; building names, the kiosk's TEST and the barricades' ROAD CLOSED stay. The Mudlands outfits are a new `IslandLook.Swamp`, applied by an `IslandOutfit` component on the two of them instead of a scene `StageTheme`, so the mechanic's hands and the car keep the Mudlands' current look. Details in [the Mudlands](mudlands.md), section 4, "Polish round (12-05)".
+- Teammate files touched (small): `Health.cs` (the flag), `GameHud.cs` (one condition), `MiniBossHud.cs` and `CorewormHud.cs` (set the flag when a boss bar goes up), `Outfits.cs` and `StageTheme.cs` (the swamp look).
 
 ## Mudlands buildings in Blender (11-22-26)
 

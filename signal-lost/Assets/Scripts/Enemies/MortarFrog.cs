@@ -177,6 +177,7 @@ namespace SignalLost.Enemies
 
         private void Enter(State next)
         {
+            if (state == State.Idle && next == State.Engage) SignalLost.Audio.Sfx.EnemyAlert(transform.position); // it noticed you
             state = next;
             stateTime = 0f;
             rig.Load = 0f;

@@ -54,6 +54,10 @@ namespace SignalLost.Enemies.Desert
 
         private GameObject blame;
 
+        // Sound: fuel sloshing while it waddles, the fuse hissing with a beep on every blink, then the bang.
+        private SignalLost.Audio.SfxLoop slosh, fuse;
+        private bool blinkWasOn;
+
         /// <summary>Remembers the player (not an enemy) as the one who set it off.</summary>
         private void Blame(GameObject source)
         {
@@ -66,6 +70,10 @@ namespace SignalLost.Enemies.Desert
             Health.Damaged += (_, amount, source) => Blame(source); // shot by the player: the blast is the player's
             canBlock = new MaterialPropertyBlock();
             if (can != null) canRest = can.localRotation;
+            slosh = SignalLost.Audio.Sfx.AddLoop(gameObject, "water_lap", 0.3f, true, 1f, 14f, childName: "Slosh Sound");
+            fuse = SignalLost.Audio.Sfx.AddLoop(gameObject, "electric_sizzle", 0.55f, true, 1.5f, 22f, childName: "Fuse Sound");
+            if (slosh != null) { slosh.Level = 0f; slosh.Source.pitch = 1.4f; }
+            if (fuse != null) fuse.Level = 0f;
         }
 
         private void Enter(State next)
@@ -143,6 +151,7 @@ namespace SignalLost.Enemies.Desert
             if (!IsDead) Kill(gameObject); // counts as a kill for the spawner
             // Credited to whoever set it off: the player's doing hurts enemies, an enemy's doesn't.
             FodderExplosion.Explode(point, blastRadius, blastDamage, edgeDamage, blame != null ? blame : gameObject, transform, explosionMaterial, blastMask);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", point, 0.9f, Random.Range(1.05f, 1.2f), 60f);
             SetRenderersVisible(false); // blown to bits
         }
 
@@ -177,7 +186,12 @@ namespace SignalLost.Enemies.Desert
                 float left = IsDead ? explodeAt - Time.time : fuseLength - stateTime;
                 float rate = Mathf.Lerp(26f, 6f, Mathf.Clamp01(left / fuseTime));
                 blink = Mathf.Sin(Time.time * rate) > 0f ? 1f : 0.2f;
+                if (blink > 0.5f && !blinkWasOn)
+                    SignalLost.Audio.Sfx.PlayAt("scanner_ping", transform.position + Vector3.up * 0.6f, 0.45f, 1.5f, 25f);
             }
+            blinkWasOn = blink > 0.5f;
+            if (fuse != null) fuse.Level = burning ? 1f : 0f;
+            if (slosh != null) slosh.Level = state == State.Chase && !IsDead ? 1f : 0f;
             foreach (Renderer item in canRenderers)
             {
                 if (item == null) continue;

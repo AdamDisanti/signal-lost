@@ -183,6 +183,7 @@ namespace SignalLost.Enemies.Desert
             health.Damaged += OnDamaged;
             health.Died += OnDied;
             BuildBeam();
+            SetUpSound();
             // Its hit boxes move every frame: on a kinematic body that is cheap; without one Unity treats them as
             // static scenery and rebuilds its physics data for every move, which stutters.
             if (GetComponent<Rigidbody>() == null)
@@ -362,6 +363,7 @@ namespace SignalLost.Enemies.Desert
         /// <summary>For the intro: a roar (open jaws, glowing core, a burst of sand and a shake).</summary>
         public IEnumerator Roar(float time)
         {
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", head.position, 1f, 0.45f, 120f);
             mouthTarget = 1f;
             glowTarget = 1.3f;
             CameraShake.Add(0.6f);
@@ -1448,8 +1450,36 @@ namespace SignalLost.Enemies.Desert
             Animate(Time.deltaTime);
         }
 
+        // ---------- Sound ----------
+        // A deep rumble that follows its head (loudest while it swims under the sand), the core's low crackle while it
+        // glows, a snap whenever its mouth shuts, a blast each time it breaks the surface, and a roar on each phase.
+
+        private SignalLost.Audio.SfxLoop rumble, corePulse;
+        private float lastMouthTarget, nextBurstSound;
+
+        private void SetUpSound()
+        {
+            GameObject host = head != null ? head.gameObject : gameObject;
+            rumble = SignalLost.Audio.Sfx.AddLoop(host, "worm_rumble", 1f, true, 6f, 70f, childName: "Rumble Sound");
+            corePulse = SignalLost.Audio.Sfx.AddLoop(host, "electric_sizzle", 0.3f, true, 3f, 30f, childName: "Core Pulse Sound");
+            if (rumble != null) rumble.Level = 0f;
+            if (corePulse != null) { corePulse.Level = 0f; corePulse.Source.pitch = 0.5f; }
+        }
+
+        private void UpdateSound()
+        {
+            if (head == null) return;
+            bool moving = !IsDefeated && (Fighting || currentSpeed > 0.5f);
+            if (rumble != null) rumble.Level = moving ? (head.position.y < GroundY ? 1f : 0.45f) : 0f;
+            if (corePulse != null) corePulse.Level = IsDefeated && glow < 0.05f ? 0f : Mathf.Clamp01(glow - 0.3f);
+            if (lastMouthTarget > 0.5f && mouthTarget < 0.5f && !IsDefeated)
+                SignalLost.Audio.Sfx.PlayAt("crab_snip", Mouth, 1f, 0.35f, 60f);
+            lastMouthTarget = mouthTarget;
+        }
+
         private void Animate(float dt)
         {
+            UpdateSound();
             mouth = Mathf.MoveTowards(mouth, mouthTarget, dt * 4f);
             glow = Mathf.Lerp(glow, glowTarget, 1f - Mathf.Exp(-6f * dt));
             for (int i = 0; i < jaws.Length; i++)
@@ -1541,6 +1571,12 @@ namespace SignalLost.Enemies.Desert
         private void Burst(Vector3 at, float size)
         {
             at.y = GroundY;
+            if (Time.time >= nextBurstSound) // a slam bursts several spots at once: one blast for all of them
+            {
+                nextBurstSound = Time.time + 0.25f;
+                SignalLost.Audio.Sfx.PlayAt("car_explode", at, Mathf.Clamp(0.55f + size * 0.12f, 0.6f, 1f), 0.7f, 90f);
+                SignalLost.Audio.Sfx.PlayAt("stone_rise", at, 1f, 0.55f, 70f);
+            }
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, at + Vector3.up * 0.2f, Vector3.up, Mathf.RoundToInt(18f + size * 8f), size, size * 4f, 35f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, at + Vector3.up * 0.2f, Vector3.up, 12, size * 0.8f, size * 2.5f, 85f);
             if (dustMaterial != null) ExpandingRing.Spawn(dustMaterial, at + Vector3.up * 0.05f, size * 2.5f, 0.4f, 0.2f);
@@ -1614,6 +1650,7 @@ namespace SignalLost.Enemies.Desert
         private IEnumerator Death()
         {
             MiniBossHud.Message($"{displayName} IS FINISHED!", new Color(1f, 0.85f, 0.35f), 3f);
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", head.position, 1f, 0.35f, 120f); // its dying wail
             // Rears up, the core flickering out of control, then blows apart and the body crashes down.
             Vector3 spot = ClampToArena(head.position);
             if (head.position.y < GroundY) yield return Rise(spot, 12f, 0.6f, true);
@@ -1635,6 +1672,8 @@ namespace SignalLost.Enemies.Desert
             }
             Vector3 blast = core != null ? core.position : Mouth;
             ParticleBurst.Explosion(blast, 4f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", blast, 1f, 0.6f, 150f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", blast, 0.8f, 0.45f, 150f);
             CameraShake.Add(1f);
             glowTarget = 0f;
 

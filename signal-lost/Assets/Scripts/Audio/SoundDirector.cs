@@ -21,6 +21,8 @@ namespace SignalLost.Audio
     /// <list type="bullet">
     /// <item>a background ambience loop chosen by scene name, and the title screen's music (looping seamlessly);</item>
     /// <item>quiet camp music near Cavendish (at each camp and on the boat), which fades out in fights;</item>
+    /// <item>fight music while enemies are after the player or a boss is engaged, and the final boss music in the Wasteland
+    /// fight (it replaces the fight music there);</item>
     /// <item><see cref="PlayerAudio"/> on the player and <see cref="CreatureAudio"/> on every hermit crab;</item>
     /// <item>crackling loops on fires, a fizzing loop on electrical fires and sparks, lapping water at the pond;</item>
     /// <item>hover/click sounds on every UI button, open/close sounds for menus, a cha-ching when the shop opens;</item>
@@ -44,19 +46,36 @@ namespace SignalLost.Audio
         private const float CampMusicLevel = 0.3f;
         /// <summary>Full volume within CampNear metres of Cavendish, fading to silent at CampFar.</summary>
         private const float CampNear = 18f, CampFar = 30f;
-        /// <summary>Damage to the player, or to anything this close to them, counts as a fight.</summary>
-        private const float FightRadius = 30f;
-        /// <summary>Seconds of calm after the last hit before the camp music comes back.</summary>
-        private const float CalmAfterFight = 8f;
         /// <summary>Seconds to fade out (quick, so a fight cuts it) and back in (slow, so it drifts back).</summary>
         private const float CampFadeOut = 1.5f, CampFadeIn = 5f;
 
+        // Fight music: plays while an enemy is after the player (they're inside its attack range), a boss is engaged, or
+        // there was real combat damage a moment ago. The final boss track replaces it during the Wasteland fight.
+        private const string FightTrack = "signal_lost_fight";
+        private const string BossTrack = "signal_lost_final_boss";
+        /// <summary>Volume before the Music slider. Louder than the camp music, but still under the game's sounds.</summary>
+        private const float FightMusicLevel = 0.5f, BossMusicLevel = 0.6f;
+        /// <summary>Combat damage to the player, or to a creature this close to them, counts as fighting.</summary>
+        private const float FightRadius = 30f;
+        /// <summary>A hit keeps the fight going this long, even with no enemy chasing.</summary>
+        private const float HitCounts = 3f;
+        /// <summary>The fight music stays this long after the fight seems over (so a short lull doesn't cut it).</summary>
+        private const float FightHold = 5f;
+        private const float FightFadeIn = 0.8f, FightFadeOut = 3f, BossFadeIn = 1.5f, BossFadeOut = 4f;
+        /// <summary>After this long silent, the fight tracks start from the top again; a shorter break resumes them.</summary>
+        private const float FightRestartAfter = 20f;
+
         private SfxLoop ambience;
+        // The boat: water against the hull and the odd creak for the whole voyage, boarding to landing.
+        private SfxLoop boatWater;
+        private float nextCreak;
         private AudioSource music;
-        private AudioSource campMusic;
-        private float campLevel, lastFight = float.NegativeInfinity;
-        private bool campStarted;
+        private MusicLayer camp, fight, boss;
+        private float lastHit = float.NegativeInfinity, lastFightSeen = float.NegativeInfinity;
         private Transform player;
+        private readonly List<Component> enemies = new List<Component>();
+        private SignalLost.Enemies.Desert.Coreworm coreworm;
+        private SignalLost.Finale.FinaleEncounter finale;
         private readonly List<Transform> cavendishes = new List<Transform>();
         private float sceneStarted, nextScan;
         private bool menusWereOpen, shopWasOpen;
@@ -77,6 +96,8 @@ namespace SignalLost.Audio
             Instance = this;
             Sfx.SetRoot(transform);
             ambience = Sfx.AddLoop(gameObject, "amb_meadow", AmbienceVolume, false, bus: SoundBus.Ambience, childName: "Ambience");
+            boatWater = Sfx.AddLoop(gameObject, "water_lap", 0.4f, false, childName: "Boat Water");
+            if (boatWater != null) boatWater.Level = 0f;
             // Music: one 2D track, looped sample-accurately (the clip is imported uncompressed so the loop has no gap).
             music = new GameObject("Music").AddComponent<AudioSource>();
             music.transform.SetParent(transform, false);
@@ -84,14 +105,11 @@ namespace SignalLost.Audio
             music.playOnAwake = false;
             music.spatialBlend = 0f;
             music.ignoreListenerPause = true;
-            // Camp music: a second 2D loop. It pauses rather than stops when it fades out, so it picks up where it left off.
-            campMusic = new GameObject("Camp Music").AddComponent<AudioSource>();
-            campMusic.transform.SetParent(transform, false);
-            campMusic.loop = true;
-            campMusic.playOnAwake = false;
-            campMusic.spatialBlend = 0f;
-            campMusic.volume = 0f;
-            campMusic.clip = Sfx.Clip(CampTrack);
+            // Camp, fight and final boss music: more 2D loops that fade in and out. The camp music always picks up where it
+            // left off; the fight tracks start from the top again after a long break.
+            camp = new MusicLayer(transform, "Camp Music", CampTrack, CampMusicLevel, float.PositiveInfinity);
+            fight = new MusicLayer(transform, "Fight Music", FightTrack, FightMusicLevel, FightRestartAfter);
+            boss = new MusicLayer(transform, "Final Boss Music", BossTrack, BossMusicLevel, FightRestartAfter);
             Health.AnyDamaged += OnAnyDamaged;
             SceneManager.sceneLoaded += OnSceneLoaded;
             StageProgress.MainPartRecovered += OnMainPartRecovered;
@@ -121,8 +139,13 @@ namespace SignalLost.Audio
             story = null;
             player = null;
             cavendishes.Clear();
-            campLevel = 0f;
-            lastFight = float.NegativeInfinity;
+            enemies.Clear();
+            coreworm = null;
+            finale = null;
+            lastHit = lastFightSeen = float.NegativeInfinity;
+            camp.Cut();
+            fight.Cut();
+            boss.Cut();
 
             string track = MusicFor(scene.name);
             AudioClip clip = track != null ? Sfx.Clip(track) : null;
@@ -151,6 +174,9 @@ namespace SignalLost.Audio
         {
             string name = sceneName.ToLowerInvariant();
             if (name.Contains("desert")) return "amb_desert";
+            if (name.Contains("mudlands")) return "amb_swamp";
+            if (name.Contains("crystalcaves")) return "amb_cave";
+            if (name.Contains("wasteland")) return "amb_wasteland";
             if (name.Contains("tutorial")) return "amb_meadow"; // the title screen has music instead
             if (name.Contains("sandbox")) return "amb_wind";
             return null;
@@ -160,7 +186,8 @@ namespace SignalLost.Audio
         {
             if (ambience != null) ambience.Level = Mathf.MoveTowards(ambience.Level, 1f, Time.unscaledDeltaTime / 2.5f);
             if (music != null) music.volume = MusicLevel * GameSettings.MusicVolume;
-            UpdateCampMusic();
+            UpdateGameMusic();
+            UpdateBoat();
             if (Time.unscaledTime >= nextScan)
             {
                 // Every second at first, then every 3 s (scanning is cheap but not free in big scenes).
@@ -181,6 +208,14 @@ namespace SignalLost.Audio
             cavendishes.Clear();
             foreach (NpcActor npc in FindObjectsByType<NpcActor>())
                 if (npc.Kind == NpcActor.Role.Cavendish) cavendishes.Add(npc.transform);
+
+            // Enemies that attack anyone inside their territory (for the fight music).
+            enemies.Clear();
+            enemies.AddRange(FindObjectsByType<SignalLost.Enemies.Desert.DesertFodder>()); // also every boss and mini-boss
+            enemies.AddRange(FindObjectsByType<HermitCrab>());
+            enemies.AddRange(FindObjectsByType<MortarFrog>());
+            coreworm = FindAnyObjectByType<SignalLost.Enemies.Desert.Coreworm>();
+            finale = FindAnyObjectByType<SignalLost.Finale.FinaleEncounter>();
 
             foreach (HermitCrab crab in FindObjectsByType<HermitCrab>(FindObjectsInactive.Include))
                 if (crab.GetComponent<CreatureAudio>() == null) crab.gameObject.AddComponent<CreatureAudio>();
@@ -255,51 +290,100 @@ namespace SignalLost.Audio
             }
         }
 
-        // ---------- Camp music ----------
+        // ---------- Music: camp, fights, final boss ----------
 
-        private void UpdateCampMusic()
+        private void UpdateGameMusic()
         {
-            if (campMusic == null || campMusic.clip == null) return;
+            bool title = music != null && music.clip != null; // the title screen has its own track
+            bool bossFight = !title && BossFightOn();
+            bool fighting = !title && !bossFight && player != null && InFight();
 
-            float target = 0f;
-            bool otherMusic = music != null && music.clip != null; // the title screen has its own track
-            if (!otherMusic && player != null)
+            float near = 0f;
+            if (!title && player != null)
             {
                 float nearest = float.PositiveInfinity;
                 foreach (Transform cavendish in cavendishes)
                     if (cavendish != null) nearest = Mathf.Min(nearest, Vector3.Distance(player.position, cavendish.position));
-                target = Mathf.InverseLerp(CampFar, CampNear, nearest);
-                if (InFight()) target = 0f;
+                near = Mathf.InverseLerp(CampFar, CampNear, nearest);
             }
 
-            float seconds = target < campLevel ? CampFadeOut : CampFadeIn;
-            campLevel = Mathf.MoveTowards(campLevel, target, Time.unscaledDeltaTime / seconds);
-            campMusic.volume = campLevel * CampMusicLevel * GameSettings.MusicVolume;
-
-            if (campLevel <= 0f)
-            {
-                if (campMusic.isPlaying) campMusic.Pause();
-            }
-            else if (!campMusic.isPlaying)
-            {
-                if (campStarted) campMusic.UnPause();
-                else
-                {
-                    campMusic.Play();
-                    campStarted = true;
-                }
-            }
+            boss.Tick(bossFight ? 1f : 0f, BossFadeIn, BossFadeOut);
+            fight.Tick(fighting ? 1f : 0f, FightFadeIn, FightFadeOut);
+            camp.Tick(bossFight || fighting ? 0f : near, CampFadeIn, CampFadeOut);
         }
 
-        /// <summary>A boss is engaged, the final fight's horde is out, or something was hurt near the player recently.</summary>
-        private bool InFight() =>
-            SignalLost.Enemies.Desert.MiniBossHud.AnyEngaged || SignalLost.Finale.FinaleEncounter.Adds.Count > 0 || Time.time - lastFight < CalmAfterFight;
+        /// <summary>The Wasteland final fight, from its intro until it's won.</summary>
+        private bool BossFightOn() =>
+            finale != null && (finale.Current == SignalLost.Finale.FinaleEncounter.State.Intro ||
+                               finale.Current == SignalLost.Finale.FinaleEncounter.State.Fighting);
 
+        /// <summary>An enemy is after the player, a boss is engaged, or there was combat damage a moment ago; held a few seconds.</summary>
+        private bool InFight()
+        {
+            bool now = EnemyOnPlayer() || SignalLost.Enemies.Desert.MiniBossHud.AnyEngaged ||
+                       (coreworm != null && coreworm.isActiveAndEnabled && coreworm.Fighting) || Time.time - lastHit < HitCounts;
+            if (now) lastFightSeen = Time.time;
+            return Time.time - lastFightSeen < FightHold;
+        }
+
+        /// <summary>True if the player is inside the territory of a living enemy (enemies attack anyone inside it).</summary>
+        private bool EnemyOnPlayer()
+        {
+            Vector3 at = player.position;
+            foreach (Component enemy in enemies)
+            {
+                if (enemy == null || !((Behaviour)enemy).isActiveAndEnabled) continue;
+                Territory territory;
+                switch (enemy)
+                {
+                    case SignalLost.Enemies.Desert.DesertFodder f when !f.IsDead: territory = f.Territory; break;
+                    case HermitCrab c when !c.IsDead: territory = c.Territory; break;
+                    case MortarFrog m when !m.IsDead: territory = m.Territory; break;
+                    default: continue;
+                }
+                if (territory != null && territory.Contains(at)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Notes combat damage: to the player from anything but a hazard, or to a creature near them.</summary>
         private void OnAnyDamaged(Health victim, float amount, GameObject source)
         {
             if (amount <= 0f || victim == null || player == null) return;
-            if (victim.transform == player || Vector3.Distance(victim.transform.position, player.position) < FightRadius)
-                lastFight = Time.time;
+            if (victim.transform == player || victim.transform.IsChildOf(player))
+            {
+                // Campfires, drowning and the worm lair's crush aren't fights.
+                if (source == null || source.GetComponentInParent<PlayerDamageZone>() != null ||
+                    source.GetComponentInParent<SignalLost.World.Ocean>() != null ||
+                    source.GetComponentInParent<SignalLost.World.WormLair>() != null) return;
+                lastHit = Time.time;
+                return;
+            }
+            // Smashing barrels and crates, the training dummy and the finale's shield conduits aren't fights either.
+            if (victim.GetComponentInParent<SignalLost.Mudlands.Destructible>() != null ||
+                victim.GetComponentInParent<TrainingDummy>() != null ||
+                victim.GetComponentInParent<SignalLost.Finale.ShieldConduit>() != null) return;
+            if (Vector3.Distance(victim.transform.position, player.position) < FightRadius) lastHit = Time.time;
+        }
+
+        // ---------- The boat ----------
+
+        private void UpdateBoat()
+        {
+            bool sailing = SignalLost.World.IslandVoyage.InProgress;
+            if (boatWater != null)
+            {
+                boatWater.Level = Mathf.MoveTowards(boatWater.Level, sailing ? 1f : 0f, Time.unscaledDeltaTime / 2f);
+                if (boatWater.Source != null) boatWater.Source.pitch = 0.85f; // lower and steadier than the pond
+            }
+            if (!sailing || Time.timeScale == 0f)
+            {
+                nextCreak = Time.unscaledTime + Random.Range(1.5f, 3f);
+                return;
+            }
+            if (Time.unscaledTime < nextCreak) return;
+            nextCreak = Time.unscaledTime + Random.Range(3.5f, 7f);
+            Sfx.Play(Random.value < 0.5f ? "boat_creak_1" : "boat_creak_2", 0.35f, Random.Range(0.9f, 1.1f));
         }
 
         // ---------- Menus ----------

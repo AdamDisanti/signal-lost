@@ -18,6 +18,7 @@ namespace SignalLost.Inventory
         public const string TrackChampionCard = "track_champion_card";
         /// <summary>Desert, after Cindermaw: Vrenn signs his wrecked Skimmer over with its keycard; Eugene repairs it for this and scrap.</summary>
         public const string KartTitle = "kart_title";
+        public const string GaussKnuckles = "gauss_knuckles";
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -27,7 +28,8 @@ namespace SignalLost.Inventory
             [WitchEmber] = "Witch Ember",
             [PitPass] = "Pit Pass",
             [TrackChampionCard] = "Cindermaw's Bounty Tag",
-            [KartTitle] = "Skimmer Keycard"
+            [KartTitle] = "Skimmer Keycard",
+            [GaussKnuckles] = "Gaussian Brass Knuckles"
         };
 
         public static string Name(string id)
