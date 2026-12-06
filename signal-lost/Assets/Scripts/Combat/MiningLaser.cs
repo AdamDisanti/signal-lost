@@ -183,6 +183,8 @@ namespace SignalLost.Combat
         private float fullChargePop; // 1 the moment full charge is reached, decays to 0
 
         /// <summary>0 to 1 while the shot is charging; 0 otherwise.</summary>
+        /// <summary>The bolt material it fires (made at start), so other lasers can match its look (the desert kart's turret).</summary>
+        public Material EnergyMaterial => energyMaterial;
         public float Charge01 => IsCharging ? Mathf.Clamp01((Time.time - chargeStart) / fullChargeTime) : 0f;
         public bool IsCharging { get; private set; }
         public bool IsSwinging { get; private set; }

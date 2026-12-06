@@ -46,6 +46,20 @@ namespace SignalLost.Enemies.Desert
         [SerializeField, Min(1f)] private float chargeSpeed = 22f;
 
         private Material ember;
+        private bool kartFight;
+
+        /// <summary>
+        /// The Speedway's kart fight (12-02): the player is in the go-kart, so Cindermaw runs faster, plays a touch
+        /// quicker and charges much further, to keep up with and cut off a kart rather than a runner.
+        /// </summary>
+        public void SetKartFight(bool on)
+        {
+            kartFight = on;
+            SpeedMultiplier = on ? 1.7f : 1f;
+        }
+
+        protected override float TempoBonus => kartFight ? 1.15f : 1f;
+        private float ChargeDistance => chargeDistance * (kartFight ? 1.9f : 1f);
         private bool overheated;
         private float glowTarget = 1.5f, glow;
 
@@ -269,7 +283,7 @@ namespace SignalLost.Enemies.Desert
             Sfx.PlayAt("car_engine", transform.position, 1f, 1.4f, 70f);
             bool hit = false;
             float travelled = 0f, nextFire = 1f, nextSmoke = 4f;
-            while (travelled < chargeDistance)
+            while (travelled < ChargeDistance)
             {
                 if (drift && Target != null) TurnToward(Target.position, 32f * Tempo * Time.deltaTime);
                 float step = chargeSpeed * Tempo * Time.deltaTime;

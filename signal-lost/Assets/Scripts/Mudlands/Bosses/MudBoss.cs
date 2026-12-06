@@ -224,7 +224,7 @@ namespace SignalLost.Mudlands
         private Camera shot, view;
         private FirstPersonController movement;
         private PlayerLife player;
-        private bool wasInvulnerable;
+        private bool wasInvulnerable, viewWasOn, movementWasOn;
         private Transform lookTarget;
         private Vector3 lookOffset;
 
@@ -250,11 +250,16 @@ namespace SignalLost.Mudlands
                 wasInvulnerable = player.Health.Invulnerable;
                 player.Health.Invulnerable = true;
             }
+            // Remember what was on (12-05: Cindermaw's entrance plays with the player in the go-kart, where the player's
+            // own camera and controller are already off and the kart's chase camera is showing).
+            movementWasOn = movement != null && movement.enabled;
             if (movement != null) movement.enabled = false;
             shot = new GameObject("Boss Entrance Camera").AddComponent<Camera>();
             if (view != null)
             {
+                viewWasOn = view.enabled;
                 shot.CopyFrom(view);
+                shot.depth = view.depth + 5f;
                 view.enabled = false;
             }
             shot.gameObject.tag = "MainCamera";
@@ -266,10 +271,10 @@ namespace SignalLost.Mudlands
         public void End()
         {
             if (shot != null) UnityEngine.Object.Destroy(shot.gameObject);
-            if (view != null) view.enabled = true;
+            if (view != null) view.enabled = viewWasOn;
             UiMenus.Close(host);
             MudHud.Letterbox(false);
-            if (movement != null)
+            if (movement != null && movementWasOn)
             {
                 movement.ResetMotion();
                 movement.enabled = true;

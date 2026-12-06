@@ -229,6 +229,7 @@ namespace SignalLost.Editor
             if (Vector2.Distance(p, OasisCentre) < OasisRadius + margin) return true;
             if (PathDistance(p, Wash) < WashHalf + WashBank + margin) return true;
             if (PathDistance(p, Canyon) < CanyonHalf + CanyonWallWidth + margin + 4f) return true;
+            if (OnCircuit(p, margin)) return true;
             return false;
         }
 
@@ -252,6 +253,60 @@ namespace SignalLost.Editor
             ["DS_Speckle"] = (new Color(0.47f, 0.38f, 0.27f), 0.2f),
             ["DS_PanIron"] = (new Color(0.2f, 0.2f, 0.21f), 0.55f),
             ["DS_Omelet"] = (new Color(0.96f, 0.81f, 0.35f), 0.3f),
+            // Act 2, the Dustbowl Speedway (tools/blender/desert_speedway.py).
+            ["DS_Hull"] = (new Color(0.59f, 0.61f, 0.63f), 0.3f),
+            ["DS_HullDark"] = (new Color(0.33f, 0.35f, 0.37f), 0.3f),
+            ["DS_Rust"] = (new Color(0.59f, 0.31f, 0.17f), 0.1f),
+            ["DS_Red"] = (new Color(0.81f, 0.2f, 0.16f), 0.35f),
+            ["DS_White"] = (new Color(0.93f, 0.91f, 0.87f), 0.3f),
+            ["DS_Black"] = (new Color(0.12f, 0.12f, 0.13f), 0.3f),
+            ["DS_Tyre"] = (new Color(0.16f, 0.15f, 0.15f), 0.1f),
+            ["DS_Chrome"] = (new Color(0.78f, 0.8f, 0.82f), 0.6f),
+            ["DS_Yellow"] = (new Color(0.94f, 0.77f, 0.16f), 0.35f),
+            ["DS_Lamp"] = (new Color(0.24f, 0.08f, 0.07f), 0.7f),
+            ["DS_Canvas"] = (new Color(0.84f, 0.47f, 0.24f), 0.1f),
+            ["DS_Teal"] = (new Color(0.2f, 0.59f, 0.59f), 0.35f),
+            // The go-kart, its engine and the impact wrench (11-28).
+            ["DS_Tube"] = (new Color(0.27f, 0.28f, 0.3f), 0.45f),
+            ["DS_Plate"] = (new Color(0.73f, 0.75f, 0.76f), 0.55f),
+            ["DS_Steel"] = (new Color(0.81f, 0.82f, 0.84f), 0.6f),
+            ["DS_Alu"] = (new Color(0.67f, 0.67f, 0.68f), 0.45f),
+            ["DS_EngineRed"] = (new Color(0.78f, 0.09f, 0.12f), 0.5f),
+            ["DS_TankWhite"] = (new Color(0.93f, 0.91f, 0.85f), 0.45f),
+            ["DS_Rubber"] = (new Color(0.09f, 0.09f, 0.1f), 0.05f),
+            ["DS_Orange"] = (new Color(0.94f, 0.41f, 0.11f), 0.45f),
+            ["DS_Tarp"] = (new Color(0.2f, 0.36f, 0.59f), 0.1f),
+            ["DS_LaserGlow"] = (new Color(0.4f, 0.95f, 1f), 0.8f), // the kart turret's emitter rings and charge coil (12-02)
+            // The circuit's features and Cindermaw's lava (12-05). DS_Boost and DS_Lava glow (unlit, see GlowingScenery).
+            ["DS_TrackDirt"] = (new Color(0.45f, 0.34f, 0.25f), 0.05f), // the same packed earth as the track surface
+            ["DS_Boost"] = (new Color(0.47f, 0.93f, 1f), 0.5f), // the glyph boosters' chevrons (12-05 space rework: cyan, was orange)
+            ["DS_Lava"] = (new Color(1f, 0.42f, 0.08f), 0.5f),
+            ["DS_LavaCrust"] = (new Color(0.13f, 0.08f, 0.06f), 0.05f),
+            ["DS_ShieldGlow"] = (new Color(0.35f, 0.9f, 1f), 0.5f),
+            ["DS_Ember"] = (new Color(1f, 0.36f, 0.12f), 0.5f),
+            // The Causeway Ruins (12-05 space rework, tools/blender/desert_ruins.py). DS_RuinGlyph glows.
+            ["DS_RuinStone"] = (new Color(0.81f, 0.73f, 0.6f), 0.05f),
+            ["DS_RuinPale"] = (new Color(0.89f, 0.83f, 0.72f), 0.05f),
+            ["DS_RuinDark"] = (new Color(0.52f, 0.44f, 0.38f), 0.05f),
+            ["DS_RuinGlyph"] = (new Color(0.43f, 0.81f, 1f), 0.5f),
+            // Vrenn's Skimmer (12-05, tools/blender/desert_skimmer.py). DS_SkimGlow glows.
+            ["DS_SkimHull"] = (new Color(0.75f, 0.44f, 0.22f), 0.45f),
+            ["DS_SkimSand"] = (new Color(0.84f, 0.74f, 0.57f), 0.35f),
+            ["DS_SkimDark"] = (new Color(0.19f, 0.2f, 0.23f), 0.45f),
+            ["DS_SkimTrim"] = (new Color(0.69f, 0.59f, 0.38f), 0.6f),
+            ["DS_SkimScorch"] = (new Color(0.13f, 0.11f, 0.1f), 0.05f),
+            ["DS_SkimLeather"] = (new Color(0.36f, 0.23f, 0.16f), 0.2f),
+            ["DS_SkimGlow"] = (new Color(0.27f, 0.93f, 0.84f), 0.5f),
+            // The fry-up (11-28). The food's side slots are tinted by stage as it cooks.
+            ["DS_PanBlack"] = (new Color(0.11f, 0.12f, 0.14f), 0.55f),
+            ["DS_PanRim"] = (new Color(0.47f, 0.49f, 0.51f), 0.6f),
+            ["DS_PanHandle"] = (new Color(0.08f, 0.08f, 0.09f), 0.2f),
+            ["DS_EggTop"] = (new Color(0.78f, 0.8f, 0.76f), 0.5f),
+            ["DS_EggBottom"] = (new Color(0.78f, 0.8f, 0.76f), 0.5f),
+            ["DS_Yolk"] = (new Color(0.98f, 0.69f, 0.12f), 0.6f),
+            ["DS_BaconTop"] = (new Color(0.47f, 0.77f, 0.59f), 0.4f),
+            ["DS_BaconBottom"] = (new Color(0.47f, 0.77f, 0.59f), 0.4f),
+            ["DS_BaconFat"] = (new Color(0.98f, 0.78f, 0.86f), 0.4f),
         };
 
         private static readonly Dictionary<string, (Mesh mesh, Material[] materials)> modelCache = new Dictionary<string, (Mesh, Material[])>();
@@ -261,6 +316,12 @@ namespace SignalLost.Editor
         {
             if (modelCache.TryGetValue(name, out var cached) && cached.mesh != null) return cached;
             string path = ModelFolder + "/" + name + ".fbx";
+            // The NavMesh is baked from these at runtime too: their meshes must be readable (new models import without it).
+            if (AssetImporter.GetAtPath(path) is ModelImporter importer && !importer.isReadable)
+            {
+                importer.isReadable = true;
+                importer.SaveAndReimport();
+            }
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (asset == null) throw new InvalidOperationException($"{path} is missing. Run tools/blender/desert_scenery.py in Blender.");
             var filter = asset.GetComponentInChildren<MeshFilter>();
@@ -279,9 +340,24 @@ namespace SignalLost.Editor
         /// A scenery material, rendered on both sides (11-22, Lawson: "incomplete and see through parts"): thin pieces (palm
         /// fronds, cliff faces seen from above or behind) and any face that ends up turned the wrong way still show.
         /// </summary>
+        private static readonly HashSet<string> GlowingScenery = new HashSet<string> { "DS_Boost", "DS_Lava", "DS_ShieldGlow", "DS_Ember", "DS_RuinGlyph", "DS_SkimGlow" };
+
         private static Material SceneryMaterial(string key)
         {
             (Color color, float smoothness) look = SceneryColours.TryGetValue(key, out var found) ? found : (Color.magenta, 0f);
+            // Boost pads and lava glow: unlit, full colour in any light.
+            if (GlowingScenery.Contains(key))
+            {
+                Material glow = DesertFodderBuilder.Unlit(key.Replace("DS_", "DesertScenery"), look.color);
+                // Kept in step with the table: an existing material kept its first colour (the boosters stayed the old
+                // go-kart orange after the 12-05 change to cyan).
+                if (glow.GetColor("_BaseColor") != look.color)
+                {
+                    glow.SetColor("_BaseColor", look.color);
+                    EditorUtility.SetDirty(glow);
+                }
+                return glow;
+            }
             Material material = MakeMaterial(key.Replace("DS_", "DesertScenery"), look.color, look.smoothness);
             if (material.HasProperty("_Cull") && material.GetFloat("_Cull") != 0f)
             {
@@ -321,8 +397,33 @@ namespace SignalLost.Editor
                 trunk.height = 3.2f;
                 trunk.center = new Vector3(0f, 1.6f, 0f);
             }
+            if (SettlingModels.Contains(model)) Settle(go.transform, mesh);
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
             return go;
+        }
+
+        // Free-standing rocks, trees and ruin pieces: stood on a slope by their middle, their downhill side floated
+        // (Lawson, 12-05). Scenery drops these to the lowest ground under the inner part of their footprint.
+        private static readonly HashSet<string> SettlingModels = new HashSet<string>
+        {
+            "DesertBalancedRock", "DesertRockFin", "DesertHoodooA", "DesertHoodooB", "DesertHoodooC", "DesertDeadTreeA", "DesertDeadTreeB",
+            "DesertSpindleTreeA", "DesertSpindleTreeB", "DesertRuinBlocks", "DesertRuinObelisk", "DesertPalmA", "DesertPalmB",
+        };
+
+        private static void Settle(Transform t, Mesh mesh)
+        {
+            Vector3 at = t.position;
+            float ground = Ground(at.x, at.z), sink = ground - at.y;
+            if (sink < -0.3f || sink > 2f) return; // not stood on the ground (on a dock, a ledge, hung up)
+            Bounds b = mesh.bounds;
+            float low = ground;
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                {
+                    Vector3 q = t.TransformPoint(new Vector3(b.center.x + b.extents.x * 0.55f * i, 0f, b.center.z + b.extents.z * 0.55f * j));
+                    low = Mathf.Min(low, Ground(q.x, q.z));
+                }
+            t.position = new Vector3(at.x, low - sink, at.z);
         }
 
         // ---------- Building the landforms ----------
@@ -515,7 +616,7 @@ namespace SignalLost.Editor
                 float s = Range(rng, 0.25f, 0.7f);
                 var go = new GameObject("Pebble " + (k + 1));
                 go.transform.SetParent(group, false);
-                go.transform.SetPositionAndRotation(OnGround(p.x, p.y, s * 0.3f), Quaternion.Euler(Range(rng, 0f, 360f), Range(rng, 0f, 360f), 0f));
+                go.transform.SetPositionAndRotation(Settled(p.x, p.y, s * 0.6f, s * 0.3f), Quaternion.Euler(Range(rng, 0f, 360f), Range(rng, 0f, 360f), 0f));
                 go.transform.localScale = new Vector3(s * 1.3f, s * 0.6f, s);
                 go.AddComponent<MeshFilter>().sharedMesh = pebble;
                 go.AddComponent<MeshRenderer>().sharedMaterial = rng.Next(2) == 0 ? dark : light;
