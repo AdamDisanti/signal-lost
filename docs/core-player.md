@@ -128,6 +128,7 @@ All UI is drawn in code on singleton canvases (`Scripts/UI/`), so there are no U
   - sorted scrap.
 
   Around the crosshair: charge meter, hit marker and the target's name and health. Everything else keeps clear of the bar (`GameHud.BottomReserved`).
+- **Compass (12-06):** a heading strip at the top centre of every level (`HudCompass`, built by GameHud and faded with the status bar). N, NE, E... slide past a fixed orange notch with a tick every 15 degrees, N in red, and the heading in degrees under the notch. **North is world +Z and east is +X** in every level; level builders and quest text must keep to that (Rotwood, "north-west of camp", is at -X +Z from the Mudlands camp). Boss bars and the boss-combo panel start below `HudCompass.TopInset` (58 reference pixels).
 - **Pause menu (Esc):**
   - Continue, Save Game, Controls, Settings, Exit to Main Menu;
   - time and audio stop while it is open;

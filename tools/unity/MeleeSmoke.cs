@@ -102,6 +102,17 @@ public static class MeleeSmoke
         Check(movement.DoubleJump && Near(movement.JumpHeightScale, 1.55f) && Near(movement.SpeedBonus, 1.22f),
             $"Moon Shoes III: double jump, jump x{movement.JumpHeightScale:0.00}, run x{movement.SpeedBonus:0.00}.");
 
+        // ---------- The compass (12-06): north is +Z, east +X ----------
+        var compass = SignalLost.UI.GameHud.Instance.Compass;
+        Face(life.transform.position + Vector3.right * 10f);
+        yield return 0.1f;
+        Check(compass != null && compass.Facing == "E", $"Facing +X the compass reads east ({compass?.Facing}, {compass?.Heading:0}).");
+        Face(life.transform.position + new Vector3(-10f, 0f, 10f));
+        yield return 0.1f;
+        Check(compass.Facing == "NW", $"Facing -X +Z it reads north-west ({compass.Facing}, {compass.Heading:0}).");
+        yield return 1f; // let it fade in for the capture
+        yield return Capture("Compass");
+
         // ---------- Gear keys (12-06): Q scanner, 1 laser, 2 fists ----------
         Check(gear.InHand == PlayerGear.Held.Laser, "The laser is out to start with.");
         Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "Q raises the scanner.");

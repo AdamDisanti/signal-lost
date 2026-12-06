@@ -58,6 +58,10 @@ namespace SignalLost.UI
         private string respawnMessage;
         private float fadeTarget;
         private Canvas fadeCanvas;
+        private HudCompass compass;
+
+        /// <summary>The heading strip at the top of the screen.</summary>
+        public HudCompass Compass => compass;
 
         /// <summary>The existing instance, or null. Use this in OnDisable/OnDestroy so nothing is created during unload.</summary>
         public static GameHud Current => instance;
@@ -152,6 +156,7 @@ namespace SignalLost.UI
             bool hasPlayer = life != null;
             bool fullScreenMenu = UiMenus.FullScreenOpen;
             barGroup.alpha = Mathf.MoveTowards(barGroup.alpha, hasPlayer && !fullScreenMenu ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            compass.SetAlpha(Camera.main != null ? barGroup.alpha : 0f);
             centreGroup.alpha = hasPlayer && !UiMenus.AnyOpen && Cursor.lockState == CursorLockMode.Locked ? 1f : 0f;
             hurtFlash = Mathf.MoveTowards(hurtFlash, 0f, Time.unscaledDeltaTime / 0.35f);
             hurtImage.color = new Color(0.75f, 0f, 0f, 0.32f * hurtFlash);
@@ -385,6 +390,7 @@ namespace SignalLost.UI
             barGroup = barRect.gameObject.AddComponent<CanvasGroup>();
             barGroup.blocksRaycasts = false;
             barGroup.alpha = 0f;
+            compass = HudCompass.Create(root);
 
             RectTransform healthBlock = Block(barRect, "Health", 24f, 360f, "HEALTH");
             healthValue = UiTheme.Label("Value", healthBlock, 48f, UiTheme.Text, TextAlignmentOptions.Left, FontStyles.Bold);

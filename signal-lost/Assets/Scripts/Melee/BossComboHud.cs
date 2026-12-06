@@ -46,7 +46,7 @@ namespace SignalLost.Melee
         {
             var root = (RectTransform)transform;
             panel = UiTheme.Panel("Combo", root, UiTheme.PanelColor, new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.9f), 0.8f);
-            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(560f, 104f));
+            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -70f - HudCompass.TopInset), new Vector2(560f, 104f));
             placed = p;
             group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;

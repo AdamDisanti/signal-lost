@@ -857,3 +857,9 @@ Adam's requests after reading how the mirrors work. Details in [final boss](fina
 - **Immune after a boss combo (bug):** the combo and the fists' slam each saved the player's `Invulnerable` flag and put back what they saved. Holding both buttons through the slam started a fists slam dive mid-fall, which saved "immune" (the combo's) and restored it after the combo had cleared it, so the player stayed immune. Fix: `Health.Guard(owner)` / `Unguard(owner)`, one claim per owner. The combo, the fists, the Mudlands boss entrances, the Chief Toad cutscene and the instruction windows use it. `FinaleSmoke` now starts a fists slam mid-fall and checks the player can be hurt after landing.
 - **My calls:** the windows also stop the 12 s count while the game is paused; the gamepad's d-pad left and right pick the laser and fists (as "Previous" and "Next" were bound).
 
+
+## Compass (12-06, overnight)
+
+Adam: "Many quests throughout the game reference cardinal directions but there is no compass." He chose a strip at the top of the screen. Details in [core player](core-player.md#hud-and-menus).
+
+- **My calls:** north is world +Z (checked against the Mudlands map and the quests that already say "north-west of camp"). The heading readout is a three-digit number with no degree sign, because the HUD font has none. The shared boss bar (`MiniBossHud`), the finale's top bar and the boss-combo panel all moved down 58 reference pixels to make room. The compass hides with the status bar (no player, full-screen menus).

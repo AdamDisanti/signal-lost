@@ -154,7 +154,7 @@ namespace SignalLost.Enemies.Desert
         // Sizes follow the game's canvas scale (1920x1080 reference, match 0.5) so the bar is the same size on screen at
         // any resolution, and its width leaves room for the quest tracker in the top-right corner.
 
-        private const float BarWidth = 900f, BarHeight = 22f, BarTop = 22f, BarFrame = 3f, BarLabel = 26f, BarGap = 12f;
+        private const float BarWidth = 900f, BarHeight = 22f, BarTop = 22f + SignalLost.UI.HudCompass.TopInset, BarFrame = 3f, BarLabel = 26f, BarGap = 12f;
         private const float TrackerReserve = 460f + 36f + 16f; // the quest tracker's width and margin, plus a gap
         private static readonly Color BarFrameColor = new Color(0f, 0f, 0f, 0.7f);
         private static readonly Color BarTrack = new Color(0.25f, 0.08f, 0.04f, 0.9f);

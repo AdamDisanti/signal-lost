@@ -51,7 +51,7 @@ namespace SignalLost.Finale
         {
             var root = (RectTransform)transform;
             Image panel = UiTheme.Panel("Boss", root, UiTheme.PanelColor, UiTheme.Edge, 1f);
-            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(820f, 112f));
+            RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f - HudCompass.TopInset), new Vector2(820f, 112f));
             boss = panel.gameObject;
             TextMeshProUGUI name = UiTheme.Label("Name", p, 30f, UiTheme.Accent, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
             UiTheme.Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -10f), new Vector2(520f, 40f));
