@@ -524,6 +524,22 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
         yield return new WaitForSeconds(1f);
         Require(inferno.InLava(kart.transform.position) && kart.Armour < armourBefore - 5f, $"lava didn't burn the kart ({armourBefore:0} -> {kart.Armour:0})");
         Note($"a second in the lava: armour {armourBefore:0} -> {kart.Armour:0}");
+        // His smoke (12-05): voxel blocks, three times the size in the kart fight.
+        float smokeSize = (float)typeof(Cindermaw).GetProperty("SmokeSize", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(cindermaw);
+        Require(Mathf.Approximately(smokeSize, 3f), "Cindermaw's smoke should be 3x in the kart fight: " + smokeSize);
+        Vector3 smokeAt = kart.transform.position + kart.transform.forward * 30f;
+        if (Physics.Raycast(smokeAt + Vector3.up * 30f, Vector3.down, out RaycastHit smokeGround, 60f, ~0, QueryTriggerInteraction.Ignore)) smokeAt = smokeGround.point;
+        SmokeCloud cloud = SmokeCloud.Spawn(smokeAt, 5.5f * smokeSize, 8f);
+        var smokeRenderer = cloud.GetComponent<ParticleSystemRenderer>();
+        Require(smokeRenderer.renderMode == ParticleSystemRenderMode.Mesh && smokeRenderer.sharedMaterial != null && smokeRenderer.sharedMaterial.shader.name == "Signal Lost/Voxel Smoke",
+            $"the smoke should be voxel blocks ({smokeRenderer.renderMode}, {smokeRenderer.sharedMaterial?.shader.name})");
+        yield return new WaitForSeconds(2.5f);
+        Bounds smokeBounds = smokeRenderer.bounds;
+        Note($"voxel smoke: {cloud.GetComponent<ParticleSystem>().particleCount} blocks, {smokeBounds.size.x:0} x {smokeBounds.size.y:0} x {smokeBounds.size.z:0} m");
+        Require(smokeBounds.size.x > 20f, "the kart fight's smoke cloud is too small to see: " + smokeBounds.size);
+        yield return Snap("act2_voxel_smoke", kart.transform.position - kart.transform.forward * 6f + Vector3.up * 5f, smokeAt + Vector3.up * 5f);
+        yield return Snap("act2_voxel_smoke_close", smokeAt + (kart.transform.position - smokeAt).normalized * 24f + Vector3.up * 6f, smokeAt + Vector3.up * 6f);
+        cloud.Clear();
         yield return Pictures("fight");
         yield return Kill(cindermaw);
         Require(!inferno.Active && inferno.Cooled, "the lava didn't cool when Cindermaw was beaten");
@@ -609,6 +625,34 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
             "the player's own camera or controller came back on in the kart");
         Require(inferno.PoolsShowing == inferno.PoolCount && inferno.SkyRed, $"after the cutscene: {inferno.PoolsShowing}/{inferno.PoolCount} pools, sky red {inferno.SkyRed}");
         Note($"entrance cutscene played; {inferno.PoolCount} lava pools out, the sky red; back in the kart");
+        // 12-05 third pass: more of the field burns than not, but a safe line runs through it nearly everywhere.
+        {
+            System.Collections.Generic.IReadOnlyList<Vector3> line = story.Waves.Line;
+            int samples = 0, hot = 0, stations = 0, withLane = 0;
+            for (int i = 0; i < line.Count; i += 2)
+            {
+                Vector3 a = line[i], b = line[(i + 1) % line.Count];
+                Vector3 across = Vector3.Cross(Vector3.up, (b - a).normalized);
+                int stationHot = 0, stationDry = 0, stationSamples = 0;
+                for (float x = -13f; x <= 13.01f; x += 1f)
+                {
+                    Vector3 q = a + across * x;
+                    if (Physics.Raycast(q + Vector3.up * 30f, Vector3.down, out RaycastHit ground, 60f, ~0, QueryTriggerInteraction.Ignore)) q = ground.point;
+                    bool burns = inferno.InLava(q + Vector3.up * 0.3f);
+                    samples++; stationSamples++;
+                    if (burns) { hot++; stationHot++; }
+                    else if (Mathf.Abs(x) <= 8f) stationDry++;
+                }
+                stations++;
+                if (stationDry >= 3) withLane++;
+            }
+            float share = hot / (float)Mathf.Max(1, samples), lanes = withLane / (float)Mathf.Max(1, stations);
+            Note($"the flood: {share:P0} of the track and its banks burn; a dry line on {lanes:P0} of the loop");
+            Require(share > 0.5f, $"the lava should cover more than it leaves ({share:P0})");
+            Require(lanes > 0.9f, $"the safe line through the lava is broken in places ({lanes:P0} of the loop)");
+        }
+        yield return Snap("act2_flood_overview", story.Waves.transform.position + new Vector3(-80f, 120f, -100f), story.Waves.transform.position);
+        yield return Snap("act2_flood_low", kart.transform.position - kart.transform.forward * 14f + Vector3.up * 12f, kart.transform.position + kart.transform.forward * 30f);
         yield return Snap("act2_inferno", kart.transform.position - kart.transform.forward * 8f + Vector3.up * 4f, kart.transform.position + kart.transform.forward * 15f);
     }
 

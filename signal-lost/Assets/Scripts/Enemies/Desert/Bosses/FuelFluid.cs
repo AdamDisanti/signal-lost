@@ -280,8 +280,9 @@ namespace SignalLost.Enemies.Desert
                 tris[i * 3 + 1] = 1 + (i + 1) % Rim;
                 tris[i * 3 + 2] = 1 + i;
             }
+            // UV.x runs 0 in the middle to 1 at the rim: the Fluid Puddle shader (12-05) darkens the middle and soaks the edge.
             var uv = new Vector2[Rim + 1];
-            for (int i = 1; i <= Rim; i++) uv[i] = new Vector2(radius, i / (float)Rim); // the oil shader's ripples run outward
+            for (int i = 1; i <= Rim; i++) uv[i] = new Vector2(1f, i / (float)Rim);
             mesh.Clear();
             mesh.vertices = verts;
             mesh.uv = uv;

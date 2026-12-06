@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: LairLava
-  m_Shader: {fileID: 4800000, guid: 89419431cb1345944aa888c6ecad9936, type: 3}
+  m_Shader: {fileID: 4800000, guid: 5f779cc35463b73458f9deb897847fd3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,16 +25,23 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _CrustAmount: 0.32
     - _Facets: 0.85
-    - _FlowSpeed: 0.9
-    - _Glow: 1.7
+    - _FlowSpeed: 0.3
+    - _Glow: 2.2
+    - _Heat: 1
     - _PulseSharpness: 3
     - _PulseSpacing: 4.5
+    - _Scale: 0.35
     - _Smoothness: 0.35
-    - _Swell: 0.1
+    - _Swell: 0.08
     m_Colors:
     - _BaseColor: {r: 0.28, g: 0.05, b: 0.02, a: 1}
+    - _CrustColor: {r: 0.089999996, g: 0.059999965, b: 0.049999982, a: 1}
+    - _DeepColor: {r: 0.41999996, g: 0.049999982, b: 0.02, a: 1}
     - _GlowColor: {r: 1, g: 0.5, b: 0.12, a: 1}
+    - _HotColor: {r: 1, g: 0.72, b: 0.19999996, a: 1}
+    - _MidColor: {r: 1, g: 0.29999998, b: 0.04, a: 1}
     - _SheenColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

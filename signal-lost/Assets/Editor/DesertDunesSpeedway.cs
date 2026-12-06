@@ -194,8 +194,22 @@ namespace SignalLost.Editor
             }
         }
 
-        // Cindermaw's inferno (12-05): lava pools down the track, two runs across it by the tunnel, and fire points along
-        // the features and the track's edges, all hidden until his entrance.
+        // Cindermaw's inferno (12-05): the loop floods with lava, all hidden until his entrance, and fire points along the
+        // features and the edges. Lawson (third pass): "more covered in lava ... more dangerous places than safe places".
+        // Every few metres a band of lava lies across the track and its shoulders from both edges in to a safe line about
+        // 7 m wide that weaves from side to side round the loop, so three quarters of the ground burns and the Skimmer
+        // has to slalom down the line. The features (the jump, the ripples, the kicker, the boosters, the chicane) and the
+        // shield pickups stay dry as islands, and two runs of lava cross the whole track by the tunnel.
+        private const float SafeLineHalf = 3.5f, LavaOverEdge = 6f;
+
+        /// <summary>The middle of the safe line through the lava, in metres out of the infield from the track's middle.</summary>
+        private static float LavaSafeLine(float along)
+        {
+            float swing = CircuitHalfWidth - SafeLineHalf - 0.5f;
+            float a = along * Mathf.PI * 2f;
+            return swing * Mathf.Clamp(0.8f * Mathf.Sin(a * 6f + 0.7f) + 0.25f * Mathf.Sin(a * 13f + 2.1f), -1f, 1f);
+        }
+
         private static SignalLost.Story.CindermawInferno InstallInferno(Transform act, Random rng)
         {
             var root = new GameObject("Cindermaw's Inferno (hidden till he turns up)");
@@ -205,30 +219,39 @@ namespace SignalLost.Editor
             float w = CircuitHalfWidth;
             Material molten = MoltenLavaMaterial();
             int shape = 0;
-            // A puddle of molten lava (12-05: "a proper fluid looking puddle"), a little over the highest ground under it.
-            Renderer Pool(string name, Vector2 at, Quaternion facing, Vector3 scale)
+            // A puddle of molten lava, tilted to the ground under it and a touch above it.
+            Renderer Pool(string name, Vector2 at, Quaternion facing, Vector3 scale) =>
+                Puddle("DesertLavaPuddle" + "ABC"[shape++ % 3], name, lava, at, facing, scale, molten, 0.04f);
+            // A band from one distance across to another, split into pieces no wider than 9 m so each lies on its own
+            // stretch of ground (the flat and the banks tilt differently). The blob burns out to about 0.9 of its radius.
+            void Band(float along, float from, float to)
             {
-                Vector3 on = OnTop(at, facing, scale.x * 0.8f, scale.z * 0.8f) + Vector3.up * 0.02f;
-                Transform pool = Prop("DesertLavaPuddle" + "ABC"[shape++ % 3], name, lava, on, facing, Collision.None, true);
-                pool.localScale = scale;
-                var renderer = pool.GetComponentInChildren<Renderer>();
-                var mats = new Material[renderer.sharedMaterials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = molten;
-                renderer.sharedMaterials = mats;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                return renderer;
+                float width = to - from;
+                if (width < 1.5f) return;
+                int pieces = Mathf.CeilToInt(width / 9f);
+                float piece = width / pieces;
+                for (int k = 0; k < pieces; k++)
+                {
+                    float across = from + piece * (k + 0.5f);
+                    Vector2 at = CircuitSpot(along + Range(rng, -0.0015f, 0.0015f), across, out Quaternion facing);
+                    float radiusAcross = piece * 0.5f / 0.9f, radiusAlong = Range(rng, 4f, 4.8f);
+                    pools.Add(Pool("Lava Pool", at, facing * Quaternion.Euler(0f, Range(rng, -12f, 12f), 0f), new Vector3(radiusAcross, 1f, radiusAlong)));
+                }
             }
-            // Pools every ~13 m, off to one side or the other (lanes left between), none on the jumps and pads.
-            int count = 0;
-            for (float along = 0.015f; along < 1f; along += 0.034f)
+            // A band every ~4.6 m (each about 8–9 m long, so they run together). On the features and by the tunnel the
+            // track itself stays dry, but the banks either side still burn.
+            for (float along = 0.004f; along < 1f; along += 0.01f)
             {
-                if (OnFeature(along, 0.01f)) continue;
                 float near = Mathf.Abs(Mathf.DeltaAngle(along * 360f, TunnelAlong * 360f)) / 360f;
-                if (near < 0.03f) continue; // the runs across, below
-                float side = count++ % 2 == 0 ? -1f : 1f;
-                Vector2 at = CircuitSpot(along + Range(rng, -0.006f, 0.006f), side * Range(rng, 1.5f, 5f), out Quaternion facing);
-                float r = Range(rng, 2.6f, 4.2f);
-                pools.Add(Pool("Lava Pool", at, facing * Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), new Vector3(r, 1f, r * Range(rng, 0.75f, 1.2f))));
+                if (OnFeature(along, 0.002f) || near < 0.03f)
+                {
+                    Band(along, -(w + LavaOverEdge), -(w + 0.5f));
+                    Band(along, w + 0.5f, w + LavaOverEdge);
+                    continue;
+                }
+                float line = LavaSafeLine(along);
+                Band(along, -(w + LavaOverEdge), line - SafeLineHalf);
+                Band(along, line + SafeLineHalf, w + LavaOverEdge);
             }
             foreach (float off in new[] { -0.022f, 0.024f })
             {

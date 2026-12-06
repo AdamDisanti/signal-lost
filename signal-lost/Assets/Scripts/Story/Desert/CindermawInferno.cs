@@ -20,7 +20,7 @@ namespace SignalLost.Story
     /// </summary>
     public sealed class CindermawInferno : MonoBehaviour
     {
-        [Tooltip("The lava pools (flat, on the track), hidden until the eruption.")]
+        [Tooltip("The lava pools flooding the track (all but a weaving safe line), hidden until the eruption.")]
         [SerializeField] private Renderer[] pools = System.Array.Empty<Renderer>();
         [Tooltip("Spots that burn while it's on (the tyre walls, ramps, berms).")]
         [SerializeField] private Transform[] firePoints = System.Array.Empty<Transform>();
@@ -140,9 +140,13 @@ namespace SignalLost.Story
             Renderer pool = pools[index];
             pool.gameObject.SetActive(true);
             Vector3 full = fullScale[index];
-            ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, pool.transform.position + Vector3.up * 0.3f, Vector3.up, 10, 1.6f, 7f, 40f);
-            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, pool.transform.position + Vector3.up * 0.5f, Vector3.up, 6, 2.2f, 2.5f, 50f);
-            Sfx.PlayAt("fire_crackle", pool.transform.position, 0.6f, Random.Range(0.8f, 1.1f), 60f);
+            // The flood is well over a hundred pools (12-05): a burst on every third, a crackle on every sixth.
+            if (index % 3 == 0)
+            {
+                ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, pool.transform.position + Vector3.up * 0.3f, Vector3.up, 10, 1.6f, 7f, 40f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, pool.transform.position + Vector3.up * 0.5f, Vector3.up, 6, 2.2f, 2.5f, 50f);
+            }
+            if (index % 6 == 0) Sfx.PlayAt("fire_crackle", pool.transform.position, 0.6f, Random.Range(0.8f, 1.1f), 60f);
             for (float t = 0f; t < 0.7f; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 0.7f);
@@ -275,7 +279,7 @@ namespace SignalLost.Story
             var biggest = new List<Renderer>(pools);
             biggest.RemoveAll(p => p == null);
             biggest.Sort((a, b) => b.transform.localScale.x.CompareTo(a.transform.localScale.x));
-            for (int i = 0; i < biggest.Count && i < 6; i++)
+            for (int i = 0; i < biggest.Count && i < 8; i++)
             {
                 var glow = new GameObject("Lava Glow").AddComponent<Light>();
                 glow.transform.SetParent(transform, false);

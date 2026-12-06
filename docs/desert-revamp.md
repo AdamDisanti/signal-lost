@@ -536,6 +536,19 @@ Each job ends with a report to Cavendish. He pays scrap, and Eugene restocks if 
 - **Not checked:** playing it by hand. From above, the route still shows faintly as smooth shaded banks where the ground was flattened.
 - **Left in the project, unused:** the old road, path and burn-patch meshes (`CircuitSurface`, `InfieldPathSurface`, `CircuitStartLine`, `CrashCharPatch`) and `CrashChar.mat`.
 
+**Liquids, the flood and voxel smoke, 12-05 (built; see "Checked" below):**
+- **Lawson's request:** use the newer oil effect for the scorpion's oil and the new lava under the worm fight; cover Cindermaw's area in lava, "more dangerous places than safe places"; replace Cindermaw's mediocre smoke with "a voxel style smoke effect" and make it "far larger on the field" now that the fight is bigger.
+- **Pitchclaw's oil:** the fuel pools its drops make (`FuelPool`) and the oil pools round the fuel sump and the leak tasks now use the Fluid Puddle shader as black crude (`PitchclawFuelPool.mat`, `ArenaCrudeOil.mat`). The sump's pools are the domed puddle meshes laid flat and tilted to the ground. The glowing oil cracks on its body keep the Flowing Oil shader (they light up by phase).
+- **The worm's lava lake** (under the arena floor, seen when phase 3 drops the tiles) now uses the Molten Lava shader at a larger pattern scale (`LairLava.mat`).
+- **The flood:** when Cindermaw erupts, bands of lava lie across the whole track and 6 m over each edge, every ~4.6 m, leaving only a safe line about 7 m wide that weaves from side to side six times round the loop. On the features, the shield pickups and the tunnel stretch the track itself stays dry, but the banks beside them burn, and two runs still cross the whole track by the tunnel. Measured across the track and 5 m of bank either side, 56 % burns (283 pools). Pools are tilted to the ground (`Puddle`). The eruption's bursts and crackles fire on every third and sixth pool, as there are well over a hundred.
+- **Voxel smoke:** see [liquid effects](liquid-effects.md#voxel-smoke-12-05). Cindermaw's clouds (smokescreen, pounce, charge trail) are three times the size in the kart fight.
+- **Checked** (Unity 6000.6.2f1, on the disposable copy, then installed on the project; the validator passes):
+  - **Act 2 smoke and cheat smoke:** both pass.
+  - **The flood:** 283 pools, 56 % of the track and its banks burn, and there is a dry line on 100 % of the loop.
+  - **Voxel smoke:** a smokescreen cloud is about 37 × 31 × 38 m, about 300 blocks, drawn with the Voxel Smoke shader.
+  - **Pictures:** the flood from above and low, the smoke, the sump oil, a spilled fuel pool and the worm's lava lake.
+  - **Not played by hand:** whether the slalom feels fair at speed, and how the smoke reads mid-fight.
+
 ## Open questions for Lawson
 
 - **Desert upgrades:** which 3-4 upgrades Eugene sells in the desert, one per act (deferred on 11-23).

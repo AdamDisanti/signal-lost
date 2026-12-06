@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: PitchclawFuelPool
-  m_Shader: {fileID: 4800000, guid: 89419431cb1345944aa888c6ecad9936, type: 3}
+  m_Shader: {fileID: 4800000, guid: 46fc700f595c3024ab960db763ec54a3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,16 +25,22 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _EdgeSoftness: 0.16
     - _Facets: 0.3
     - _FlowSpeed: 0.5
-    - _Glow: 0.12
+    - _Glow: 0
     - _PulseSharpness: 5
     - _PulseSpacing: 0.9
-    - _Smoothness: 0.9
+    - _Ripple: 0.25
+    - _RippleScale: 1.6
+    - _Sheen: 0.85
+    - _Smoothness: 0.95
     - _Swell: 0
     m_Colors:
     - _BaseColor: {r: 0.03, g: 0.025, b: 0.03, a: 1}
-    - _GlowColor: {r: 1, g: 0.42, b: 0.1, a: 1}
+    - _DeepColor: {r: 0.012, g: 0.01, b: 0.012, a: 1}
+    - _GlowColor: {r: 0.3, g: 0.18, b: 0.08, a: 1}
+    - _ShallowColor: {r: 0.06, g: 0.05, b: 0.045, a: 1}
     - _SheenColor: {r: 0.32, g: 0.28, b: 0.5, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

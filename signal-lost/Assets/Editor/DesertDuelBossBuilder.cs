@@ -270,23 +270,44 @@ namespace SignalLost.Editor
             EditorUtility.SetDirty(material);
         }
 
-        /// <summary>The ground pools of Pitchclaw's fuel: the flowing shader, ripples running out from the middle.</summary>
+        public const string FluidPuddleShader = "Signal Lost/Fluid Puddle";
+
+        /// <summary>Brings Pitchclaw's fuel-pool material up to date without rebuilding the boss (the desert story's install calls it).</summary>
+        public static void RefreshFuelPool() => OilPoolMaterial(Root + "/Pitchclaw/Materials");
+
+        /// <summary>
+        /// The ground pools of Pitchclaw's fuel (12-05, Lawson: use the newer oil effect): the Fluid Puddle shader
+        /// (docs/liquid-effects.md) as black crude, glossy, with a strong rainbow sheen and no glow.
+        /// </summary>
         private static Material OilPoolMaterial(string folder)
         {
             string path = folder + "/PitchclawFuelPool.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find(FluidPuddleShader);
+            if (shader == null) throw new InvalidOperationException("Shader " + FluidPuddleShader + " missing.");
             if (material == null)
             {
-                material = new Material(Shader.Find(FlowingOilShader)) { name = "PitchclawFuelPool" };
+                material = new Material(shader) { name = "PitchclawFuelPool" };
                 AssetDatabase.CreateAsset(material, path);
             }
-            FlowingCrack(material, false);
-            material.SetFloat("_Glow", 0.12f);
-            material.SetFloat("_PulseSpacing", 0.9f);
-            material.SetFloat("_FlowSpeed", 0.5f);
-            material.SetFloat("_Swell", 0f);
-            material.SetFloat("_Facets", 0.3f);
+            material.shader = shader;
+            CrudeOil(material);
+            EditorUtility.SetDirty(material);
             return material;
+        }
+
+        /// <summary>The Fluid Puddle shader's settings for black oil (shared with the oil pools round Pitchclaw's sump).</summary>
+        internal static void CrudeOil(Material material)
+        {
+            material.SetColor("_DeepColor", new Color(0.012f, 0.01f, 0.012f));
+            material.SetColor("_ShallowColor", new Color(0.06f, 0.05f, 0.045f));
+            material.SetColor("_GlowColor", new Color(0.3f, 0.18f, 0.08f));
+            material.SetFloat("_Glow", 0f);
+            material.SetFloat("_Sheen", 0.85f);
+            material.SetFloat("_Ripple", 0.25f);
+            material.SetFloat("_RippleScale", 1.6f);
+            material.SetFloat("_Smoothness", 0.95f);
+            material.SetFloat("_EdgeSoftness", 0.16f);
         }
 
         private static void Import(string fbx, BossClipTable table, Dictionary<string, Material> mats)

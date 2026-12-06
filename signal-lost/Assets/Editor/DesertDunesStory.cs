@@ -474,6 +474,34 @@ namespace SignalLost.Editor
             return kit;
         }
 
+        // A pool of crude oil (12-05, Lawson: the newer oil effect): a domed puddle mesh squashed flat, laid on the ground
+        // with the Fluid Puddle shader set up as black oil. Radii across (x) and along (z) in metres.
+        private static Renderer OilPuddle(string name, Transform parent, Vector3 at, Quaternion facing, float across, float along, int shape)
+        {
+            return Puddle("DesertLavaPuddle" + "ABC"[Mathf.Abs(shape) % 3], name, parent, new Vector2(at.x, at.z), facing,
+                new Vector3(across, 0.25f, along), CrudeOilMaterial(), 0.02f);
+        }
+
+        private static Material crudeOil;
+
+        private static Material CrudeOilMaterial()
+        {
+            if (crudeOil != null) return crudeOil;
+            string path = MaterialFolder + "/ArenaCrudeOil.mat";
+            Shader shader = Shader.Find(DesertDuelBossBuilder.FluidPuddleShader);
+            if (shader == null) throw new InvalidOperationException("Shader " + DesertDuelBossBuilder.FluidPuddleShader + " missing.");
+            crudeOil = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (crudeOil == null)
+            {
+                crudeOil = new Material(shader) { name = "ArenaCrudeOil" };
+                AssetDatabase.CreateAsset(crudeOil, path);
+            }
+            crudeOil.shader = shader;
+            DesertDuelBossBuilder.CrudeOil(crudeOil);
+            EditorUtility.SetDirty(crudeOil);
+            return crudeOil;
+        }
+
         // A flat disc of radius 1 lying on the sand (scale it): oil pools, burnt patches.
         private static FlatMeshKit<AM> DiscKit(AM material)
         {
@@ -523,10 +551,13 @@ namespace SignalLost.Editor
 
             // Oil pools and drums.
             Transform oil = Group("Oil", parent);
+            // 12-05: the Fluid Puddle shader as crude oil (docs/liquid-effects.md), on the domed puddle meshes laid flat.
             for (int i = 0; i < 14; i++)
-                KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", oil, AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f), -0.04f),
-                    Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), new Vector3(Range(rng, 1.8f, 4f), 1f, Range(rng, 1.4f, 3.2f)));
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Tank Spill", oil, AroundSite(c, tankAngle, 14f, -0.04f), Quaternion.Euler(0f, -tankAngle, 0f), new Vector3(5f, 1f, 3f));
+            {
+                Vector3 p = AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f));
+                OilPuddle("Oil Pool", oil, p, Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Range(rng, 1.8f, 4f), Range(rng, 1.4f, 3.2f), i);
+            }
+            OilPuddle("Tank Spill", oil, AroundSite(c, tankAngle, 14f), Quaternion.Euler(0f, -tankAngle, 0f), 5f, 3f, 0);
             for (int i = 0; i < 6; i++)
             {
                 float a = tankAngle + Range(rng, -40f, 40f);
@@ -1044,8 +1075,8 @@ namespace SignalLost.Editor
 
         private const float LavaDepth = 7f;
 
-        // Under the arena floor: rock walls down to a lake of lava (the flowing-oil shader in lava colours, its pulses
-        // rippling out from the middle), lit from below. When phase 3 drops the floor tiles, they fall into it.
+        // Under the arena floor: rock walls down to a lake of lava (the Molten Lava shader since 12-05), lit from below.
+        // When phase 3 drops the floor tiles, they fall into it.
         private static void BuildLavaPit(Transform parent, Vector3 centre)
         {
             Transform pit = Group("Lava Pit", parent);
@@ -1062,7 +1093,7 @@ namespace SignalLost.Editor
             }
             KitProp("LairPitWall", () => wall, "Pit Wall", pit, centre, Quaternion.identity);
 
-            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running outward for the shader's ripples.
+            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running from 0 in the middle to 1 at the wall.
             float[] rings = { 0f, 3f, 6f, 9f, 12f, 15f, 18f, 21f, 24f, 27f, 30f, 33f, 35.6f };
             const int around = 40;
             var vertices = new List<Vector3>();
@@ -1075,7 +1106,7 @@ namespace SignalLost.Editor
                     float angle = (s + (r > 0f ? 0.5f * ((int)(r / 3f) % 2) : 0f)) * Mathf.PI * 2f / around;
                     float y = -LavaDepth + (r > 0f && r < 35f ? Range(lumps, -0.12f, 0.12f) : 0f);
                     vertices.Add(new Vector3(Mathf.Cos(angle) * r, y, Mathf.Sin(angle) * r));
-                    uvs.Add(new Vector2(r, s / (float)around));
+                    uvs.Add(new Vector2(r < 32f ? r / 32f * 0.8f : 0.8f + (r - 32f) / 3.6f * 0.2f, s / (float)around)); // 0 middle, 1 wall: the rim crust is the last few metres
                 }
             for (int ring = 0; ring < rings.Length - 1; ring++)
                 for (int s = 0; s < around; s++)
@@ -1113,11 +1144,13 @@ namespace SignalLost.Editor
             }
         }
 
+        // 12-05 (Lawson: use the new lava under the worm fight): the Molten Lava shader (docs/liquid-effects.md), the same
+        // look as Cindermaw's pools: churning molten rock, drifting crust plates with glowing cracks, a crusted rim at the wall.
         private static Material LavaMaterial()
         {
             string path = MaterialFolder + "/LairLava.mat";
-            Shader shader = Shader.Find("Signal Lost/Flowing Oil");
-            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Flowing Oil missing.");
+            Shader shader = Shader.Find("Signal Lost/Molten Lava");
+            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Molten Lava missing (Assets/Shaders/MoltenLava.shader).");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -1125,16 +1158,12 @@ namespace SignalLost.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.shader = shader;
-            material.SetColor("_BaseColor", new Color(0.28f, 0.05f, 0.02f));
-            material.SetColor("_SheenColor", new Color(1f, 0.45f, 0.1f));
-            material.SetColor("_GlowColor", new Color(1f, 0.5f, 0.12f));
-            material.SetFloat("_Glow", 1.7f);
-            material.SetFloat("_FlowSpeed", 0.9f);
-            material.SetFloat("_PulseSpacing", 4.5f);
-            material.SetFloat("_PulseSharpness", 3f);
-            material.SetFloat("_Swell", 0.1f);
-            material.SetFloat("_Smoothness", 0.35f);
-            material.SetFloat("_Facets", 0.85f);
+            material.SetFloat("_Heat", 1f);
+            material.SetFloat("_CrustAmount", 0.32f);
+            material.SetFloat("_Glow", 2.2f);
+            material.SetFloat("_Scale", 0.35f); // a lake: larger flows and plates than the puddles
+            material.SetFloat("_FlowSpeed", 0.3f);
+            material.SetFloat("_Swell", 0.08f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -2177,6 +2206,7 @@ namespace SignalLost.Editor
             BuildDesertTrophies();
             BuildLairPrefab();
             BaseCampBuilder.BuildDesert();
+            DesertDuelBossBuilder.RefreshFuelPool(); // Pitchclaw's spilled fuel: the Fluid Puddle oil (12-05)
             AssetDatabase.SaveAssets();
 
             Scene scene = EditorSceneManager.OpenScene(ScenePath);
@@ -2501,7 +2531,7 @@ namespace SignalLost.Editor
             Vector3 toTank = AroundSite(c, SumpTankAngle(c), 14.5f) - holder.position;
             toTank.y = 0f;
             holder.rotation = Quaternion.LookRotation(-toTank.normalized); // facing away from the tank, along the pipe
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", holder, holder.position + Vector3.up * 0.03f, holder.rotation, new Vector3(1.6f, 1f, 2.2f));
+            OilPuddle("Oil Pool", holder, holder.position, holder.rotation, 1.6f, 2.2f, 1);
             KitProp("TaskPipeEnd", () =>
             {
                 var k = new FlatMeshKit<AM>();

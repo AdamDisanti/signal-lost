@@ -875,4 +875,14 @@ Lawson: fix the z-fighting on the Skimmer and the floating pads and rocks; remov
   - **The route stays flattened** so it drives as before; only its edge and the surface dressing changed.
   - **Coolant is teal**, glowing faintly, so it reads as alien fluid and not oil.
   - **The blue salvage tarp is kept** because the salvage puts parts on it.
+- **Lawson liked the lava and the oil/coolant puddle effects:** use `Signal Lost/Molten Lava` for lava and `Signal Lost/Fluid Puddle` for oil, coolant and other spills elsewhere. See [liquid effects](liquid-effects.md).
+
+## Desert revamp: liquids, the lava flood and voxel smoke (12-05)
+
+Lawson: put the newer oil effect on the scorpion and the new lava under the worm fight; cover Cindermaw's area in lava so there are more dangerous places than safe ones; make Cindermaw's smoke voxel-style and far larger. Details are in [the desert revamp](desert-revamp.md) and [liquid effects](liquid-effects.md).
+
+- **Ambiguities, and my calls (to confirm):**
+  - **"Oil effects on the scorpion"** taken as its spilled fuel pools and the oil pools in its arena. The glowing oil cracks on its body stay on the Flowing Oil shader, which lights them by phase.
+  - **The flood** covers more than half of the track and its banks (56 % measured, most of it on the open track), with one weaving safe line about 7 m wide. On the jump, ripples, kicker, boosters, chicane and shield pickups the track stays dry, but their banks burn. More lava is easy to add if it still feels too safe.
+  - **Smoke size:** three times the duel size in the kart fight, blocks 3–7 m.
 

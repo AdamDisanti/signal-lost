@@ -60,6 +60,11 @@ namespace SignalLost.Enemies.Desert
 
         protected override float TempoBonus => kartFight ? 1.15f : 1f;
         private float ChargeDistance => chargeDistance * (kartFight ? 1.9f : 1f);
+        /// <summary>
+        /// How much bigger his smoke clouds are (12-05, Lawson: in the kart fight's much larger field the smoke "barely
+        /// shows anymore"): three times the size across the Causeway Ruins, ordinary in a duel.
+        /// </summary>
+        private float SmokeSize => kartFight ? 3f : 1f;
         private bool overheated;
         private float glowTarget = 1.5f, glow;
 
@@ -222,7 +227,7 @@ namespace SignalLost.Enemies.Desert
             Sfx.PlayAt("car_explode", target, 1f, 0.6f, 70f);
             Strike(target + Vector3.up, 3.6f, pounceDamage, 5f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, target + Vector3.up * 0.3f, Vector3.up, 24, 1.6f, 7f, 70f);
-            if (DuelPhase >= 2) Keep(SmokeCloud.Spawn(target, 3f, 6f));
+            if (DuelPhase >= 2) Keep(SmokeCloud.Spawn(target, 3f * SmokeSize, 6f));
             if (DuelPhase >= 3) Keep(FireRing.Spawn(flameMaterial, target, 1.5f, 9f, 10f * Tempo, ringDamage, 1.2f, gameObject));
             DamageTakenMultiplier = 1.25f;
             yield return Finish();
@@ -305,8 +310,8 @@ namespace SignalLost.Enemies.Desert
                 }
                 if (DuelPhase >= 2 && travelled >= nextSmoke)
                 {
-                    nextSmoke += 6f;
-                    Keep(SmokeCloud.Spawn(GroundBelow(transform.position - transform.forward * 3f), 2.6f, 7f));
+                    nextSmoke += 6f * SmokeSize;
+                    Keep(SmokeCloud.Spawn(GroundBelow(transform.position - transform.forward * 3f * SmokeSize), 2.6f * SmokeSize, 7f));
                 }
                 yield return null;
             }
@@ -421,16 +426,16 @@ namespace SignalLost.Enemies.Desert
             yield return Until("smoke", 0, () => Track(90f));
             Sfx.PlayAt("rev", transform.position, 1f, 0.45f, 70f);
             float life = DuelPhase >= 4 ? 24f : 16f;
-            Keep(SmokeCloud.Spawn(GroundBelow(transform.position), 5.5f, life));
+            Keep(SmokeCloud.Spawn(GroundBelow(transform.position), 5.5f * SmokeSize, life));
             int extra = DuelPhase >= 3 ? 3 : 2;
             float start = Random.value * 360f;
             for (int i = 0; i < extra; i++)
             {
                 float a = (start + i * 360f / extra) * Mathf.Deg2Rad;
                 Vector3 p = Home + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * ArenaRadius * 0.5f;
-                Keep(SmokeCloud.Spawn(GroundBelow(p), 5.5f, life));
+                Keep(SmokeCloud.Spawn(GroundBelow(p), 5.5f * SmokeSize, life));
             }
-            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, BonePosition("Nozzle"), Vector3.up, 14, 2.5f, 6f, 30f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, BonePosition("Nozzle"), Vector3.up, 14, 2.5f * SmokeSize, 6f, 30f);
             yield return Finish();
             yield return Ambush();
         }

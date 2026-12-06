@@ -301,8 +301,39 @@ namespace SignalLost.Editor
         private static Transform Seated(string model, string name, Transform group, Vector2 at, Quaternion facing, float halfAcross, float halfAlong,
             Collision collision, bool moves = false)
         {
+            Vector3 position = GroundFit(at, facing, halfAcross, halfAlong, out Quaternion tilted, out float below);
+            float sink = 0.04f + Mathf.Max(0f, below - 0.45f);
+            return Prop(model, name, group, position + Vector3.down * sink, tilted, collision, moves);
+        }
+
+        /// <summary>
+        /// A puddle laid on the ground (12-05): one of the domed DesertLavaPuddle meshes, tilted to the ground's slope over
+        /// its footprint and just above it, with the given material on every slot. <paramref name="scale"/> is its radius
+        /// across, its height scale and its radius along (the mesh's radius is about 1).
+        /// </summary>
+        private static Renderer Puddle(string model, string name, Transform group, Vector2 at, Quaternion facing, Vector3 scale, Material material,
+            float lift = 0.03f)
+        {
+            Vector3 position = GroundFit(at, facing, scale.x * 0.8f, scale.z * 0.8f, out Quaternion tilted, out _);
+            Transform pool = Prop(model, name, group, position + Vector3.up * lift, tilted, Collision.None, true);
+            pool.localScale = scale;
+            var renderer = pool.GetComponentInChildren<Renderer>();
+            var mats = new Material[renderer.sharedMaterials.Length];
+            for (int i = 0; i < mats.Length; i++) mats[i] = material;
+            renderer.sharedMaterials = mats;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return renderer;
+        }
+
+        /// <summary>
+        /// The plane that best fits the ground over a footprint (half-sizes across and along): its height at the middle,
+        /// the rotation that tilts <paramref name="facing"/> onto it, and how far the ground dips below it at most.
+        /// </summary>
+        private static Vector3 GroundFit(Vector2 at, Quaternion facing, float halfAcross, float halfAlong, out Quaternion tilted, out float below)
+        {
             Vector3 right = facing * Vector3.right, forward = facing * Vector3.forward;
-            float sum = 0f, su = 0f, sv = 0f, uu = 0f, vv = 0f, below = 0f;
+            float sum = 0f, su = 0f, sv = 0f, uu = 0f, vv = 0f;
+            below = 0f;
             var heights = new float[5, 5];
             for (int i = -2; i <= 2; i++)
                 for (int j = -2; j <= 2; j++)
@@ -319,9 +350,8 @@ namespace SignalLost.Editor
                 for (int j = -2; j <= 2; j++)
                     below = Mathf.Max(below, mid + slopeAcross * halfAcross * i / 2f + slopeAlong * halfAlong * j / 2f - heights[i + 2, j + 2]);
             Vector3 normal = (Vector3.up - right * slopeAcross - forward * slopeAlong).normalized;
-            Quaternion tilted = Quaternion.FromToRotation(Vector3.up, normal) * facing;
-            float sink = 0.04f + Mathf.Max(0f, below - 0.45f);
-            return Prop(model, name, group, new Vector3(at.x, mid - sink, at.y), tilted, collision, moves);
+            tilted = Quaternion.FromToRotation(Vector3.up, normal) * facing;
+            return new Vector3(at.x, mid, at.y);
         }
 
         /// <summary>
