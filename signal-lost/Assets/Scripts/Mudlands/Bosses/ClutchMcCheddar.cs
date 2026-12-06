@@ -18,13 +18,14 @@ namespace SignalLost.Mudlands
 {
     /// <summary>
     /// The Mudlands' stage boss (Christian's design, docs/mudlands.md): Clutch McCheddar, president of the Swamp Rats
-    /// MC, an alien mouse (moss-green fur, magenta skin, antennae with glowing bulbs, frilled ears, three fingers, a
-    /// glowing tail tip) in a leather jacket and aviators, on a long makeshift hovercycle (<see cref="Hoverbikes.Clutch"/>:
+    /// MC, an alien swamp rat (12-05 b3, a creature: moss-green fur, a bone ridge down his back, big clawed paws and hind
+    /// feet, antennae with glowing bulbs, big ears, a long tail with a bony tip) in his red bandana and aviators, on a long
+    /// makeshift hovercycle (<see cref="Hoverbikes.Clutch"/>:
     /// a swamp-log keel, bone prongs, leaf fins, purple hull plate) whose rear lift ring is the ship's landing gear.
     /// <list type="bullet">
     /// <item><b>Entrance:</b> the true Akira slide: he blasts past a camera low on the road, throws the chopper sideways
     /// and slides <i>away</i> from it in slow motion, bike laid over toward the lens, left boot braking in a fan of
-    /// sparks, three smoke trails and the tail light streaking; then the aviators, the line, the gang and his name.</item>
+    /// sparks, three smoke trails and the tail light streaking; then the look over the aviators, the gang and his name.</item>
     /// <item><b>Phase 1, Easy Rider:</b> ride-by ram (feet down, burnout and headlight flash, then a charge), donuts (inside boot
     /// planted, chain twirling, flinging mud), mud rooster (waves bye-bye over his shoulder, then a cone of mud: mud in
     /// your eyes), gang call (a two-finger whistle: biker mice).</item>
@@ -85,7 +86,8 @@ namespace SignalLost.Mudlands
 
         // ---------- The rider (his own frame: +Z forward, feet at y = 0) ----------
         private const float UpperArm = 0.42f, Forearm = 0.42f, Thigh = 0.44f, Shin = 0.43f, Ankle = 0.1f, StandHeight = 0.93f;
-        private static readonly Vector3 SpineAt = new Vector3(0f, 0.1f, -0.02f), NeckAt = new Vector3(0f, 0.6f, 0.03f),
+        // 12-05 b3: the neck up and forward (was (0, 0.6, 0.03)), so his head turns clear of his heavy shoulders.
+        private static readonly Vector3 SpineAt = new Vector3(0f, 0.1f, -0.02f), NeckAt = new Vector3(0f, 0.64f, 0.06f),
             ShoulderAt = new Vector3(0.27f, 0.5f, 0f), HipJointAt = new Vector3(0.14f, -0.02f, 0.02f);
         private static readonly Quaternion BoneFix = Quaternion.Euler(-90f, 0f, 0f);
 
@@ -102,7 +104,7 @@ namespace SignalLost.Mudlands
         private bool flamesNitro;
 
         // The rig.
-        private Transform bike, frontEnd, frontSpin, rearSpin, rearFan, gripL, gripR, headlightPivot, chainHeld, chainSpin, beltChain;
+        private Transform bike, frontEnd, frontSpin, rearSpin, rearFan, gripL, gripR, headlightPivot, chainHeld, chainSpin;
         private Transform body, spine, head, armL, armR, elbowL, elbowR, handL, handR, legL, legR, kneeL, kneeR, footL, footR;
         private Transform glasses, toothpick, nitroCap;
         private Light headlight, tailLight, underglow;
@@ -153,12 +155,16 @@ namespace SignalLost.Mudlands
         // Model
         // =====================================================================================================
 
+        /// <summary>The whole boss is this much bigger (12-05 b3, Silt's way: model, bike, hitbox by the root's scale; his
+        /// ram and whip reach, the crash checks and the intro camera times this).</summary>
+        private const float Size = 1.4f;
+
         protected override void BuildModel(Transform visual)
         {
+            transform.localScale = Vector3.one * Size; // 12-05 b3: the whole boss 1.4x, bike and all, like Silt
             BuildBike(visual);
             body = MudArt.Pivot(visual, "Rider", HipOnSeat);
             MudArt.Part(body, "Hips", Vector3.zero, Quaternion.identity, "clutch2_hips", HipsMesh);
-            beltChain = MudArt.Part(body, "Belt Chain", Vector3.zero, Quaternion.identity, "clutch2_belt_chain", BeltChainMesh);
             spine = MudArt.Pivot(body, "Spine", SpineAt);
             MudArt.Part(spine, "Jacket", Vector3.zero, Quaternion.identity, "clutch2_torso", TorsoMesh);
             head = MudArt.Pivot(spine, "Head", NeckAt);
@@ -268,8 +274,6 @@ namespace SignalLost.Mudlands
             Wedge(k, new Vector3(0f, 0.1f, 0.225f), Quaternion.identity, 0.09f, 0.03f);
         }
 
-        // A wallet chain swinging from the belt on his right hip.
-        private static void BeltChainMesh(MeshKit k) => ChainArc(k, new Vector3(0.18f, 0.08f, 0.12f), new Vector3(0.2f, 0.06f, -0.15f), 0.13f, 5);
 
         private static void TorsoMesh(MeshKit k)
         {
@@ -325,7 +329,8 @@ namespace SignalLost.Mudlands
                     k.Box(new Vector3(0f, -0.1f, 0f), new Vector3(0.08f, 0.22f, 0.025f), Bandana));
                 jiggles.Add(new Jiggle(tail, new Vector3(0f, -0.2f, 0f), 25f, 3f, 3f));
             }
-            (Transform eyeL, Transform eyeR) = MudArt.Eyes(head, new Vector3(0f, 0.25f, 0.24f), 0.1f, 0.05f, MudPalette.White, MudPalette.Black, "clutch2");
+            // 12-05 b3: small dark bead eyes set into his face (were white eyeballs with pupils)
+            (Transform eyeL, Transform eyeR) = MudArt.BeadEyes(head, new Vector3(0f, 0.25f, 0.205f), 0.1f, new Vector3(0.034f, 0.03f, 0.026f), MudPalette.Black, "clutch4_eye");
             Transform browL = BossFace.Brow(head, "clutch2_brow", new Vector3(-0.1f, 0.345f, 0.25f), -1f, new Vector3(0.14f, 0.04f, 0.05f), FurDark, 6f);
             Transform browR = BossFace.Brow(head, "clutch2_brow", new Vector3(0.1f, 0.345f, 0.25f), 1f, new Vector3(0.14f, 0.04f, 0.05f), FurDark, 6f);
             // Under the snout, angled to be seen from the front: a smirk with two buck teeth.
@@ -531,7 +536,7 @@ namespace SignalLost.Mudlands
         /// the camera, a tracking shot alongside; then the Akira slide, shot from behind on the road: he throws the
         /// chopper sideways and slides away from the lens in slow motion, the bike laid over toward it, his left boot
         /// braking in a fan of sparks, smoke trailing from both tyres and the boot, his tail light streaking; he looks
-        /// back over his shoulder at us. He kicks the bike up, lowers his aviators ("You're in my lane, pal."), throws a
+        /// back over his shoulder at us. He kicks the bike up, lowers his aviators for a look over them, throws a
         /// fist up, revs into a sheet of flame, and the neon flares as his gang rides out: his name.
         /// </summary>
         public override IEnumerator Entrance(BossEntrance cine)
@@ -625,8 +630,8 @@ namespace SignalLost.Mudlands
                     Animate(Time.deltaTime);
                     Backfire(0.05f);
                     Vector3 right = transform.right, ahead = transform.forward;
-                    Vector3 eye = transform.position + right * 3.1f + ahead * 1.5f + Vector3.up * 0.75f;
-                    cine.Cut(eye, transform.position + Vector3.up * 1.05f + ahead * 0.2f);
+                    Vector3 eye = transform.position + (right * 3.1f + ahead * 1.5f + Vector3.up * 0.75f) * Size;
+                    cine.Cut(eye, transform.position + (Vector3.up * 1.05f + ahead * 0.2f) * Size);
                     yield return null;
                 }
             }
@@ -635,7 +640,7 @@ namespace SignalLost.Mudlands
             if (!cine.Skipped)
             {
                 // He's just ahead of the lens, tearing away up the lot...
-                Vector3 camStart = kick - d * 3.8f + side * 0.35f + Vector3.up * 1.25f;
+                Vector3 camStart = kick + (-d * 3.8f + side * 0.35f + Vector3.up * 1.25f) * Size;
                 cine.Cut(camStart, kick + d * 8f + Vector3.up * 0.7f);
                 if (cam != null) cam.fieldOfView = 31f;
                 while (dist < kickAt && !cine.Tick())
@@ -712,7 +717,7 @@ namespace SignalLost.Mudlands
                     {
                         Vector3 eye = camStart + d * (slid * 0.42f);
                         cam.transform.position = eye;
-                        Vector3 aimAt = transform.position + Vector3.up * 0.7f + d * 0.4f;
+                        Vector3 aimAt = transform.position + (Vector3.up * 0.7f + d * 0.4f) * Size;
                         cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(aimAt - eye), 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
                         cam.fieldOfView = Mathf.Lerp(31f, 25f, s);
                     }
@@ -738,7 +743,7 @@ namespace SignalLost.Mudlands
                 actTime = 0f;
                 Sfx.Play("rev", 0.5f, 0.7f);
                 Vector3 eye = cam.transform.position;
-                StartCoroutineSafe(cine.Move(eye + d * 2.5f + Vector3.up * 0.35f, transform.position + Vector3.up * 1.2f, 1.1f));
+                StartCoroutineSafe(cine.Move(eye + d * 2.5f + Vector3.up * 0.35f, transform.position + Vector3.up * 1.2f * Size, 1.1f));
                 for (float t = 0f; t < 1.1f && !cine.Tick(); t += Time.deltaTime)
                 {
                     actTime = t;
@@ -747,25 +752,19 @@ namespace SignalLost.Mudlands
                 }
             }
 
-            // ---- 6. Up close: the aviators come down. "You're in my lane, pal."
+            // ---- 6. Up close: the aviators come down, a look over them, back up. (12-05 b3: no line here any more:
+            // Christian, "he talks but says nothing"; the toothpick flick and the look carry it.)
             if (!cine.Skipped)
             {
                 act = Act.Glasses;
                 actTime = 0f;
                 Vector3 f = transform.forward;
                 if (cam != null) cam.fieldOfView = 36f;
-                cine.Cut(transform.position + f * 1.7f - d * 1.9f + Vector3.up * 2.25f, head.position + Vector3.up * 0.05f);
-                cine.LookAt(head, Vector3.up * 0.1f);
-                bool spoke = false;
+                cine.Cut(transform.position + (f * 1.7f - d * 1.9f + Vector3.up * 2.25f) * Size, head.position + Vector3.up * 0.05f * Size);
+                cine.LookAt(head, Vector3.up * 0.1f * Size);
                 for (float t = 0f; t < 2.9f && !cine.Tick(); t += Time.deltaTime)
                 {
                     actTime = t;
-                    if (!spoke && t > 0.75f)
-                    {
-                        spoke = true;
-                        DialogueUi.Instance.Subtitle("Clutch McCheddar", "You're in my lane, pal.", 3f);
-                        Say("You're in my lane, pal.", Line, 2.2f, 3.5f, 3.6f);
-                    }
                     Animate(Time.deltaTime);
                     yield return null;
                 }
@@ -780,8 +779,8 @@ namespace SignalLost.Mudlands
                 if (cam != null) cam.fieldOfView = 44f;
                 Vector3 sign = neon != null ? neon.position : home + Vector3.forward * 20f;
                 Vector3 toRoadhouse = (sign - home).Flatten().normalized;
-                Vector3 low = transform.position - toRoadhouse * 2.6f + Vector3.Cross(Vector3.up, toRoadhouse) * 0.8f + Vector3.up * 0.9f;
-                cine.Cut(low, transform.position + toRoadhouse * 6f + Vector3.up * 2.2f);
+                Vector3 low = transform.position + (-toRoadhouse * 2.6f + Vector3.Cross(Vector3.up, toRoadhouse) * 0.8f + Vector3.up * 0.9f) * Size;
+                cine.Cut(low, transform.position + toRoadhouse * 6f + Vector3.up * 2.2f * Size);
                 Sfx.Play("rev", 1f, 1.15f);
                 Say("YEEEHAW!", Line, 1.4f, 3f, 3.1f);
                 ExhaustFlames(true, false);
@@ -1058,7 +1057,7 @@ namespace SignalLost.Mudlands
                 return;
             }
             float roll = Random.value;
-            if (stage >= 2 && distance < 5.5f && roll < 0.5f) { Enter(State.Whip); Say("!", new Color(1f, 0.6f, 0.3f), 0.6f, 5f); return; }
+            if (stage >= 2 && distance < 5.5f * Size && roll < 0.5f) { Enter(State.Whip); Say("!", new Color(1f, 0.6f, 0.3f), 0.6f, 5f); return; }
             if (stage >= 2 && ramp != null && roll < 0.25f) { Enter(State.ToRamp); return; }
             if (roll < 0.45f) { ramsLeft = stage == 3 ? 2 : 1; StartLine(); return; }
             if (roll < 0.72f) { StartDonuts(); return; }
@@ -1094,14 +1093,14 @@ namespace SignalLost.Mudlands
             if (AgentReady) Agent.Move(ramDirection * speed * dt);
             transform.rotation = Quaternion.LookRotation(ramDirection);
             if (Random.value < 0.5f) ParticleBurst.Spawn(ParticleBurst.Kind.Sand, transform.position - transform.forward * 1.2f, -ramDirection + Vector3.up, 4, 0.5f, 4f, 30f, new Color(0.35f, 0.27f, 0.2f, 0.8f));
-            if (!ramHit && PlayerDistance < 2f)
+            if (!ramHit && PlayerDistance < 2f * Size)
             {
                 ramHit = true;
                 if (HurtPlayer(25f)) ShovePlayer(ramDirection + Vector3.Cross(Vector3.up, ramDirection) * 0.5f, 6f);
             }
             foreach (Transform prop in wipeOutProps)
-                if (prop != null && Flat(prop.position - transform.position) < 2.4f) { WipeOut("CRASH!"); return; }
-            if (ramp != null && Flat(ramp.position - transform.position) < 2.5f && Vector3.Angle(ramp.forward, ramDirection) > 60f) { WipeOut("OOF!"); return; }
+                if (prop != null && Flat(prop.position - transform.position) < 2.4f * Size) { WipeOut("CRASH!"); return; }
+            if (ramp != null && Flat(ramp.position - transform.position) < 2.5f * Size && Vector3.Angle(ramp.forward, ramDirection) > 60f) { WipeOut("OOF!"); return; }
             if (stateTime < 1.5f) return;
             ramsLeft--;
             if (ramsLeft > 0) StartLine();
@@ -1261,8 +1260,8 @@ namespace SignalLost.Mudlands
             if (stateTime - dt < 0.8f)
             {
                 Sfx.PlayAt("chain_swish", transform.position, 1f, 0.6f, 40f);
-                ExpandingRing.Spawn(EffectMaterials.Additive(EffectMaterials.Look.Glow), transform.position + Vector3.up * 1.2f, 5f, 0.3f, 0.3f);
-                HurtInCircle(transform.position, 5f, 16f, 4f);
+                ExpandingRing.Spawn(EffectMaterials.Additive(EffectMaterials.Look.Glow), transform.position + Vector3.up * 1.2f * Size, 5f * Size, 0.3f, 0.3f);
+                HurtInCircle(transform.position, 5f * Size, 16f, 4f);
             }
             if (stateTime > 1.3f) { Enter(State.Circle); nextAttack = Time.time + 1.5f; }
         }
@@ -1673,7 +1672,7 @@ namespace SignalLost.Mudlands
             Vector3 move = to - from;
             float length = move.magnitude;
             if (length < 1e-4f) return false;
-            int count = Physics.SphereCastNonAlloc(from + Vector3.up * 1.2f, 1.1f, move / length, FlightHits, length, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.SphereCastNonAlloc(from + Vector3.up * 1.2f * Size, 1.1f * Size, move / length, FlightHits, length, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider hit = FlightHits[i].collider;
@@ -2015,7 +2014,7 @@ namespace SignalLost.Mudlands
             lookYawLimit = state == State.Rooster || state == State.Getaway || act == Act.Slide ? 85f : 60f;
             PoseNow(RiderPose(), RiderRate(), dt, !posed);
             AnimateChain();
-            foreach (Jiggle jiggle in jiggles) jiggle.Step(dt);
+            StepJiggles(dt);
             Lights();
         }
 
@@ -2374,7 +2373,8 @@ namespace SignalLost.Mudlands
         {
             Quaternion chest = p.HipRot * p.Spine;
             float a = Time.time * 14f;
-            Vector3 up = Shoulder(p, 1f) + chest * new Vector3(-0.12f, 0.72f, 0.05f) + Visual.InverseTransformDirection(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))) * 0.08f;
+            // 12-05 b3: 16 cm further out (chest x 0.04, was -0.12), his forearm clear of his ear
+            Vector3 up = Shoulder(p, 1f) + chest * new Vector3(0.04f, 0.72f, 0.05f) + Visual.InverseTransformDirection(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))) * 0.08f;
             p.HandR = Vector3.Lerp(p.HandR, up, amount);
             p.HandRRot = Quaternion.Slerp(p.HandRRot, Bone(Vector3.up, chest * Vector3.forward), amount);
             return p;
@@ -2400,7 +2400,7 @@ namespace SignalLost.Mudlands
         private Pose PumpRight(Pose p, float beat)
         {
             Quaternion chest = p.HipRot * p.Spine;
-            p.HandR = Shoulder(p, 1f) + chest * new Vector3(0.02f, 0.55f + beat * 0.18f, 0.08f);
+            p.HandR = Shoulder(p, 1f) + chest * new Vector3(0.1f, 0.55f + beat * 0.18f, 0.08f); // 12-05 b3: x 0.1, was 0.02
             p.HandRRot = Bone(chest * Vector3.up, chest * Vector3.back);
             return p;
         }
@@ -2730,12 +2730,13 @@ namespace SignalLost.Mudlands
             float stepL = phase > 0f ? Mathf.Sin(phase) : 0f;
             return new Pose
             {
-                Hip = at + Vector3.up * (StandHeight + sway - Mathf.Abs(stepL) * 0.03f), HipRot = facing * Quaternion.Euler(4f, 0f, 0f),
-                Spine = Quaternion.Euler(2f, 0f, 0f), Head = Quaternion.identity,
+                // 12-05 b3: hunched like a rat on its hind legs (hip 4 cm lower, hips 8, spine 18, head -14; were 0, 4, 2, 0)
+                Hip = at + Vector3.up * (StandHeight - 0.04f + sway - Mathf.Abs(stepL) * 0.03f), HipRot = facing * Quaternion.Euler(8f, 0f, 0f),
+                Spine = Quaternion.Euler(18f, 0f, 0f), Head = Quaternion.Euler(-14f, 0f, 0f),
                 FootL = at + facing * new Vector3(-0.17f, Ankle + Mathf.Max(0f, stepL) * 0.12f, stepL * 0.22f),
                 FootR = at + facing * new Vector3(0.17f, Ankle + Mathf.Max(0f, -stepL) * 0.12f, -stepL * 0.22f),
                 FootLRot = facing, FootRRot = facing,
-                HandL = at + facing * new Vector3(-0.38f, 0.55f, -stepL * 0.15f), HandR = at + facing * new Vector3(0.38f, 0.55f, stepL * 0.15f),
+                HandL = at + facing * new Vector3(-0.46f, 0.55f, -stepL * 0.15f), HandR = at + facing * new Vector3(0.46f, 0.55f, stepL * 0.15f), // x was 0.38
                 HandLRot = facing * Bone(Vector3.down, Vector3.right), HandRRot = facing * Bone(Vector3.down, Vector3.left),
             };
         }
@@ -2744,11 +2745,11 @@ namespace SignalLost.Mudlands
         private Pose FaceDown(Vector3 at, Quaternion facing, float handUp)
         {
             Quaternion prone = facing * Quaternion.Euler(90f, 0f, 0f);
-            Vector3 hip = at + Vector3.up * 0.24f;
+            Vector3 hip = at + Vector3.up * 0.34f; // 12-05 b3: 0.34 and the head (-50, 0, 30); were 0.24 and (-35, 0, 70)
             float tremble = Mathf.Sin(Time.time * 26f) * 0.03f * handUp;
             return new Pose
             {
-                Hip = hip, HipRot = prone, Spine = Quaternion.Euler(-4f, 0f, 0f), Head = Quaternion.Euler(-35f, 0f, 70f),
+                Hip = hip, HipRot = prone, Spine = Quaternion.Euler(-4f, 0f, 0f), Head = Quaternion.Euler(-50f, 0f, 30f),
                 FootL = at + facing * new Vector3(-0.22f, 0.14f, -0.85f), FootR = at + facing * new Vector3(0.24f, 0.14f, -0.82f),
                 FootLRot = facing * Quaternion.Euler(-80f, 0f, 0f), FootRRot = facing * Quaternion.Euler(-80f, 0f, 0f),
                 HandL = at + facing * new Vector3(-0.5f, 0.12f, 0.95f),
@@ -2781,7 +2782,14 @@ namespace SignalLost.Mudlands
             }
             else PoseNow(FaceDown(Vector3.zero, Quaternion.identity, hand), 12f, dt);
             if (t > 0.5f && t - dt <= 0.5f) Face?.Show(Mood.Hurt, 4f);
-            foreach (Jiggle jiggle in jiggles) jiggle.Step(dt);
+            StepJiggles(dt);
+        }
+
+        // The springy bits (ears, antennae, bandana tails, tail); 12-05 b3: the tail lies on the ground, not through it.
+        private void StepJiggles(float dt)
+        {
+            float floor = Ground(transform.position).y + 0.05f;
+            foreach (Jiggle jiggle in jiggles) { jiggle.Floor = floor; jiggle.Step(dt); }
         }
 
         // =====================================================================================================
@@ -2867,7 +2875,7 @@ namespace SignalLost.Mudlands
             neck += spineTurn * NeckAt;
             Vector3 local = Quaternion.Inverse(spineTurn) * (Visual.InverseTransformPoint(point.Value) - neck);
             float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -lookYawLimit, lookYawLimit);
-            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -45f, 35f);
+            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -30f, 15f); // 12-05 b3: was -45..35: his snout and skull stay out of his shoulders
             lookAngles = Vector2.Lerp(lookAngles, new Vector2(pitch, yaw), 1f - Mathf.Exp(-8f * lastDt));
             return Quaternion.Euler(lookAngles.x, lookAngles.y, 0f);
         }
@@ -2903,6 +2911,8 @@ namespace SignalLost.Mudlands
             private readonly float stiffness, damping, gravity;
             private Vector3 point, velocity;
             private bool ready;
+            /// <summary>The ground's height (world y): the tip never goes below it.</summary>
+            public float Floor = float.NegativeInfinity;
 
             public Jiggle(Transform joint, Vector3 tip, float stiffness, float damping, float gravity)
             {
@@ -2932,6 +2942,13 @@ namespace SignalLost.Mudlands
                 Vector3 to = point - pivot;
                 if (to.sqrMagnitude < 1e-8f || length < 1e-5f) return;
                 point = pivot + to.normalized * length;
+                if (point.y < Floor) // 12-05 b3: the tip slides along the ground instead of through it
+                {
+                    point.y = Floor;
+                    if (velocity.y < 0f) velocity.y = 0f;
+                    Vector3 lifted = point - pivot;
+                    if (lifted.sqrMagnitude > 1e-8f) point = pivot + lifted.normalized * length;
+                }
                 joint.rotation = Quaternion.FromToRotation(want - pivot, point - pivot) * joint.rotation;
             }
         }

@@ -1,0 +1,216 @@
+{
+ "character": "Clutch",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "Clutch_Bandana",
+   "key": "Bandana",
+   "color": [
+    0.62,
+    0.2,
+    0.15
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Bone",
+   "key": "Bone",
+   "color": [
+    0.84,
+    0.79,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Claw",
+   "key": "Claw",
+   "color": [
+    0.86,
+    0.8,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Eye",
+   "key": "Eye",
+   "color": [
+    0.05,
+    0.05,
+    0.06
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Fur",
+   "key": "Fur",
+   "color": [
+    0.29,
+    0.38,
+    0.28
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_FurDark",
+   "key": "FurDark",
+   "color": [
+    0.15,
+    0.2,
+    0.16
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_FurLight",
+   "key": "FurLight",
+   "color": [
+    0.55,
+    0.6,
+    0.47
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Glow",
+   "key": "Glow",
+   "color": [
+    0.55,
+    1.0,
+    0.78
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "Clutch_MouthDark",
+   "key": "MouthDark",
+   "color": [
+    0.16,
+    0.08,
+    0.1
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_Pink",
+   "key": "Pink",
+   "color": [
+    0.66,
+    0.42,
+    0.58
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_PinkDark",
+   "key": "PinkDark",
+   "color": [
+    0.46,
+    0.26,
+    0.44
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Clutch_White",
+   "key": "White",
+   "color": [
+    0.95,
+    0.94,
+    0.9
+   ],
+   "glow": 0
+  }
+ ],
+ "meshes": [
+  {
+   "key": "clutch2_hips",
+   "triangles": 62
+  },
+  {
+   "key": "clutch2_torso",
+   "triangles": 210
+  },
+  {
+   "key": "clutch3_head",
+   "triangles": 644
+  },
+  {
+   "key": "clutch3_ear_l",
+   "triangles": 40
+  },
+  {
+   "key": "clutch3_antenna_l",
+   "triangles": 44
+  },
+  {
+   "key": "clutch3_hand_l",
+   "triangles": 118
+  },
+  {
+   "key": "clutch3_ear_r",
+   "triangles": 40
+  },
+  {
+   "key": "clutch3_antenna_r",
+   "triangles": 44
+  },
+  {
+   "key": "clutch3_hand_r",
+   "triangles": 118
+  },
+  {
+   "key": "clutch2_bandana_tail",
+   "triangles": 12
+  },
+  {
+   "key": "clutch2_upper",
+   "triangles": 60
+  },
+  {
+   "key": "clutch2_fore",
+   "triangles": 64
+  },
+  {
+   "key": "clutch2_thigh",
+   "triangles": 66
+  },
+  {
+   "key": "clutch2_shin",
+   "triangles": 44
+  },
+  {
+   "key": "clutch2_boot",
+   "triangles": 118
+  },
+  {
+   "key": "clutch4_eye",
+   "triangles": 20
+  },
+  {
+   "key": "clutch2_brow",
+   "triangles": 20
+  },
+  {
+   "key": "clutch2_mouth",
+   "triangles": 20
+  },
+  {
+   "key": "clutch3_tail_0",
+   "triangles": 12
+  },
+  {
+   "key": "clutch3_tail_1",
+   "triangles": 12
+  },
+  {
+   "key": "clutch3_tail_2",
+   "triangles": 12
+  },
+  {
+   "key": "clutch3_tail_3",
+   "triangles": 18
+  }
+ ]
+}

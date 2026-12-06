@@ -1,0 +1,338 @@
+{
+ "character": "Witch",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "Witch_Band",
+   "key": "Band",
+   "color": [
+    0.38,
+    0.56,
+    0.32
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Black",
+   "key": "Black",
+   "color": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Claw",
+   "key": "Claw",
+   "color": [
+    0.84,
+    0.78,
+    0.62
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Eye",
+   "key": "Eye",
+   "color": [
+    0.06,
+    0.05,
+    0.07
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Fur",
+   "key": "Fur",
+   "color": [
+    0.5,
+    0.44,
+    0.36
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_FurDark",
+   "key": "FurDark",
+   "color": [
+    0.36,
+    0.3,
+    0.24
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_FurMoss",
+   "key": "FurMoss",
+   "color": [
+    0.4,
+    0.42,
+    0.3
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Gold",
+   "key": "Gold",
+   "color": [
+    0.86,
+    0.72,
+    0.32
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Hair",
+   "key": "Hair",
+   "color": [
+    0.72,
+    0.71,
+    0.69
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Handle",
+   "key": "Handle",
+   "color": [
+    0.4,
+    0.29,
+    0.19
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_HatColor",
+   "key": "HatColor",
+   "color": [
+    0.16,
+    0.1,
+    0.2
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_HatUnder",
+   "key": "HatUnder",
+   "color": [
+    0.24,
+    0.15,
+    0.29
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Hide",
+   "key": "Hide",
+   "color": [
+    0.42,
+    0.31,
+    0.22
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Mask",
+   "key": "Mask",
+   "color": [
+    0.88,
+    0.82,
+    0.68
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Moss",
+   "key": "Moss",
+   "color": [
+    0.36,
+    0.46,
+    0.27
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_MossDark",
+   "key": "MossDark",
+   "color": [
+    0.24,
+    0.32,
+    0.19
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_MouthDark",
+   "key": "MouthDark",
+   "color": [
+    0.2,
+    0.08,
+    0.1
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Patch",
+   "key": "Patch",
+   "color": [
+    0.25,
+    0.2,
+    0.16
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_PatchCloth",
+   "key": "PatchCloth",
+   "color": [
+    0.42,
+    0.3,
+    0.2
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Shawl",
+   "key": "Shawl",
+   "color": [
+    0.38,
+    0.47,
+    0.3
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_StarGlow",
+   "key": "StarGlow",
+   "color": [
+    0.45,
+    1.0,
+    0.35
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "Witch_Straw",
+   "key": "Straw",
+   "color": [
+    0.8,
+    0.68,
+    0.38
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_StrawDark",
+   "key": "StrawDark",
+   "color": [
+    0.62,
+    0.5,
+    0.26
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Twine",
+   "key": "Twine",
+   "color": [
+    0.55,
+    0.16,
+    0.13
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Witch_Wart",
+   "key": "Wart",
+   "color": [
+    0.56,
+    0.52,
+    0.36
+   ],
+   "glow": 0
+  }
+ ],
+ "meshes": [
+  {
+   "key": "witch2_hips",
+   "triangles": 208
+  },
+  {
+   "key": "witch2_torso",
+   "triangles": 216
+  },
+  {
+   "key": "witch2_cape0",
+   "triangles": 12
+  },
+  {
+   "key": "witch2_cape1",
+   "triangles": 12
+  },
+  {
+   "key": "witch2_cape2",
+   "triangles": 48
+  },
+  {
+   "key": "witch2_head",
+   "triangles": 298
+  },
+  {
+   "key": "witch2_hat",
+   "triangles": 168
+  },
+  {
+   "key": "witch2_hat_mid",
+   "triangles": 24
+  },
+  {
+   "key": "witch2_hat_tip",
+   "triangles": 48
+  },
+  {
+   "key": "witch2_upper",
+   "triangles": 60
+  },
+  {
+   "key": "witch2_fore",
+   "triangles": 50
+  },
+  {
+   "key": "witch2_hand",
+   "triangles": 92
+  },
+  {
+   "key": "witch2_thigh",
+   "triangles": 40
+  },
+  {
+   "key": "witch2_shin",
+   "triangles": 40
+  },
+  {
+   "key": "witch3_eye",
+   "triangles": 20
+  },
+  {
+   "key": "witch2_lids",
+   "triangles": 40
+  },
+  {
+   "key": "witch2_brow",
+   "triangles": 20
+  },
+  {
+   "key": "witch2_mouth",
+   "triangles": 20
+  },
+  {
+   "key": "witch2_foot",
+   "triangles": 92
+  },
+  {
+   "key": "witch2_broom",
+   "triangles": 212
+  }
+ ]
+}
