@@ -333,6 +333,9 @@ namespace SignalLost.Player
             }
             if (canControl && SignalLost.Core.KeyBindings.WasPressed("stage_next")) SignalLost.Progression.StageSkip.Go(1);
             else if (canControl && SignalLost.Core.KeyBindings.WasPressed("stage_previous")) SignalLost.Progression.StageSkip.Go(-1);
+            // 12-06: Page Up / Page Down: straight to Briarwing / Pitchclaw.
+            if (canControl && SignalLost.Core.KeyBindings.WasPressed("cheat_briarwing")) SignalLost.Progression.BossSkip.Go(SignalLost.Progression.BossSkip.Boss.Briarwing);
+            else if (canControl && SignalLost.Core.KeyBindings.WasPressed("cheat_pitchclaw")) SignalLost.Progression.BossSkip.Go(SignalLost.Progression.BossSkip.Boss.Pitchclaw);
             if (SignalLost.Core.CheatMode.Enabled)
             {
                 Fly(canMove);

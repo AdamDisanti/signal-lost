@@ -107,7 +107,7 @@ namespace SignalLost.Enemies.Desert
             foreach (RaycastHit hit in hits)
             {
                 if (hit.collider is CharacterController || hit.collider.GetComponentInParent<Health>() != null) continue;
-                if (hit.collider.GetComponent<FuelPool>() != null) continue;
+                if (hit.collider.GetComponent<FuelPool>() != null || hit.collider.GetComponent<OilCell>() != null || hit.collider.GetComponent<BriarPatchFire>() != null) continue;
                 if (hit.distance < best)
                 {
                     best = hit.distance;

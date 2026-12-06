@@ -602,7 +602,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 1700
+  maxHealth: 2100
   died:
     m_PersistentCalls:
       m_Calls: []
@@ -666,7 +666,7 @@ MonoBehaviour:
   - 0.6
   - 0.45
   damageScale: 1
-  poise: 190
+  poise: 210
   poiseRecovery: 4
   staggerTime: 1.5
   walkSpeed: 3
@@ -708,6 +708,15 @@ MonoBehaviour:
   leapDamage: 32
   spinDamage: 26
   auraTick: 5
+  arcMaterial: {fileID: 2100000, guid: ddf69fa62dbe5e64780ae9f7dcd2fd55, type: 2}
+  arcRingDamage: 20
+  slamDamage: 26
+  lanceDamage: 26
+  conduitDamage: 9
+  chargeDamage: 30
+  trailDamage: 6
+  stormDamage: 22
+  overchargeDamage: 24
   stabReach: 5.4
 --- !u!114 &6748904082471353501
 MonoBehaviour:
@@ -1986,6 +1995,7 @@ SkinnedMeshRenderer:
   - {fileID: 2100000, guid: 260231c8d707b354c92225a259f2abcb, type: 2}
   - {fileID: 2100000, guid: 392e97cdb83949e43a14ae384a8522b1, type: 2}
   - {fileID: 2100000, guid: 5ac655323cadfb9428c704719e01365a, type: 2}
+  - {fileID: 2100000, guid: c3db8459a10f6994c98611540f59ce20, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

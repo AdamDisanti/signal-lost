@@ -71,6 +71,15 @@ Press **End** to switch cheat mode on or off. A banner says which, and "TESTING 
 - **The arrows:** the left and right arrows were a second set of strafe keys on `Player/Move`. They are removed from there so that walking with the arrows can't skip a stage. The up/down arrows and the UI's arrow navigation are unchanged.
 - Code: `Progression/StageSkip.cs` (the stage list and what each counts as finished), the key check in `FirstPersonController`, and `ShipPartDrop.Record`.
 
+### Skip to a desert boss (Page Up and Page Down, 12-06)
+
+**Page Up** goes straight to Briarwing (the wyvern) and **Page Down** straight to Pitchclaw (the scorpion).
+
+- **In the Desert Dunes,** everything before that boss is done as if played, through the same steps as the desert's "]" skip to Act 2: the conversations are taken as heard, the fry-up is cooked, the snatch is skipped, Act 2 runs through, Cindermaw is brought down for real and the leaks are sealed. The boss's gauntlet is cleared, so the boss comes out at once. If you are more than 60 m from it, you are put on the ground 22 m from it, facing it.
+- **From another stage, or once that boss is beaten,** the desert loads fresh first (earlier islands count as finished, as with the arrows), then the skip runs.
+- Briarwing takes a few seconds (the snatch drops you at its Roost). Pitchclaw takes longer, because Cindermaw's entrance plays out on the way.
+- Code: `Progression/BossSkip.cs`, `DesertStory.BeginSkipToBoss`, and the key check in `FirstPersonController`.
+
 ## Moving a scene to the shared player
 
 Use **Signal Lost > Scenes**, or `CoreSceneSetup.UpgradeToCorePlayer(scene, startingItems, stageGroup)`. It does the following:

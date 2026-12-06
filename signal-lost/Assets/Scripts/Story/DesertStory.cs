@@ -1068,6 +1068,133 @@ namespace SignalLost.Story
             return "skipped to Cindermaw";
         }
 
+        // ---------- Testing tools (12-06): skip to a boss ----------
+
+        /// <summary>Briarwing's and Pitchclaw's places in <see cref="jobs"/> (for <see cref="BeginSkipToBoss"/>).</summary>
+        public const int BriarwingJob = 0, PitchclawJob = 2;
+
+        private bool skippingToBoss;
+
+        /// <summary>A skip (to Act 2 or to a boss) is running.</summary>
+        public bool Skipping => skippingToAct2 || skippingToBoss;
+
+        /// <summary>
+        /// Whether the boss of job <paramref name="target"/> is still ahead of the story, or being fought, so
+        /// <see cref="BeginSkipToBoss"/> can reach it from here. Once it's beaten the desert has to start over
+        /// (<see cref="SignalLost.Progression.BossSkip"/> reloads it).
+        /// </summary>
+        public bool CanSkipToBoss(int target)
+        {
+            if (target < 0 || target >= jobs.Length || jobs[target].boss == null) return false;
+            if (job != target) return job < target;
+            switch (stage)
+            {
+                case Stage.Welcome: case Stage.Eggs: case Stage.ReportEggs: case Stage.Cooking: case Stage.Breakfast:
+                case Stage.Tasks: case Stage.Hunt: case Stage.Fight:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The boss of job <paramref name="target"/> is out and its gauntlet (if any) cleared.</summary>
+        private bool AtBoss(int target) => job == target && (stage == Stage.Hunt || stage == Stage.Fight) &&
+                                           (jobs[target].gauntlet == null || jobs[target].gauntlet.Cleared);
+
+        /// <summary>
+        /// The Page Up / Page Down testing tools (Lawson, 12-06: "skip directly to the scorpion and wyvern boss"): from
+        /// anywhere before the boss of job <paramref name="target"/>, everything before it is done as if played (the
+        /// same steps as the "]" skip: conversations heard, the fry-up cooked, the snatch skipped, Act 2 run through and
+        /// Cindermaw brought down for real, the leaks sealed), the boss's gauntlet is cleared, and you're stood near it
+        /// with the fight about to start.
+        /// </summary>
+        public void BeginSkipToBoss(int target)
+        {
+            if (Skipping || !CanSkipToBoss(target)) return;
+            skippingToBoss = true;
+            var host = new GameObject("Testing tool: skip to " + jobs[target].boss.DisplayName).AddComponent<SkipRunner>();
+            host.StartCoroutine(RunBossSkip(host.gameObject, target));
+        }
+
+        private System.Collections.IEnumerator RunBossSkip(GameObject host, int target)
+        {
+            yield return SkipToBoss(target);
+            skippingToBoss = false;
+            Destroy(host);
+        }
+
+        private System.Collections.IEnumerator SkipToBoss(int target)
+        {
+            var yellow = new Color(1f, 0.85f, 0.3f);
+            string name = jobs[target].boss.DisplayName;
+            MiniBossHud.Message($"TESTING TOOL: SKIPPING TO {name.ToUpperInvariant()}...", yellow, 2f);
+            SignalLost.Mudlands.DrunkDriving.Instance?.ForceEnd(false);
+            // Time-boxed, not step-counted: the fry-up's verdict, the snatch and Cindermaw's entrance take a while.
+            float giveUp = Time.time + 180f;
+            while (Time.time < giveUp && !AtBoss(target))
+            {
+                DialogueUi.Instance.CloseAll();
+                Stage before = stage;
+                int jobBefore = job;
+                if ((stage == Stage.Hunt || stage == Stage.Fight) && job < target && CurrentJob.boss != null)
+                {
+                    // An earlier boss: brought down for real, so its defeat runs the usual way (trophy, part, loot).
+                    Job earlier = CurrentJob;
+                    if (earlier.gauntlet != null && !earlier.gauntlet.Cleared) earlier.gauntlet.ClearForTests();
+                    if (!earlier.boss.gameObject.activeSelf) earlier.boss.gameObject.SetActive(true);
+                    yield return new WaitForSeconds(1f); // let it wake up properly first
+                    var health = earlier.boss.GetComponent<SignalLost.Combat.Health>();
+                    for (int i = 0; i < 200 && health != null && !health.IsDead; i++)
+                    {
+                        health.TakeUnblockableDamage(health.Max * 0.3f, player != null ? player.gameObject : null);
+                        yield return new WaitForSeconds(0.1f);
+                    }
+                    yield return new WaitForSeconds(0.3f);
+                    continue;
+                }
+                if (stage == Stage.Tasks)
+                {
+                    foreach (QuestTask task in jobs[job].tasks) if (task != null && !task.IsDone) task.Complete();
+                }
+                else if (stage == Stage.MainEvent) SkipToCindermaw(); // on the Skimmer by the tunnel, the count skipped
+                else if (stage != Stage.Arrival) CompleteCurrentForTests(); // Arrival: Cindermaw's entrance plays out
+                for (float t = 0f; t < 12f && stage == before && job == jobBefore && !AtBoss(target); t += Time.deltaTime) yield return null;
+            }
+            DialogueUi.Instance.CloseAll();
+            bool there = AtBoss(target);
+            if (there)
+            {
+                Job goal = jobs[target];
+                if (!goal.boss.gameObject.activeSelf) goal.boss.gameObject.SetActive(true);
+                yield return null;
+                PlaceNear(goal.boss);
+            }
+            MiniBossHud.Message(there ? $"TESTING TOOL: SKIPPED TO {name.ToUpperInvariant()}" : $"TESTING TOOL: couldn't reach {name} ({stage})",
+                yellow, 3f);
+        }
+
+        /// <summary>Off the Skimmer and, if the boss is far off, stood on the ground 22 m from it, facing it.</summary>
+        private void PlaceNear(DesertMiniBoss boss)
+        {
+            if (player == null || boss == null) return;
+            KartVehicle kart = Kart;
+            if (kart != null && kart.Driven) kart.Exit(true);
+            Vector3 at = boss.transform.position;
+            Vector3 away = player.transform.position - at;
+            away.y = 0f;
+            if (away.magnitude < 60f) return; // already there (the snatch drops you at the Roost)
+            if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+            Vector3 spot = GroundBelow(new Vector3(at.x, Mathf.Max(at.y, player.transform.position.y), at.z) + away.normalized * 22f) + Vector3.up * 0.1f;
+            var body = player.GetComponent<CharacterController>();
+            if (body != null) body.enabled = false;
+            Vector3 look = at - spot;
+            look.y = 0f;
+            player.transform.SetPositionAndRotation(spot, Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : Vector3.forward));
+            if (body != null) body.enabled = true;
+            Physics.SyncTransforms();
+            player.GetComponent<FirstPersonController>()?.ResetMotion();
+        }
+
         private void Championed()
         {
             if (championed) return;
