@@ -878,3 +878,15 @@ Adam's overnight list; details in [final boss](final-boss.md#no-scrap-the-last-s
   - **Combo selection:** the outline is a blue column, not a shader outline of the boss's shape. The project has no outline shader, and the column reads on every boss.
   - **Aim assist:** 14° to select, 28° to stay selected.
   - **The shared drone camera:** the briefings' drone view circles what the window is about. It is the same camera as the beam's, the worm grab's and the cutscenes'.
+
+## Worm grab (12-06, overnight)
+
+Adam's request: the Sand Worm (and the finale's Mecha-Worm) grabs the player, drags them under, and 30 left clicks punch them out. Details in [desert boss](desert-boss.md#the-grab-12-06-overnight).
+
+- **Adam's numbers:** 1% damage a second, never more than 10%, and 30 punches to get out.
+- **My calls (worth a look in play):**
+  - **Catch radius:** about 3.4 m from the marked spot.
+  - **Time limit:** if the player doesn't punch out, it spits them out after 12 s. With the 10% cap that only matters for players who don't mash.
+  - **Stun lock:** it lasts 1.2 s after the player lets go of the combo.
+  - **Grab weight:** the grab has the same weight as the other moves in every phase.
+  - **Animation:** the Blender rig drives only lift, tilt, jaw and gulp over the code-built body. The worm isn't a skinned mesh, so a full Blender body animation would mean remodelling the boss.

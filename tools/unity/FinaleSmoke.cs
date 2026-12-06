@@ -418,7 +418,7 @@ public static class FinaleSmoke
         yield return CaptureFrom("Motes_Bank", motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 9f + Vector3.up * 5f, motes.BankPosition + Vector3.up * 0.5f);
         Teleport(life, motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 8f);
         yield return 0.2f;
-        for (int tries = 0; tries < 4 && !motes.Done; tries++)
+        for (int tries = 0; tries < 8 && !motes.Done; tries++)
         {
             Teleport(life, motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 8f);
             yield return 0.2f;
@@ -492,6 +492,73 @@ public static class FinaleSmoke
             Vector3 at = robot.Go.transform.position;
             yield return CaptureFrom("Robot_" + robot.Name, at + (life.transform.position - at).normalized * 10f + Vector3.up * 5f, at + Vector3.up * 1.5f);
         }
+        // ---------- The Sand Worm's grab (12-06), on the Mecha-Worm (the same Coreworm as the desert's) ----------
+        var wormGo = encounter.Robots.FirstOrDefault(r => r.Name == "Mecha-Worm" && r.Go != null).Go;
+        var worm = wormGo != null ? wormGo.GetComponent<SignalLost.Enemies.Desert.Coreworm>() : null;
+        var grabAnim = SignalLost.Enemies.Desert.WormGrabAnimation.Shared;
+        Check(worm != null && grabAnim.Loaded && grabAnim.Length("Bite") > 0.5f && grabAnim.Length("Spit") > 0.5f,
+            $"The grab's Blender clips load ({string.Join(", ", grabAnim.ClipNames)}; Bite {grabAnim.Length("Bite"):0.00} s).");
+        var bitePose = grabAnim.Sample("Bite", 7f / 24f);
+        Check(bitePose.Lift > 2f && bitePose.Jaw > 60f && bitePose.Pitch > 20f, $"Mid-bite the clip rears the head {bitePose.Lift:0.0} m up, tipped back {bitePose.Pitch:0} degrees, jaws {bitePose.Jaw:0} degrees wide.");
+        foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
+        foreach (FinaleRobots.Robot robot in encounter.Robots.Where(r => r.Go != null && r.Name != "Mecha-Worm")) robot.Go.SetActive(false); // the Buzzard sits this one out
+        Teleport(life, encounter.transform.position + (encounter.transform.position - mech.transform.position).normalized * 10f);
+        life.Health.Invulnerable = false;
+        life.Health.Restore();
+        var droneView = life.GetComponent<DroneCam>() ?? DroneCam.For(life);
+        Check(worm.ForceGrab(), "The worm goes for a grab...");
+        yield return WaitFor(() => worm.Grabbing, 12f, "...races under the sand and snaps up a player who stands still.");
+        float grabbedAt = Time.time;
+        yield return 0.6f;
+        float sandY = (float)typeof(SignalLost.Enemies.Desert.Coreworm).GetProperty("GroundY", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(worm);
+        Check(droneView.Showing && droneView.Camera != null && droneView.Camera.transform.position.y > sandY + 1f && droneView.Figure != null && !droneView.Figure.gameObject.activeSelf,
+            $"Swallowed: the camera goes to the drone view, above the sand ({droneView.Camera?.transform.position.y - sandY:0.0} m up), with no mechanic in shot.");
+        Check(SignalLost.Enemies.Desert.WormGrabHud.Showing, "The punch-out prompt is up.");
+        yield return WaitFor(() => life.transform.position.y < sandY, 5f, "It snaps shut and dives: the player is dragged under the sand.");
+        grabbedAt = Time.time; // the chewing (and its damage) starts once they're under
+        yield return 2f;
+        yield return CaptureUi("WormGrab_Drag", droneView.Camera);
+        float inside = Time.time - grabbedAt;
+        Check(worm.GrabDamageShare > 0.006f * inside && worm.GrabDamageShare < 0.012f * inside + 0.012f,
+            $"Inside, it takes about 1% of the player's health a second ({worm.GrabDamageShare:P1} in {inside:0.0} s).");
+        for (int i = 0; i < SignalLost.Enemies.Desert.Coreworm.GrabPunchesNeeded && worm.Grabbing; i++) { worm.Punch(); yield return 0.03f; }
+        Check(worm.GrabPunches >= SignalLost.Enemies.Desert.Coreworm.GrabPunchesNeeded, $"Thirty punches from inside ({worm.GrabPunches}).");
+        yield return WaitFor(() => !worm.Grabbing, 6f, "It surfaces and spits the player out.");
+        Check(worm.LastGrabEscaped && worm.GrabDamageShare <= SignalLost.Enemies.Desert.Coreworm.GrabMaxDamageShare + 0.0001f && life.transform.position.y > sandY - 0.5f && !life.Health.IsDead,
+            $"Punched out: thrown clear above the sand, having lost {worm.GrabDamageShare:P1} (never more than 10%).");
+        yield return 0.4f;
+        yield return CaptureFrom("WormGrab_Spit", worm.Head.position + Vector3.up * 4f - worm.Head.forward * 14f, worm.Head.position);
+        yield return WaitFor(() => !droneView.Showing, 8f, "Feet on the ground: back to first person.");
+        Check(life.GetComponent<CharacterController>().enabled && !life.GetComponent<FirstPersonController>().Held, "The player can move again.");
+        // The knuckles' combo stun-locks it above the sand.
+        var wormClimb = worm.GetComponent<SignalLost.Melee.BossClimbTarget>();
+        yield return WaitFor(() => wormClimb.CanBeClimbed, 20f, "It comes up out of the sand again (only then can the combo start on it).");
+        rageMeter.Add(10);
+        knuckles.KnuckleTier = 3;
+        combo.AssumeGrip = true;
+        life.GetComponent<PlayerGear>().SetFistsOut(true);
+        Teleport(life, new Vector3(worm.Head.position.x, sandY + 1f, worm.Head.position.z) - Vector3.ProjectOnPlane(worm.Head.forward, Vector3.up).normalized * 4f);
+        yield return 0.2f;
+        Check(combo.Begin(wormClimb), "A boss combo starts on the Mecha-Worm while its head is up.");
+        string comboWhy = "";
+        for (int i = 0; i < 6; i++) { comboWhy += $"{combo.Current}/{wormClimb.CanBeClimbed}/{life.GetComponent<SignalLost.Melee.PlayerFists>().isActiveAndEnabled} "; yield return 0.05f; }
+        Check(worm.ComboLocked, "It's stun-locked at once.");
+        float lowest = float.MaxValue;
+        var lockTrace = new System.Text.StringBuilder();
+        for (float t = 0f; t < 3f; t += 0.1f)
+        {
+            lowest = Mathf.Min(lowest, worm.Head.position.y);
+            lockTrace.Append($"{combo.Current}/{worm.ComboLocked}/{worm.AttackName}/{worm.Head.position.y - sandY:0.0} ");
+            if (combo.Current == SignalLost.Melee.BossCombo.Step.Climbing) combo.Drive(true, false, true);
+            yield return 0.1f;
+        }
+        Check(lowest > sandY + 0.5f, $"Held in the combo, it never dives: its head stays {lowest - sandY:0.0} m or more above the sand." + (lowest > sandY + 0.5f ? "" : " Start: " + comboWhy + " Trace: " + lockTrace));
+        combo.AssumeGrip = false;
+        yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.None, 8f, "Let go: the player drops off.");
+        yield return WaitFor(() => !worm.ComboLocked, 6f, "A moment later it's free to dive again.");
+        foreach (FinaleRobots.Robot robot in encounter.Robots.Where(r => r.Go != null && !r.Go.activeSelf)) robot.Go.SetActive(true);
+        life.Health.Invulnerable = true;
+
         // The light beam: a Prism-Bot makes a Lightbearer, who turns the three mirrors to carry the beam into the shield.
         BeamTask beam = encounter.Beam;
         Check(beam != null && encounter.Motes == null && beam.Mirrors.Count == 3 && !beam.OnShield, "The second shield's task is the light beam: a sun lens and three mirror pylons.");
