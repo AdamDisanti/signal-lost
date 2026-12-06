@@ -27,6 +27,22 @@ namespace SignalLost.Effects
         /// <summary>Ordinary see-through: smoke, dust, sand.</summary>
         public static Material AlphaBlended(Look look) => Get(look, false);
 
+        private static Material voxelSmoke;
+
+        /// <summary>
+        /// Blocky smoke for cube mesh particles (12-05; the "Signal Lost/Voxel Smoke" shader, saved in Resources so builds
+        /// keep it): each face lit flat, a warm glow under. Falls back to the soft smoke if the shader is missing.
+        /// </summary>
+        public static Material VoxelSmoke()
+        {
+            if (voxelSmoke != null) return voxelSmoke;
+            var template = Resources.Load<Material>("SignalLostEffects/VoxelSmoke");
+            if (template != null && template.shader != null && template.shader.isSupported) return voxelSmoke = template;
+            Shader shader = Shader.Find("Signal Lost/Voxel Smoke");
+            if (shader != null && shader.isSupported) return voxelSmoke = new Material(shader) { name = "Voxel Smoke", hideFlags = HideFlags.DontSave };
+            return AlphaBlended(Look.Smoke);
+        }
+
         public static Texture2D Texture(Look look)
         {
             switch (look)

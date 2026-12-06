@@ -115,6 +115,14 @@ namespace SignalLost.Inventory
 
             all.AddRange(new[]
             {
+            // ---------- Desert (docs/desert-revamp.md, 12-02) ----------
+            new Upgrade
+            {
+                Id = "mos_gokart", Name = "Vrenn's Skimmer", Slot = UpgradeSlot.Car, Region = UpgradeRegion.DesertDunes, KeyItem = KeyItems.KartTitle,
+                Description = "The hover Skimmer you rebuilt and fought Cindermaw from, patched up by Eugene, nose cannon and all. It waits at camp on every island: " +
+                    "get on and fly, rapid fire with left click, charge shots with right.",
+                Cost = new[] { (ScrapType.ScrapMetal, 30), (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 6), (ScrapType.FuelCells, 4) }
+            },
             // ---------- Mudlands upgrades (docs/mudlands.md) ----------
             new Upgrade
             {

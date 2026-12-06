@@ -8,8 +8,8 @@ using UnityEngine.Rendering;
 namespace SignalLost.Editor
 {
     /// <summary>
-    /// Prefabs for the desert revamp's locals (docs/desert-revamp.md, 11-22): Doris at Mirage Springs, Marshal Mo at the
-    /// Dustbowl Speedway and Old Gus in Rattlesnake Canyon. Their models come from tools/blender/desert_npcs.py (built in
+    /// Prefabs for the desert revamp's locals (docs/desert-revamp.md, 11-22): Doris at Mirage Springs, Vrenn at the
+    /// Causeway Ruins (12-05; he replaced Marshal Mo) and Old Gus in Rattlesnake Canyon. Their models come from tools/blender/desert_npcs.py (built in
     /// Blender through the Blender MCP), split into the parts that move; like Cavendish's builder, this turns each to face
     /// +Z, stands it on its feet, gives it the project's own URP materials by name, and adds <see cref="NpcActor"/>
     /// (<see cref="NpcActor.Role.Local"/>), its speech bubble and <see cref="LocalIdle"/>.
@@ -36,6 +36,12 @@ namespace SignalLost.Editor
             Key = "Mo", Name = "Marshal Mo",
             SmallTalk = new[] { "Track's closed. Form 27-B. In triplicate.", "That's a four out of ten, that is. Your stance. Very four." }
         };
+        /// <summary>The alien bounty hunter who lost to Cindermaw (12-05 space rework).</summary>
+        public static readonly Spec Vrenn = new Spec
+        {
+            Key = "Vrenn", Name = "Vrenn",
+            SmallTalk = new[] { "Forty-three bounties. Forty-three! Well. Forty-two and a half.", "That drake owes me a Skimmer and a left arm. Mostly the Skimmer." }
+        };
         public static readonly Spec Gus = new Spec
         {
             Key = "Gus", Name = "Old Gus",
@@ -57,6 +63,12 @@ namespace SignalLost.Editor
             ["MoStripe"] = (Rgb(232, 232, 222), 0.6f, 0f, 0.5f), ["MoCapBrim"] = (Rgb(40, 40, 48), 0.3f, 0f, 0f),
             ["MoHorn"] = (Rgb(242, 202, 42), 0.6f, 0.2f, 0f), ["MoPole"] = (Rgb(92, 92, 98), 0.6f, 0.5f, 0f),
             ["MoFlagWhite"] = (Rgb(240, 240, 236), 0.2f, 0f, 0f), ["MoFlagBlack"] = (Rgb(26, 26, 30), 0.2f, 0f, 0f),
+            ["VrennSkin"] = (Rgb(96, 150, 118), 0.25f, 0f, 0f), ["VrennSkinDark"] = (Rgb(54, 96, 80), 0.25f, 0f, 0f),
+            ["VrennBelly"] = (Rgb(204, 196, 140), 0.2f, 0f, 0f), ["VrennSuit"] = (Rgb(52, 54, 62), 0.3f, 0f, 0f),
+            ["VrennArmour"] = (Rgb(176, 108, 58), 0.5f, 0.4f, 0f), ["VrennTrim"] = (Rgb(186, 160, 104), 0.6f, 0.5f, 0f),
+            ["VrennScorch"] = (Rgb(36, 30, 28), 0.1f, 0f, 0f), ["VrennVisor"] = (Rgb(70, 236, 214), 0.85f, 0f, 0.8f),
+            ["VrennCloth"] = (Rgb(168, 62, 46), 0.1f, 0f, 0f), ["VrennBandage"] = (Rgb(232, 224, 204), 0.1f, 0f, 0f),
+            ["VrennIris"] = (Rgb(240, 196, 40), 0.7f, 0f, 0.6f), ["VrennGun"] = (Rgb(40, 42, 48), 0.5f, 0.4f, 0f),
             ["GusSkin"] = (Rgb(150, 160, 108), 0.2f, 0f, 0f), ["GusSkinDark"] = (Rgb(108, 118, 78), 0.2f, 0f, 0f),
             ["GusShell"] = (Rgb(120, 90, 56), 0.35f, 0f, 0f), ["GusPlate"] = (Rgb(166, 126, 76), 0.35f, 0f, 0f),
             ["GusRim"] = (Rgb(88, 64, 40), 0.3f, 0f, 0f), ["GusPlastron"] = (Rgb(212, 192, 132), 0.25f, 0f, 0f),
@@ -71,7 +83,7 @@ namespace SignalLost.Editor
         [MenuItem("Signal Lost/NPC/Build Desert Locals")]
         public static void BuildAll()
         {
-            foreach (Spec spec in new[] { Doris, Mo, Gus }) Build(spec);
+            foreach (Spec spec in new[] { Doris, Vrenn, Gus }) Build(spec);
             AssetDatabase.SaveAssets();
         }
 
