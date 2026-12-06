@@ -20,7 +20,7 @@ The flask heals without a fixed use limit; excessive drinking affects visibility
 | Crystal Caverns | Crystal-infused Cave Beast / Flight Control Module |
 | Return to crash site | Cavendish in a mech / Reactor Core |
 
-**Stage order as built (11-22):** Crash Meadow (the tutorial), the Mudlands, the Desert Dunes, the Crystal Caves, then the finale (the Wasteland). The Mudlands is not in the table above, and the Fog Forest isn't built; see [stage order, themed cars and wyvern flight](#stage-order-themed-cars-and-wyvern-flight-11-22).
+**Stage order (final, Adam 12-05):** Crash Meadow (the tutorial), the Crystal Caves (the knuckles), the Mudlands (the car), the Desert Dunes, then the finale (the Wasteland). The Mudlands is not in the table above, and the Fog Forest is not in the final order; see [final stage order](#final-stage-order-12-05). The 11-22 order it replaces is under [stage order, themed cars and wyvern flight](#stage-order-themed-cars-and-wyvern-flight-11-22).
 
 Win by recovering all four components, defeating the bosses, repairing the ship, and escaping. Levels are handcrafted. HUD includes health, scanner direction/strength, scrap, and objectives. Planned options include control adjustments, audio, save, and quit. Mouse/keyboard is planned; controller support is conditional. Playtesting metrics include play time, deaths, biome times, boss attempts, and resource collection.
 
@@ -726,9 +726,29 @@ Lawson asked for the three desert mini-bosses to be rebuilt as harder, Souls-lea
 - **Open, until the quest pass:** the tasks before each fight (pick up what Briarwing dropped, put out Cindermaw's fires, seal the leaks round Pitchclaw's sump) are the old ones with new names. The pickups along Briarwing's trail are still the old feather props.
 - **Open:** whether the old Chop Shop prefabs (and their test scenes) should be deleted once the new fights are approved.
 
+## Final stage order (12-05)
+
+Adam: "1. tutorial, 2. caves where player unlocks knuckles, 3. swamp where player unlocks the car, 4. desert, 5. final boss in wastelands ... this will be the finalized game level order." It replaces the 11-22 order (tutorial, Mudlands, desert, caves). Melee starts early, so the Gaussian Brass Knuckles (earned in the caves' Knuckle Down quest) come before the Mudlands and the desert.
+
+- **Boats:** the tutorial's boat sails to the Crystal Caves. The caves' dock, which had nowhere to go, sails to the Mudlands once Cavendish's caves wrap-up is done ("CrystalCavesHome"). The Mudlands' boat still sails to the desert. The desert's north boat and its stage exit now go to the Wasteland, which already had an arrival dock.
+- **Unlocks:** the tutorial unlocks the caves, the Cave Axolotl's Flight Control Module unlocks the Mudlands, the Mudlands unlocks the desert (unchanged), and the Core Worm's Engine Core unlocks the finale.
+- **Camps:** every camp shows the tutorial's stand and the stands of each island sailed up to it. The caves camp has the tutorial's and its own four, the Mudlands camp adds the caves' rack, and the desert camp has all ten. Save slots are unchanged (0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands). **Signal Lost > Islands > Link Stage Order** now also adds or removes stand groups in the camps as they stand, without rebuilding the levels.
+- **Stage-skip tool:** tutorial, caves, Mudlands, desert, Wasteland. Skipping past the caves counts the knuckles as earned (`MudlandsProgress.KnucklesFlag`), and skipping past the Mudlands counts the permit, as before.
+- **Text:** Cavendish's last tutorial line now names the caves ("Tomorrow: the Crystal Caves. Mind your head."). The caves' and the desert's wrap-ups already said "the next island"; the Mudlands' wrap-up already names the desert.
+- **Open:**
+  - **Caves difficulty:** the caves were tuned as the fourth stage, after the desert ("a step above Pitchclaw" for the Geode Bear). They are now second, with only the tutorial's upgrades. Adam asked to record this and not retune until a playtest.
+  - **The stand ring** no longer reads clockwise in sailing order (tutorial, Mudlands, desert, caves round the ring). Each set's angles were fitted round its camp's paths and props, so they were kept.
+  - **The tutorial's horizon island** is still the silhouette named `MudlandsIslandSilhouette`; it is only a shape, so it now stands for the caves.
+  - **The Fog Forest and the Navigation Computer:** the design document's Fog Forest is not in the final order, and the mech plan has a Navigation Computer weapon from it. Where (or whether) the Navigation Computer is found is open.
+  - **Car on the caves:** the caves come before the permit, so the car is normally not there. The Cave Axolotl's entrance still parks it if a test brings it.
+- **Checked (12-05):** in a batch copy of the project, Link Stage Order ran (and changed nothing on a second run), Validate Stage Order and the caves' scene and story validators passed, and `tools/unity/StageChainSmoke.cs` sailed the whole chain by boat: tutorial, caves (stands 0, 5-8), Mudlands (0, 5-9, knuckles carried), desert (all ten, knuckles and car carried), Wasteland. Pictures of the three camps showed the new stand sets on clear ground.
+- **Found while testing:**
+  - **Fixed:** `MudBossEncounter` read `PlayerLife.Health` in `OnEnable`, before `PlayerLife.Awake` had set it on some loads, which threw and left the boss without its player-death reset. It now reads the player's `Health` component itself.
+  - **Not fixed (desert revamp, in progress):** the desert's runtime NavMesh build logs "Source mesh DesertRockFin does not allow read access. This will work in playmode in the editor but not in player". In a built game the desert's NavMesh would be missing those rocks. The fix is to turn on Read/Write for that mesh (or leave it out of the NavMesh sources).
+
 ## Stage order, themed cars and wyvern flight (11-22)
 
-The user's three requests, built together. See [islands](islands.md#the-stages), [trophy stands](trophy-stands.md), [the Mudlands](mudlands.md) and [desert bosses](desert-bosses.md#briarwing-the-thorn-wyvern-the-wreck-field).
+**Superseded by the [final stage order](#final-stage-order-12-05) for the order itself.** The user's three requests, built together. See [islands](islands.md#the-stages), [trophy stands](trophy-stands.md), [the Mudlands](mudlands.md) and [desert bosses](desert-bosses.md#briarwing-the-thorn-wyvern-the-wreck-field).
 
 - **The Mudlands is the second stage.** The user: "make the marsh stage the second stage so that the player has access to the car on the following stages". The islands are now sailed Crash Meadow, the Mudlands, the Desert Dunes, the Crystal Caves, then the finale. This settles the Mudlands' "where in the order" question (it was an open question).
   - **Boats:** the tutorial's boat sails to the Mudlands. The Mudlands' dock, which was only an arrival dock, also departs, to the desert, once Clutch is beaten (`StageProgress` "Mudlands"). The desert's north boat sails to the Crystal Caves (it went to the Mudlands since 11-20). The caves' boat still has nowhere to go: the Fog Forest isn't built.

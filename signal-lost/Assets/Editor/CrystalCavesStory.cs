@@ -538,7 +538,8 @@ namespace SignalLost.Editor
             var dock = new SerializedObject(Object.FindAnyObjectByType<IslandDock>());
             dock.FindProperty("alsoDeparts").boolValue = true;
             dock.FindProperty("requiredStage").stringValue = CavesStory.HomeStage; // sails once the axolotl's trophy is home and Cavendish has wrapped up
-            dock.FindProperty("destinationName").stringValue = "the next island";
+            dock.FindProperty("destinationScene").stringValue = StageOrderLinker.MudlandsScene; // the caves' next island (final order, 12-05)
+            dock.FindProperty("destinationName").stringValue = StageOrderLinker.MudlandsName;
             dock.FindProperty("lockedMessage").stringValue = "Cavendish won't sail until the caves give back what they took.";
             dock.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -1444,7 +1445,7 @@ namespace SignalLost.Editor
             reach.Add(("the camp respawn", campRespawn.position));
             Require(Mathf.Approximately(new SerializedObject(Object.FindAnyObjectByType<PlayerGear>().GetComponentInChildren<ScannerController>(true))
                 .FindProperty("levelRangeOverride").floatValue, ScannerRange), "The scanner's level range should be " + ScannerRange + " m.");
-            // Every level sailed up to the caves (11-22: tutorial, Mudlands, desert, caves), by save slot.
+            // Every level sailed up to the caves (final order 12-05: the tutorial, then the caves), by save slot.
             int[] expected = new[] { BaseCampBuilder.StandSet.Tutorial }.Concat(BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Caves))
                 .SelectMany(set => Enumerable.Range(BaseCampBuilder.FirstStandIndex(set), BaseCampBuilder.StandCount(set))).OrderBy(i => i).ToArray();
             Require(EnemyTestBuilder.All<TrophyStand>().Select(t => t.Index).OrderBy(i => i).SequenceEqual(expected), $"Expected stands {string.Join(", ", expected)} at the caves' camp.");

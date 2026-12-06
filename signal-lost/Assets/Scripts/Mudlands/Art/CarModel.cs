@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SignalLost.Mudlands
 {
     /// <summary>
-    /// The Drunk Driving car, built from low-poly parts. Since the Mudlands became the second stage (11-22) the car comes
+    /// The Drunk Driving car, built from low-poly parts. The car is earned in the Mudlands (the third stage, 12-05) and comes
     /// along to every island after it, and it is dressed for the island it is called on (<see cref="StyleFor"/>):
     /// <list type="bullet">
     /// <item><b>Muscle car</b> (the Mudlands, and anywhere without a style of its own): a faded teal muscle car with rust

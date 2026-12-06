@@ -13,7 +13,7 @@ Each level's camp now has only as many trophy stands as the player will have ear
 | Desert Dunes | 6 | 1-4 | Old Buzzard, Burnout, Sludge, Core Worm Fang | sun-bleached driftwood, brass plate |
 | Crystal Caves | 10 | 5-8 | Beetles' Elytra, Shard Mole Hide, Geode Bear Claw, Cave Axolotl Gill Frond | dark cave rock, cyan crystal inset, brass plate |
 
-**Stage order (11-22):** the Mudlands is now sailed second, so the table is in sailing order. The save slots keep their numbers (the Mudlands' is still 9), so existing saves stay valid. `BaseCampBuilder.SailOrder` and `SetsUpTo(level)` decide which sets a camp shows: every island sailed before it, then its own.
+**Stage order (final, 12-05):** the islands are sailed tutorial, Crystal Caves, Mudlands, desert. The caves camp shows the tutorial's stand and its own; the Mudlands camp adds the caves' rack; the desert camp has all ten. (Under the 11-22 order, which this table was written for, the Mudlands came second.) The save slots keep their numbers (the Mudlands' is still 9), so existing saves stay valid. `BaseCampBuilder.SailOrder` and `SetsUpTo(level)` decide which sets a camp shows: every island sailed before it, then its own.
 
 The Finale has no trophies.
 
@@ -30,7 +30,7 @@ The stands form a full ring 7 m from the fire. They are not evenly spaced: each 
 | Caves | 285, 296, 307, 318 (south-east) |
 | Mudlands | 48 (north-east, between the tutorial's and the desert's; it was 250 when the Mudlands came last) |
 
-Read clockwise from the north, the ring goes tutorial, Mudlands, desert, caves: the order they are earned. The ring keeps clear of the tent, the caves' cave-mouth and dock paths, and the desert dock.
+Read clockwise from the north, the ring goes tutorial, Mudlands, desert, caves: the order they were earned under the 11-22 order. The final order (12-05) kept the angles, so the ring no longer reads in sailing order (open, see [design](design.md#final-stage-order-12-05)). The ring keeps clear of the tent, the caves' cave-mouth and dock paths, and the desert dock.
 
 ## Where the code is
 

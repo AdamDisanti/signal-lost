@@ -2240,6 +2240,14 @@ PrefabInstance:
       propertyPath: requiredStage
       value: CrystalCavesHome
       objectReference: {fileID: 0}
+    - target: {fileID: 556239287991352451, guid: ce531db1632608f4cb21c966c681b13b, type: 3}
+      propertyPath: destinationName
+      value: the Mudlands
+      objectReference: {fileID: 0}
+    - target: {fileID: 556239287991352451, guid: ce531db1632608f4cb21c966c681b13b, type: 3}
+      propertyPath: destinationScene
+      value: Mudlands
+      objectReference: {fileID: 0}
     - target: {fileID: 760198944035822115, guid: ce531db1632608f4cb21c966c681b13b, type: 3}
       propertyPath: m_IsActive
       value: 1

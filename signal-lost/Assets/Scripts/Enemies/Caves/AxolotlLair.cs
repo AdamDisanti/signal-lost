@@ -103,7 +103,7 @@ namespace SignalLost.Enemies.Caves
         private IEnumerator Entrance()
         {
             stage = Stage.Cutscene;
-            // The car can reach the caves (the Mudlands is sailed first since 11-22): park it for the entrance.
+            // The caves come before the Mudlands since 12-05, so the car is normally not here yet; park it anyway if it is (stage-skip tests).
             if (SignalLost.Mudlands.DrunkDriving.Instance != null) SignalLost.Mudlands.DrunkDriving.Instance.ForceEnd(false);
             var shot = new BossEntrance(this);
             shot.Begin();
