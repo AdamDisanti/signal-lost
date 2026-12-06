@@ -1778,6 +1778,14 @@ namespace SignalLost.Editor
             crab.ApplyModifiedPropertiesWithoutUndo();
             CampSetUp(camp, cavendish.GetComponent<NpcActor>(), merchant.GetComponent<NpcActor>(), cavendishSeat, merchantSeat);
 
+            // 12-06: the Mudlands' look, so the mechanic wears his swamp outfit here (Outfits.Mechanic); Cavendish and
+            // Eugene dress for it already (IslandOutfit), and the island car only changes for the desert.
+            var theme = new GameObject("Stage Theme");
+            theme.transform.SetParent(gameplay, false);
+            var themeLook = new SerializedObject(theme.AddComponent<global::SignalLost.World.StageTheme>());
+            themeLook.FindProperty("look").enumValueIndex = (int)global::SignalLost.World.IslandLook.Swamp;
+            themeLook.ApplyModifiedPropertiesWithoutUndo();
+
             // Line 1: the kiosk, the haul road's barricades, the still.
             MudProp kiosk = Prop(world, MudModels.Kind.Kiosk, School + new Vector2(0f, 7f), Yaw(School, Rotwood), "Driving Test Kiosk", sign: "TEST", parent: gameplay);
             world.Kiosk = kiosk.gameObject.AddComponent<DrivingTestKiosk>();

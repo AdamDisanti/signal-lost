@@ -13,6 +13,8 @@ namespace SignalLost.World
         public Color Hat, HatBand, Lens, Scarf;
         /// <summary>A wide-brimmed bush hat with goggles on the band; otherwise the orange work cap.</summary>
         public bool BushHat;
+        /// <summary>A spotted toadstool hat (the Mudlands, 12-06); only on the code-built figure, see <see cref="Outfits"/>.</summary>
+        public bool ToadstoolHat;
         public bool Neckerchief;
     }
 
@@ -30,7 +32,12 @@ namespace SignalLost.World
     /// Cavendish's suit turns moss green with toadstool-red trim; his helmet comes off for a big spotted toadstool cap,
     /// and he wears a shawl of violet bog moss with little mushrooms sprouting from his back. Eugene trades his bucket
     /// for a hollow mossy log with toadstools growing on it. The Mudlands has no <see cref="StageTheme"/> (the mechanic
-    /// keeps the meadow look there); <see cref="IslandOutfit"/> on the two of them asks for this look.</item>
+    /// keeps the meadow look there); <see cref="IslandOutfit"/> on the two of them asks for this look.
+    /// 12-06 (Christian: a costume for the player in the Mudlands): the Mudlands now has a Swamp <see cref="StageTheme"/>
+    /// (MudlandsBuilder), and the mechanic wears a moss-olive suit with toadstool-red trim, dark rubber gloves, muddy
+    /// boots, a hide belt and a bog-moss neckerchief. On the pockets figure, the boat and the drone/combo views he also
+    /// wears a red toadstool hat with cream spots and a gill rim; the world body has no hat mesh for it, so without the
+    /// propeller hat it shows the work cap in the hat colour.</item>
     /// </list>
     /// The extra pieces are low-poly shapes built at runtime and ride on the models' own parts, so they follow the
     /// seat drop, the crab's eye stalks and so on. Only the looks change; nobody's collisions, size or behaviour does.
@@ -62,6 +69,21 @@ namespace SignalLost.World
                 Suit = MechanicModel.Suit, Trim = MechanicModel.Cream, Glove = MechanicModel.Glove, Skin = MechanicModel.Skin,
                 Boot = MechanicModel.Boot, Belt = MechanicModel.Belt, Patch = MechanicModel.Teal, Hat = MechanicModel.Suit
             };
+            if (look == IslandLook.Swamp)
+            {
+                MechanicLook swamp = meadow;
+                swamp.Suit = new Color(0.4f, 0.45f, 0.27f);
+                swamp.Trim = new Color(0.62f, 0.2f, 0.28f);  // Cavendish's toadstool red
+                swamp.Glove = new Color(0.22f, 0.27f, 0.2f); // rubber
+                swamp.Boot = new Color(0.33f, 0.24f, 0.16f); // caked in mud
+                swamp.Belt = new Color(0.34f, 0.26f, 0.2f);  // hide
+                swamp.Hat = new Color(0.62f, 0.2f, 0.28f);
+                swamp.HatBand = new Color(0.86f, 0.8f, 0.7f); // the toadstool's spots and gills
+                swamp.Scarf = new Color(0.42f, 0.33f, 0.52f); // bog moss, as Cavendish's ruff
+                swamp.ToadstoolHat = true;
+                swamp.Neckerchief = true;
+                return swamp;
+            }
             if (look != IslandLook.Desert) return meadow;
             MechanicLook desert = meadow;
             desert.Suit = Khaki;
