@@ -27,7 +27,9 @@ PALETTE = {  # sRGB, as in the C#: (colour, glow); 12-05 b3: the moss and hide c
     "Hide": ((0.42, 0.31, 0.22), 0), "Eye": ((0.06, 0.05, 0.07), 0), "MouthDark": ((0.2, 0.08, 0.1), 0),
 }
 
-UPPER, FORE, THIGH, SHIN, ANKLE, STAND_HIP = 0.38, 0.38, 0.26, 0.26, 0.085, 0.6
+# 12-06 sloth pass: very long arms (0.5 + 0.52, were 0.38 + 0.38), stubby legs (0.18 + 0.18, were 0.26 + 0.26), so she
+# stands 14 cm lower (hip 0.46, was 0.6)
+UPPER, FORE, THIGH, SHIN, ANKLE, STAND_HIP = 0.5, 0.52, 0.18, 0.18, 0.085, 0.46
 SPINE_AT, NECK, SHOULDER, HIP = (0, 0.04, 0), (0, 0.78, 0.06), (0.31, 0.58, -0.02), (0.15, -0.03, 0)
 C = V(0, 0.2, 0.02)            # HeadCentre
 HEM_R = 0.44                   # the fur bell's radius at its hem
@@ -59,7 +61,7 @@ def build():
         r.pivot("Hand " + side, "Elbow " + side, (0, -FORE, 0), joint=0.1)
         r.pivot("Leg " + side, "Body", (HIP[0] * s, HIP[1], HIP[2]), joint=0.12)
         r.pivot("Knee " + side, "Leg " + side, (0, -THIGH, 0), joint=0.09)
-        r.pivot("Foot " + side, "Knee " + side, (0, -SHIN, 0), joint=0.08)
+        r.pivot("Foot " + side, "Knee " + side, (0, -SHIN, 0), joint=0.1)  # 12-06: 0.1 (was 0.08): the thicker shin
         r.pivot("Eye " + side, "Head", C + V(0.09 * s, 0.03, 0.255))
         r.pivot("Brow " + side, "Head", C + V(0.1 * s, 0.115, 0.232), rot=(0, 0, -6 * s))  # 12-05 b3: z was 0.24
     r.pivot("Lids", "Head", C + V(0, 0.05, 0.262))
@@ -76,8 +78,8 @@ def build():
     upper(r.part("witch2_upper"))
     fore(r.part("witch2_fore"))
     hand(r.part("witch2_hand"))
-    leg(r.part("witch2_thigh"), THIGH, 0.09, 0.072)
-    leg(r.part("witch2_shin"), SHIN, 0.07, 0.052)
+    leg(r.part("witch2_thigh"), THIGH, 0.1, 0.085)   # 12-06: stubby and thick
+    leg(r.part("witch2_shin"), SHIN, 0.085, 0.07)
     eye(r.part("witch3_eye"))
     lids(r.part("witch2_lids"))
     brow(r.part("witch2_brow"))
@@ -114,16 +116,20 @@ def hips(p):
     # Below the waist: long shaggy fur gone green with moss, hanging in a solid bell to a ragged fringe of faceted fur
     # shards, and the hide bag of spores tied in her fur on her left hip (she digs in it). (12-05 b3: no robe, belt or
     # buckle.)
-    p.ball((0, 0.04, -0.01), (0.34, 0.22, 0.3), "FurMoss", label="middle")
+    p.ball((0, 0.04, -0.02), (0.36, 0.24, 0.34), "FurMoss", label="middle")
     # (shorter than the robe was, -0.24 not -0.36, so her short furry legs show below it and it stays off the ground
     # when she sits)
     p.vloft([(-0.24, HEM_R, HEM_R), (-0.1, 0.41, 0.41), (0.02, 0.365, 0.365), (0.1, 0.35, 0.35)], 8, "FurMoss",
             centre=(0, 0, -0.01), power=2.0, phase=0.5, label="fur")
-    for i in range(8):  # the ragged fringe: shards of fur between the corners
-        a = (i + 0.5) / 8 * math.pi * 2
-        drop = 0.06 + 0.05 * ((i * 7) % 3) / 2
-        p.prism((math.cos(a) * (HEM_R - 0.05), -0.21, math.sin(a) * (HEM_R - 0.05) - 0.01), (180, 0, 0), 0.09, 0.0,
+    for i in range(12):  # the ragged fringe: shards of fur round the hem (12-06: shaggier, 12 longer shards, were 8)
+        a = (i + 0.5) / 12 * math.pi * 2
+        drop = 0.07 + 0.05 * ((i * 7) % 3) / 2
+        p.prism((math.cos(a) * (HEM_R - 0.05), -0.21, math.sin(a) * (HEM_R - 0.05) - 0.01), (180, 0, 0), 0.08, 0.0,
                 drop + 0.04, 3, "FurDark" if i % 2 else "FurMoss", twist=-a, label="fringe")
+    for i in range(10):  # shaggy shards hanging off the bell's sides
+        a = (i + 0.25) / 10 * math.pi * 2
+        p.prism((math.cos(a) * 0.38, -0.02, math.sin(a) * 0.38 - 0.01), V(math.cos(a) * 0.35, -1, math.sin(a) * 0.35).normalized().to_track_quat('Y', 'Z').to_matrix(),
+                0.07, 0.0, 0.14, 3, "FurDark" if i % 3 == 0 else "FurMoss", twist=-a, label="shag")
     for a, y in ((0.6, 0.0), (2.4, -0.1), (4.0, -0.04)):  # moss clumps in the fur
         p.ball((math.cos(a) * 0.4, y, math.sin(a) * 0.4 - 0.01), (0.1, 0.07, 0.1), "Moss", rot=(0, -math.degrees(a), 0),
                subdiv=0, label="moss")
@@ -135,9 +141,14 @@ def torso(p):
     # One lofted hunched body of shaggy fur, round shoulders the arms grow out of, and the mossy mantle over her
     # shoulders with a ragged edge of moss shards and a long drape down her back. (12-05 b3: no shawl or brooch.)
     # (12-05 b3: slimmer at the chest, 0.56 wide at the shoulders' height (was 0.72), so her arms come forward clear of it)
-    loft(p, [(0, -0.08, 0), (0, 0.18, -0.01), (0, 0.42, -0.06), (0, 0.62, -0.08), (0, 0.74, -0.03)],
-         [(0.6, 0.54), (0.64, 0.58), (0.56, 0.56), (0.46, 0.46), (0.3, 0.28)], (0, 0, 1), 10, "FurMoss", power=2.2,
+    # 12-06 sloth pass: rounder (a deeper, rounder belly; the back where it was, under the long fur on the cape
+    # pivots), the width at the arms unchanged; hunched by the poses
+    loft(p, [(0, -0.08, -0.01), (0, 0.18, 0.0), (0, 0.42, -0.03), (0, 0.62, -0.06), (0, 0.74, -0.03)],
+         [(0.62, 0.6), (0.68, 0.68), (0.58, 0.62), (0.46, 0.5), (0.3, 0.3)], (0, 0, 1), 10, "FurMoss", power=2.1,
          label="body")
+    for s in (-1, 1):  # shaggy shards down her flanks
+        for y, z, l in ((0.3, -0.06, 0.15), (0.12, 0.02, 0.14)):
+            p.prism((0.3 * s, y, z), (s * 0.6, -1, -0.2), 0.07, 0.0, l, 3, "FurDark", twist=0.5, label="flank shag")
     for x in (-0.3, 0.3):
         p.ball((x, 0.56, -0.02), (0.14, 0.13, 0.14), "Fur", label="shoulder")
     p.vloft([(0.07, 0.36, 0.36), (0.17, 0.3, 0.3), (0.29, 0.17, 0.17)], 8, "Moss", centre=(0, 0.46, -0.03), power=2.0,
@@ -181,14 +192,15 @@ def head(p):
     loft(p, [c + V(0, -0.09, 0.14), c + V(0, -0.105, 0.22), c + V(0, -0.115, 0.26)], [(0.26, 0.16), (0.22, 0.13), (0.13, 0.08)],
          (0, 1, 0), 8, "Mask", power=2.2, label="muzzle")
     p.ball(c + V(0, -0.05, 0.3), (0.06, 0.045, 0.04), "Black", subdiv=0, label="nose")
-    for i in range(5):  # grey wisps poking out under the hat, a rugged fringe
-        a = math.radians(150 + (390 - 150) * i / 4)
+    # 12-06 sloth pass: no grey hair or wart: a sloth's shaggy ruff of fur shards framing the mask, round the sides
+    # and back of her head under the hat
+    for i in range(7):
+        a = math.radians(140 + (400 - 140) * i / 6)
         d = V(math.cos(a), 0, math.sin(a))
-        to = (d * 0.9 + V(0, -0.6, 0)).normalized()
-        p.rod(c + d * 0.24 + V(0, 0.06, 0), c + d * 0.24 + V(0, 0.06, 0) + to * 0.17, 0.065, 4, "Hair", r_end=0.0,
-              label="wisp")
-    p.ball(c + V(0, 0.04, -0.27), (0.1, 0.08, 0.07), "Hair", subdiv=0, label="nape fur")
-    p.ball(c + V(0.1, -0.07, 0.255), 0.022, "Wart", subdiv=0, label="wart")
+        to = (d * 0.9 + V(0, -0.7, 0)).normalized()
+        p.rod(c + d * 0.25 + V(0, 0.02, 0), c + d * 0.25 + V(0, 0.02, 0) + to * 0.16, 0.06, 4, "FurDark" if i % 2 else "Fur",
+              r_end=0.0, label="ruff")
+    p.ball(c + V(0, 0.02, -0.27), (0.12, 0.09, 0.07), "Fur", subdiv=0, label="nape fur")
 
 
 def hat(p):
@@ -235,6 +247,10 @@ def upper(p):
     # A long furry upper arm (12-05 b3: no sleeve).
     loft(p, [(0, 0.08, 0), (0, -0.02, 0), (0, -0.25, 0), (0, -UPPER - 0.02, 0)],
          [(0.14, 0.14), (0.17, 0.17), (0.15, 0.15), (0.13, 0.13)], (0, 0, 1), 8, "Fur", power=2.2, label="arm")
+    for y, a in ((-0.2, 200), (-0.34, 160)):  # shaggy shards hanging off the back of the arm (12-06)
+        t = math.radians(a)
+        p.prism((math.sin(t) * 0.06, y, math.cos(t) * 0.06), (math.sin(t) * 0.4, -1, math.cos(t)), 0.05, 0.0, 0.12, 3,
+                "FurDark", twist=0.5, label="arm shag")
 
 
 def fore(p):
@@ -249,12 +265,13 @@ def fore(p):
 
 def hand(p):
     # Fingers down the hand's -Y; three long hooked sloth claws curling toward the palm (+Z).
-    p.ball((0, -0.06, 0.01), (0.075, 0.08, 0.055), "Fur", subdiv=0, label="paw")
+    # 12-06 sloth pass: big hooked sloth claws (about twice as long, 0.3 down, curling 0.17 toward the palm)
+    p.ball((0, -0.06, 0.01), (0.08, 0.085, 0.06), "Fur", subdiv=0, label="paw")
     for i in (-1, 0, 1):
-        x = i * 0.035
-        a, b, c = V(x, -0.108, 0.03), V(x * 1.12, -0.195, 0.065), V(x * 1.18, -0.245, 0.125)
-        p.rod(a, b, 0.02, 4, "Claw", r_end=0.015, label="claw")
-        p.rod(b, c, 0.015, 4, "Claw", r_end=0.003, label="claw tip")
+        x = i * 0.038
+        a, b, c = V(x, -0.11, 0.03), V(x * 1.12, -0.235, 0.06), V(x * 1.18, -0.3, 0.16)
+        p.rod(a, b, 0.026, 4, "Claw", r_end=0.019, label="claw")
+        p.rod(b, c, 0.019, 4, "Claw", r_end=0.004, label="claw tip")
 
 
 def leg(p, length, top, bottom):
@@ -275,7 +292,7 @@ def lids(p):
 
 
 def brow(p):
-    p.ball((0, 0, 0), (0.05, 0.016, 0.02), "Hair", subdiv=0, label="brow")
+    p.ball((0, 0, 0), (0.05, 0.016, 0.02), "Patch", subdiv=0, label="brow")  # 12-06: dark fur, was grey hair
 
 
 def mouth(p):
@@ -352,13 +369,14 @@ def ride(r=(0, 0, 0)):
 # walking ones too (x 0.5, was 0.36), so her claws swing clear of her fur; sitting up on her rump (hip 0.42, turn -6,
 # hands (+-0.52, 0.3, -0.2); was 0.24, -28, (+-0.4, 0.13, -0.32)); lying and crouching 12 and 10 cm higher (her fur
 # is a solid bell), the lying hands at 0.24 (was 0.12).
-WALK_HAND_X = 0.5
+WALK_HAND_X, WALK_HAND_Y = 0.54, 0.34   # 12-06 sloth pass: x 0.54 y 0.34 (were 0.5, 0.56): long arms swinging low
 LOOK_YAW, LOOK_PITCH = 55, (-35, 35)   # SlothWitch.LookTurn (12-05 b3: up to -35, was -45: her head clears her hump)
 
 
 def stand():
-    return {"Hip": (0, STAND_HIP - 0.015, -0.02), "HipRot": (0, 0, 0), "Spine": (24, 0, 0), "Head": (-20, 0, 0),
-            "HandL": V(-0.44, 0.52, 0.22), "HandR": V(0.46, 0.55, 0.24), "HandLRot": grip((-0.1, -1, 0.3), (0.6, 0, 0.4)),
+    # 12-06 sloth pass: more hunched (spine 30, head -26; were 24, -20), the long arms hanging low (y 0.3; was 0.52)
+    return {"Hip": (0, STAND_HIP - 0.015, -0.02), "HipRot": (0, 0, 0), "Spine": (30, 0, 0), "Head": (-26, 0, 0),
+            "HandL": V(-0.5, 0.3, 0.26), "HandR": V(0.52, 0.32, 0.28), "HandLRot": grip((-0.1, -1, 0.3), (0.6, 0, 0.4)),
             "HandRRot": wand_aim((0.1, -0.65, 1)), "FootL": V(-0.17, ANKLE, 0.03), "FootR": V(0.17, ANKLE, 0.03),
             "FootLRot": (0, -14, 0), "FootRRot": (0, 14, 0), "Broom": BROOM_REST, "BroomRot": (0, 0, 0)}
 
@@ -370,8 +388,8 @@ def walk(ph):
              FootLRot=(-12 * max(0, c), -10, 0), FootRRot=(-12 * max(0, -c), 10, 0),
              Hip=V(0.05 * c, STAND_HIP - 0.02 - 0.045 * abs(s), 0), HipRot=(0, 12 * s, -9 * c),
              Spine=(32 + 4 * abs(c), -16 * s, 8 * c), Head=(-28 + 7 * abs(math.sin(ph - 0.6)), 9 * s, -6 * c),
-             HandL=V(-WALK_HAND_X - 0.04 * max(0, -s), 0.56 + 0.2 * max(0, -s), 0.22 - 0.32 * s),
-             HandR=V(WALK_HAND_X + 0.04 * max(0, s), 0.56 + 0.2 * max(0, s), 0.22 + 0.32 * s),
+             HandL=V(-WALK_HAND_X - 0.04 * max(0, -s), WALK_HAND_Y + 0.2 * max(0, -s), 0.22 - 0.32 * s),
+             HandR=V(WALK_HAND_X + 0.04 * max(0, s), WALK_HAND_Y + 0.2 * max(0, s), 0.22 + 0.32 * s),
              HandLRot=grip((0, -1, 0.4 + 0.4 * max(0, -s)), (0, 0, 1)), HandRRot=wand_aim((0.1, -0.55 + 0.3 * max(0, s), 1)))
     return p
 
@@ -428,10 +446,11 @@ def code_poses():
                     HandL=V(-0.52, 0.3, -0.2), HandR=V(0.52, 0.3, -0.2), HandLRot=grip((0, -1, -0.3), (0, 0, -1)),
                     HandRRot=wand_aim((0.3, -0.4, 1)), FootL=V(-0.2, ANKLE, 0.42), FootR=V(0.22, ANKLE, 0.38),
                     FootLRot=(-30, -15, 0), FootRRot=(-30, 15, 0))
-    P["crouch"] = dict(stand(), Hip=(0, 0.52, 0.1), HipRot=(30, 0, 0), Spine=(18, 0, 0), Head=(-38, 0, 0),
+    P["crouch"] = dict(stand(), Hip=(0, 0.5, 0.1),  # 12-06: 0.5 (was 0.52): stubby legs
+                       HipRot=(30, 0, 0), Spine=(18, 0, 0), Head=(-38, 0, 0),
                        HandL=V(-0.26, 0.42, 0.42), HandR=V(0.26, 0.42, 0.42), HandLRot=grip((0, -1, 0.2), (0, 0, -1)),
                        HandRRot=wand_aim((0.2, -0.7, 1)), FootL=V(-0.18, ANKLE, 0.14), FootR=V(0.18, ANKLE, 0.14))
-    P["crouch"]["Head"] = (-30, 0, 0)  # 12-05 b3: was -38 (the flourish's -36 is -28 now): her head clears her hump
+    P["crouch"]["Head"] = (-24, 0, 0)  # 12-06: -24 (b3 -30, was -38): her head clears her rounder chest
     for yaw, pitch, nm in ((LOOK_YAW, LOOK_PITCH[0], "look up L"), (-LOOK_YAW, LOOK_PITCH[1], "look down R")):
         P[nm] = dict(ride(), Head=(pitch, yaw, 0))
     for mood in ("Sleepy", "Smug", "Furious", "Shock"):

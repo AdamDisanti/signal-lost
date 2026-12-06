@@ -20,7 +20,7 @@ The flask heals without a fixed use limit; excessive drinking affects visibility
 | Crystal Caverns | Crystal-infused Cave Beast / Flight Control Module |
 | Return to crash site | Cavendish in a mech / Reactor Core |
 
-**Stage order as built (11-22):** Crash Meadow (the tutorial), the Mudlands, the Desert Dunes, the Crystal Caves, then the finale (the Wasteland). The Mudlands is not in the table above, and the Fog Forest isn't built; see [stage order, themed cars and wyvern flight](#stage-order-themed-cars-and-wyvern-flight-11-22).
+**Stage order (final, Adam 12-05):** Crash Meadow (the tutorial), the Crystal Caves (the knuckles), the Mudlands (the car), the Desert Dunes, then the finale (the Wasteland). The Mudlands is not in the table above, and the Fog Forest is not in the final order; see [final stage order](#final-stage-order-12-05). The 11-22 order it replaces is under [stage order, themed cars and wyvern flight](#stage-order-themed-cars-and-wyvern-flight-11-22).
 
 Win by recovering all four components, defeating the bosses, repairing the ship, and escaping. Levels are handcrafted. HUD includes health, scanner direction/strength, scrap, and objectives. Planned options include control adjustments, audio, save, and quit. Mouse/keyboard is planned; controller support is conditional. Playtesting metrics include play time, deaths, biome times, boss attempts, and resource collection.
 
@@ -726,9 +726,29 @@ Lawson asked for the three desert mini-bosses to be rebuilt as harder, Souls-lea
 - **Open, until the quest pass:** the tasks before each fight (pick up what Briarwing dropped, put out Cindermaw's fires, seal the leaks round Pitchclaw's sump) are the old ones with new names. The pickups along Briarwing's trail are still the old feather props.
 - **Open:** whether the old Chop Shop prefabs (and their test scenes) should be deleted once the new fights are approved.
 
+## Final stage order (12-05)
+
+Adam: "1. tutorial, 2. caves where player unlocks knuckles, 3. swamp where player unlocks the car, 4. desert, 5. final boss in wastelands ... this will be the finalized game level order." It replaces the 11-22 order (tutorial, Mudlands, desert, caves). Melee starts early, so the Gaussian Brass Knuckles (earned in the caves' Knuckle Down quest) come before the Mudlands and the desert.
+
+- **Boats:** the tutorial's boat sails to the Crystal Caves. The caves' dock, which had nowhere to go, sails to the Mudlands once Cavendish's caves wrap-up is done ("CrystalCavesHome"). The Mudlands' boat still sails to the desert. The desert's north boat and its stage exit now go to the Wasteland, which already had an arrival dock.
+- **Unlocks:** the tutorial unlocks the caves, the Cave Axolotl's Flight Control Module unlocks the Mudlands, the Mudlands unlocks the desert (unchanged), and the Core Worm's Engine Core unlocks the finale.
+- **Camps:** every camp shows the tutorial's stand and the stands of each island sailed up to it. The caves camp has the tutorial's and its own four, the Mudlands camp adds the caves' rack, and the desert camp has all ten. Save slots are unchanged (0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands). **Signal Lost > Islands > Link Stage Order** now also adds or removes stand groups in the camps as they stand, without rebuilding the levels.
+- **Stage-skip tool:** tutorial, caves, Mudlands, desert, Wasteland. Skipping past the caves counts the knuckles as earned (`MudlandsProgress.KnucklesFlag`), and skipping past the Mudlands counts the permit, as before.
+- **Text:** Cavendish's last tutorial line now names the caves ("Tomorrow: the Crystal Caves. Mind your head."). The caves' and the desert's wrap-ups already said "the next island"; the Mudlands' wrap-up already names the desert.
+- **Open:**
+  - **Caves difficulty:** the caves were tuned as the fourth stage, after the desert ("a step above Pitchclaw" for the Geode Bear). They are now second, with only the tutorial's upgrades. Adam asked to record this and not retune until a playtest.
+  - **The stand ring** no longer reads clockwise in sailing order (tutorial, Mudlands, desert, caves round the ring). Each set's angles were fitted round its camp's paths and props, so they were kept.
+  - **The tutorial's horizon island** is still the silhouette named `MudlandsIslandSilhouette`; it is only a shape, so it now stands for the caves.
+  - **The Fog Forest and the Navigation Computer:** the design document's Fog Forest is not in the final order, and the mech plan has a Navigation Computer weapon from it. Where (or whether) the Navigation Computer is found is open.
+  - **Car on the caves:** the caves come before the permit, so the car is normally not there. The Cave Axolotl's entrance still parks it if a test brings it.
+- **Checked (12-05):** in a batch copy of the project, Link Stage Order ran (and changed nothing on a second run), Validate Stage Order and the caves' scene and story validators passed, and `tools/unity/StageChainSmoke.cs` sailed the whole chain by boat: tutorial, caves (stands 0, 5-8), Mudlands (0, 5-9, knuckles carried), desert (all ten, knuckles and car carried), Wasteland. Pictures of the three camps showed the new stand sets on clear ground.
+- **Found while testing:**
+  - **Fixed:** `MudBossEncounter` read `PlayerLife.Health` in `OnEnable`, before `PlayerLife.Awake` had set it on some loads, which threw and left the boss without its player-death reset. It now reads the player's `Health` component itself.
+  - **Not fixed (desert revamp, in progress):** the desert's runtime NavMesh build logs "Source mesh DesertRockFin does not allow read access. This will work in playmode in the editor but not in player". In a built game the desert's NavMesh would be missing those rocks. The fix is to turn on Read/Write for that mesh (or leave it out of the NavMesh sources).
+
 ## Stage order, themed cars and wyvern flight (11-22)
 
-The user's three requests, built together. See [islands](islands.md#the-stages), [trophy stands](trophy-stands.md), [the Mudlands](mudlands.md) and [desert bosses](desert-bosses.md#briarwing-the-thorn-wyvern-the-wreck-field).
+**Superseded by the [final stage order](#final-stage-order-12-05) for the order itself.** The user's three requests, built together. See [islands](islands.md#the-stages), [trophy stands](trophy-stands.md), [the Mudlands](mudlands.md) and [desert bosses](desert-bosses.md#briarwing-the-thorn-wyvern-the-wreck-field).
 
 - **The Mudlands is the second stage.** The user: "make the marsh stage the second stage so that the player has access to the car on the following stages". The islands are now sailed Crash Meadow, the Mudlands, the Desert Dunes, the Crystal Caves, then the finale. This settles the Mudlands' "where in the order" question (it was an open question).
   - **Boats:** the tutorial's boat sails to the Mudlands. The Mudlands' dock, which was only an arrival dock, also departs, to the desert, once Clutch is beaten (`StageProgress` "Mudlands"). The desert's north boat sails to the Crystal Caves (it went to the Mudlands since 11-20). The caves' boat still has nowhere to go: the Fog Forest isn't built.
@@ -767,6 +787,147 @@ The user's three requests, built together. See [islands](islands.md#the-stages),
   - **Rebuilt:** the desert camp, the caves' camp and story (its validation passes), the Mudlands level (no scenery moved; only the camp's stands and the dock changed) and Briarwing.
   - **Play mode** (`StageChainSmoke`): the real voyages, tutorial to Mudlands to desert to caves, then the stage skip to the Wasteland, with each camp's stands as above. The permit carried over: the Dune Mule, the Geode Crawler and the Scrap Runner spawn with the usual colliders and seat.
   - **Not checked:** driving each car by hand, the car in the Core Worm ambush or the Axolotl entrance, and playing the Mudlands right after the tutorial for difficulty.
+
+## Combat refinement (12-05)
+
+Adam's decisions, before more final-boss tweaks. Details in [melee rage](melee-rage.md) and [final boss](final-boss.md#taking-less-damage-12-05).
+
+- **Melee from the start:** every player has bare fists (low damage, rage meter, no tricks). The knuckles' tiers are story rewards: I from Amanda's Knuckle Down quest (the caves, stage 2), II from Clutch (the Mudlands), III from Briarwing (early in the desert), so they are maxed by the desert. The team agreed melee goes in early, so it now touches shared systems (the key binding labels, `PlayerGear`'s docs, the caves' item card).
+- **The finisher is gone, replaced by the smash** (left and right click together): a ground smash from Knuckles I; an air slam from II that hits harder and wider the further it falls, with bigger effects; at III both reach further and set off overcharge marks. The V key binding was removed.
+- **Life steal:** knuckle melee damage heals 4/5/6% by tier, up to ×1.5 with rage.
+- **The mech** deals 30% less damage, its wind-ups last 30% longer, and its warnings are brighter and blink before landing.
+- **My calls:** the two clicks count as together within 0.15 s (a punch from the first click is cancelled into the smash; a right click waits that long before pulling); bare fists can't smash; Knuckles I can't air slam; chain lightning doesn't heal; the robots' damage (70%) is unchanged; the fists still need the laser found first.
+- **Found while testing:** `tools/unity/CrystalCavesStorySmoke.cs` fails on main too ("Expected the homecoming, got FinaleLoot"): it never picks up the Cave Axolotl's gill frond, which the story has also needed since 11-20. Not changed here.
+
+## Boss overhaul (12-05)
+
+Adam's request after the combat refinement: a new Blender model for Cavendish's mech, a game-wide laser change, a boss combo for melee, more fodder, and an easier boss. Details in [final boss](final-boss.md#the-boss-overhaul-12-05) and [melee rage](melee-rage.md#the-boss-combo-12-05).
+
+- **Adam's answers to the questions before building:**
+  - The climb is safe and the slam spends the rage; 10 punches.
+  - Bolts fly until they hit, and the mech gets full-body hitboxes.
+  - Spark Ticks are rare, with at most 2 alive.
+  - A glass canopy in the head; the chest reactor is the weak point and fires the laser.
+  - Trim to six attacks.
+  - Hard but fair, about 2–3 deaths for a new player.
+  - Commit the combat refinement first, then build this on its own branch.
+- **The model:** about 20.5 m, Pacific Rim meets a Decepticon, made by a Blender script (`tools/blender/cavendish_mech.py`) through the Blender MCP set up for it (telemetry and all asset/AI-generation integrations off, so nothing third-party comes in). Rigid parts on pivots, animated in code like the other bosses.
+- **The laser:** bolts fly until they hit something (1000 m safety cap). Adam: "If this is a problem later, I'll tweak range again." The scanner's and the aim's ranges follow it.
+- **My calls:**
+  - The freezing sweep became the chest laser (the coolant identity stays with the tidal wave), and its ice became short-lived scorch fire.
+  - Phase 3 has no new attack now that the napalm is cut. Instead it gets a third rocket volley and the double wave.
+  - The combo needs Knuckles II (the magnet pull), opens at 45 m, and the mech is stunned for 3 s after the slam.
+  - The horde comes every 3.5 s, up to 10.
+  - The prefab and scenes still store the old 30 m `shotRange`, which is now ignored.
+- **Ambiguity recorded:** the request said "above 75% rage stacks"; with 10 stacks that is read as 8 or more (7.5 rounded up). The HUD says "RAGE x / 8".
+
+## Boss mechanics (12-06)
+
+Adam's request after playing the overhaul: clean up dead robots' parts, rework the boss combo (hold the grip, a sensible range, no rage refill, a third-person view, every boss, Knuckles III, no one-shots), replace the conduits with Destiny-style shield tasks, make the fight harder, and remake the crashed ship in Blender. Details in [final boss](final-boss.md#shield-tasks-and-balance-12-06), [melee](melee-rage.md#the-boss-combo-every-boss-12-06) and [tutorial core loop](tutorial-core-loop.md#the-crash-site).
+
+- **Adam's answers to the questions before building:**
+  - Shield tasks: one per shield, the first with motes (with decay, replacing ribbons) and the second with a light beam. Missing the timer is a hard wipe.
+  - Combo damage is a share of max health (8% bosses, 12% mini-bosses), with no rage from the landing.
+  - Start range is 12 m, and releasing right click drops the player.
+  - Life steal down and halved in boss fights, plus a harder mech.
+  - The combo works on all bosses at any time, and the third-person view uses the mechanic model.
+  - The ship keeps the same layout with a new model, and the Wasteland gets a burnt version.
+  - Commit the overhaul first, then branch.
+- **My calls:**
+  - **Combo damage:** 40% of the budget is spread over the punches and the rest goes to the slam; the budget stops at the current phase's end.
+  - **Combo hop:** a quarter turn per punch.
+  - **Shield tasks:** 2:30 per shield; up to 3 task robots alive; Lightbearer lasts 30 s. Motes: 3 per Charged kill, decay every 10 s, last 25 s on the ground.
+  - **Breather:** 3 s.
+  - **Robotified bosses:** robotified stage bosses in the Wasteland count as mini-bosses for the combo.
+  - **Ship model:** the generated hull keeps its colliders under the model; the debris models are stretched to the old pieces.
+- **Not covered:** the tutorial's big crab can't be climbed (it isn't a boss component). The Wasteland's scattered debris pieces share the tutorial's clean look.
+
+## Boss instructions, gear keys and god mode (12-06)
+
+Adam's requests after reading how the mirrors work. Details in [final boss](final-boss.md#instructions-the-shield-panel-and-locking-mirrors-12-06), [core player](core-player.md) and [melee](melee-rage.md#controls).
+
+- **Adam's answers to the questions before building:**
+  - Instruction windows show the first time each mechanic comes up in a run, for the robots, motes, mirrors and the boss combo.
+  - While one is open: 5% speed and the overload timer paused.
+  - The finale's tasks and robots move to the side panel; the top bar keeps name, health and phase.
+  - God mode keeps the End cheat and adds immunity.
+  - Q with the scanner out does nothing.
+  - Commit the previous round first, then build this as a second commit.
+- **Gear keys, game-wide:** Q scanner, 1 laser, 2 fists; the mouse wheel cycles laser, scanner, fists. The 1 and 2 keys were the unused "Previous" and "Next" actions, renamed `EquipLaser` and `EquipFists`, plus a new `CycleGear` on the wheel. Both are rebindable in the settings ("Mining laser", "Fists / knuckles"), and "swap" keeps its id as the scanner key.
+- **Immune after a boss combo (bug):** the combo and the fists' slam each saved the player's `Invulnerable` flag and put back what they saved. Holding both buttons through the slam started a fists slam dive mid-fall, which saved "immune" (the combo's) and restored it after the combo had cleared it, so the player stayed immune. Fix: `Health.Guard(owner)` / `Unguard(owner)`, one claim per owner. The combo, the fists, the Mudlands boss entrances, the Chief Toad cutscene and the instruction windows use it. `FinaleSmoke` now starts a fists slam mid-fall and checks the player can be hurt after landing.
+- **My calls:** the windows also stop the 12 s count while the game is paused; the gamepad's d-pad left and right pick the laser and fists (as "Previous" and "Next" were bound).
+
+
+## Compass (12-06, overnight)
+
+Adam: "Many quests throughout the game reference cardinal directions but there is no compass." He chose a strip at the top of the screen. Details in [core player](core-player.md#hud-and-menus).
+
+- **My calls:** north is world +Z (checked against the Mudlands map and the quests that already say "north-west of camp"). The heading readout is a three-digit number with no degree sign, because the HUD font has none. The shared boss bar (`MiniBossHud`), the finale's top bar and the boss-combo panel all moved down 58 reference pixels to make room. The compass hides with the status bar (no player, full-screen menus).
+
+## Boss fight polish (12-06, overnight)
+
+Adam's overnight list; details in [final boss](final-boss.md#no-scrap-the-last-stand-beam-and-the-drone-view-12-06-overnight) and [melee](melee-rage.md#which-boss-the-combo-will-start-on-12-06-overnight).
+
+- **Adam's answers:**
+  - Enemies in the final fight drop no scrap, only the boss mechanic's items.
+  - The last stand beam is an instant wipe.
+- **My calls (worth a look in play):**
+  - **When the last stand fires:** twice, when phase 3 passes 25% and 12% health.
+  - **Strip and warning:** the zone is an 18 m strip through the player. After the slow-motion zoom-out there are 5 s to get out.
+  - **The zoom-out:** 3 s of real time at 10% speed.
+  - **Combo selection:** the outline is a blue column, not a shader outline of the boss's shape. The project has no outline shader, and the column reads on every boss.
+  - **Aim assist:** 14° to select, 28° to stay selected.
+  - **The shared drone camera:** the briefings' drone view circles what the window is about. It is the same camera as the beam's, the worm grab's and the cutscenes'.
+
+## Worm grab (12-06, overnight)
+
+Adam's request: the Sand Worm (and the finale's Mecha-Worm) grabs the player, drags them under, and 30 left clicks punch them out. Details in [desert boss](desert-boss.md#the-grab-12-06-overnight).
+
+- **Adam's numbers:** 1% damage a second, never more than 10%, and 30 punches to get out.
+- **My calls (worth a look in play):**
+  - **Catch radius:** about 3.4 m from the marked spot.
+  - **Time limit:** if the player doesn't punch out, it spits them out after 12 s. With the 10% cap that only matters for players who don't mash.
+  - **Stun lock:** it lasts 1.2 s after the player lets go of the combo.
+  - **Grab weight:** the grab has the same weight as the other moves in every phase.
+  - **Animation:** the Blender rig drives only lift, tilt, jaw and gulp over the code-built body. The worm isn't a skinned mesh, so a full Blender body animation would mean remodelling the boss.
+
+## Wasteland ground and landmarks (12-06, overnight)
+
+Adam: re-texture the Wasteland's ground in Blender and add rocks and structures for more character. Details in [final boss](final-boss.md#the-wastelands-ground-and-landmarks-12-06-overnight).
+
+- **My calls (worth a look):**
+  - **Ground:** the facet palette stays, with detail textures over it. It is not a new smooth splat-mapped terrain, so it still matches the other islands' low-poly look.
+  - **Ruins:** a radio mast, a bunker, pylons, a shack, fuel tanks and a beached ribcage. They hint at people who lived here before the crash, and the ribs foreshadow the sea creature in the ending.
+  - **Placement:** landmarks stay off the story's walking route.
+  - **Scene rebuild:** `Wasteland.unity` was rebuilt by the builder. Any hand edits to that scene on other branches will conflict; the builder is the source of truth.
+
+
+## Cutscenes (12-06, overnight)
+
+Adam's request: a reusable cutscene system, a drone-footage boss intro, a third-person ending, and the tutorial's crash opening redone in the same format. Details in [cutscenes](cutscenes.md).
+
+- **Adam's answers:**
+  - The mechanic, Eugene and the cousins rebuild the ship.
+  - The credits are a black screen reading "[insert credits]" for now.
+- **My calls (worth a look in play):**
+  - **Skipping:** hold Space for half a second, which skips to the next choice or the end. A choice can't be skipped.
+  - **The choice:** keys 1 and 2, or a click.
+  - **The raft:** Cavendish escapes on the Wasteland's existing dock boat (`DockBoat`).
+  - **The whale:** a new creature made in Blender. It is a deep sea-blue sky whale, about 42 m long, with a pale belly, glowing spots down its flanks, a barnacled head and huge pectoral fins it flies with. It breaches mouth-first through the raft, swallows it whole, and flies on up.
+  - **The spare lines:** "Well... karma is a beach." / "He had it coming anyway, I guess."
+  - **Execute:** the mining laser's beam, then a puff of ash and a small scorched heap where he stood.
+  - **The timelapse:** three days and nights in 14 s. The scattered mech parts get hauled away, and the burnt ship swaps to the clean model.
+  - **Goodbyes:** played as E on Eugene, then E on the ship (as asked), with the objective in the quest panel.
+  - **The flight:**
+    - The cockpit is a third-person shot of the mechanic aboard, because the ship model has no interior.
+    - Space is a set 2.6 km above the island: stars, a planet sphere and the flying ship.
+  - **The casino:** named **the Lucky Comet**, and shown on a nav-computer screen before the ship flies there.
+  - **After the card:** "Thanks for playing - press any key" returns to the main menu.
+  - **The tutorial opening:** it is now a drone cutscene (orbit of the wreck, Cavendish at the window, hauled out, two drag shots, black). The camp wake-up is unchanged. The old first-person version stays behind the `droneOpening` toggle on `TutorialStory`.
+- **Open:**
+  - The real credits.
+  - Music for the scenes.
+  - Whether the execute branch should change anything later (it doesn't now: both branches rebuild and fly home).
 
 ## Desert revamp, Act 2: the Speedway (11-23)
 

@@ -18,16 +18,18 @@
 - [Desert story](desert-story.md): Cavendish's three jobs, the mini-bosses' themed arenas, the trophy rack, the Core Worm's lair, its recorded physics collapse and climbing out.
 - [The Mudlands](mudlands.md): the swamp biome and the Drunk Driving ability: layout, three quest lines, six creatures, Kart Kong, Silt the Mudbender, the Sloth Witch and Clutch McCheddar, car upgrades, how to build and test it.
 - [Knuckle Down](caves-knuckle-quest.md): the Crystal Caves quest that earns the Gaussian Brass Knuckles (tier I) before the three jobs: the gauss forge, the punch-only cracked stones at the cave mouth, the report, the carry-over to later stages, the Quartz Bat punch fix, and what was checked.
-- [Melee, rage and Moon Shoes](melee-rage.md): (final boss level and melee arena only) bare fists on Q, the Gaussian Brass Knuckles (magnet lunge, overcharge marks, chain lightning, the magnet pull, finishers), rage stacks from kills, the Moon Shoes' double jump, and the melee test arena.
+- [Melee, rage and Moon Shoes](melee-rage.md): (final boss level and melee arena only) bare fists on 2, the Gaussian Brass Knuckles (magnet lunge, overcharge marks, chain lightning, the magnet pull, finishers), rage stacks from kills, the Moon Shoes' double jump, and the melee test arena.
 - [Player body](player-body.md): the whole mechanic in the world, modelled, rigged and animated in Blender to match the gear-menu figure; in first person only his shadow shows, walking, running and hanging limp from the propeller hat as it drags him about.
 - [Propeller hat](propeller-hat.md): the flying hat (H): take off, steer and climb for a set time, glide down softly, then a cooldown; the Blender model with its spinning propeller, the HUD panel, and how to turn it into an upgrade the player buys.
 - [Final boss](final-boss.md): the final level plan (the crash-site island laid waste, Cavendish's mech built from the stolen parts, a raid-style three-phase fight) and the first playable slice: the arena, the phase 1 weapons and conduit task, Eugene's crew call-in, and the playtest loadout.
+- [Cutscenes](cutscenes.md): the reusable drone-footage cutscene system (shots, lines, choices, puppets, skipping) and the scenes built with it: the tutorial crash, the boss intro and the ending.
 - [Cavendish as a capybara](cavendish-capybara.md): the Blender-made, low-poly capybara in a space suit and clear helmet; its prefab, builder and place in the Testing Sandbox.
 - [Chief Toad](chief-toad.md): the pond boss for the tutorial meadow (in its own test arena for now): water beam, water blades, jump slam and splash wave, stunning scream, three phases, cooling-system drop.
 - [Fire effect](fire-effect.md): the reusable particle fire (and sand/smoke/spark bursts) for stage design and gameplay.
 - [Liquid effects](liquid-effects.md): the molten lava and fluid puddle (oil, coolant) shaders Lawson approved for reuse, and how to set them up.
 - [Performance](performance.md): the 12-05 optimisation pass (the HUD's per-frame garbage, VSync, scene searches), measured frame times per scene, what is still unmeasured (GPU), and rules for new code.
 - [Tutorial](tutorial.md): the 10-22 tutorial: crash opening, hidden gear, the big crab and its ten cousins, the merchant's shop; how the level is generated and tested.
+- [Full-game playtest](playtest.md): how the team plays the whole game (editor or build), the route, the testing tools, what to look at and how to report.
 - [Demo build](demo-build.md): building the Mac and Windows demo (title screen + Tutorial Demo), what testers get, and the Windows module and Mac universal-build notes.
 - [Scrap, upgrades and the shop](upgrades.md): the four scrap models, the tutorial and Crystal Caves upgrades and supplies, Bucket & Barter, the four-tab pockets with the 3D mechanic, and how to add upgrades.
 - [Shared player, HUD and menus](core-player.md): the Player/GameSystems prefabs, hands, status-bar HUD, pause menu, settings and title screen, and how to move a scene onto them.
@@ -42,4 +44,4 @@
 - [Assets](assets.md): asset attribution register.
 - [Original game design document](reference/Game%20Design%20Document.docx): supplied reference, preserved unchanged.
 
-Optional Obsidian: open this `docs/` folder as a vault. Use ordinary Markdown links so GitHub and other editors work too. Vault settings and deleted-note trash are local and ignored; no plugins or shared Obsidian configuration are required.
+Optional Obsidian: open this `docs/` folder as a vault and start at [Home](Home.md), which links every page through five topic hubs (`hubs/`). Use ordinary Markdown links so GitHub and other editors work too. Vault settings and deleted-note trash are local and ignored; no plugins or shared Obsidian configuration are required.

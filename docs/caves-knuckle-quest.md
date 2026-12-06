@@ -4,6 +4,8 @@ Branch `feature/caves-knuckle-quest` (12-02, from `main` at the sound-polish mer
 
 Before this branch the knuckles and fists only existed in the final boss level and the melee test arena ([melee rage](melee-rage.md)). Nothing in story play unlocked them.
 
+**Update (12-05, combat refinement):** the player now has **bare fists from the start** (no knuckles, low damage), so the forge upgrades the fists to Knuckles I rather than adding them. The caves are now the second stage. Knuckles II comes from beating Clutch in the Mudlands and III from beating Briarwing in the desert, and the V finisher became the smash (left and right click together). The forge's item card now also lists the ground smash and the healing. See [melee rage](melee-rage.md). Below, "no fists before the quest" is out of date; the rest stands.
+
 ## What the player does
 
 1. **Talk to Cavendish.** His welcome now ends by sending you to a gauss forge below the camp, to the west. The scanner wakes up here (it used to wake on job 1), points at the forge, and the respawn moves to the camp fire.

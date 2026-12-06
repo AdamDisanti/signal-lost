@@ -57,7 +57,7 @@ namespace SignalLost.Mudlands
         public DrunkCar Car => car;
         /// <summary>
         /// The permit is in the pockets, or was earned earlier this session (<see cref="MudlandsProgress.PermitFlag"/>):
-        /// the Mudlands is the second stage, so the car comes along to every stage after it (11-22).
+        /// the car comes along to every stage after the Mudlands (the third stage in the final order, 12-05).
         /// </summary>
         public bool Unlocked => (pockets != null && pockets.HasKeyItem(KeyItems.LearnersPermit)) || MudlandsProgress.Has(MudlandsProgress.PermitFlag);
         public float CooldownRemaining => Mathf.Max(0f, cooldownUntil - Time.time);

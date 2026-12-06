@@ -44897,8 +44897,8 @@ MonoBehaviour:
   landing: {fileID: 6531224029315524123}
   boarding: {fileID: 2441989619665564295}
   alsoDeparts: 0
-  destinationScene: CrystalCaves
-  destinationName: the Crystal Caves
+  destinationScene: Wasteland
+  destinationName: the Wasteland
   requiredStage: Desert
   lockedMessage: Recover the Engine Core before you set sail.
 --- !u!1 &4714102671113362818

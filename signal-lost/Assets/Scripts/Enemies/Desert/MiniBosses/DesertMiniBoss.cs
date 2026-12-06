@@ -73,6 +73,8 @@ namespace SignalLost.Enemies.Desert
         public float PhaseTwoAt => phaseTwoAt;
         /// <summary>False for a mini-boss without this two-phase system (the duel bosses run their own phases).</summary>
         public virtual bool HasPhaseTwo => true;
+        /// <summary>The island's main boss (8% of its health per boss combo) rather than a mini-boss (12%); robot copies in the finale count as mini-bosses.</summary>
+        public virtual bool IsStageBoss => false;
         /// <summary>False to skip its own top-of-screen boss bar (the four cave beetles share their band's bar instead).</summary>
         public virtual bool ShowsBossBar => true;
         /// <summary>Health fraction where a third phase starts, or 0 when the boss has only two (the boss bar's second notch).</summary>
@@ -128,6 +130,11 @@ namespace SignalLost.Enemies.Desert
         {
             base.OnEnable();
             Health.Damaged += NoteBodyHit;
+            // The knuckles' boss combo works on every boss and mini-boss (Adam, 12-06), any time it's fighting.
+            SignalLost.Melee.BossClimbTarget.Attach(this, Health, displayName,
+                () => Engaged && !IsDead && !InPhaseShift,
+                () => !IsStageBoss || GetComponent<SignalLost.Finale.Robotify>() != null,
+                () => SignalLost.Melee.BossClimbs.FloorFromMarks(Health, PhaseMarks));
         }
 
         protected override void OnDisable()

@@ -823,7 +823,7 @@ namespace SignalLost.Editor
             {
                 Name = "DesertDepartureDock", Start = departure, Seaward = Vector2.up, Length = 16f,
                 Role = SignalLost.World.IslandDock.Role.Departure, IslandName = "The Desert Dunes",
-                DestinationScene = StageOrderLinker.CavesScene, DestinationName = "the Crystal Caves", RequiredStage = SignalLost.Progression.StageProgress.Desert,
+                DestinationScene = StageOrderLinker.WastelandScene, DestinationName = StageOrderLinker.WastelandName, RequiredStage = SignalLost.Progression.StageProgress.Desert, // the last island before the finale (12-05)
                 LockedMessage = "Recover the Engine Core before you set sail."
             }, SeaLevel, Ground, 20261110);
 

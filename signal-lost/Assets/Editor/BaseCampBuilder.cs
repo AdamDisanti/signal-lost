@@ -30,8 +30,8 @@ namespace SignalLost.Editor
         /// </summary>
         public enum StandSet { Tutorial, Desert, Caves, Mudlands }
 
-        /// <summary>The order the islands are sailed (11-22: the Mudlands is the second stage).</summary>
-        public static readonly StandSet[] SailOrder = { StandSet.Tutorial, StandSet.Mudlands, StandSet.Desert, StandSet.Caves };
+        /// <summary>The order the islands are sailed (final order, Adam 12-05: the tutorial, the caves, the Mudlands, the desert).</summary>
+        public static readonly StandSet[] SailOrder = { StandSet.Tutorial, StandSet.Caves, StandSet.Mudlands, StandSet.Desert };
 
         /// <summary>
         /// The stand sets a level's camp shows besides the tutorial's (which comes with the base camp prefab): every level
@@ -46,7 +46,9 @@ namespace SignalLost.Editor
         }
 
         // The stands ring the fire 7 m out: each level's grouped 11 degrees apart, with wide gaps between levels, so the
-        // order they were earned reads clockwise round the ring from the north (tutorial, Mudlands, desert, caves). Degrees
+        // order they were earned read clockwise round the ring from the north under the 11-22 order (tutorial, Mudlands,
+        // desert, caves). The final order (12-05: tutorial, caves, Mudlands, desert) kept the angles, which were each fitted
+        // round a camp's paths and props, so the ring no longer reads in sailing order (an open item in docs/design.md). Degrees
         // from east, counter-clockwise (90 = north). Kept clear of the tent (~125), the caves' cave-mouth path (~150) and
         // dock path (~210), the desert's dock (south) and the desert's sun shade (east, inside 4.4 m).
         private const float StandRadius = 7f;
@@ -55,7 +57,7 @@ namespace SignalLost.Editor
             new[] { 75f },                // tutorial: north
             new[] { -11f, 0f, 11f, 22f }, // desert: east
             new[] { 285f, 296f, 307f, 318f }, // crystal caves: south-east
-            new[] { 48f },                // mudlands: north-east, between the tutorial's and the desert's (sailed second, 11-22)
+            new[] { 48f },                // mudlands: north-east, between the tutorial's and the desert's (placed for the 11-22 order)
         };
         private static readonly string[] StandGroupNames = { "Trophy Stands", RackName, "Crystal Caves Rack", "Mudlands Stand" };
         private const string MudStandFolder = "Assets/Prefabs/Core/MudlandsStand";
@@ -205,9 +207,11 @@ namespace SignalLost.Editor
             jarBox.center = new Vector3(0.2f, 0.35f, 0f);
             jarBox.size = new Vector3(1.1f, 0.7f, 0.6f);
 
-            // The tutorial's wooden stand, the Mudlands' bog-plank one (sailed before the desert since 11-22), and the
-            // desert's four driftwood ones east of the fire (the Chop Shop's three and the Core Worm's) under a driftwood sign.
+            // The tutorial's wooden stand, the caves' crystal rack and the Mudlands' bog-plank stand (both sailed before the
+            // desert, final order 12-05), and the desert's four driftwood ones east of the fire (the Chop Shop's three and the
+            // Core Worm's) under a driftwood sign.
             Transform shelf = AddStands(root.transform, StandSet.Tutorial);
+            Transform cavesRack = AddStands(root.transform, StandSet.Caves);
             Transform mudStand = AddStands(root.transform, StandSet.Mudlands);
             Transform rack = AddStands(root.transform, StandSet.Desert);
             var signAt = new Vector3(8.36f, 0f, 0.8f); // behind the middle of the desert's stands
@@ -235,7 +239,7 @@ namespace SignalLost.Editor
             camp.FindProperty("merchantSeat").objectReferenceValue = merchantSeat;
             camp.FindProperty("cavendishStand").objectReferenceValue = cavendishStand;
             camp.FindProperty("merchantStand").objectReferenceValue = merchantStand;
-            Transform[] order = { pit, rug, cavendishLog, otherLog, tent, shade, supplies, barrel, jars, shelf, mudStand, rack, fire };
+            Transform[] order = { pit, rug, cavendishLog, otherLog, tent, shade, supplies, barrel, jars, shelf, cavesRack, mudStand, rack, fire };
             SerializedProperty list = camp.FindProperty("pieces");
             list.arraySize = order.Length;
             for (int i = 0; i < order.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = order[i];

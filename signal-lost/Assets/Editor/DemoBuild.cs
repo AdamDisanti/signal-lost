@@ -30,13 +30,38 @@ namespace SignalLost.Editor
         public static string[] Scenes => new[] { CoreSceneSetup.MainMenuPath, TutorialLevelBuilder.ScenePath };
 
         [MenuItem("Signal Lost/Build/Mac Demo")]
-        public static void Mac() => Build(BuildTarget.StandaloneOSX, "Mac/Signal Lost Demo.app", "SignalLostDemo-Mac.zip");
+        public static void Mac() => Build(BuildTarget.StandaloneOSX, "Mac/Signal Lost Demo.app", "SignalLostDemo-Mac.zip", Scenes, Version);
 
         [MenuItem("Signal Lost/Build/Windows Demo (.exe)")]
-        public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Windows/Signal Lost Demo.exe", "SignalLostDemo-Windows.zip");
+        public static void Windows() => Build(BuildTarget.StandaloneWindows64, "Windows/Signal Lost Demo.exe", "SignalLostDemo-Windows.zip", Scenes, Version);
 
         public static void MacBatch() => Batch(Mac);
         public static void WindowsBatch() => Batch(Windows);
+
+        // ---------- The full game, for team playtests (12-06) ----------
+
+        public const string PlaytestVersion = "0.2.0-playtest";
+
+        /// <summary>
+        /// Every island in story order (Adam's final order, 12-05): the title screen, the tutorial meadow, the Crystal
+        /// Caves, the Mudlands, the Desert Dunes and the Wasteland (the finale and the ending). Sailing works between
+        /// them; the testing tools (End, the arrow keys, ]) stay in, so testers can jump ahead.
+        /// </summary>
+        public static string[] FullGameScenes => new[]
+        {
+            CoreSceneSetup.MainMenuPath, TutorialLevelBuilder.ScenePath,
+            "Assets/Scenes/Large Areas/CrystalCaves.unity", "Assets/Scenes/Large Areas/Mudlands.unity",
+            "Assets/Scenes/Large Areas/DesertDunes.unity", "Assets/Scenes/Large Areas/Wasteland.unity",
+        };
+
+        [MenuItem("Signal Lost/Build/Mac Full Game (playtest)")]
+        public static void MacFullGame() => Build(BuildTarget.StandaloneOSX, "MacFull/Signal Lost Playtest.app", "SignalLostPlaytest-Mac.zip", FullGameScenes, PlaytestVersion);
+
+        [MenuItem("Signal Lost/Build/Windows Full Game (playtest, .exe)")]
+        public static void WindowsFullGame() => Build(BuildTarget.StandaloneWindows64, "WindowsFull/Signal Lost Playtest.exe", "SignalLostPlaytest-Windows.zip", FullGameScenes, PlaytestVersion);
+
+        public static void MacFullGameBatch() => Batch(MacFullGame);
+        public static void WindowsFullGameBatch() => Batch(WindowsFullGame);
 
         private static void Batch(Action build)
         {
@@ -53,11 +78,13 @@ namespace SignalLost.Editor
         }
 
         /// <summary>The player settings every demo build uses (also saved to the project, so the editor shows them).</summary>
-        public static void Configure()
+        public static void Configure() => Configure(Version);
+
+        private static void Configure(string version)
         {
             PlayerSettings.productName = ProductName;
             PlayerSettings.companyName = "Signal Lost";
-            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.bundleVersion = version;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.signallost.demo");
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
@@ -76,14 +103,14 @@ namespace SignalLost.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static void Build(BuildTarget target, string relativePath, string zipName)
+        private static void Build(BuildTarget target, string relativePath, string zipName, string[] scenes, string version)
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
                 throw new InvalidOperationException($"{target} builds need its module: Unity Hub > Installs > 6000.6.2f1 > Add modules > " +
                                                     (target == BuildTarget.StandaloneOSX ? "Mac Build Support (Mono)." : "Windows Build Support (Mono)."));
-            foreach (string scene in Scenes)
-                if (!File.Exists(scene)) throw new InvalidOperationException("Missing demo scene " + scene);
-            Configure();
+            foreach (string scene in scenes)
+                if (!File.Exists(scene)) throw new InvalidOperationException("Missing scene " + scene);
+            Configure(version);
 
             string path = Path.Combine(Output, relativePath);
             string folder = Path.GetDirectoryName(path);
@@ -91,7 +118,7 @@ namespace SignalLost.Editor
             Directory.CreateDirectory(folder);
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = Scenes,
+                scenes = scenes,
                 locationPathName = path,
                 target = target,
                 options = BuildOptions.None

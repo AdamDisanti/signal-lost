@@ -31,6 +31,9 @@ namespace SignalLost.Enemies.Caves
     /// </summary>
     public sealed class CaveAxolotl : DuelBoss, IScannerDisruptable
     {
+        /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
+        public override bool IsStageBoss => true;
+
         public const string Stage = ShardMole.Stage;
         public const string MainPart = "Flight Control Module";
         private const float BallRadius = 1.3f;
@@ -446,7 +449,7 @@ namespace SignalLost.Enemies.Caves
             foreach (Renderer r in part.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             foreach (Collider c in part.GetComponentsInChildren<Collider>(true)) Destroy(c);
             foreach (Health h in part.GetComponentsInChildren<Health>(true)) Destroy(h);
-            EngineCorePickup.Create(part, MainPart, ClampToArena(transform.position + transform.forward * 3f), "NextStage", Stage);
+            EngineCorePickup.Create(part, MainPart, ClampToArena(transform.position + transform.forward * 3f), SignalLost.Progression.StageProgress.Mudlands, Stage); // the caves' next island (final order, 12-05)
         }
 
         protected override void OnMoveEnded()

@@ -122,7 +122,7 @@ namespace SignalLost.Player
         public bool HasControl => captured && !menuOpen && Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
 
         /// <summary>Free to take off with the hat: walking normally (not cheat-flying, stunned or lunging).</summary>
-        public bool CanStartHat => enabled && playerMap != null && controller.enabled && !SignalLost.Core.CheatMode.Enabled && !IsStunned && !IsLunging;
+        public bool CanStartHat => enabled && playerMap != null && controller.enabled && !SignalLost.Core.CheatMode.Enabled && !IsStunned && !IsLunging && !Held;
 
         /// <summary>
         /// The hat starts: out of any slide or crouch, and up at <paramref name="liftOff"/> m/s at least. This flight can
@@ -135,6 +135,33 @@ namespace SignalLost.Player
             if (crouched) TryStand();
             if (lungeUntil > 0f) EndLunge();
             verticalSpeed = Mathf.Max(verticalSpeed, liftOff);
+        }
+
+        /// <summary>
+        /// Held in place by something else that sets the player's position each frame (the knuckles' boss combo, climbing
+        /// the Wasteland mech): no walking, jumping or gravity, and the body's collider is off so it can sit against the
+        /// boss. Looking still works. <see cref="Release"/> lets go with a push.
+        /// </summary>
+        public bool Held { get; private set; }
+
+        private Vector3 releaseVelocity;
+        private bool releasing;
+
+        public void Hold()
+        {
+            Held = true;
+            lungeUntil = 0f;
+            sliding = false;
+            if (crouched) TryStand();
+        }
+
+        /// <summary>Lets go after <see cref="Hold"/>, carrying on at <paramref name="velocity"/> (it falls from there).</summary>
+        public void Release(Vector3 velocity)
+        {
+            if (!Held) return;
+            Held = false;
+            releaseVelocity = velocity;
+            releasing = true;
         }
 
         public bool IsCrouched => crouched;
@@ -195,6 +222,7 @@ namespace SignalLost.Player
 
         public void ResetMotion()
         {
+            Held = releasing = false;
             verticalSpeed = pitch = 0f;
             momentum = Vector3.zero;
             sliding = false;
@@ -310,12 +338,26 @@ namespace SignalLost.Player
                 Fly(canMove);
                 return;
             }
+            if (Held)
+            {
+                if (controller.enabled) controller.enabled = false;
+                verticalSpeed = 0f;
+                momentum = Vector3.zero;
+                IsRunning = false;
+                return;
+            }
             if (!controller.enabled)
             {
-                // Back from flying: walk (and fall) again from here.
+                // Back from flying or being held: walk (and fall) again from here.
                 controller.enabled = true;
                 verticalSpeed = 0f;
                 momentum = Vector3.zero;
+            }
+            if (releasing)
+            {
+                releasing = false;
+                momentum = new Vector3(releaseVelocity.x, 0f, releaseVelocity.z);
+                verticalSpeed = releaseVelocity.y;
             }
             if (Hat != null && Hat.Airborne)
             {

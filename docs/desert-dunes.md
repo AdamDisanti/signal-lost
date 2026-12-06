@@ -44,7 +44,7 @@ The flask and drinking are **not** in this level. They live in `TutorialPlayer`,
 2. You start in the south canyon facing north, with Cavendish beside you. The HUD shows 100 / 100 and the objective.
 3. Walk out into the dunes. The slopes are walkable, the facets read as low-poly, and the far edges fade into warm haze.
 4. Wade out from any beach. Past about 1.3 m deep the screen fades and you are put back on land with 15 less health.
-5. Press **Q**: the laser disappears and the scanner comes up, fully visible. Walk toward the Wreck Field (west). The proximity bar and beep cadence change as the selected crab's signal strength changes; the scanner does not show a direction. Press **Q** again: the scanner goes down and the laser comes back. Clicking while scanning does nothing.
+5. Press **Q**: the laser disappears and the scanner comes up, fully visible. Walk toward the Wreck Field (west). The proximity bar and beep cadence change as the selected crab's signal strength changes; the scanner does not show a direction. Press **1**: the scanner goes down and the laser comes back (12-06; Q again does nothing). Clicking while scanning does nothing.
    - Start charging a shot (hold right click), then press **Q**: the charge is cancelled and nothing fires.
 6. Fight the crabs at all three sites. They chase, attack, and stay dead when defeated.
 7. Die to a crab: you return to the entrance with full health.

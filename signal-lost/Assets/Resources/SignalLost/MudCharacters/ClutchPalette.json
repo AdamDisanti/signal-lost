@@ -134,7 +134,7 @@
   },
   {
    "key": "clutch3_head",
-   "triangles": 644
+   "triangles": 660
   },
   {
    "key": "clutch3_ear_l",
@@ -146,7 +146,7 @@
   },
   {
    "key": "clutch3_hand_l",
-   "triangles": 118
+   "triangles": 154
   },
   {
    "key": "clutch3_ear_r",
@@ -158,7 +158,7 @@
   },
   {
    "key": "clutch3_hand_r",
-   "triangles": 118
+   "triangles": 154
   },
   {
    "key": "clutch2_bandana_tail",
@@ -182,7 +182,7 @@
   },
   {
    "key": "clutch2_boot",
-   "triangles": 118
+   "triangles": 138
   },
   {
    "key": "clutch4_eye",

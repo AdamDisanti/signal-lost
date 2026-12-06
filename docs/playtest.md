@@ -1,0 +1,74 @@
+# Full-game playtest
+
+From 12-06 the whole game is on `main` and can be played start to finish: the title screen, the crash, the four islands in story order, the final boss, and the ending.
+
+Back to [Project](hubs/Project.md). Build details are in [demo build](demo-build.md#the-full-game-for-team-playtests-12-06).
+
+## Getting the game
+
+Play it in the Unity editor:
+
+1. Pull `main`.
+2. Open `signal-lost/` in Unity 6000.6.2f1.
+3. Open `Scenes/MainMenu.unity` and press Play.
+4. Choose New Game.
+
+Every island is in Build Settings, so the boats load each next scene in the editor, just as they would in a build. After the Chief Toad, the tutorial sends you to the boat. The "Thanks for playing" card only appears in the two-scene demo build. The ending returns to the title screen.
+
+You can also press Play in any island's scene to start there. A build isn't needed yet; if you do want one, see [demo build](demo-build.md#the-full-game-for-team-playtests-12-06).
+
+## The route
+
+| # | Island | Scene | Ends with | Docs |
+| --- | --- | --- | --- | --- |
+| 1 | Crash Meadow (tutorial) | `Scenes/Tutorial/Tutorial Demo.unity` | The Chief Toad; the boat to the caves | [tutorial](tutorial.md) |
+| 2 | Crystal Caves | `Scenes/Large Areas/CrystalCaves.unity` | Knuckle Down (the Gaussian Brass Knuckles, tier I), then the Cave Axolotl and its Flight Control Module | [Crystal Caves](crystal-caves.md), [Knuckle Down](caves-knuckle-quest.md) |
+| 3 | Mudlands | `Scenes/Large Areas/Mudlands.unity` | Three quest lines and their bosses (Kart Kong, Silt the Mudbender, the Sloth Witch, Clutch McCheddar); Drunk Driving | [Mudlands](mudlands.md) |
+| 4 | Desert Dunes | `Scenes/Large Areas/DesertDunes.unity` | Act 2 and Cindermaw, then the Core Worm and the Engine Core | [desert revamp](desert-revamp.md), [desert boss](desert-boss.md) |
+| 5 | Wasteland | `Scenes/Large Areas/Wasteland.unity` | Cavendish's mech, then the [ending](cutscenes.md#the-ending) | [final boss](final-boss.md) |
+
+You sail between islands from each camp's dock once its stage is cleared.
+
+## Testing tools
+
+These work in the editor and in the playtest build. Please say in your report if you used one.
+
+| Key | Tool |
+| --- | --- |
+| **Right / Left arrow** | Next / previous island. Everything before the island you land on counts as finished: its parts, trophies and knuckle tiers. |
+| **End** | Cheat (god) mode: you take no damage, your hits do 9999, and you fly and pass through walls. |
+| **]** | Desert: skip Act 1 and go to Cavendish's camp as Act 2 starts. |
+| **Hold Space** | Skip a cutscene (to its next choice, or its end). |
+
+**Upgrades and pockets don't carry between scenes yet**, because there is no save system. On the Wasteland the playtest loadout gives every upgrade, so the final fight is tested as intended.
+
+## What to look at
+
+- **Flow:** can you get from each island to the next without getting stuck? Note anywhere you didn't know what to do.
+- **Difficulty:** deaths per boss, and anything that felt unfair or too easy. The final boss is meant to be hard (a new player should expect a handful of deaths).
+- **New since 12-06:**
+  - The crash opening and the boss intro are now drone-footage [cutscenes](cutscenes.md).
+  - The ending has a spare / execute choice. Please play both.
+  - The compass at the top of the screen.
+  - The Sand Worm's grab (mash left click to escape).
+  - The last stand beam.
+  - The Wasteland's new ground and landmarks.
+- **Performance:** stutters, freezes or low frame rates, with the island and what was happening. See [performance](performance.md).
+
+## Reporting
+
+Open a GitHub issue for each problem. Include:
+
+- the island and roughly where;
+- what you did, what you expected and what happened;
+- a screenshot or clip if you can;
+- whether you used a testing tool.
+
+After the tutorial, send `tutorial-times.csv` too (the end card shows where it is).
+
+## Known issues
+
+- The real credits aren't in yet. The ending fades to "[insert credits]", and any key returns to the title screen.
+- The ending's cockpit shot shows the mechanic standing on the ship's hull, because the ship has no interior.
+- There is no music in the cutscenes yet.
+- No save system: quitting loses progress, and upgrades don't carry between islands.

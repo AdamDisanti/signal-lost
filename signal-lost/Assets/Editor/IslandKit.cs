@@ -243,7 +243,7 @@ namespace SignalLost.Editor
             public string IslandName = "";
             public string DestinationScene = "", DestinationName = "the next island", RequiredStage = "";
             public string LockedMessage = "The boat isn't ready to sail yet.";
-            /// <summary>An arrival dock whose boat also sails on (the caves' and, since 11-22, the Mudlands').</summary>
+            /// <summary>An arrival dock whose boat also sails on (the caves' and the Mudlands').</summary>
             public bool AlsoDeparts;
             public DockLook Look = DockLook.Timber;
         }

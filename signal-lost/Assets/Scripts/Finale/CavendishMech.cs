@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using SignalLost.Combat;
 using SignalLost.Effects;
 using SignalLost.Enemies.Desert;
+using SignalLost.Melee;
 using SignalLost.Mudlands;
 using SignalLost.Player;
 using UnityEngine;
@@ -13,91 +14,119 @@ using Random = UnityEngine.Random;
 namespace SignalLost.Finale
 {
     /// <summary>
-    /// The final boss (docs/final-boss.md): Cavendish piloting a mech built from the ship parts the player handed him.
-    /// Three phases, raid style:
+    /// The final boss (docs/final-boss.md): Cavendish piloting a 20 m mech (<see cref="MechModel"/>) built from the ship
+    /// parts the player handed him. Three phases, raid style:
     /// <list type="bullet">
     /// <item>each phase is a damage window; at its threshold (66%, then 33%) a shield goes up and the mech kneels,
     /// hunched over, to <b>repair</b> itself (Adam, 11-10): immune and stationary, welding, sending only an occasional
     /// light rocket volley, while the player fights the robot mini-bosses it sent in and breaks the conduits
     /// (<see cref="FinaleEncounter"/> runs that and calls <see cref="BreakShield"/>);</item>
-    /// <item>the next phase is faster and, as the fight is built out, adds weapons;</item>
+    /// <item>the next phase is a little faster and adds weapons;</item>
     /// <item>dying restarts the current phase (<see cref="ResetToPhase"/>), not the fight.</item>
     /// </list>
-    /// Phase 1's weapons (built): the <b>Cooling System</b> freezing sweep (a wedge on the ground, then a beam across
-    /// it that leaves ice), the <b>Engine Core</b> thruster charge (a strip, then a dash that leaves fire) and a stomp
-    /// if you stand under it. The glowing <b>Reactor Core</b> on the chest takes extra damage.
+    /// Six attacks (Adam, 12-05): the <b>chest laser</b> sweep from the reactor, the shoulder pods' <b>rocket
+    /// barrage</b>, a <b>stomp</b> if you stand under it and the <b>thruster charge</b>; phase 2 adds the Cooling
+    /// System's <b>tidal wave</b> and the reactor's <b>scrap magnet</b>. Every attack is telegraphed on the ground,
+    /// and the mech takes a breather after each (tuned "hard but fair": about 2-3 deaths for a new player).
+    /// The glowing <b>Reactor Core</b> on the chest takes extra damage. Hitboxes cover the whole body, so every bolt
+    /// that touches it counts. With the knuckles and enough rage the player can climb it in a <b>boss combo</b>
+    /// (<see cref="IBossClimb"/>): it stops attacking and struggles while they punch their way up to the canopy.
     /// The Drunk Driving car always blows up on it; the blast hurts (not while shielded) but never stuns it.
-    /// It doesn't derive from <see cref="DesertMiniBoss"/>: that base resets to full health on a death and has two phases.
-    /// All numbers are first guesses for a fight of at most 15 minutes, to tune in play.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(NavMeshAgent))]
-    public sealed class CavendishMech : MonoBehaviour, IVehicleReactive, ICarBlastReactive
+    public sealed class CavendishMech : MonoBehaviour, IVehicleReactive, ICarBlastReactive, IBossClimb
     {
         public enum State { Dormant, Waking, Fighting, Staggered, Defeated }
 
+        private const float ShieldRadius = 12.5f;
+
         [SerializeField] private string displayName = "Cavendish";
-        [Tooltip("Cavendish's model, seated in the cockpit.")]
+        [Tooltip("The mech's model (Prefabs/Enviornment objects/Wasteland/Models/CavendishMech.fbx).")]
+        [SerializeField] private GameObject model;
+        [Tooltip("Cavendish's model, standing in the canopy.")]
         [SerializeField] private GameObject pilotPrefab;
 
         [Header("Phases")]
         [Tooltip("Health fractions where the shield goes up (end of phase 1, end of phase 2).")]
         [SerializeField] private float[] shieldAt = { 0.66f, 0.33f };
         [Tooltip("Attack speed per phase (1, 2, 3).")]
-        [SerializeField] private float[] tempo = { 1f, 1.2f, 1.4f };
+        [SerializeField] private float[] tempo = { 1f, 1.1f, 1.2f };
         [Tooltip("Attack speed while shielded, so the player has room to do the task.")]
         [SerializeField, Range(0.3f, 1f)] private float shieldedTempo = 0.7f;
         [SerializeField, Min(1f)] private float reactorMultiplier = 1.5f;
 
-        // Tuned "very hard" (Adam, 11-09: a new player should expect 5+ deaths): it hits hard, its warnings cover big
-        // areas, it moves fast, and fire stays on the ground.
-        [Header("Movement")]
-        [SerializeField, Min(0.5f)] private float walkSpeed = 6.5f;
-        [SerializeField, Min(4f)] private float preferredRange = 14f;
-        [SerializeField, Min(10f)] private float turnRate = 120f;
-        [SerializeField, Min(0f)] private float attackGap = 0.9f;
+        [Header("Pacing (Adam, 12-05: hard but fair, 2-3 deaths for a new player)")]
+        [Tooltip("Every attack's wind-up and warning lasts this much longer, so its telegraph is easier to read and dodge.")]
+        [SerializeField, Range(1f, 3f)] private float windupScale = 1.8f;
+        [Tooltip("Every attack's cooldown lasts this much longer, so it attacks less often.")]
+        [SerializeField, Range(1f, 3f)] private float cooldownScale = 1.8f;
+        [Tooltip("The breather after every attack (seconds at phase 1's tempo) before it can start another.")]
+        [SerializeField, Min(0f)] private float attackGap = 3f; // (12-06: 4.5 s made it too easy)
 
-        [Header("Cooling System: freezing sweep")]
-        [SerializeField] private float sweepWindup = 1.3f, sweepTime = 2f, sweepRange = 32f, sweepHalfAngle = 55f, sweepCooldown = 5f;
-        [SerializeField] private float sweepDamage = 11f, sweepTick = 0.15f, sweepWidth = 2.6f;
-        [SerializeField] private float iceRadius = 3.6f, iceLife = 12f, iceSlow = 0.5f;
+        [Header("Movement")]
+        [SerializeField, Min(0.5f)] private float walkSpeed = 5f;
+        [SerializeField, Min(4f)] private float preferredRange = 16f;
+        [SerializeField, Min(10f)] private float turnRate = 90f;
+
+        [Header("Reactor: chest laser sweep")]
+        [SerializeField] private float laserWindup = 1.3f, laserTime = 2.2f, laserRange = 34f, laserHalfAngle = 50f, laserCooldown = 6f;
+        [SerializeField] private float laserDamage = 10f, laserTick = 0.15f, laserWidth = 2.6f;
+        [SerializeField] private FireStyle scorch = new FireStyle { damage = 6f, interval = 0.5f, duration = 4f, smoke = 0.4f, fierceness = 0.5f };
 
         [Header("Engine Core: thruster charge")]
-        [SerializeField] private float chargeWindup = 1f, chargeSpeed = 32f, chargeMaxLength = 42f, chargeWidth = 9f, chargeCooldown = 6f;
-        [SerializeField] private float chargeDamage = 40f, chargeShove = 9f;
-        [SerializeField] private FireStyle fireTrail = new FireStyle { damage = 9f, interval = 0.5f, duration = 22f, smoke = 0.5f, fierceness = 0.7f };
+        [SerializeField] private float chargeWindup = 1f, chargeSpeed = 26f, chargeMaxLength = 42f, chargeWidth = 9f, chargeCooldown = 7f;
+        [SerializeField] private float chargeDamage = 35f, chargeShove = 9f;
+        [SerializeField] private FireStyle fireTrail = new FireStyle { damage = 8f, interval = 0.5f, duration = 12f, smoke = 0.5f, fierceness = 0.7f };
 
         [Header("Stomp")]
-        [SerializeField] private float stompWindup = 0.75f, stompRadius = 11.5f, stompDamage = 38f, stompShove = 7f, stompCooldown = 3f;
+        [SerializeField] private float stompWindup = 0.8f, stompRadius = 12.5f, stompDamage = 32f, stompShove = 7f, stompCooldown = 4f;
 
-        [Header("Engine Core: thruster lunge (phase 1+)")]
-        [SerializeField] private float lungeWindup = 0.75f, lungeAir = 1f, lungeHeight = 9f, lungeRadius = 10f, lungeDamage = 45f, lungeShove = 8f;
-        [SerializeField] private float lungeCooldown = 7f, lungeMaxRange = 36f;
-
-        [Header("Flight Control Module: rocket barrage (phase 1+)")]
+        [Header("Flight Control Module: shoulder rocket barrage")]
         [SerializeField, Range(1, 4)] private int barrageVolleys = 2;
-        [SerializeField, Range(1, 16)] private int barrageMissiles = 7;
-        [SerializeField] private float barrageSpread = 9f, barrageRadius = 3.6f, barrageDamage = 26f, barrageWarning = 1.1f, barrageCooldown = 9f;
-        [SerializeField] private FireStyle craterFire = new FireStyle { damage = 8f, interval = 0.5f, duration = 10f, smoke = 0.6f, fierceness = 0.6f };
+        [SerializeField, Range(1, 16)] private int barrageMissiles = 6;
+        [SerializeField] private float barrageSpread = 9f, barrageRadius = 3.6f, barrageDamage = 22f, barrageWarning = 1.3f, barrageCooldown = 10f;
+        [SerializeField] private FireStyle craterFire = new FireStyle { damage = 6f, interval = 0.5f, duration = 6f, smoke = 0.6f, fierceness = 0.6f };
 
         [Header("Cooling System: tidal wave (phase 2+)")]
-        [SerializeField] private float waveWindup = 0.9f, waveSpeed = 15f, waveReach = 48f, waveDamage = 32f, waveCooldown = 11f;
+        [SerializeField] private float waveWindup = 1f, waveSpeed = 13f, waveReach = 48f, waveDamage = 28f, waveCooldown = 12f;
 
         [Header("Reactor: scrap magnet (phase 2+)")]
-        [SerializeField] private float magnetTime = 2.4f, magnetPull = 5.6f, magnetRange = 45f, magnetCooldown = 13f;
-        [SerializeField] private float slamRadius = 12f, slamDamage = 42f;
+        [SerializeField] private float magnetTime = 2.2f, magnetPull = 4.8f, magnetRange = 45f, magnetCooldown = 14f;
+        [SerializeField] private float slamRadius = 12.5f, slamDamage = 36f;
+
+        [Header("Last stand beam (phase 3; Adam, 12-06: a wipe mechanic)")]
+        [Tooltip("Health fractions in phase 3 where it fires the last stand beam (once each).")]
+        [SerializeField] private float[] lastStandAt = { 0.25f, 0.12f };
+        [Tooltip("Seconds of warning (the red zone on the ground) before it fires; the slow-motion zoom-out comes first.")]
+        [SerializeField, Min(2f)] private float lastStandWindup = 5f;
+        [Tooltip("Width of the zone the beam blasts: anyone inside when it fires is wiped.")]
+        [SerializeField, Min(6f)] private float lastStandWidth = 18f;
+        [SerializeField, Min(0.3f)] private float lastStandFire = 1.8f;
 
         [Header("Repairing (while shielded)")]
         [Tooltip("Seconds between the light rocket volleys it sends while it repairs.")]
-        [SerializeField, Min(2f)] private float repairVolleyEvery = 10f;
-        [SerializeField, Range(1, 12)] private int repairVolleyMissiles = 5;
+        [SerializeField, Min(2f)] private float repairVolleyEvery = 12f;
+        [SerializeField, Range(1, 12)] private int repairVolleyMissiles = 4;
 
-        [Header("Engine Core: napalm flyover (phase 3)")]
-        [SerializeField] private float napalmHeight = 10f, napalmSpeed = 24f, napalmLength = 64f, napalmWidth = 7f, napalmCooldown = 14f;
-        [SerializeField] private FireStyle napalm = new FireStyle { damage = 10f, interval = 0.5f, duration = 18f, smoke = 0.6f, fierceness = 0.7f };
+        [Header("Boss combo (the player climbing it)")]
+        [Tooltip("Seconds it reels, kneeling, after the combo's finishing slam.")]
+        [SerializeField, Min(0.5f)] private float comboStagger = 3f;
 
         public event Action<int> ShieldRaised;
         public event Action<int> PhaseStarted;
         public event Action Beaten;
+        /// <summary>Cavendish himself (the capybara prefab in the cockpit), for the cutscenes.</summary>
+        public GameObject PilotPrefab => pilotPrefab;
+        /// <summary>
+        /// The last stand beam is charging (phase 3): the zone's start on the ground, its direction, length and width,
+        /// and the seconds until it fires. The encounter shows the slow-motion zoom-out.
+        /// </summary>
+        public event Action<Vector3, Vector3, float, float, float> LastStandWarned;
+        /// <summary>The last stand beam is charging or firing.</summary>
+        public bool LastStanding { get; private set; }
+        /// <summary>Last stand beams fired since phase 3 started (for tests).</summary>
+        public int LastStandsFired => lastStandsDone;
+        private int lastStandsDone;
 
         public string DisplayName => displayName;
         public State Current { get; private set; } = State.Dormant;
@@ -111,8 +140,10 @@ namespace SignalLost.Finale
         public string AttackName { get; private set; } = "";
         public MechRig Rig { get; private set; }
         public Vector3 Home { get; private set; }
+        /// <summary>The player is climbing it in a boss combo.</summary>
+        public bool Climbed { get; private set; }
 
-        /// <summary>The arena the leaps and flyovers stay inside (set by the encounter).</summary>
+        /// <summary>The arena the barrage stays inside (set by the encounter).</summary>
         public void SetArena(Vector3 centre, float radius)
         {
             arenaCentre = centre;
@@ -124,26 +155,26 @@ namespace SignalLost.Finale
         private Health playerHealth;
         private CharacterController playerBody;
         private Transform shield;
-        private Light reactorLight, muzzleLight;
+        private Light reactorLight, laserLight, coolantLight, weldLight;
         private FireEffect jetL, jetR;
-        private Transform beam;
+        private Transform beam, beamShaft, beamFlare, beamSplash;
         private Coroutine attack;
         private readonly List<Telegraph> telegraphs = new List<Telegraph>();
         private readonly List<FireZone> fires = new List<FireZone>();
-        private readonly List<GameObject> temporaries = new List<GameObject>(); // missiles and waves in flight
-        private float nextAttack, sweepReady, chargeReady, stompReady, lungeReady, barrageReady, waveReady, magnetReady, napalmReady, closeSince = -1f;
+        private readonly List<GameObject> temporaries = new List<GameObject>(); // missiles, waves and shockwaves in flight
+        private float nextAttack, laserReady, chargeReady, stompReady, barrageReady, waveReady, magnetReady, closeSince = -1f;
         private string lastAttack = "";
         private Vector3 arenaCentre;
         private float arenaRadius = 40f;
-        private bool airborne;
         private bool settingHealth;
         private int lastBodyHitFrame = -1;
+        private Vector3 hipsRest;
 
         // Pose targets, eased toward each frame.
-        private float crouch, lean, aim, liftR, kneel, stride, walkWeight, thrusterHeat;
-        private float crouchNow, leanNow, aimNow, liftNow, kneelNow = 1f, deadNow, waistYaw, nextSmoke, reactorBoost, hunchNow;
+        private float crouch, lean, liftR, kneel, stride, walkWeight, thrusterHeat, doors, hatches, armsWide, raiseL, smashL;
+        private float crouchNow, leanNow, liftNow, kneelNow = 1f, deadNow, waistYaw, nextSmoke, reactorBoost, hunchNow;
+        private float doorsNow, hatchesNow, wideNow, raiseNow, smashNow, struggleNow, flinch, headYaw, headPitch;
         private float nextRepairVolley, nextWeld;
-        private Light weldLight;
         private Vector3 shoveDirection;
         private float shoveRemaining;
 
@@ -154,6 +185,7 @@ namespace SignalLost.Finale
             Health = GetComponent<Health>();
             agent = GetComponent<NavMeshAgent>();
             agent.updateRotation = false;
+            agent.avoidancePriority = 0; // the horde walks round it; it is never shoved aside (12-06)
             agent.speed = walkSpeed;
             Transform visual = transform.Find("Visual");
             if (visual == null)
@@ -161,18 +193,23 @@ namespace SignalLost.Finale
                 visual = new GameObject("Visual").transform;
                 visual.SetParent(transform, false);
             }
-            Rig = MechModel.Build(visual, pilotPrefab);
-            shield = MechModel.Shield(transform, 9.5f);
+            Rig = MechModel.Build(visual, model, pilotPrefab);
+            hipsRest = Rig.Hips.localPosition;
+            shield = MechModel.Shield(transform, ShieldRadius);
             shield.gameObject.SetActive(false);
-            reactorLight = AddLight(Rig.Reactor, FinalePalette.Reactor, 9f, 2.2f);
-            muzzleLight = AddLight(Rig.CannonMuzzle, FinalePalette.Coolant, 10f, 0f);
-            weldLight = AddLight(Rig.Chest, new Color(0.75f, 0.9f, 1f), 12f, 0f);
-            weldLight.transform.localPosition = new Vector3(0f, 1.6f, 3f);
-            jetL = FireEffect.SpawnJet(Rig.ThrusterL, new Vector3(0f, 1.3f, 0f), Quaternion.Euler(-90f, 0f, 0f), 0.5f, 3.5f);
-            jetR = FireEffect.SpawnJet(Rig.ThrusterR, new Vector3(0f, 1.3f, 0f), Quaternion.Euler(-90f, 0f, 0f), 0.5f, 3.5f);
+            reactorLight = AddLight(Rig.Reactor, FinalePalette.Reactor, 12f, 2.2f);
+            reactorLight.transform.localPosition = new Vector3(0f, 0f, 1.2f);
+            laserLight = AddLight(Rig.ChestMuzzle, FinalePalette.Reactor, 16f, 0f);
+            coolantLight = AddLight(Rig.CoolantMuzzle, FinalePalette.Coolant, 10f, 0f);
+            weldLight = AddLight(Rig.Chest, new Color(0.75f, 0.9f, 1f), 14f, 0f);
+            weldLight.transform.localPosition = new Vector3(0f, 3.6f, 3.6f);
+            // The thrusters point down and back.
+            Quaternion exhaust = Quaternion.LookRotation(new Vector3(0f, -0.9f, -0.45f));
+            jetL = FireEffect.SpawnJet(Rig.ThrusterExitL, Vector3.zero, exhaust, 0.7f, 4.5f);
+            jetR = FireEffect.SpawnJet(Rig.ThrusterExitR, Vector3.zero, exhaust, 0.7f, 4.5f);
             jetL.Strength = jetR.Strength = 0f;
             AddWeakSpot();
-            AddLimbColliders();
+            AddBodyColliders();
             kneel = 1f; // dormant: kneeling by the wreck, powered down, until Wake
             Health.Invulnerable = true;
             SetUpSound();
@@ -182,12 +219,14 @@ namespace SignalLost.Finale
         {
             Health.Damaged += OnDamaged;
             Health.Died += OnDied;
+            BossClimbs.Add(this);
         }
 
         private void OnDisable()
         {
             Health.Damaged -= OnDamaged;
             Health.Died -= OnDied;
+            BossClimbs.Remove(this);
         }
 
         private void Start()
@@ -213,12 +252,13 @@ namespace SignalLost.Finale
         {
             float dt = Time.deltaTime;
             UpdateShove(dt);
+            if (Climbed && (BossCombo.Instance == null || !BossCombo.Instance.Holding)) Climbed = false; // (a combo cut off without ending)
             if (Current == State.Fighting) Think(dt);
             UpdateWelding();
             if (Current == State.Defeated && Time.time >= nextSmoke)
             {
                 nextSmoke = Time.time + Random.Range(0.3f, 0.8f);
-                ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, Rig.Reactor.position, Vector3.up, 8, 1.4f, 2.5f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, Rig.Reactor.position, Vector3.up, 8, 1.8f, 2.5f);
                 if (Random.value < 0.4f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Rig.Reactor.position, Random.onUnitSphere, 14, 0.15f, 7f);
             }
             if (agent.enabled && agent.isOnNavMesh && agent.isStopped == false && Current != State.Fighting) agent.isStopped = true;
@@ -240,12 +280,12 @@ namespace SignalLost.Finale
             Current = State.Waking;
             kneel = 0f;
             PhaseRoar(); // powering on
-            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + Vector3.up * 1f, Vector3.up, 60, 2.2f, 4f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + Vector3.up * 1f, Vector3.up, 80, 3f, 4f);
             CameraShake.Add(0.4f);
             yield return new WaitForSeconds(2.4f);
             Health.Invulnerable = false;
             Current = State.Fighting;
-            nextAttack = Time.time + 1.5f;
+            nextAttack = Time.time + 2.5f;
             PhaseStarted?.Invoke(Phase);
         }
 
@@ -263,17 +303,19 @@ namespace SignalLost.Finale
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, shield.position, Vector3.up, 120, 0.25f, 14f);
             CameraShake.Add(0.5f);
             SignalLost.Audio.Sfx.PlayAt("shield_shatter", shield.position, 1f, 1f, 120f);
-            StartCoroutine(Stagger());
+            StartCoroutine(Stagger(3f, true));
         }
 
-        private IEnumerator Stagger()
+        // Reeling, kneeling: after the shield breaks (then the next phase roars in) or after a boss combo's slam.
+        private IEnumerator Stagger(float seconds, bool newPhase)
         {
             Current = State.Staggered;
-            kneel = 0.6f;
-            yield return new WaitForSeconds(3f);
+            kneel = newPhase ? 0.6f : 0.55f;
+            yield return new WaitForSeconds(seconds);
             kneel = 0f;
             Current = State.Fighting;
-            nextAttack = Time.time + 1.2f;
+            nextAttack = Time.time + (newPhase ? 1.5f : 2f);
+            if (!newPhase) yield break;
             PhaseRoar(); // the next phase begins
             PhaseStarted?.Invoke(Phase);
         }
@@ -291,6 +333,8 @@ namespace SignalLost.Finale
             fires.Clear();
             IcePatch.ClearAll();
             Phase = Mathf.Clamp(phase, 1, 3);
+            lastStandsDone = 0; // back to the phase's start: its beams come again
+            LastStanding = false;
             Shielded = false;
             shield.gameObject.SetActive(false);
             SetHealthFraction(PhaseStart);
@@ -312,7 +356,7 @@ namespace SignalLost.Finale
             Health.Invulnerable = false;
             kneel = 0f;
             Current = State.Fighting;
-            nextAttack = Time.time + 2.5f;
+            nextAttack = Time.time + 3f;
             PhaseStarted?.Invoke(Phase);
         }
 
@@ -332,7 +376,8 @@ namespace SignalLost.Finale
 
         private void RaiseShield()
         {
-            StopAttack(); // whatever it was doing, it stops to repair, dead still
+            StopAttack(); // whatever it was doing (a stagger too), it stops to repair, dead still
+            if (Current == State.Staggered) Current = State.Fighting;
             Halt();
             if (agent.enabled && agent.isOnNavMesh)
             {
@@ -370,17 +415,19 @@ namespace SignalLost.Finale
             shield.gameObject.SetActive(false);
             if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
             kneel = 1f;
-            ParticleBurst.Explosion(Rig.Reactor.position, 6f);
+            doors = 0.7f; // blown open
+            ParticleBurst.Explosion(Rig.Reactor.position, 7f);
             CameraShake.Add(0.8f);
             StartCoroutine(DefeatSound());
             Beaten?.Invoke();
         }
 
-        // The Reactor Core on the chest: a weak spot that passes hits on to the body, bigger.
+        // The Reactor Core on the chest: a weak spot that passes hits on to the body, bigger. It stands proud of the
+        // chest armour, so a shot at the reactor meets it first.
         private void AddWeakSpot()
         {
             var sphere = Rig.Reactor.gameObject.AddComponent<SphereCollider>();
-            sphere.radius = 1.1f;
+            sphere.radius = 1.3f;
             var core = Rig.Reactor.gameObject.AddComponent<Health>();
             core.SetMax(100000f);
             core.Damaged += (h, amount, source) =>
@@ -393,19 +440,43 @@ namespace SignalLost.Finale
             };
         }
 
-        private void AddLimbColliders()
+        // Hitboxes over the whole body, on the joints so they move with it (Adam, 12-05: shots at the boss that
+        // didn't register hit its arms, head, shoulders or thighs, which had none).
+        private void AddBodyColliders()
         {
-            var body = gameObject.AddComponent<CapsuleCollider>();
-            body.radius = 2.4f;
-            body.height = 7.5f;
-            body.center = new Vector3(0f, MechModel.HipHeight + 2.6f, 0f);
-            foreach (Transform knee in new[] { Rig.KneeL, Rig.KneeR })
+            Box(Rig.Hips, new Vector3(0f, 0.1f, 0f), new Vector3(4.8f, 2f, 3f));
+            Box(Rig.Chest, new Vector3(0f, 1.6f, 0f), new Vector3(3f, 2.4f, 2.4f));                  // abs
+            Box(Rig.Chest, new Vector3(0f, 3.9f, -0.1f), new Vector3(6.8f, 3.6f, 3.6f));             // chest
+            Box(Rig.Chest, new Vector3(0f, 5.6f, -0.4f), new Vector3(8.6f, 1f, 2.6f));               // shoulder bridge
+            Box(Rig.Chest, new Vector3(0f, 3.2f, -3.4f), new Vector3(3.6f, 3.6f, 3.2f));             // engine backpack
+            Box(Rig.Cockpit, new Vector3(0f, 1.1f, -0.1f), new Vector3(3f, 2.7f, 3.3f));             // head
+            foreach (Transform pod in new[] { Rig.PodL, Rig.PodR }) Box(pod, new Vector3(0f, 0.15f, 0f), new Vector3(2.4f, 1.7f, 2.9f));
+            for (int side = -1; side <= 1; side += 2)
             {
-                var shin = knee.gameObject.AddComponent<CapsuleCollider>();
-                shin.radius = 0.8f;
-                shin.height = MechModel.ShinLength + MechModel.ThighLength;
-                shin.center = new Vector3(0f, (MechModel.ThighLength - MechModel.ShinLength) * 0.5f, 0f);
+                bool left = side < 0;
+                Capsule(left ? Rig.LegL : Rig.LegR, new Vector3(0f, -2.1f, 0f), 5.2f, 1.2f);                   // thigh
+                Capsule(left ? Rig.KneeL : Rig.KneeR, new Vector3(0f, -2.1f, 0f), 5f, 1.25f);                  // shin
+                Box(left ? Rig.FootL : Rig.FootR, new Vector3(0f, -0.85f, 0.6f), new Vector3(2.6f, 1.1f, 4.4f)); // foot
+                Transform shoulder = left ? Rig.ShoulderL : Rig.ShoulderR;
+                Capsule(shoulder, new Vector3(0.3f * side, -1.6f, 0f), 4.6f, 1.15f);                           // upper arm
+                Box(shoulder, new Vector3(0.6f * side, 0.8f, 0f), new Vector3(4.2f, 2.4f, 4.2f));              // pauldron
+                Capsule(left ? Rig.ElbowL : Rig.ElbowR, new Vector3(0f, -2.3f, 0f), 5.4f, 1.2f);               // forearm and fist
             }
+        }
+
+        private static void Box(Transform on, Vector3 centre, Vector3 size)
+        {
+            var box = on.gameObject.AddComponent<BoxCollider>();
+            box.center = centre;
+            box.size = size;
+        }
+
+        private static void Capsule(Transform on, Vector3 centre, float height, float radius)
+        {
+            var capsule = on.gameObject.AddComponent<CapsuleCollider>();
+            capsule.center = centre;
+            capsule.height = height;
+            capsule.radius = radius;
         }
 
         // ---------- The Drunk Driving car ----------
@@ -416,6 +487,69 @@ namespace SignalLost.Finale
 
         public float OnCarBlast(CarBlastInfo blast) => Shielded || Current == State.Dormant ? 0f : blast.Damage * (blast.Rammed ? 1.5f : 1f); // hurts; never stuns
 
+        // ---------- The boss combo (IBossClimb) ----------
+
+        public Health Body => Health;
+        public string ClimbName => displayName;
+        public bool CanBeClimbed => Health != null && !Health.IsDead && !Health.Invulnerable && !Shielded && !LastStanding
+                                    && (Current == State.Fighting || Current == State.Staggered);
+        public Vector3 ClimbCentre => Rig.Chest.position + Vector3.up * 3.5f;
+        public bool IsMiniBoss => false;
+        /// <summary>The next shield threshold: a combo never takes it past one (the shield must go up).</summary>
+        public float PhaseFloor => BossClimbs.FloorFromMarks(Health, shieldAt);
+
+        private readonly List<Renderer> climbRenderers = new List<Renderer>();
+
+        /// <summary>
+        /// Round and up the mech (12-06: the player hops front, side, back, side as they punch): from the shins to the
+        /// collar, face to face with Cavendish in the canopy. Measured from its pose each frame, so it follows its struggling.
+        /// </summary>
+        public void ClimbPoint(float t, Vector3 side, out Vector3 feet, out Vector3 outward)
+        {
+            if (climbRenderers.Count == 0)
+                foreach (Renderer r in GetComponentsInChildren<Renderer>())
+                    if (r is MeshRenderer && (shield == null || !r.transform.IsChildOf(shield))) climbRenderers.Add(r);
+            Bounds bounds = BossClimbs.Measure(transform, climbRenderers);
+            // Not on top of the canopy: the climb ends at the collar.
+            float collar = Rig.Chest.TransformPoint(new Vector3(0f, 5.3f, 0f)).y + 1.6f;
+            if (bounds.max.y > collar) bounds.SetMinMax(bounds.min, new Vector3(bounds.max.x, collar, bounds.max.z));
+            BossClimbs.Surface(transform, bounds, t, side, out feet, out outward);
+        }
+
+        public void ComboStarted()
+        {
+            Climbed = true;
+            if (Current == State.Fighting) StopAttack(); // (a stagger runs on: it ends by itself)
+            Halt();
+            if (agent.enabled && agent.isOnNavMesh) agent.velocity = Vector3.zero;
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 0.8f, 0.75f, 120f);
+        }
+
+        public void ComboHit(int hit, int of)
+        {
+            flinch = 1f;
+            if (hit % 3 == 0) SignalLost.Audio.Sfx.PlayAt("car_engine", Rig.Chest.position, 0.5f, Random.Range(0.6f, 0.75f), 80f); // a servo groan
+            if (Random.value < 0.5f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Rig.Reactor.position + Random.insideUnitSphere * 1.5f, Rig.Chest.forward, 10, 0.12f, 6f);
+        }
+
+        public void ComboSlammed()
+        {
+            if (Current == State.Defeated || Shielded) return; // the slam finished it, or broke it into repairing
+            flinch = 1.6f;
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, Rig.Reactor.position, Vector3.up, 40, 2f, 3f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Rig.Reactor.position, Rig.Chest.forward, 50, 0.2f, 10f);
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.6f, 120f);
+            if (Current != State.Fighting) return; // already reeling (the shield just broke): that stagger runs on
+            StopAttack();
+            StartCoroutine(Stagger(comboStagger, false));
+        }
+
+        public void ComboEnded()
+        {
+            Climbed = false;
+            if (Current == State.Fighting) nextAttack = Mathf.Max(nextAttack, Time.time + 2.5f / Tempo);
+        }
+
         // ---------- Thinking ----------
 
         private float Tempo => Shielded ? tempo[Phase - 1] * shieldedTempo : tempo[Mathf.Clamp(Phase - 1, 0, tempo.Length - 1)];
@@ -423,10 +557,12 @@ namespace SignalLost.Finale
         private void Think(float dt)
         {
             if (player == null || player.IsRespawning || playerHealth == null || playerHealth.IsDead) { Halt(); return; }
+            if (Climbed) { Halt(); return; } // struggling with the player on it
             if (Shielded)
             {
                 // Repairing: it stays put, and only now and then sends a light volley.
                 Halt();
+                if (agent.enabled && agent.isOnNavMesh) agent.velocity = Vector3.zero;
                 if (attack == null && Time.time >= nextRepairVolley)
                 {
                     nextRepairVolley = Time.time + repairVolleyEvery;
@@ -435,6 +571,14 @@ namespace SignalLost.Finale
                 return;
             }
             if (attack != null) return;
+            // Phase 3's last stand: the moment its health passes each mark, before anything else.
+            if (Phase >= 3 && lastStandsDone < lastStandAt.Length && HealthFraction <= lastStandAt[lastStandsDone])
+            {
+                lastStandsDone++;
+                Halt();
+                attack = StartCoroutine(Run(LastStand()));
+                return;
+            }
             Transform target = PickTarget(false);
             float distance = Flat(target.position - transform.position);
             if (distance < stompRadius - 1f) { if (closeSince < 0f) closeSince = Time.time; }
@@ -442,7 +586,7 @@ namespace SignalLost.Finale
 
             if (Time.time >= nextAttack)
             {
-                IEnumerator next = ChooseAttack(target, distance);
+                IEnumerator next = ChooseAttack(distance);
                 if (next != null)
                 {
                     Halt();
@@ -468,24 +612,23 @@ namespace SignalLost.Finale
             else Halt();
         }
 
-        // Phase 1: sweep, charge, lunge, rocket barrage (and the stomp up close). Phase 2 adds the tidal wave and the
-        // scrap magnet; phase 3 the napalm flyover. It never uses the same attack twice running.
-        private IEnumerator ChooseAttack(Transform target, float distance)
+        // Phase 1: chest laser, thruster charge, rocket barrage (and the stomp up close). Phase 2 adds the tidal wave and
+        // the scrap magnet; phase 3 is a little faster, with an extra rocket volley and a double wave. It never uses
+        // the same attack twice running.
+        private IEnumerator ChooseAttack(float distance)
         {
             float now = Time.time;
-            if (closeSince >= 0f && now - closeSince > 0.9f && now >= stompReady) return Named("Stomp");
+            if (closeSince >= 0f && now - closeSince > 1.2f && now >= stompReady) return Named("Stomp");
             var options = new List<string>();
             void Offer(string name, float ready, bool fits) { if (now >= ready && fits && name != lastAttack) options.Add(name); }
-            Offer("Freezing sweep", sweepReady, distance < sweepRange + 4f);
-            Offer("Thruster charge", chargeReady, distance > 9f);
-            Offer("Thruster lunge", lungeReady, distance > 8f && distance < lungeMaxRange);
+            Offer("Chest laser", laserReady, distance < laserRange + 4f);
+            Offer("Thruster charge", chargeReady, distance > 10f);
             Offer("Rocket barrage", barrageReady, true);
             if (Phase >= 2)
             {
                 Offer("Coolant tidal wave", waveReady, distance < waveReach - 6f);
                 Offer("Scrap magnet", magnetReady, distance > 10f && distance < magnetRange);
             }
-            if (Phase >= 3) Offer("Napalm flyover", napalmReady, true);
             if (options.Count == 0) return now >= stompReady && distance < stompRadius + 2f ? Named("Stomp") : null;
             return Named(options[Random.Range(0, options.Count)]);
         }
@@ -493,24 +636,30 @@ namespace SignalLost.Finale
         private IEnumerator Named(string attack)
         {
             lastAttack = attack;
-            Transform target = PickTarget(false);
             return attack switch
             {
-                "Freezing sweep" => Sweep(target),
-                "Thruster charge" => Charge(target),
-                "Thruster lunge" => Lunge(),
+                "Chest laser" => ChestLaser(),
+                "Thruster charge" => Charge(),
                 "Rocket barrage" => Barrage(),
                 "Coolant tidal wave" => TidalWave(),
                 "Scrap magnet" => Magnet(),
-                "Napalm flyover" => Napalm(),
                 _ => Stomp()
             };
+        }
+
+        /// <summary>Fires the last stand beam now (for tests). Returns false if it's busy or not fighting.</summary>
+        public bool ForceLastStand()
+        {
+            if (Current != State.Fighting || attack != null || Climbed) return false;
+            Halt();
+            attack = StartCoroutine(Run(LastStand()));
+            return true;
         }
 
         /// <summary>Starts a named attack straight away (for tests). Returns false if it's busy or not fighting.</summary>
         public bool ForceAttack(string name)
         {
-            if (Current != State.Fighting || attack != null) return false;
+            if (Current != State.Fighting || attack != null || Climbed) return false;
             Halt();
             attack = StartCoroutine(Run(Named(name)));
             return true;
@@ -529,8 +678,11 @@ namespace SignalLost.Finale
             yield return body;
             attack = null;
             AttackName = "";
-            nextAttack = Time.time + attackGap / Tempo;
+            nextAttack = Time.time + attackGap / Tempo; // a breather before the next
         }
+
+        private float Cooldown(float seconds) => seconds * cooldownScale / Tempo;
+        private float Windup(float seconds) => seconds * windupScale / Tempo;
 
         // Everything in progress stops: the attack, and any missiles or waves it already sent (they live in their own
         // coroutines).
@@ -538,18 +690,21 @@ namespace SignalLost.Finale
         {
             StopAllCoroutines();
             attack = null;
+            LastStanding = false;
+            if (beamShaft != null) beamShaft.localScale = Vector3.one;
             AttackName = "";
             foreach (Telegraph t in telegraphs)
                 if (t != null) t.Clear();
             telegraphs.Clear();
             if (beam != null) beam.gameObject.SetActive(false);
-            if (airborne) Settle(Ground(transform.position));
             foreach (GameObject temporary in temporaries)
                 if (temporary != null) Destroy(temporary);
             temporaries.Clear();
             reactorBoost = 0f;
-            if (muzzleLight != null) muzzleLight.intensity = 0f;
-            crouch = lean = aim = liftR = 0f;
+            if (laserLight != null) laserLight.intensity = 0f;
+            if (coolantLight != null) coolantLight.intensity = 0f;
+            crouch = lean = liftR = 0f;
+            doors = hatches = armsWide = raiseL = smashL = 0f;
             thrusterHeat = 0f;
         }
 
@@ -559,7 +714,7 @@ namespace SignalLost.Finale
             if (Time.time >= nextChargeSound)
             {
                 nextChargeSound = Time.time + 0.8f;
-                SignalLost.Audio.Sfx.PlayAt("laser_charge", Rig.CannonMuzzle.position, 1f, 0.6f, 90f);
+                SignalLost.Audio.Sfx.PlayAt("laser_charge", Rig.ChestMuzzle.position, 1f, 0.55f, 100f);
             }
             Telegraph t = Telegraph.Spawn(shape, origin, facing, size, color);
             telegraphs.Add(t);
@@ -572,81 +727,248 @@ namespace SignalLost.Finale
             if (t != null) t.Clear();
         }
 
-        // ---------- Cooling System: the freezing sweep ----------
+        // ---------- Reactor: the chest laser ----------
 
-        private IEnumerator Sweep(Transform target)
+        // The chest doors swing open and the reactor charges, flaring brighter, while a wedge lights up on the ground;
+        // then a thick beam from the reactor sweeps across the wedge, scorching the ground. Cover blocks it.
+        private IEnumerator ChestLaser()
         {
-            AttackName = "Freezing sweep";
-            target = PickTarget(true);
+            AttackName = "Chest laser";
+            Transform target = PickTarget(true);
             Vector3 origin = Ground(transform.position);
             Vector3 toward = Flat3(target.position - origin);
             Quaternion facing = Quaternion.LookRotation(toward.sqrMagnitude > 0.01f ? toward : transform.forward);
-            float half = sweepHalfAngle + (Phase - 1) * 10f;
-            Telegraph wedge = Paint(Telegraph.Shape.Wedge, origin, facing, new Vector2(sweepRange, half), FinalePalette.FrostWarning);
-            float windup = sweepWindup / Tempo;
+            float half = laserHalfAngle + (Phase - 1) * 8f;
+            Telegraph wedge = Paint(Telegraph.Shape.Wedge, origin, facing, new Vector2(laserRange, half), FinalePalette.LaserWarning);
+            float windup = Windup(laserWindup);
+            doors = 1f;
+            armsWide = 1f;
+            lean = -0.2f;
+            SignalLost.Audio.Sfx.PlayAt("laser_charge_full", Rig.ChestMuzzle.position, 1f, 0.45f, 120f);
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
+                float k = t / windup;
                 Face(origin + facing * Vector3.forward * 10f, Time.deltaTime, 3f);
-                wedge.Progress = t / windup;
-                aim = 1f;
-                muzzleLight.intensity = Mathf.Lerp(0f, 6f, t / windup);
-                if (Random.value < 0.2f) ParticleBurst.Spawn(ParticleBurst.Kind.Mist, Rig.CannonMuzzle.position, Rig.CannonMuzzle.forward, 4, 0.5f, 2f);
+                wedge.Progress = k;
+                reactorBoost = k;
+                laserLight.intensity = Mathf.Lerp(0f, 10f, k);
+                if (Random.value < 0.35f) // sparks drawn into the reactor
+                {
+                    Vector3 from = Rig.ChestMuzzle.position + Random.onUnitSphere * 2.5f;
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, from, Rig.ChestMuzzle.position - from, 3, 0.1f, 6f, 0f, FinalePalette.Reactor);
+                }
                 yield return null;
             }
             Unpaint(wedge);
 
             // Sweep the beam across the wedge, left to right or right to left.
-            float from = Random.value < 0.5f ? -half : half;
-            float duration = sweepTime / Mathf.Lerp(1f, Tempo, 0.5f);
-            float nextTick = 0f, nextIce = 0f;
+            float from0 = Random.value < 0.5f ? -half : half;
+            float duration = laserTime / Mathf.Lerp(1f, Tempo, 0.5f);
+            float nextTick = 0f, nextScorch = 0f;
             Transform beamTransform = Beam();
             beamTransform.gameObject.SetActive(true);
-            SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.CannonMuzzle.position, 1f, 0.5f, 110f); // the cannon fires
+            SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.ChestMuzzle.position, 1f, 0.4f, 140f);
+            SignalLost.Audio.Sfx.PlayAt("electric_sizzle", Rig.ChestMuzzle.position, 1f, 0.5f, 100f);
+            CameraShake.Add(0.3f);
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
-                float angle = Mathf.Lerp(from, -from, t / duration);
+                float angle = Mathf.Lerp(from0, -from0, t / duration);
                 Vector3 direction = facing * Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
                 Face(origin + direction * 10f, Time.deltaTime, 8f);
-                Vector3 muzzle = Rig.CannonMuzzle.position;
-                Vector3 end = origin + direction * sweepRange + Vector3.up * 1.1f;
-                end = Clip(muzzle, end, out bool blocked);
-                PlaceBeam(beamTransform, muzzle, end);
-                if (Random.value < 0.5f) ParticleBurst.Spawn(ParticleBurst.Kind.Mist, end, Vector3.up, 6, 0.9f, 3f);
+                Vector3 muzzle = Rig.ChestMuzzle.position;
+                Vector3 end = origin + direction * laserRange + Vector3.up * 0.4f;
+                end = Clip(muzzle, end, out bool _);
+                PlaceBeam(muzzle, end);
+                reactorBoost = 1f;
+                laserLight.intensity = 9f + Random.Range(-1.5f, 1.5f);
+                if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, end, Vector3.up + Random.insideUnitSphere * 0.5f, 6, 0.12f, 8f, 0f, FinalePalette.Reactor);
+                if (Random.value < 0.3f) ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, end, Vector3.up, 3, 1.2f, 2f);
                 if (Time.time >= nextTick)
                 {
-                    nextTick = Time.time + sweepTick;
-                    HitAlongBeam(muzzle, origin, end, sweepDamage);
+                    nextTick = Time.time + laserTick;
+                    HitAlongBeam(muzzle, origin, end, laserDamage);
                 }
-                if (Time.time >= nextIce)
+                if (Time.time >= nextScorch)
                 {
-                    nextIce = Time.time + 0.42f;
-                    IcePatch.Spawn(Ground(end), iceRadius, iceLife, iceSlow);
+                    nextScorch = Time.time + 0.4f;
+                    Burn(scorch, end, 1.8f, scorch.duration);
                 }
                 yield return null;
             }
             beamTransform.gameObject.SetActive(false);
-            muzzleLight.intensity = 0f;
-            aim = 0f;
-            sweepReady = Time.time + sweepCooldown / Tempo;
+            laserLight.intensity = 0f;
+            reactorBoost = 0f;
+            yield return new WaitForSeconds(0.4f);
+            doors = 0f;
+            armsWide = 0f;
+            lean = 0f;
+            laserReady = Time.time + Cooldown(laserCooldown);
             yield return new WaitForSeconds(0.5f);
         }
 
-        // The jet floods the ground along its line, from the mech's feet to where it lands: the player (or a crab)
-        // standing on that line is hit, unless something solid is between them and the cannon.
+        // ---------- Reactor: the last stand beam (phase 3) ----------
+
+        // Everything into the reactor: a huge strip lights up red on the ground from its feet, through where the player
+        // stands, to the arena's far side. The encounter freezes the moment in a slow-motion zoom-out so the player sees
+        // it coming; then the reactor charges for a few seconds, and a beam many times the chest laser's size fires
+        // down the strip, the ground erupting along it. Anyone still inside is wiped (cover doesn't help; god mode does).
+        private IEnumerator LastStand()
+        {
+            AttackName = "Last stand beam";
+            LastStanding = true;
+            Vector3 origin = Ground(transform.position);
+            Vector3 toward = Flat3(player.transform.position - origin);
+            Vector3 direction = toward.sqrMagnitude > 0.01f ? toward.normalized : Flat3(transform.forward).normalized;
+            Quaternion facing = Quaternion.LookRotation(direction);
+            float length = Mathf.Max(arenaRadius * 2f + 14f, Flat(player.transform.position - origin) + 30f);
+            var warning = new Color(1f, 0.12f, 0.08f, 0.6f);
+            Telegraph zone = Paint(Telegraph.Shape.Strip, origin, facing, new Vector2(lastStandWidth, length), warning);
+            // The flat paint sinks under the hills past the levelled arena: glowing edges drawn over the ground show it all.
+            GameObject edges = StripEdges(origin, direction, length, lastStandWidth);
+            temporaries.Add(edges);
+            LastStandWarned?.Invoke(origin, direction, length, lastStandWidth, lastStandWindup);
+            doors = 1f;
+            armsWide = 1f;
+            crouch = 0.5f;
+            lean = -0.25f;
+            SignalLost.Audio.Sfx.PlayAt("laser_charge_full", Rig.ChestMuzzle.position, 1f, 0.3f, 300f);
+            float nextSiren = 0f;
+            for (float t = 0f; t < lastStandWindup; t += Time.deltaTime)
+            {
+                float k = t / lastStandWindup;
+                Face(origin + direction * 10f, Time.deltaTime, 3f);
+                zone.Progress = k;
+                reactorBoost = 1f + k;
+                laserLight.intensity = Mathf.Lerp(4f, 28f, k);
+                if (Time.time >= nextSiren)
+                {
+                    nextSiren = Time.time + Mathf.Lerp(0.8f, 0.25f, k);
+                    SignalLost.Audio.Sfx.PlayAt("laser_charge", Rig.ChestMuzzle.position, 1f, Mathf.Lerp(0.5f, 1.2f, k), 300f);
+                }
+                if (Random.value < 0.8f) // the arena's energy drawn into the reactor
+                {
+                    Vector3 from = Rig.ChestMuzzle.position + Random.onUnitSphere * Mathf.Lerp(9f, 3f, k);
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, from, Rig.ChestMuzzle.position - from, 4, 0.18f, 10f, 0f, FinalePalette.Reactor);
+                }
+                CameraShake.Add(Time.deltaTime * 0.25f * k);
+                yield return null;
+            }
+            Unpaint(zone);
+            temporaries.Remove(edges);
+            Destroy(edges);
+
+            // Fire.
+            Transform beamTransform = Beam();
+            beamTransform.gameObject.SetActive(true);
+            SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.ChestMuzzle.position, 1f, 0.25f, 400f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.ChestMuzzle.position, 1f, 0.4f, 400f);
+            CameraShake.Add(1f);
+            Vector3 end = origin + direction * length + Vector3.up * 0.4f;
+            float nextBlast = 0f, nextCheck = 0f;
+            for (float t = 0f; t < lastStandFire; t += Time.deltaTime)
+            {
+                Vector3 muzzle = Rig.ChestMuzzle.position;
+                PlaceBeam(muzzle, end);
+                float width = lastStandWidth * 0.28f * (1f + Mathf.Sin(Time.time * 50f) * 0.08f);
+                beamShaft.localScale = new Vector3(width, width, (end - muzzle).magnitude);
+                laserLight.intensity = 30f + Random.Range(-4f, 4f);
+                if (Time.time >= nextBlast)
+                {
+                    // The ground erupts all along the strip.
+                    nextBlast = Time.time + 0.06f;
+                    Vector3 at = origin + direction * Random.Range(4f, length) + Vector3.Cross(Vector3.up, direction) * Random.Range(-0.5f, 0.5f) * lastStandWidth;
+                    ParticleBurst.Explosion(Ground(at), Random.Range(3f, 5.5f));
+                }
+                if (Time.time >= nextCheck)
+                {
+                    nextCheck = Time.time + 0.1f;
+                    if (player != null && !player.IsRespawning && InStrip(player.transform.position, origin, direction, length, lastStandWidth))
+                        playerHealth.TakeUnblockableDamage(playerHealth.Max * 50f, gameObject);
+                    foreach (AllyCrab crab in AllyCrab.Live)
+                        if (crab != null && InStrip(crab.transform.position, origin, direction, length, lastStandWidth)) crab.Knock(direction);
+                }
+                yield return null;
+            }
+            beamTransform.gameObject.SetActive(false);
+            beamShaft.localScale = Vector3.one;
+            laserLight.intensity = 0f;
+            reactorBoost = 0f;
+            yield return new WaitForSeconds(0.6f);
+            doors = 0f;
+            armsWide = 0f;
+            crouch = 0f;
+            lean = 0f;
+            LastStanding = false;
+            yield return new WaitForSeconds(1f);
+        }
+
+        // The strip's outline over the real ground: both long edges and the far end, red and glowing, a little above it.
+        private GameObject StripEdges(Vector3 origin, Vector3 direction, float length, float width)
+        {
+            var root = new GameObject("Last Stand Zone Edges");
+            Vector3 side = Vector3.Cross(Vector3.up, direction) * width * 0.5f;
+            var material = SignalLost.Melee.GaussFx.SoftMaterial;
+            void Edge(Vector3 a, Vector3 b)
+            {
+                var line = new GameObject("Edge").AddComponent<LineRenderer>();
+                line.transform.SetParent(root.transform, false);
+                line.sharedMaterial = material;
+                line.useWorldSpace = true;
+                line.widthMultiplier = 0.9f;
+                line.startColor = line.endColor = new Color(1f, 0.15f, 0.1f, 0.95f);
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                int points = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a, b) / 2.5f) + 1, 2, 60);
+                line.positionCount = points;
+                for (int i = 0; i < points; i++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, i / (float)(points - 1));
+                    line.SetPosition(i, HighGround(p) + Vector3.up * 0.35f);
+                }
+            }
+            Edge(origin + side, origin + side + direction * length);
+            Edge(origin - side, origin - side + direction * length);
+            Edge(origin + side + direction * length, origin - side + direction * length);
+            return root;
+        }
+
+        // The ground under a point, even on a hill well above the arena's floor (scenery only).
+        private Vector3 HighGround(Vector3 point)
+        {
+            float best = float.NegativeInfinity;
+            foreach (RaycastHit hit in Physics.RaycastAll(point + Vector3.up * 40f, Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider is CharacterController || hit.collider.GetComponentInParent<Health>() != null) continue;
+                if (hit.collider.GetComponentInParent<AllyCrab>() != null) continue;
+                best = Mathf.Max(best, hit.point.y); // (RaycastAll's hits come in no order: the top one is the ground)
+            }
+            return new Vector3(point.x, float.IsNegativeInfinity(best) ? Home.y : best, point.z);
+        }
+
+        /// <summary>Whether <paramref name="point"/> is inside a strip on the ground (start, direction, length, width).</summary>
+        public static bool InStrip(Vector3 point, Vector3 origin, Vector3 direction, float length, float width)
+        {
+            Vector3 d = Flat3(point - origin);
+            float along = Vector3.Dot(d, direction);
+            float across = Vector3.Dot(d, Vector3.Cross(Vector3.up, direction));
+            return along >= -2f && along <= length && Mathf.Abs(across) <= width * 0.5f;
+        }
+
+        // The beam floods the ground along its line, from the mech's feet to where it lands: the player (or a crab)
+        // standing on that line is hit, unless something solid is between them and the reactor.
         private void HitAlongBeam(Vector3 muzzle, Vector3 groundFrom, Vector3 end, float damage)
         {
             Vector3 a = Flat3(groundFrom), b = Flat3(end);
             if (player != null && !player.IsRespawning)
             {
                 Vector3 p = player.transform.position;
-                if (DistanceToSegment(Flat3(p), a, b) < sweepWidth && p.y - groundFrom.y < 3.5f && !Covered(muzzle, p + Vector3.up * 0.9f))
+                if (DistanceToSegment(Flat3(p), a, b) < laserWidth && p.y - groundFrom.y < 3.5f && !Covered(muzzle, p + Vector3.up * 0.9f))
                 {
                     playerHealth.TakeDamage(damage, gameObject);
                     Shove(b - a, 0.35f);
                 }
             }
             foreach (AllyCrab crab in AllyCrab.Live)
-                if (crab != null && DistanceToSegment(Flat3(crab.transform.position), a, b) < sweepWidth + 0.5f) crab.Knock(b - a);
+                if (crab != null && DistanceToSegment(Flat3(crab.transform.position), a, b) < laserWidth + 0.5f) crab.Knock(b - a);
         }
 
         private bool Covered(Vector3 from, Vector3 to)
@@ -655,29 +977,40 @@ namespace SignalLost.Finale
             return blocked;
         }
 
+        // The laser: a thick reactor-green shaft with a white-hot core, a flare at the chest and a splash where it lands.
         private Transform Beam()
         {
             if (beam != null) return beam;
-            beam = new GameObject("Freezing Beam").transform;
-            MudArt.Part(beam, "Jet", Vector3.zero, Quaternion.identity, "finale_beam", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.5f, 10, FinalePalette.Coolant, 1.5f, 0.75f); }, false);
-            MudArt.Part(beam, "Core", Vector3.zero, Quaternion.identity, "finale_beamcore", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.22f, 8, new Color(0.75f, 0.95f, 1f), 2f, 0.3f); }, false);
+            beam = new GameObject("Chest Laser").transform;
+            beamShaft = new GameObject("Shaft").transform;
+            beamShaft.SetParent(beam, false);
+            MudArt.Part(beamShaft, "Beam", Vector3.zero, Quaternion.identity, "finale_laser", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.95f, 12, FinalePalette.Reactor, 1.6f, 0.6f); }, false);
+            MudArt.Part(beamShaft, "Core", Vector3.zero, Quaternion.identity, "finale_lasercore", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.4f, 10, new Color(0.92f, 1f, 0.8f), 2.6f, 0.3f); }, false);
+            beamFlare = MudArt.Part(beam, "Flare", Vector3.zero, Quaternion.identity, "finale_laserflare", k => { k.Smooth = true; k.Ball(Vector3.zero, 1.5f, FinalePalette.Reactor, 2, 2.4f); }, false);
+            beamSplash = MudArt.Part(beam, "Splash", Vector3.zero, Quaternion.identity, "finale_lasersplash", k => { k.Smooth = true; k.Ball(Vector3.zero, new Vector3(2.2f, 0.9f, 2.2f), Quaternion.identity, new Color(0.95f, 1f, 0.7f), 2, 2.2f); }, false);
+            foreach (Renderer r in beam.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return beam;
         }
 
-        private static void PlaceBeam(Transform beam, Vector3 from, Vector3 to)
+        private void PlaceBeam(Vector3 from, Vector3 to)
         {
             Vector3 along = to - from;
+            float flicker = 1f + Mathf.Sin(Time.time * 45f) * 0.1f;
             beam.position = from;
             beam.rotation = Quaternion.LookRotation(along.sqrMagnitude > 0.001f ? along : Vector3.forward);
-            beam.localScale = new Vector3(1f + Mathf.Sin(Time.time * 40f) * 0.08f, 1f, along.magnitude);
+            beamShaft.localScale = new Vector3(flicker, flicker, along.magnitude);
+            beamFlare.localScale = Vector3.one * (0.9f + Random.Range(0f, 0.25f));
+            beamSplash.position = to;
+            beamSplash.rotation = Quaternion.identity;
+            beamSplash.localScale = Vector3.one * (0.8f + Random.Range(0f, 0.4f));
         }
 
         // ---------- Engine Core: the thruster charge ----------
 
-        private IEnumerator Charge(Transform target)
+        private IEnumerator Charge()
         {
             AttackName = "Thruster charge";
-            target = PickTarget(true);
+            Transform target = PickTarget(true);
             Vector3 start = transform.position;
             Vector3 toward = Flat3(target.position - start);
             if (toward.sqrMagnitude < 0.01f) toward = transform.forward;
@@ -687,7 +1020,7 @@ namespace SignalLost.Finale
             if (agent.enabled && NavMesh.Raycast(start, end, out NavMeshHit edge, NavMesh.AllAreas)) end = edge.position;
             length = Flat(end - start);
             Telegraph strip = Paint(Telegraph.Shape.Strip, Ground(start), Quaternion.LookRotation(direction), new Vector2(chargeWidth, length + 2f), FinalePalette.Warning);
-            float windup = chargeWindup / Tempo;
+            float windup = Windup(chargeWindup);
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 Face(end, Time.deltaTime, 6f);
@@ -703,6 +1036,7 @@ namespace SignalLost.Finale
             thrusterHeat = 1f;
             lean = 1f;
             CameraShake.Add(0.25f);
+            SignalLost.Audio.Sfx.PlayAt("car_engine", transform.position, 1f, 0.45f, 120f);
             bool hitPlayer = false;
             float travelled = 0f, nextFire = 0f;
             while (travelled < length)
@@ -713,10 +1047,10 @@ namespace SignalLost.Finale
                 travelled += step;
                 if (travelled >= nextFire)
                 {
-                    nextFire = travelled + 2.6f;
-                    FireZone fire = FireZone.Spawn(fireTrail, Ground(transform.position - direction * 2.5f), 2.8f, gameObject, transform, fireTrail.duration);
+                    nextFire = travelled + 2.8f;
+                    FireZone fire = FireZone.Spawn(fireTrail, Ground(transform.position - direction * 3f), 2.8f, gameObject, transform, fireTrail.duration);
                     if (fire != null) fires.Add(fire);
-                    ParticleBurst.Spawn(ParticleBurst.Kind.Sand, transform.position, -direction + Vector3.up, 18, 0.6f, 6f);
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sand, transform.position, -direction + Vector3.up, 24, 0.8f, 7f);
                 }
                 if (!hitPlayer && player != null && !player.IsRespawning && Flat(player.transform.position - transform.position) < chargeWidth * 0.5f + 1.2f)
                 {
@@ -733,12 +1067,12 @@ namespace SignalLost.Finale
             }
             fires.RemoveAll(f => f == null);
             CameraShake.Add(0.35f);
-            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + direction * 2f, Vector3.up, 40, 1.5f, 3f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, transform.position + direction * 2f, Vector3.up, 50, 2f, 3f);
             thrusterHeat = 0.15f;
             lean = 0f;
-            yield return new WaitForSeconds(0.9f / Tempo);
+            yield return new WaitForSeconds(1.1f / Tempo);
             crouch = 0f;
-            chargeReady = Time.time + chargeCooldown / Tempo;
+            chargeReady = Time.time + Cooldown(chargeCooldown);
         }
 
         // ---------- Stomp ----------
@@ -746,9 +1080,9 @@ namespace SignalLost.Finale
         private IEnumerator Stomp()
         {
             AttackName = "Stomp";
-            Vector3 centre = Ground(transform.position + transform.forward * 1.5f);
+            Vector3 centre = Ground(transform.position + transform.forward * 2f);
             Telegraph disc = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(stompRadius, 0f), FinalePalette.Warning);
-            float windup = stompWindup / Tempo;
+            float windup = Windup(stompWindup);
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 disc.Progress = t / windup;
@@ -758,12 +1092,14 @@ namespace SignalLost.Finale
             Unpaint(disc);
             liftR = 0f;
             CameraShake.Add(0.6f);
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, centre, Vector3.up, 90, 0.8f, 9f);
-            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, centre, Vector3.up, 30, 2f, 3f);
+            SignalLost.Audio.Sfx.PlayAt("laser_slam", centre, 1f, 0.35f, 120f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, centre, Vector3.up, 110, 1f, 10f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, centre, Vector3.up, 36, 2.4f, 3f);
+            StartCoroutine(Shockwave(centre, stompRadius, new Color(0.85f, 0.72f, 0.55f), 0.4f));
             if (player != null && !player.IsRespawning)
             {
                 float distance = Flat(player.transform.position - centre);
-                if (distance < stompRadius)
+                if (distance < stompRadius && player.transform.position.y - centre.y < 4f)
                 {
                     playerHealth.TakeDamage(stompDamage * Mathf.Lerp(1f, 0.5f, distance / stompRadius), gameObject);
                     Shove(player.transform.position - centre, stompShove);
@@ -772,77 +1108,28 @@ namespace SignalLost.Finale
             foreach (AllyCrab crab in AllyCrab.Live)
                 if (crab != null && Flat(crab.transform.position - centre) < stompRadius) crab.Knock(crab.transform.position - centre);
             closeSince = -1f;
-            stompReady = Time.time + stompCooldown / Tempo;
-            yield return new WaitForSeconds(0.6f);
+            stompReady = Time.time + Cooldown(stompCooldown);
+            yield return new WaitForSeconds(0.8f);
         }
 
-        // ---------- Engine Core: the thruster lunge ----------
-
-        // The back engines roar and it launches itself at you: a ring on the ground marks where it will land (it
-        // follows you for most of the wind-up, then locks), and the landing blasts everything round it and lights a
-        // ring of fire.
-        private IEnumerator Lunge()
+        // A ring of dust racing out across the ground from an impact, as far as the blast reached.
+        private IEnumerator Shockwave(Vector3 centre, float radius, Color color, float seconds)
         {
-            AttackName = "Thruster lunge";
-            Transform target = PickTarget(true);
-            Vector3 land = ClampArena(Ground(Lead(target, 0.45f)));
-            Telegraph ring = Paint(Telegraph.Shape.Disc, land, Quaternion.identity, new Vector2(lungeRadius, 0f), FinalePalette.Warning);
-            float windup = lungeWindup / Tempo;
-            for (float t = 0f; t < windup; t += Time.deltaTime)
+            Transform ring = MudArt.Part(null, "Shockwave", centre + Vector3.up * 0.1f, Quaternion.identity, "finale_shockwave", k =>
             {
-                if (t < windup * 0.65f)
-                {
-                    land = ClampArena(Ground(Lead(target, 0.45f)));
-                    ring.transform.position = land + Vector3.up * 0.07f;
-                }
-                ring.Progress = t / windup;
-                Face(land, Time.deltaTime, 6f);
-                crouch = 1f;
-                thrusterHeat = Mathf.Lerp(0.3f, 1f, t / windup);
-                yield return null;
-            }
-            yield return Leap(land, lungeAir / Mathf.Lerp(1f, Tempo, 0.5f), lungeHeight);
-            Unpaint(ring);
-            Blast(land, lungeRadius, lungeDamage, lungeShove);
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * Mathf.PI / 3f + Random.Range(0f, 0.5f);
-                Burn(fireTrail, land + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 5.5f, 2.6f, 14f);
-            }
-            thrusterHeat = 0.15f;
-            yield return new WaitForSeconds(0.5f / Tempo);
-            crouch = 0f;
-            lungeReady = Time.time + lungeCooldown / Tempo;
-        }
-
-        // Off the ground in an arc to a point (the NavMeshAgent is off while airborne), then back on the NavMesh.
-        private IEnumerator Leap(Vector3 land, float seconds, float height)
-        {
-            airborne = true;
-            if (agent.enabled) agent.enabled = false;
-            Vector3 from = transform.position;
-            lean = 0.5f;
-            crouch = 0.4f;
+                k.Lathe(Vector3.zero, Quaternion.identity, new[] { new Vector2(0.9f, 0f), new Vector2(0.97f, 0.55f), new Vector2(1.03f, 0.35f), new Vector2(1.06f, 0f) }, 32, Color.white);
+            }, false);
+            ring.GetComponent<MeshRenderer>().sharedMaterial = MudArt.Clear(new Color(color.r, color.g, color.b, 0.55f), 0.3f);
+            ring.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            temporaries.Add(ring.gameObject);
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
                 float k = t / seconds;
-                transform.position = Vector3.Lerp(from, land, Mathf.SmoothStep(0f, 1f, k)) + Vector3.up * Mathf.Sin(k * Mathf.PI) * height;
-                if (Random.value < 0.4f) ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, Rig.ThrusterL.position, Vector3.down, 6, 1f, 3f);
+                float r = Mathf.Lerp(1.5f, radius, 1f - (1f - k) * (1f - k));
+                ring.localScale = new Vector3(r, Mathf.Lerp(2.4f, 0.4f, k), r);
                 yield return null;
             }
-            Settle(land);
-            lean = 0f;
-        }
-
-        // Back on the NavMesh after a leap or a flight: the nearest walkable spot, or home if there's none near
-        // (it must never be left with its agent off, or it could no longer move).
-        private void Settle(Vector3 at)
-        {
-            Vector3 spot = NavMesh.SamplePosition(at, out NavMeshHit hit, 20f, NavMesh.AllAreas) ? hit.position : Home;
-            transform.position = spot;
-            agent.enabled = true;
-            if (agent.isOnNavMesh || agent.Warp(spot)) agent.isStopped = true;
-            airborne = false;
+            Destroy(ring.gameObject);
         }
 
         // ---------- Repairing ----------
@@ -852,14 +1139,18 @@ namespace SignalLost.Finale
         {
             AttackName = "Rocket volley";
             Transform target = PickTarget(true);
+            hatches = 1f;
+            yield return new WaitForSeconds(0.6f);
+            float flight = barrageWarning * windupScale * 1.2f;
             for (int i = 0; i < repairVolleyMissiles; i++)
             {
-                Vector3 spot = i == 0 ? Lead(target, barrageWarning * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
-                Transform pod = i % 2 == 0 ? Rig.ShoulderL : Rig.ShoulderR;
-                StartCoroutine(Missile(pod.position + Vector3.up * 1.6f, ClampArena(Ground(spot)), barrageWarning * 1.2f));
-                yield return new WaitForSeconds(0.12f);
+                Vector3 spot = i == 0 ? Lead(target, flight * 0.5f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
+                Launch(i, ClampArena(Ground(spot)), flight);
+                yield return new WaitForSeconds(0.15f);
             }
-            yield return new WaitForSeconds(barrageWarning * 1.2f);
+            yield return new WaitForSeconds(0.5f);
+            hatches = 0f;
+            yield return new WaitForSeconds(flight);
         }
 
         // Welding sparks and blue-white flashes from the arms working on its own chest.
@@ -869,35 +1160,47 @@ namespace SignalLost.Finale
             if (weldLight != null) weldLight.intensity = welding && Random.value < 0.5f ? Random.Range(2f, 6f) : 0f;
             if (!welding || Time.time < nextWeld) return;
             nextWeld = Time.time + Random.Range(0.08f, 0.2f);
-            Vector3 at = Rig.Chest.TransformPoint(new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(1.2f, 3.2f), 1.9f));
+            Vector3 at = Rig.Chest.TransformPoint(new Vector3(Random.Range(-2.2f, 2.2f), Random.Range(2.4f, 5f), 2.6f));
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, Rig.Chest.forward + Random.onUnitSphere * 0.6f, 10, 0.12f, 6f);
             if (Random.value < 0.15f) ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, at, Vector3.up, 3, 0.8f, 1.5f);
         }
 
-        // ---------- Flight Control Module: the rocket barrage ----------
+        // ---------- Flight Control Module: the shoulder rocket barrage ----------
 
-        // The shoulder pods fire a volley of missiles that rain down in big circles round you; then another where you
-        // went. Each blast leaves a burning crater.
+        // The hatches on the shoulder pods flip open and missiles streak up out of them, then rain down in big circles
+        // round you; then another volley where you went (one more in phase 3). Each blast leaves a burning crater.
         private IEnumerator Barrage()
         {
             AttackName = "Rocket barrage";
-            for (int volley = 0; volley < barrageVolleys; volley++)
+            hatches = 1f;
+            crouch = 0.3f;
+            SignalLost.Audio.Sfx.PlayAt("stone_rise", Rig.Chest.position, 0.7f, 1.3f, 90f); // hatches grinding open
+            yield return new WaitForSeconds(Windup(0.5f));
+            int volleys = barrageVolleys + (Phase >= 3 ? 1 : 0);
+            float flight = barrageWarning * windupScale / Mathf.Lerp(1f, Tempo, 0.5f);
+            for (int volley = 0; volley < volleys; volley++)
             {
                 Transform target = PickTarget(true);
-                crouch = 0.3f;
                 for (int i = 0; i < barrageMissiles; i++)
                 {
-                    Vector3 spot = i == 0 ? Lead(target, barrageWarning * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
-                    spot = ClampArena(Ground(spot));
-                    Transform pod = i % 2 == 0 ? Rig.ShoulderL : Rig.ShoulderR;
-                    StartCoroutine(Missile(pod.position + Vector3.up * 1.6f - transform.forward * 0.8f, spot, barrageWarning / Mathf.Lerp(1f, Tempo, 0.5f)));
-                    ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, pod.position + Vector3.up * 1.5f, Vector3.up, 6, 0.8f, 3f);
-                    yield return new WaitForSeconds(0.08f);
+                    Vector3 spot = i == 0 ? Lead(target, flight * 0.5f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
+                    Launch(i, ClampArena(Ground(spot)), flight);
+                    yield return new WaitForSeconds(0.1f);
                 }
-                yield return new WaitForSeconds(1.3f / Tempo);
+                yield return new WaitForSeconds(1.6f / Tempo);
             }
+            hatches = 0f;
             crouch = 0f;
-            barrageReady = Time.time + barrageCooldown / Tempo;
+            barrageReady = Time.time + Cooldown(barrageCooldown);
+        }
+
+        private void Launch(int i, Vector3 to, float flight)
+        {
+            Transform muzzle = i % 2 == 0 ? Rig.PodMuzzleL : Rig.PodMuzzleR;
+            Vector3 from = muzzle.position + Random.insideUnitSphere * 0.4f;
+            ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, from, Vector3.up, 8, 1f, 3f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, from, Vector3.up, 3, 0.5f, 3f);
+            StartCoroutine(Missile(from, to, flight));
         }
 
         private IEnumerator Missile(Vector3 from, Vector3 to, float flight)
@@ -905,30 +1208,37 @@ namespace SignalLost.Finale
             if (Time.time >= nextLaunchSound) // a volley launches together: one whoosh every 0.12 s, not a wall of them
             {
                 nextLaunchSound = Time.time + 0.12f;
-                SignalLost.Audio.Sfx.PlayAt("laser_shot_weak", from, 0.7f, Random.Range(0.55f, 0.7f), 80f);
+                SignalLost.Audio.Sfx.PlayAt("laser_shot_weak", from, 0.75f, Random.Range(0.5f, 0.65f), 90f);
             }
             Telegraph circle = Paint(Telegraph.Shape.Disc, to, Quaternion.identity, new Vector2(barrageRadius, 0f), FinalePalette.Warning);
-            Transform rocket = MudArt.Part(null, "Missile", from, Quaternion.identity, "finale_missile", k =>
+            Transform rocket = MudArt.Part(null, "Missile", from, Quaternion.identity, "finale_rocket", k =>
             {
-                k.Prism(new Vector3(0f, -0.4f, 0f), Quaternion.identity, 0.14f, 0.14f, 0.7f, 8, FinalePalette.Steel);
-                k.Cone(new Vector3(0f, 0.3f, 0f), Quaternion.identity, 0.14f, 0.3f, 8, FinalePalette.Trim);
-                k.Prism(new Vector3(0f, -0.55f, 0f), Quaternion.identity, 0.1f, 0.12f, 0.12f, 8, FinalePalette.EngineGlow, 2f);
+                k.Prism(new Vector3(0f, -0.5f, 0f), Quaternion.identity, 0.22f, 0.22f, 1.1f, 8, FinalePalette.Steel);
+                k.Prism(new Vector3(0f, 0.1f, 0f), Quaternion.identity, 0.23f, 0.23f, 0.12f, 8, FinalePalette.Hazard);
+                k.Cone(new Vector3(0f, 0.45f, 0f), Quaternion.identity, 0.22f, 0.5f, 8, FinalePalette.Trim);
+                for (int f = 0; f < 4; f++)
+                    k.Box(Quaternion.Euler(0f, f * 90f, 0f) * new Vector3(0.24f, -0.9f, 0f), new Vector3(0.22f, 0.4f, 0.04f), Quaternion.Euler(0f, f * 90f, 0f), FinalePalette.Gunmetal);
+                k.Prism(new Vector3(0f, -1.1f, 0f), Quaternion.identity, 0.16f, 0.2f, 0.16f, 8, FinalePalette.EngineGlow, 2.4f);
             }, false);
             temporaries.Add(rocket.gameObject);
-            Vector3 peak = Vector3.Lerp(from, to, 0.4f) + Vector3.up * 14f;
+            // Up out of the pod first, then over in an arc onto the circle.
+            Vector3 rise = from + Vector3.up * 6f;
+            Vector3 peak = Vector3.Lerp(rise, to, 0.45f) + Vector3.up * 16f;
             Vector3 last = from;
             for (float t = 0f; t < flight; t += Time.deltaTime)
             {
                 float k = t / flight;
                 if (circle != null) circle.Progress = k;
-                Vector3 p = Vector3.Lerp(Vector3.Lerp(from, peak, k), Vector3.Lerp(peak, to, k), k);
+                Vector3 a = Vector3.Lerp(from, rise, k), b = Vector3.Lerp(rise, peak, k), c = Vector3.Lerp(peak, to, k);
+                Vector3 p = Vector3.Lerp(Vector3.Lerp(a, b, k), Vector3.Lerp(b, c, k), k);
                 if (rocket != null)
                 {
                     rocket.position = p;
                     if ((p - last).sqrMagnitude > 0.0001f) rocket.rotation = Quaternion.FromToRotation(Vector3.up, p - last);
                 }
                 last = p;
-                if (Random.value < 0.5f) ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, p, Vector3.up, 2, 0.5f, 0.5f);
+                if (Random.value < 0.8f) ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, p, Vector3.up, 2, 0.6f, 0.4f); // the trail
+                if (Random.value < 0.3f) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, p, -rocket.up, 1, 0.25f, 2f);
                 yield return null;
             }
             if (rocket != null) Destroy(rocket.gameObject);
@@ -941,34 +1251,46 @@ namespace SignalLost.Finale
 
         // ---------- Cooling System: the tidal wave ----------
 
-        // It slams the cannon into the ground and a wall of freezing coolant races out across the whole arena. Jump it.
-        // Phase 3 sends two, close together.
+        // It raises the Cooling System gauntlet high, frost pouring off it, and drives it into the ground: a wall of
+        // freezing coolant races out across the whole arena. Jump it. Phase 3 sends two, close together.
         private IEnumerator TidalWave()
         {
             AttackName = "Coolant tidal wave";
-            Vector3 centre = Ground(transform.position);
-            Telegraph warning = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(6f, 0f), FinalePalette.FrostWarning);
-            float windup = waveWindup / Tempo;
+            Vector3 centre = Ground(transform.TransformPoint(new Vector3(-4.6f, 0f, 4.5f)));
+            Telegraph warning = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(7f, 0f), FinalePalette.FrostWarning);
+            float windup = Windup(waveWindup);
+            raiseL = 1f;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 warning.Progress = t / windup;
-                aim = 0.5f;
-                crouch = t / windup;
+                coolantLight.intensity = Mathf.Lerp(0f, 7f, t / windup);
+                if (Random.value < 0.4f) ParticleBurst.Spawn(ParticleBurst.Kind.Mist, Rig.CoolantMuzzle.position, Vector3.down, 5, 0.8f, 2f);
                 yield return null;
             }
             Unpaint(warning);
-            aim = 0f;
-            CameraShake.Add(0.5f);
-            ParticleBurst.Spawn(ParticleBurst.Kind.Water, centre, Vector3.up, 120, 0.5f, 12f);
+            // The punch down.
+            raiseL = 0f;
+            smashL = 1f;
+            crouch = 1f;
+            lean = 0.7f;
+            yield return new WaitForSeconds(0.25f);
+            coolantLight.intensity = 0f;
+            CameraShake.Add(0.6f);
+            SignalLost.Audio.Sfx.PlayAt("laser_slam", centre, 1f, 0.4f, 120f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Water, centre, Vector3.up, 150, 0.6f, 13f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Mist, centre, Vector3.up, 40, 2f, 4f);
+            StartCoroutine(Shockwave(centre, 9f, FinalePalette.Coolant, 0.35f));
             int waves = Phase >= 3 ? 2 : 1;
             for (int i = 0; i < waves; i++)
             {
                 StartCoroutine(Wave(centre));
-                yield return new WaitForSeconds(0.9f);
+                yield return new WaitForSeconds(1.1f);
             }
+            smashL = 0f;
             crouch = 0f;
+            lean = 0f;
             yield return new WaitForSeconds(waveReach / waveSpeed * 0.5f);
-            waveReady = Time.time + waveCooldown / Tempo;
+            waveReady = Time.time + Cooldown(waveCooldown);
         }
 
         private IEnumerator Wave(Vector3 centre)
@@ -1019,14 +1341,16 @@ namespace SignalLost.Finale
 
         // ---------- Reactor: the scrap magnet ----------
 
-        // The chest flares and the reactor drags everything toward it for a couple of seconds; sprint against it. Anyone
-        // still close when it lets go gets a double-fisted ground slam.
+        // The chest doors open and the reactor drags everything toward it for a couple of seconds; sprint against it.
+        // Anyone still close when it lets go gets a ground stomp.
         private IEnumerator Magnet()
         {
             AttackName = "Scrap magnet";
             Halt();
-            float duration = magnetTime;
-            for (float t = 0f; t < duration; t += Time.deltaTime)
+            doors = 1f;
+            armsWide = 1f;
+            SignalLost.Audio.Sfx.PlayAt("magic_charge", Rig.Reactor.position, 1f, 0.5f, 120f);
+            for (float t = 0f; t < magnetTime; t += Time.deltaTime)
             {
                 lean = -0.35f;
                 reactorBoost = 1f;
@@ -1034,8 +1358,13 @@ namespace SignalLost.Finale
                 {
                     Vector3 pull = transform.position - player.transform.position;
                     pull.y = 0f;
-                    if (pull.magnitude < magnetRange && pull.magnitude > 4f) playerBody.Move(pull.normalized * magnetPull * Time.deltaTime);
+                    if (pull.magnitude < magnetRange && pull.magnitude > 5f) playerBody.Move(pull.normalized * magnetPull * Time.deltaTime);
                     if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, player.transform.position + Vector3.up, pull.normalized, 4, 0.12f, 9f);
+                }
+                if (Random.value < 0.5f)
+                {
+                    Vector3 from = Rig.Reactor.position + Random.onUnitSphere * 6f;
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, from, Rig.Reactor.position - from, 4, 0.12f, 10f, 0f, FinalePalette.Reactor);
                 }
                 foreach (AllyCrab crab in AllyCrab.Live)
                     if (crab != null && Flat(crab.transform.position - transform.position) < magnetRange) crab.Knock(transform.position - crab.transform.position);
@@ -1043,90 +1372,31 @@ namespace SignalLost.Finale
             }
             lean = 0f;
             reactorBoost = 0f;
+            doors = 0f;
+            armsWide = 0f;
             if (player != null && Flat(player.transform.position - transform.position) < slamRadius + 1f)
             {
                 Vector3 centre = Ground(transform.position + transform.forward * 2f);
                 Telegraph disc = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(slamRadius, 0f), FinalePalette.Warning);
-                for (float t = 0f; t < 0.55f; t += Time.deltaTime)
+                float slamWindup = 0.6f * windupScale;
+                for (float t = 0f; t < slamWindup; t += Time.deltaTime)
                 {
-                    disc.Progress = t / 0.55f;
+                    disc.Progress = t / slamWindup;
                     crouch = 0.5f;
-                    liftR = t / 0.55f;
+                    liftR = t / slamWindup;
                     yield return null;
                 }
                 Unpaint(disc);
                 liftR = 0f;
                 crouch = 0f;
                 Blast(centre, slamRadius, slamDamage, 8f);
+                StartCoroutine(Shockwave(centre, slamRadius, new Color(0.85f, 0.72f, 0.55f), 0.4f));
             }
-            magnetReady = Time.time + magnetCooldown / Tempo;
-            yield return new WaitForSeconds(0.4f);
+            magnetReady = Time.time + Cooldown(magnetCooldown);
+            yield return new WaitForSeconds(0.5f);
         }
 
-        // ---------- Engine Core: the napalm flyover ----------
-
-        // It blasts into the air and strafes the arena along a line through you, carpeting it with fire that burns for
-        // a long time, so the safe ground keeps shrinking.
-        private IEnumerator Napalm()
-        {
-            AttackName = "Napalm flyover";
-            Transform target = PickTarget(true);
-            Vector3 start = transform.position;
-            Vector3 direction = Flat3(target.position - start);
-            direction = direction.sqrMagnitude > 0.01f ? direction.normalized : transform.forward;
-            Vector3 end = ClampArena(start + direction * napalmLength);
-            float length = Flat(end - start);
-            Telegraph strip = Paint(Telegraph.Shape.Strip, Ground(start), Quaternion.LookRotation(direction), new Vector2(napalmWidth, length), FinalePalette.Warning);
-            for (float t = 0f; t < 1.3f / Tempo; t += Time.deltaTime)
-            {
-                strip.Progress = t * Tempo / 1.3f;
-                Face(end, Time.deltaTime, 6f);
-                crouch = 1f;
-                thrusterHeat = 0.8f;
-                yield return null;
-            }
-            Unpaint(strip);
-            airborne = true;
-            if (agent.enabled) agent.enabled = false;
-            crouch = 0f;
-            lean = 0.9f;
-            thrusterHeat = 1f;
-            Vector3 ground = transform.position;
-            for (float t = 0f; t < 0.7f; t += Time.deltaTime)
-            {
-                transform.position = ground + Vector3.up * Mathf.SmoothStep(0f, napalmHeight, t / 0.7f);
-                yield return null;
-            }
-            float travelled = 0f, nextDrop = 0f;
-            while (travelled < length)
-            {
-                float step = napalmSpeed * Time.deltaTime;
-                travelled += step;
-                Vector3 over = start + direction * Mathf.Min(travelled, length);
-                transform.position = new Vector3(over.x, Ground(over).y + napalmHeight, over.z);
-                if (travelled >= nextDrop)
-                {
-                    nextDrop = travelled + 2.6f;
-                    Burn(napalm, over, 2.8f, napalm.duration);
-                    ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, transform.position - Vector3.up * 2f, Vector3.down, 10, 0.8f, 6f);
-                }
-                yield return null;
-            }
-            Vector3 landing = Ground(end);
-            for (float t = 0f; t < 0.6f; t += Time.deltaTime)
-            {
-                transform.position = Vector3.Lerp(transform.position, landing, t / 0.6f);
-                yield return null;
-            }
-            Settle(landing);
-            Blast(landing, 7f, 25f, 5f);
-            lean = 0f;
-            thrusterHeat = 0.15f;
-            napalmReady = Time.time + napalmCooldown / Tempo;
-            yield return new WaitForSeconds(0.6f);
-        }
-
-        // ---------- Shared bits for the new attacks ----------
+        // ---------- Shared bits ----------
 
         // Where a target will be in a moment (it leads a running player).
         private Vector3 Lead(Transform target, float seconds)
@@ -1255,8 +1525,6 @@ namespace SignalLost.Finale
             return light;
         }
 
-        // ---------- Animation ----------
-
         // ---------- Sound ----------
         // A heavy stomp per footfall, a servo whine while it walks and turns, its weapon charging at every warning, a
         // welding crackle while it kneels to repair, and a roar (with an engine groan) as each phase begins.
@@ -1268,7 +1536,7 @@ namespace SignalLost.Finale
         {
             servo = SignalLost.Audio.Sfx.AddLoop(gameObject, "car_engine", 0.35f, true, 6f, 60f, childName: "Servo Sound");
             welding = SignalLost.Audio.Sfx.AddLoop(gameObject, "electric_sizzle", 0.6f, true, 6f, 60f, childName: "Repair Sound");
-            if (servo != null) { servo.Level = 0f; servo.Source.pitch = 1.8f; }
+            if (servo != null) { servo.Level = 0f; servo.Source.pitch = 1.6f; }
             if (welding != null) { welding.Level = 0f; welding.Source.pitch = 0.6f; }
             lastYaw = transform.eulerAngles.y;
         }
@@ -1278,58 +1546,75 @@ namespace SignalLost.Finale
             bool alive = Current == State.Fighting || Current == State.Staggered || Current == State.Waking;
             // A footfall every half stride (each foot), once it's really walking.
             if (alive && walkWeight > 0.3f && Mathf.Floor(stride / Mathf.PI) != Mathf.Floor(strideBefore / Mathf.PI))
-                SignalLost.Audio.Sfx.PlayAt("laser_slam", transform.position, 0.7f, Random.Range(0.42f, 0.5f), 90f);
+            {
+                SignalLost.Audio.Sfx.PlayAt("laser_slam", transform.position, 0.75f, Random.Range(0.38f, 0.45f), 100f);
+                CameraShake.Add(0.06f);
+            }
             float turning = dt > 0f ? Mathf.Abs(Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y)) / dt : 0f;
             lastYaw = transform.eulerAngles.y;
-            if (servo != null) servo.Level = alive ? Mathf.Clamp01(walkWeight * 0.6f + turning / 90f) : 0f;
+            if (servo != null) servo.Level = alive ? Mathf.Clamp01(walkWeight * 0.6f + turning / 90f + struggleNow * 0.5f) : 0f;
             if (welding != null) welding.Level = Shielded && Current == State.Fighting ? 1f : 0f;
         }
 
         private void PhaseRoar()
         {
-            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.5f, 120f);
-            SignalLost.Audio.Sfx.PlayAt("car_engine", Rig.Chest.position, 0.8f, 0.5f, 100f); // the mechanical groan under it
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.45f, 140f);
+            SignalLost.Audio.Sfx.PlayAt("car_engine", Rig.Chest.position, 0.8f, 0.45f, 110f); // the mechanical groan under it
         }
 
         private IEnumerator DefeatSound()
         {
             if (servo != null) servo.Level = 0f;
             if (welding != null) welding.Level = 0f;
-            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.4f, 150f);
+            SignalLost.Audio.Sfx.PlayAt("kong_roar", Rig.Chest.position, 1f, 0.35f, 150f);
             for (int i = 0; i < 3; i++)
             {
-                SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.Reactor.position + Random.insideUnitSphere * 2f, 1f, Random.Range(0.5f, 0.7f), 150f);
+                SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.Reactor.position + Random.insideUnitSphere * 2.5f, 1f, Random.Range(0.5f, 0.7f), 150f);
                 yield return new WaitForSeconds(0.45f);
             }
             yield return new WaitForSeconds(1f);
             SignalLost.Audio.Sfx.Play("part_fanfare", 0.85f, 1f, SignalLost.Audio.SoundBus.Interface);
         }
 
+        // ---------- Animation ----------
+        // Every pivot's local rotation is a plain joint angle (MechModel straightens them): pitch about X swings a limb
+        // forward (negative) or back, roll about Z swings an arm out, yaw about Y turns it.
+
         private void Animate(float dt)
         {
             float ease = 1f - Mathf.Exp(-6f * dt);
+            float quick = 1f - Mathf.Exp(-10f * dt);
             crouchNow = Mathf.Lerp(crouchNow, crouch, ease);
             leanNow = Mathf.Lerp(leanNow, lean, ease);
-            aimNow = Mathf.Lerp(aimNow, aim, 1f - Mathf.Exp(-8f * dt));
             liftNow = Mathf.Lerp(liftNow, liftR, 1f - Mathf.Exp(-12f * dt));
             kneelNow = Mathf.Lerp(kneelNow, kneel, 1f - Mathf.Exp(-2.5f * dt));
             deadNow = Mathf.Lerp(deadNow, Current == State.Defeated ? 1f : 0f, 1f - Mathf.Exp(-1.5f * dt));
             hunchNow = Mathf.Lerp(hunchNow, Shielded && Current == State.Fighting ? 1f : 0f, 1f - Mathf.Exp(-3f * dt));
+            doorsNow = Mathf.Lerp(doorsNow, doors, 1f - Mathf.Exp(-5f * dt));
+            hatchesNow = Mathf.Lerp(hatchesNow, hatches, 1f - Mathf.Exp(-7f * dt));
+            wideNow = Mathf.Lerp(wideNow, armsWide, ease);
+            raiseNow = Mathf.Lerp(raiseNow, raiseL, 1f - Mathf.Exp(-4f * dt));
+            smashNow = Mathf.Lerp(smashNow, smashL, 1f - Mathf.Exp(-18f * dt));
+            struggleNow = Mathf.Lerp(struggleNow, Climbed ? 1f : 0f, quick);
+            flinch = Mathf.MoveTowards(flinch, 0f, dt * 4f);
 
             float speed = agent.enabled ? new Vector2(agent.velocity.x, agent.velocity.z).magnitude : 0f;
             walkWeight = Mathf.Lerp(walkWeight, Mathf.Clamp01(speed / 2f), ease);
             float strideBefore = stride;
-            stride += speed * dt / 4.5f * Mathf.PI * 2f;
+            stride += speed * dt / 6.2f * Mathf.PI * 2f;
             UpdateSound(strideBefore, dt);
             float swing = Mathf.Sin(stride) * 24f * walkWeight;
             float lift = Mathf.Max(0f, Mathf.Cos(stride)) * walkWeight;
-            float bob = (Mathf.Abs(Mathf.Sin(stride)) * 0.25f) * walkWeight;
-            float breathe = Mathf.Sin(Time.time * 1.6f) * 0.06f;
+            float bob = Mathf.Abs(Mathf.Sin(stride)) * 0.35f * walkWeight;
+            float breathe = Mathf.Sin(Time.time * 1.4f) * 0.08f;
+            float shake = Mathf.Sin(Time.time * 23f) * struggleNow + flinch * 0.6f;
 
-            float drop = crouchNow * 0.9f + kneelNow * 3.0f;
-            Rig.Hips.localPosition = new Vector3(0f, MechModel.HipHeight - drop + bob + breathe, -kneelNow * 0.6f);
-            Rig.Hips.localRotation = Quaternion.Euler(kneelNow * 8f, 0f, 0f);
-            float bend = crouchNow * 30f + kneelNow * 55f;
+            // Legs: walking, crouching, kneeling (the hips drop and the knees fold).
+            float kneelAll = Mathf.Max(kneelNow, smashNow * 0.5f);
+            float drop = crouchNow * 1.25f + kneelAll * 4.1f;
+            Rig.Hips.localPosition = hipsRest + new Vector3(0f, -drop + bob + breathe, -kneelAll * 0.8f);
+            Rig.Hips.localRotation = Quaternion.Euler(kneelAll * 8f, 0f, 0f);
+            float bend = crouchNow * 30f + kneelAll * 55f;
             Rig.LegL.localRotation = Quaternion.Euler(-swing - bend, 0f, 0f);
             Rig.KneeL.localRotation = Quaternion.Euler(lift * 35f + bend * 1.9f, 0f, 0f);
             Rig.FootL.localRotation = Quaternion.Euler(-bend * 0.9f + swing * 0.3f, 0f, 0f);
@@ -1338,38 +1623,86 @@ namespace SignalLost.Finale
             Rig.KneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Cos(stride)) * walkWeight * 35f + bend * 1.9f + stompLift * 1.2f, 0f, 0f);
             Rig.FootR.localRotation = Quaternion.Euler(-bend * 0.9f - swing * 0.3f, 0f, 0f);
 
-            // The torso leans into a charge, slumps when kneeling, and twists a little with the stride.
-            waistYaw = Mathf.Sin(stride) * 4f * walkWeight;
-            // Beaten, it slumps forward and to one side, arms hanging.
-            Rig.Waist.localRotation = Quaternion.Euler(leanNow * 22f + kneelNow * 18f + deadNow * 22f + hunchNow * 26f + breathe * 20f * (1f - deadNow), waistYaw, deadNow * 14f);
+            // The torso leans into a charge, rears back to fire the chest laser, slumps when kneeling or beaten, twists a
+            // little with the stride, and bucks about with the player climbing it.
+            waistYaw = Mathf.Sin(stride) * 4f * walkWeight + Mathf.Sin(Time.time * 3.1f) * 8f * struggleNow;
+            float pitch = leanNow * 22f + kneelNow * 18f + deadNow * 22f + hunchNow * 26f + breathe * 20f * (1f - deadNow)
+                          + smashNow * 14f - flinch * 6f + shake * 2f;
+            Rig.Waist.localRotation = Quaternion.Euler(pitch, waistYaw, deadNow * 14f + shake * 3f);
 
-            // Arms: the cannon arm comes up to aim; otherwise both swing with the walk.
+            // Arms: swinging with the walk; spread wide for the laser and the magnet; the Cooling System gauntlet raised
+            // high and then driven down for the tidal wave; reaching in to weld; swatting at a climbing player.
             float armSwing = swing * 0.6f + deadNow * 25f;
-            Rig.ShoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(armSwing, -88f, aimNow) - kneelNow * 10f, 0f, Mathf.Lerp(-8f, 0f, aimNow));
-            Rig.ElbowL.localRotation = Quaternion.Euler(Mathf.Lerp(-12f, 0f, aimNow), 0f, 0f);
-            Rig.ShoulderR.localRotation = Quaternion.Euler(-armSwing - crouchNow * 25f - kneelNow * 10f, 0f, 8f + crouchNow * 10f);
-            Rig.ElbowR.localRotation = Quaternion.Euler(-20f - crouchNow * 40f, 0f, 0f);
+            Quaternion shoulderL = Quaternion.Euler(armSwing - kneelNow * 10f - wideNow * 20f, 0f, -8f - wideNow * 38f);
+            Quaternion shoulderR = Quaternion.Euler(-armSwing - crouchNow * 25f - kneelNow * 10f - wideNow * 20f, 0f, 8f + crouchNow * 10f + wideNow * 38f);
+            Quaternion elbowL = Quaternion.Euler(-12f - wideNow * 35f, 0f, 0f);
+            Quaternion elbowR = Quaternion.Euler(-20f - crouchNow * 40f - wideNow * 35f, 0f, 0f);
+            if (raiseNow > 0.01f)
+            {
+                float tremble = Mathf.Sin(Time.time * 30f) * 2f;
+                shoulderL = Quaternion.Slerp(shoulderL, Quaternion.Euler(-165f + tremble, 0f, -12f), raiseNow);
+                elbowL = Quaternion.Slerp(elbowL, Quaternion.Euler(-25f, 0f, 0f), raiseNow);
+            }
+            if (smashNow > 0.01f)
+            {
+                shoulderL = Quaternion.Slerp(shoulderL, Quaternion.Euler(-30f, 0f, -6f), smashNow);
+                elbowL = Quaternion.Slerp(elbowL, Quaternion.Euler(0f, 0f, 0f), smashNow);
+            }
             if (hunchNow > 0.01f)
             {
                 // Repairing: both arms reach in to the chest and work at it.
                 float work = Mathf.Sin(Time.time * 7f) * 8f;
-                Rig.ShoulderL.localRotation = Quaternion.Slerp(Rig.ShoulderL.localRotation, Quaternion.Euler(-62f + work, 0f, 18f), hunchNow);
-                Rig.ShoulderR.localRotation = Quaternion.Slerp(Rig.ShoulderR.localRotation, Quaternion.Euler(-58f - work, 0f, -18f), hunchNow);
-                Rig.ElbowL.localRotation = Quaternion.Slerp(Rig.ElbowL.localRotation, Quaternion.Euler(-55f, 0f, 0f), hunchNow);
-                Rig.ElbowR.localRotation = Quaternion.Slerp(Rig.ElbowR.localRotation, Quaternion.Euler(-60f, 0f, 0f), hunchNow);
+                shoulderL = Quaternion.Slerp(shoulderL, Quaternion.Euler(-62f + work, 0f, 30f), hunchNow);
+                shoulderR = Quaternion.Slerp(shoulderR, Quaternion.Euler(-58f - work, 0f, -30f), hunchNow);
+                elbowL = Quaternion.Slerp(elbowL, Quaternion.Euler(-70f, 0f, 0f), hunchNow);
+                elbowR = Quaternion.Slerp(elbowR, Quaternion.Euler(-72f, 0f, 0f), hunchNow);
             }
+            if (struggleNow > 0.01f)
+            {
+                // The player is on it: it claws at its own chest trying to swat them off.
+                float swat = Mathf.Sin(Time.time * 4.2f), swatL = Mathf.Sin(Time.time * 3.6f + 1.7f);
+                shoulderR = Quaternion.Slerp(shoulderR, Quaternion.Euler(-80f + swat * 22f, 0f, -22f + swat * 10f), struggleNow);
+                elbowR = Quaternion.Slerp(elbowR, Quaternion.Euler(-65f + swat * 25f, 0f, 0f), struggleNow);
+                shoulderL = Quaternion.Slerp(shoulderL, Quaternion.Euler(-60f + swatL * 18f, 0f, 18f + swatL * 8f), struggleNow);
+                elbowL = Quaternion.Slerp(elbowL, Quaternion.Euler(-55f + swatL * 20f, 0f, 0f), struggleNow);
+            }
+            Rig.ShoulderL.localRotation = shoulderL;
+            Rig.ShoulderR.localRotation = shoulderR;
+            Rig.ElbowL.localRotation = elbowL;
+            Rig.ElbowR.localRotation = elbowR;
 
-            // The reactor throbs (faster when hurt), the dish turns, the turbine spins with the thrusters.
+            // The head tracks the player (looking down at them when they climb), and droops when beaten.
+            float yawWant = 0f, pitchWant = 0f;
+            if (player != null && Current != State.Defeated && Current != State.Dormant)
+            {
+                Vector3 local = Rig.Chest.InverseTransformPoint(player.transform.position + Vector3.up * 1.5f) - Rig.Cockpit.localPosition;
+                yawWant = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -45f, 45f);
+                pitchWant = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -15f, 40f);
+                if (local.z < 0f) yawWant = 0f;
+            }
+            if (Current == State.Dormant) pitchWant = 25f;
+            pitchWant += deadNow * 35f;
+            headYaw = Mathf.Lerp(headYaw, yawWant, 1f - Mathf.Exp(-3f * dt));
+            headPitch = Mathf.Lerp(headPitch, pitchWant, 1f - Mathf.Exp(-3f * dt));
+            Rig.Cockpit.localRotation = Quaternion.Euler(headPitch + shake * 2f, headYaw, deadNow * 12f);
+
+            // Chest doors swing open round their outer edges; the pod hatches flip up and the pods tilt to fire.
+            Rig.ChestDoorL.localRotation = Quaternion.Euler(0f, -105f * doorsNow, 0f);
+            Rig.ChestDoorR.localRotation = Quaternion.Euler(0f, 105f * doorsNow, 0f);
+            Rig.HatchL.localRotation = Rig.HatchR.localRotation = Quaternion.Euler(-115f * hatchesNow, 0f, 0f);
+            Rig.PodL.localRotation = Rig.PodR.localRotation = Quaternion.Euler(-12f * hatchesNow, 0f, 0f);
+
+            // The reactor throbs (faster when hurt, blazing as it charges), the dish turns, the turbine spins with the
+            // thrusters.
             float hurt = 1f - HealthFraction;
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (3f + hurt * 6f));
             bool alive = Current != State.Defeated;
-            Rig.ReactorGlow.localScale = Vector3.one * (alive ? 0.92f + pulse * 0.16f : 0.6f);
+            Rig.ReactorGlow.localScale = Vector3.one * (alive ? 0.92f + pulse * 0.16f + reactorBoost * 0.35f : 0.6f);
             reactorLight.intensity = alive ? (Current == State.Dormant ? 0.4f : 1.6f + pulse * 1.6f + reactorBoost * 8f) : 0f;
-            if (reactorBoost > 0f) Rig.ReactorGlow.localScale = Vector3.one * (1.3f + pulse * 0.3f);
-            if (Rig.Dish != null) Rig.Dish.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            Rig.Dish.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
             Rig.Turbine.localRotation *= Quaternion.Euler(0f, 0f, (200f + thrusterHeat * 1400f) * dt);
             jetL.Strength = jetR.Strength = alive ? Mathf.Lerp(jetL.Strength, thrusterHeat, ease) : 0f;
-            if (Shielded) shield.localScale = new Vector3(9.5f, 10.9f, 9.5f) * (1f + Mathf.Sin(Time.time * 3f) * 0.015f);
+            if (Shielded) shield.localScale = new Vector3(ShieldRadius, ShieldRadius * 1.15f, ShieldRadius) * (1f + Mathf.Sin(Time.time * 3f) * 0.015f);
         }
     }
 }

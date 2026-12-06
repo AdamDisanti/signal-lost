@@ -103,10 +103,21 @@ public static class TutorialStorySmoke
         Transform cockpit = GameObject.Find("Opening - Cockpit View").transform;
         yield return 3f;
         Check(Vector3.Distance(view.transform.position, cockpit.position) < 0.3f, "They come to in the pilot seat.");
+        var drone = DroneCam.For(life);
+        Check(SignalLost.Cutscenes.CutscenePlayer.Playing && drone.Showing, "The crash is drone footage (the cutscene system).");
+        Check(life.Health.IsGuardedBy(SignalLost.Cutscenes.CutscenePlayer.Current), "The player can't be hurt during it.");
+        Camera eyes = view;
+        view = drone.Camera;
         yield return Capture("Cockpit");
-        yield return WaitFor(() => Vector3.Distance(cavendish.transform.position, view.transform.position) < 2.5f, 20f, "Cavendish drags the mechanic away.");
+        yield return WaitFor(() => Vector3.Distance(cavendish.transform.position, cockpit.position) < 4f, 20f, "Cavendish climbs up to the cockpit window...");
+        yield return 1.5f;
+        yield return Capture("Window");
+        yield return WaitFor(() => drone.FigureLean > 80f && Vector3.Distance(life.transform.position, cockpit.position) > 1.5f, 20f, "...and hauls the mechanic out onto the grass.");
+        yield return Capture("HauledOut");
+        yield return WaitFor(() => Vector3.Distance(life.transform.position, cockpit.position) > 8f && Vector3.Distance(cavendish.transform.position, life.transform.position) < 4.5f, 25f, "Cavendish drags the mechanic away by the shoulders.");
         yield return 1.2f;
         yield return Capture("Dragged");
+        view = eyes;
         yield return WaitFor(() => story.Current == TutorialStory.Stage.Greeting, 40f, "They wake by the campfire.");
         Check(Vector3.Distance(life.transform.position, PlayerSpawnPoint.Current.transform.position) < 0.5f, "...at the camp spawn point.");
         Check(ui.PopupOpen && ui.Owner == cavendish.transform, "Cavendish greets them straight away.");
@@ -305,16 +316,25 @@ public static class TutorialStorySmoke
         Check(story.Timer.Running && story.Timer.Elapsed > 0f, $"The tutorial clock is running ({TutorialRunTimer.Format(story.Timer.Elapsed)}).");
         Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("You did it"), "Cavendish wraps up the demo.");
         yield return ReadToEnd(ui);
-        Check(story.Current == TutorialStory.Stage.DemoComplete && DemoEndCard.Current != null && DemoEndCard.Current.IsOpen, "The 'Thanks for playing' card appears.");
+        bool fullGame = Application.CanStreamedLevelBeLoaded(SignalLost.Progression.StageProgress.CrystalCaves);
+        if (fullGame)
+            Check(story.Current == TutorialStory.Stage.DemoComplete && (DemoEndCard.Current == null || !DemoEndCard.Current.IsOpen) && !UiMenus.AnyOpen &&
+                  SignalLost.Progression.StageProgress.IsUnlocked(SignalLost.Progression.StageProgress.CrystalCaves),
+                "With every island in the build, no demo card: the story carries on to the boat (the Crystal Caves unlocked).");
+        else
+            Check(story.Current == TutorialStory.Stage.DemoComplete && DemoEndCard.Current != null && DemoEndCard.Current.IsOpen, "The 'Thanks for playing' card appears.");
         string[] times = File.Exists(timesPath) ? File.ReadAllLines(timesPath) : new string[0];
         Check(!story.Timer.Running && times.Length >= 2 && times[0].StartsWith("finished_utc") && times[times.Length - 1].Contains(TutorialRunTimer.Format(story.Timer.Elapsed)),
             $"The completion time stops and is saved for playtesting: {times.LastOrDefault()}");
-        Check(DemoEndCard.Current.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Completion time") && t.text.Contains(TutorialRunTimer.Format(story.Timer.Elapsed))),
-            "The end card shows the completion time.");
+        if (!fullGame)
+        {
+            Check(DemoEndCard.Current.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Completion time") && t.text.Contains(TutorialRunTimer.Format(story.Timer.Elapsed))),
+                "The end card shows the completion time.");
+            yield return Capture("EndCard");
+            DemoEndCard.Current.KeepExploring();
+            Check(!DemoEndCard.Current.IsOpen && !UiMenus.AnyOpen, "Keep Exploring returns the player to the meadow.");
+        }
         if (timesBefore != null) File.WriteAllText(timesPath, timesBefore); else File.Delete(timesPath);
-        yield return Capture("EndCard");
-        DemoEndCard.Current.KeepExploring();
-        Check(!DemoEndCard.Current.IsOpen && !UiMenus.AnyOpen, "Keep Exploring returns the player to the meadow.");
         SignalLost.Progression.CampSave.Clear();
 
         // ---------- Angry merchant ----------

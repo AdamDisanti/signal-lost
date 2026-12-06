@@ -59,6 +59,10 @@ namespace SignalLost.UI
         private string respawnMessage;
         private float fadeTarget;
         private Canvas fadeCanvas;
+        private HudCompass compass;
+
+        /// <summary>The heading strip at the top of the screen.</summary>
+        public HudCompass Compass => compass;
 
         // 12-06 optimisation pass: the labels are rebuilt only when what they show changes. Building every string every
         // frame (with the key hints) was nearly all of the game's garbage, ~550 KB a frame, and the collections stuttered.
@@ -168,6 +172,7 @@ namespace SignalLost.UI
             bool hasPlayer = life != null;
             bool fullScreenMenu = UiMenus.FullScreenOpen;
             barGroup.alpha = Mathf.MoveTowards(barGroup.alpha, hasPlayer && !fullScreenMenu ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            compass.SetAlpha(Camera.main != null ? barGroup.alpha : 0f);
             centreGroup.alpha = hasPlayer && !UiMenus.AnyOpen && Cursor.lockState == CursorLockMode.Locked ? 1f : 0f;
             hurtFlash = Mathf.MoveTowards(hurtFlash, 0f, Time.unscaledDeltaTime / 0.35f);
             hurtImage.color = new Color(0.75f, 0f, 0f, 0.32f * hurtFlash);
@@ -233,11 +238,22 @@ namespace SignalLost.UI
         {
             MiningLaser laser = gear != null ? gear.Laser : null;
             PlayerGear.Held held = gear != null ? gear.InHand : PlayerGear.Held.Nothing;
-            bool canSwap = gear != null && gear.Has(PlayerItem.Scanner) && gear.Has(PlayerItem.MiningLaser);
-            if (Stale(handTitle, Key((int)held, canSwap ? 1 : 0, KeyBindings.Version)))
+            bool hasLaser = gear != null && gear.Has(PlayerItem.MiningLaser), hasScanner = gear != null && gear.Has(PlayerItem.Scanner);
+            bool fists = gear != null && gear.CanUseFists;
+            if (Stale(handTitle, Key((int)held, (hasLaser ? 1 : 0) + (hasScanner ? 2 : 0) + (fists ? 4 : 0), KeyBindings.Version)))
             {
                 string title = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" : "EMPTY HANDS";
-                handTitle.text = canSwap ? $"{title}  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>" : title;
+                if (hasLaser)
+                {
+                    // Keys for the other items (12-06: Q scanner, 1 laser, 2 fists, wheel cycles).
+                    string keys = held == PlayerGear.Held.Laser ? "" : KeyBindings.Hint("laser") + " laser";
+                    if (held != PlayerGear.Held.Scanner && hasScanner) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("swap") + " scanner";
+                    if (fists) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("fists") + " fists";
+                    if (keys.Length > 0) title += $"  <size=80%><color=#A9B4CC>{keys}</color></size>";
+                }
+                else if (hasScanner && held != PlayerGear.Held.Scanner)
+                    title += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} scanner</color></size>";
+                handTitle.text = title;
             }
 
             if (laser == null || !gear.Has(PlayerItem.MiningLaser))
@@ -491,6 +507,7 @@ namespace SignalLost.UI
             barGroup = barRect.gameObject.AddComponent<CanvasGroup>();
             barGroup.blocksRaycasts = false;
             barGroup.alpha = 0f;
+            compass = HudCompass.Create(root);
 
             RectTransform healthBlock = Block(barRect, "Health", 24f, 360f, "HEALTH");
             healthValue = UiTheme.Label("Value", healthBlock, 48f, UiTheme.Text, TextAlignmentOptions.Left, FontStyles.Bold);
@@ -518,6 +535,11 @@ namespace SignalLost.UI
 
             RectTransform handBlock = Block(barRect, "Hands", 840f, 330f, "EMPTY HANDS");
             handTitle = handBlock.Find("Title").GetComponent<TextMeshProUGUI>();
+            // One line, shrinking to fit the item keys after the name (12-06).
+            handTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            handTitle.enableAutoSizing = true;
+            handTitle.fontSizeMin = 12f;
+            handTitle.fontSizeMax = handTitle.fontSize;
             for (int i = 0; i < 3; i++)
             {
                 Image pip = UiTheme.Panel("Combo Pip", handBlock, Color.white, null, 0.35f);

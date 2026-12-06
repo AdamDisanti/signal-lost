@@ -186,6 +186,22 @@ namespace SignalLost.Mudlands
         protected Vector3 PlayerPosition => Target != null ? Target.position : transform.position;
         protected float PlayerDistance => Target != null ? Flat(Target.position - transform.position) : float.MaxValue;
 
+        /// <summary>
+        /// 12-06 play-test: whether the player is touching a box-ish footprint round the boss (a kart, a bike, a charging
+        /// body), not a circle round its middle: in its own frame (unscaled, as the model is built) from <paramref name="back"/>
+        /// to <paramref name="front"/> along +Z and <paramref name="halfWidth"/> to the sides, then <paramref name="margin"/>
+        /// metres (the player's own width) round that, in the world. A circle big enough for the nose of a long vehicle
+        /// reached far past its sides.
+        /// </summary>
+        protected bool PlayerTouches(float halfWidth, float back, float front, float margin)
+        {
+            if (Target == null) return false;
+            Vector3 local = transform.InverseTransformPoint(Target.position);
+            float scale = transform.lossyScale.x;
+            float dx = Mathf.Max(0f, Mathf.Abs(local.x) - halfWidth), dz = local.z < back ? back - local.z : local.z > front ? local.z - front : 0f;
+            return new Vector2(dx, dz).magnitude * scale < margin;
+        }
+
         /// <summary>A heavy hit from anything but the melee swing (a charged bolt, a jump smash, a blast).</summary>
         protected bool IsHeavyRanged(float amount, GameObject source) => amount >= HeavyHit && !IsMeleeHit(source);
         /// <summary>A full-charge bolt (95% of the laser's best).</summary>
@@ -226,7 +242,7 @@ namespace SignalLost.Mudlands
         private Camera shot, view;
         private FirstPersonController movement;
         private PlayerLife player;
-        private bool wasInvulnerable, viewWasOn, movementWasOn;
+        private bool viewWasOn, movementWasOn;
         private Transform lookTarget;
         private Vector3 lookOffset;
         private bool running;
@@ -248,11 +264,7 @@ namespace SignalLost.Mudlands
             }
             view = player != null ? player.GetComponentInChildren<Camera>() : Camera.main;
             movement = player != null ? player.GetComponent<FirstPersonController>() : null;
-            if (player != null)
-            {
-                wasInvulnerable = player.Health.Invulnerable;
-                player.Health.Invulnerable = true;
-            }
+            if (player != null) player.Health.Guard(this);
             // Remember what was on (12-05: Cindermaw's entrance plays with the player in the go-kart, where the player's
             // own camera and controller are already off and the kart's chase camera is showing).
             movementWasOn = movement != null && movement.enabled;
@@ -283,7 +295,7 @@ namespace SignalLost.Mudlands
                     movement.ResetMotion();
                     movement.enabled = false;
                 }
-                if (player != null) player.Health.Invulnerable = true;
+                if (player != null) player.Health.Guard(this);
                 yield return null;
             }
         }
@@ -300,7 +312,7 @@ namespace SignalLost.Mudlands
                 movement.ResetMotion();
                 movement.enabled = true;
             }
-            if (player != null) player.Health.Invulnerable = wasInvulnerable;
+            if (player != null) player.Health.Unguard(this);
             DrunkDriving.Instance?.Unblock(this);
         }
 

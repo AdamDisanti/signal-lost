@@ -25,9 +25,31 @@ namespace SignalLost.Inventory
 
         public ScrapType Type => type;
 
-        /// <summary>Spawns one chunk at <paramref name="position"/>, thrown with <paramref name="launch"/>.</summary>
+        private static readonly HashSet<object> blockers = new HashSet<object>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetBlockers() => blockers.Clear();
+
+        /// <summary>
+        /// Stops all scrap from dropping while <paramref name="owner"/> holds the block (12-06: the final fight drops
+        /// only its mechanic's items, never scrap). One claim per owner, like <see cref="SignalLost.Combat.Health.Guard"/>.
+        /// </summary>
+        public static void Block(object owner) { if (owner != null) blockers.Add(owner); }
+        public static void Unblock(object owner) => blockers.Remove(owner);
+        /// <summary>True while anything blocks scrap drops.</summary>
+        public static bool Blocked
+        {
+            get
+            {
+                blockers.RemoveWhere(o => o is Object u && u == null); // a destroyed owner lets go
+                return blockers.Count > 0;
+            }
+        }
+
+        /// <summary>Spawns one chunk at <paramref name="position"/>, thrown with <paramref name="launch"/> (null while <see cref="Blocked"/>).</summary>
         public static ScrapPickup Spawn(ScrapType type, Vector3 position, Vector3 launch)
         {
+            if (Blocked) return null;
             GameObject chunk;
             GameObject model = ScrapCatalog.Model(type);
             if (model != null)

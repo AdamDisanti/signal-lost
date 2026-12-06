@@ -16,7 +16,7 @@ namespace SignalLost.Mudlands
     /// <summary>
     /// Quest line 1's mini-boss (Christian's design, docs/mudlands.md): a huge, grinning alien silverback (purple fur,
     /// tusks, a ridge of bone spines) squashed into a comically small go-kart he built out of scrap at the Banana
-    /// Speedway, wearing a self-awarded champion's belt.
+    /// Speedway. 12-05: a primal creature now; his racing helmet is the one thing he wears.
     /// <list type="bullet">
     /// <item><b>Happy (in the kart):</b> drives slow laps steering, waving, honking, thumbs-up and fist pumps. Attacks:
     /// <b>rev and ram</b> (stops, revs with smoking tyres for 0.8 s, then charges in a nearly straight line, a comedy
@@ -59,11 +59,11 @@ namespace SignalLost.Mudlands
         private static readonly Color Fur = new Color(0.31f, 0.22f, 0.38f), FurDark = new Color(0.2f, 0.14f, 0.25f),
             Silver = new Color(0.5f, 0.48f, 0.52f), Skin = new Color(0.6f, 0.53f, 0.6f), ChestSkin = new Color(0.42f, 0.34f, 0.45f),
             HandSkin = new Color(0.26f, 0.2f, 0.29f), Nail = new Color(0.86f, 0.8f, 0.66f),
-            RageSkin = new Color(0.9f, 0.42f, 0.62f), RageChest = new Color(0.7f, 0.28f, 0.5f), Vein = new Color(1f, 0.25f, 0.45f),
+            RageSkin = new Color(0.9f, 0.42f, 0.62f), Vein = new Color(1f, 0.25f, 0.45f),
             Ivory = new Color(0.9f, 0.85f, 0.72f), BoneDark = new Color(0.66f, 0.58f, 0.46f), SpineGlow = new Color(0.78f, 0.45f, 1f),
             EyeBead = new Color(0.07f, 0.05f, 0.08f), RageEye = new Color(1f, 0.16f, 0.08f),
             KartYellow = new Color(0.8f, 0.64f, 0.24f), KartRed = new Color(0.6f, 0.22f, 0.14f), Banana = new Color(1f, 0.88f, 0.25f),
-            BananaFlesh = new Color(0.98f, 0.94f, 0.75f), Gold = new Color(0.72f, 0.58f, 0.3f), Belt = new Color(0.14f, 0.12f, 0.12f),
+            BananaFlesh = new Color(0.98f, 0.94f, 0.75f), Gold = new Color(0.72f, 0.58f, 0.3f),
             Leather = new Color(0.36f, 0.24f, 0.15f), Chrome = new Color(0.78f, 0.8f, 0.83f), Lens = new Color(0.5f, 0.95f, 0.85f),
             // The scrap kart: rust, dented hull plate, alien planks, grey tape, glowing vine lashings.
             Rust = new Color(0.55f, 0.28f, 0.14f), RustDark = new Color(0.36f, 0.18f, 0.1f), Tape = new Color(0.62f, 0.62f, 0.6f),
@@ -445,11 +445,6 @@ namespace SignalLost.Mudlands
             k.Loft(new[] { new Vector3(0f, -0.5f, 0f), new Vector3(0f, -0.15f, 0.03f), new Vector3(0f, 0.25f, 0.03f), new Vector3(0f, 0.55f, 0f) },
                 new[] { new Vector2(1.2f, 1.0f), new Vector2(1.65f, 1.42f), new Vector2(1.6f, 1.4f), new Vector2(1.4f, 1.2f) }, Vector3.forward, 10,
                 (band, at) => band >= 1 && band <= 2 && at.y > 0.4f && Mathf.Abs(at.x) < 0.75f ? ChestSkin : Fur, 2.2f);
-            // The champion's belt (self-awarded): black leather, a gold plate with a "1" and a red stone.
-            k.Prism(new Vector3(0f, -0.12f, 0.02f), Quaternion.identity, 0.86f, 0.82f, 0.2f, 8, Belt);
-            k.Box(new Vector3(0f, -0.01f, 0.8f), new Vector3(0.48f, 0.32f, 0.08f), Quaternion.Euler(-4f, 0f, 0f), Gold);
-            k.Box(new Vector3(0.05f, -0.01f, 0.845f), new Vector3(0.07f, 0.2f, 0.02f), Quaternion.Euler(-4f, 0f, 0f), MudPalette.Black);
-            k.Ball(new Vector3(-0.12f, 0.05f, 0.85f), 0.05f, KartRed, 0, 1.2f);
         }
 
         private static void TorsoMesh(MeshKit k)
@@ -461,24 +456,6 @@ namespace SignalLost.Mudlands
                 Vector3.forward, 10, (band, at) =>
                     band >= 1 && band <= 2 && at.y > 0.45f && Mathf.Abs(at.x) < 0.7f ? ChestSkin :
                     band >= 1 && band <= 2 && at.y < -0.5f ? Silver : Fur, 2.2f);
-            // The checkered racing scarf: big checks round his shoulders and the back of his neck, down both sides of
-            // his jaw, knotted under the right side of it. (11-19: lowered and widened so it clears the lofted head;
-            // the old ring ran through his cheeks.)
-            for (int i = 2; i <= 8; i++)
-            {
-                float a = i / 10f * Mathf.PI * 2f;
-                k.Box(new Vector3(Mathf.Sin(a) * 0.78f, 1.25f, Mathf.Cos(a) * 0.64f - 0.05f), new Vector3(0.42f, 0.24f, 0.16f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), i % 2 == 0 ? MudPalette.Black : MudPalette.White);
-            }
-            foreach (float s in new[] { -1f, 1f })
-            {
-                k.Box(new Vector3(0.63f * s, 1.21f, 0.4f), new Vector3(0.36f, 0.22f, 0.15f), Quaternion.Euler(0f, 50f * s, 0f), MudPalette.White);
-                k.Box(new Vector3(0.57f * s, 1.15f, 0.6f), new Vector3(0.3f, 0.2f, 0.14f), Quaternion.Euler(0f, 35f * s, 0f), MudPalette.Black);
-            }
-            k.Ball(new Vector3(0.55f, 1.14f, 0.73f), new Vector3(0.14f, 0.12f, 0.1f), Quaternion.identity, MudPalette.White, 0); // the knot
-            // A gold medal on a red ribbon (he gave it to himself).
-            k.Rod(new Vector3(-0.15f, 1.14f, 0.68f), new Vector3(0f, 0.84f, 0.8f), 0.03f, 3, KartRed);
-            k.Rod(new Vector3(0.15f, 1.14f, 0.68f), new Vector3(0f, 0.84f, 0.8f), 0.03f, 3, KartRed);
-            k.Prism(new Vector3(0f, 0.76f, 0.8f), Quaternion.Euler(80f, 0f, 0f), 0.14f, 0.14f, 0.04f, 6, Gold, 0.4f);
             // Backpack straps for the starter motor.
             foreach (float s in new[] { -1f, 1f })
             {
@@ -667,16 +644,13 @@ namespace SignalLost.Mudlands
             k.Loft(new[] { new Vector3(0f, 0.12f, 0f), new Vector3(0f, -0.15f, 0f), new Vector3(0f, -0.55f, 0f), new Vector3(0f, -Forearm + 0.04f, 0f) },
                 new[] { new Vector2(0.44f, 0.42f), new Vector2(0.56f, 0.52f), new Vector2(0.62f, 0.56f), new Vector2(0.6f, 0.56f) },
                 Vector3.forward, 8, Fur, 2.2f);
-            k.Prism(new Vector3(0f, -Forearm, 0f), Quaternion.identity, 0.3f, 0.32f, 0.12f, 7, KartRed); // racing glove cuff
-            k.Prism(new Vector3(0f, -Forearm + 0.12f, 0f), Quaternion.identity, 0.325f, 0.325f, 0.03f, 7, MudPalette.White);
         }
 
-        // A huge knuckly fist in a fingerless racing glove: three thick fingers with bone claws. Fingers point down the
+        // A huge bare knuckly fist: three thick fingers with bone claws. Fingers point down the
         // hand's -Y; the palm faces +Z.
         private static void HandMesh(MeshKit k, float side)
         {
             k.Ball(new Vector3(0f, -0.2f, 0.02f), new Vector3(0.28f, 0.24f, 0.23f), Quaternion.identity, HandSkin, 1);
-            k.Ball(new Vector3(0f, -0.17f, -0.07f), new Vector3(0.29f, 0.2f, 0.17f), Quaternion.identity, KartRed, 0); // glove back
             for (int i = 0; i < 3; i++)
             {
                 float x = (i - 1f) * 0.165f;
@@ -782,8 +756,9 @@ namespace SignalLost.Mudlands
             BuildLaps(home);
             Vector3 start = laps[0], beforeStart = laps[laps.Count - 3];
             Vector3 side = Vector3.Cross(Vector3.up, (start - beforeStart).normalized);
-            // A traffic light on the start line: red, red, green.
-            Transform light = MudArt.Part(null, "Start Light", start + side * 5f, Quaternion.LookRotation(-side), "kong_light", k =>
+            // A traffic light on the start line: red, red, green. (12-06 play-test: on the far side of the track, facing the
+            // camera; it stood between the camera and the line, so its pole hid Kong as he came past.)
+            Transform light = MudArt.Part(null, "Start Light", start - side * 5f, Quaternion.LookRotation(side), "kong_light", k =>
             {
                 k.Rod(Vector3.zero, new Vector3(0f, 3f, 0f), 0.08f, 6, MudPalette.DarkMetal);
                 k.Box(new Vector3(0f, 3.4f, 0f), new Vector3(0.5f, 1.3f, 0.3f), MudPalette.Black);
@@ -998,7 +973,7 @@ namespace SignalLost.Mudlands
                 Weights[count] = move == lastMove ? weight * 0.25f : weight;
                 count++;
             }
-            if (distance < 3.6f * Size)
+            if (distance < 2.5f * Size) // 12-06 play-test: 2.5 (was 3.6) x Size, inside the swipe's reach (2.7)
             {
                 Offer(State.Swipe, 3f);
                 if (now >= nextRoar) Offer(State.Roar, 1.6f);
@@ -1118,7 +1093,8 @@ namespace SignalLost.Mudlands
             if (AgentReady) Agent.Move(rushDirection * speed * slow * dt);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(rushDirection), 300f * dt);
             if (Random.value < 0.4f) Dust(transform.TransformPoint(new Vector3(0f, 0f, -0.8f)), 3, 0.4f);
-            if (!rushHit && PlayerDistance < 2.2f * Size)
+            // 12-06 play-test: the kart's own footprint (it hit from 3.1 m, a metre past its nose and 1.5 m past its sides)
+            if (!rushHit && PlayerTouches(0.83f, -1.29f, 1.1f, 0.5f))
             {
                 rushHit = true;
                 if (HurtPlayer(RamDamage)) ShovePlayer(PlayerPosition - transform.position, 3f);
@@ -1354,7 +1330,8 @@ namespace SignalLost.Mudlands
             Sfx.PlayAt("chain_swish", transform.position, 1f, shoveSide < 0f ? 0.6f : 0.7f, 35f);
             CameraShake.Add(0.15f);
             Dust(transform.position + transform.forward * 1.5f * Size, 15, 0.6f);
-            if (PlayerDistance < 3.8f * Size && AngleToTarget() < 75f && HurtPlayer(20f)) ShovePlayer(PlayerPosition - transform.position + transform.right * 2f * shoveSide, 5f);
+            // 12-06 play-test: 2.7 (was 3.8) x Size: his fist reaches 2.3 x Size from his middle; it hit from 1.7 m past it
+            if (PlayerDistance < 2.7f * Size && AngleToTarget() < 75f && HurtPlayer(20f)) ShovePlayer(PlayerPosition - transform.position + transform.right * 2f * shoveSide, 5f);
         }
 
         // The ground pound: rears up on his legs, both fists overhead, a little hop, then slams them down. A shockwave
@@ -1600,7 +1577,8 @@ namespace SignalLost.Mudlands
             if (run - dt <= 0f) Sfx.PlayAt("kong_roar", transform.position, 0.6f, 1.3f, 50f);
             if (AgentReady) Agent.Move(rushDirection * 16f * dt);
             transform.rotation = Quaternion.LookRotation(rushDirection);
-            if (!rushHit && PlayerDistance < 2.4f * Size)
+            // 12-06 play-test: his own footprint charging on all fours (was a 3.4 m circle, reaching past his shoulders)
+            if (!rushHit && PlayerTouches(1.5f, -1.13f, 2.2f, 0.5f))
             {
                 rushHit = true;
                 if (HurtPlayer(28f)) ShovePlayer(rushDirection, 7f);
