@@ -98,11 +98,19 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 ### The ending
 
 1. **The fall:** the mech falls and blows apart; its parts fly and scatter.
-2. **The surrender:** Cavendish crawls out of the wreck waving a white flag. The choice is **[1] Spare him** or **[2] Execute him**.
-   - **Spare:** he takes the dock's raft and sails off, and a winged sky whale bursts out of the sea and swallows him and the raft. The mechanic: "Well... karma is a beach." / "He had it coming anyway, I guess."
-   - **Execute:** the mechanic raises the laser and the beam vaporises him, leaving a heap of ash.
-3. **The rebuild:** a timelapse of three days and nights in 14 seconds. The mechanic, Eugene and the cousins hop round the ship as sparks fly, the scattered parts are hauled away, and the burnt ship becomes the clean one.
+2. **The surrender:** Cavendish crawls out of the wreck waving a white flag ("I yield! Mercy, mechanic."). The mechanic walks him away from the wreck, down toward the dock ("Not here. Walk. Down to the water. Slowly."), and the talk and the choice happen on open ground there, at least 30 m from the mech. The choice is **[1] Spare him** or **[2] Execute him**.
+   - **Spare** (unchanged in spirit): he leaves his white flag as a memento, takes the dock's raft and sails off, and the winged sky whale bursts out of the sea and swallows him and the raft. The mechanic: "Well... karma is a beach." / "He had it coming anyway, I guess."
+   - **Execute (12-06):** the beam fires and Cavendish dives clear ("Ha! Missed me!"), leaving a scorch mark and his flag in the dirt. He runs to the dock, hops onto the raft and casts off. The mechanic keeps shooting after him: seven bolts, all wide, splashing round the raft, the barrel smoking more with each one, until the laser fizzles and steams ("Come on... come ON! Overheated?! NOW?!"). Then the whale gets him anyway: "...Huh. The whale's a better shot than me." / "Well. Karma is a beach."
+3. **The rebuild (12-06):** a timelapse of three days and nights in 18 seconds, orbiting the ship. In shifts, the mechanic, Eugene and the cousins:
+   - work round the ship's hull (they walk round it, never through it, with sparks and tool sounds while they work);
+   - take apart the beaten mech, whose parts are first hauled into a heap beside the ship. The heap shrinks each night until it is gone;
+   - clear every piece of wreckage off the island;
+   - put up camp where the old ruined camp stood.
+
+   The ship is repaired in stages, one a day: the wings and fin, then the pods and dressing, then the hull. The smoke stops on day two. A last shot shows the camp, with every trophy stand and one more, empty: "And the boys put the camp back up. Every trophy on the rack, pal. We even saved you a spot."
 4. **Goodbyes (in play):**
+   - Eugene hands over **Cavendish's White Flag** (an item card), and the quest reads "Set Cavendish's White Flag on the new trophy stand at camp."
+   - **E on the new stand:** the flag goes on display. Until then Eugene isn't ready to be thanked.
    - **E on Eugene:** the thanks and goodbyes.
    - **E on the ship:** boarding.
 5. **The flight:**
@@ -115,7 +123,7 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 
 Both smoke tests ran in a copy of the project, not in the open editor:
 
-- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
+- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. It also checks the parley's distance from the mech, the dodge, the raft escape and the missed shots, each repair stage, the heap and the island's wreckage going, the camp's 11 stands, and placing the flag. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
 - `tools/unity/FinaleSmoke.cs` checks the intro.
 - `tools/unity/TutorialStorySmoke.cs` checks the crash opening (`Logs/Story_Cockpit/Window/HauledOut/Dragged.png`).
 

@@ -24,6 +24,8 @@ namespace SignalLost.Progression
         public static event Action<string> Placed;
 
         public int Index => index;
+        /// <summary>Where the trophy sits.</summary>
+        public Transform Mount => mount != null ? mount : transform;
         public string TrophyId => CampSave.TrophyOn(index);
 
         public string Prompt
@@ -75,6 +77,16 @@ namespace SignalLost.Progression
             shown = Instantiate(model, mount != null ? mount : transform, false);
             shown.name = trophy.Name;
             foreach (Collider part in shown.GetComponentsInChildren<Collider>()) Destroy(part);
+        }
+
+        /// <summary>
+        /// For a stand made at run time (the ending's camp, 12-06): gives it its save slot. Set it while the stand is
+        /// inactive; it shows its trophy when it wakes.
+        /// </summary>
+        public void Configure(int standIndex)
+        {
+            index = standIndex;
+            if (isActiveAndEnabled) { shownId = "?"; Refresh(); }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

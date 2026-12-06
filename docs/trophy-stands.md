@@ -50,7 +50,7 @@ All of it is in `BaseCampBuilder.AddStands(camp, StandSet)` in `Assets/Editor/Ba
 
 ## Each level's stands take only its own trophies
 
-A trophy has a `Level` (`CampLevel` in `CampSave.cs`), and a stand's level comes from its slot (`CampSave.LevelOfStand`: slot 0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands). A stand only takes a trophy from its own level, so the desert's stands never take a caves trophy. The stand's own level is fixed by its slot, so this needs no scene rebuild. `StageSkip` uses the same rule when it has to fall back to a free stand.
+A trophy has a `Level` (`CampLevel` in `CampSave.cs`), and a stand's level comes from its slot (`CampSave.LevelOfStand`: slot 0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands, 10 the finale). A stand only takes a trophy from its own level, so the desert's stands never take a caves trophy. The stand's own level is fixed by its slot, so this needs no scene rebuild. `StageSkip` uses the same rule when it has to fall back to a free stand.
 
 ## The camp save changed meaning
 
@@ -106,8 +106,18 @@ Adam asked for this in every level: look at a trophy on a stand and a small card
 | Cindermaw's Thorn Crest | Cindermaw, the Ash Drake of the Mesa Pass | Still warm. Lost the race and the crest in one afternoon. Don't rest your drink on it; ask the last guy who did. |
 | Pitchclaw's Stinger | Pitchclaw, the Oilstone Scorpion of the Buried Hull | Drips oil if you so much as look at it. Fits right in with the rest of the ship. |
 | Core Worm Fang | the Core Worm, under the dunes | It ate half a desert to get that big, and it still couldn't swallow you. Must be the scotch. Nobody wants that aftertaste. |
+| Cavendish's White Flag | Cavendish (and his mech), the Wasteland | The only thing he ever truly surrendered. Smells of capybara, engine grease and betrayal. Hand wash only. |
 
 Checked with `tools/unity/TrophyHoverSmoke.cs`: a batch Play mode run in a disposable copy of the project. In the caves camp, it puts the crown on the tutorial stand and aims the view at it from 4 m. It checks the card's three lines, that nothing shows from 12 m or on an empty stand, and that every trophy has both lines.
+
+## The finale's stand (12-06)
+
+Beating Cavendish earns an eleventh trophy, **Cavendish's White Flag** (`cavendish_white_flag`, level `CampLevel.Finale`, slot `CampSave.FinaleStand` = 10).
+
+- **There is no Wasteland camp in a scene.** The ending's timelapse puts one up: `FinaleEnding` instantiates the desert camp prefab (`FinaleEncounter.campPrefab`, set in `Wasteland.unity`) where the ruined camp's fire pit is. It adds the eleventh stand at runtime by copying the tutorial stand and calling `TrophyStand.Configure(10)`, at 100° and 7 m from the fire.
+- **Eugene hands over the flag after the timelapse.** The player sets it on the new stand, which gates the goodbyes.
+- **The model** is built by **Signal Lost > Finale > Build Cavendish's Flag Trophy** (`Assets/Editor/FinaleTrophyBuilder.cs`): a brass base, a leaning pole and a three-panel cloth with a scorched corner. It is saved to `Resources/SignalLost/Trophies/cavendish_white_flag.prefab`, and its materials go to `Prefabs/Items/Trophies/Materials`.
+- **Slot 10 is outside the camps' builders.** No level builder makes a stand for it, so it never shows in an island camp.
 
 ## Adding a trophy later
 

@@ -1170,3 +1170,22 @@ Two lines above were written before the build settled. They are corrected here r
     - The Briarwing gauntlet is skipped by the test, then the boss dies.
 - **Generated assets are not in the project yet.** The boss prefabs, materials, kit meshes, `DesertEnvironment.prefab` and `DesertDunes.unity` were built in a copy. To make them in the editor, run **Signal Lost > Desert Bosses > Build Briarwing, Cindermaw and Pitchclaw**, then **Install Desert Story**.
 - **Not checked:** Act 3 in the real scene (Pitchclaw's gauntlet, the leak skirmishes, the Storm Forge with the boss: no smoke covers Act 3), how either fight feels with a player, the gauntlet waves' difficulty, the Storm Forge's rods and the Briar Garden's hedges under a real fight, and frame rate with all the neon trails and lights. These need a hand play-through.
+
+### Ending rework (12-06)
+
+Adam's ending fixes, built on the trophy pop-up branch. The scenes are described in [cutscenes](cutscenes.md#the-ending), and the new stand in [trophy stands](trophy-stands.md#the-finales-stand-12-06).
+
+- **Execute:** Cavendish dodges the beam and escapes on the raft. The mechanic shoots after him until the laser overheats, and the whale eats him anyway, reusing the spare branch's whale. The spare branch is unchanged, except that he hands over his flag.
+- **Away from the mech:** after "I yield", the mechanic marches Cavendish down toward the dock. The talk and the choice happen on open ground 13-28 m inland of the dock and at least 30 m from the wreck, chosen at runtime.
+- **The timelapse:** 18 s for three days and nights, in six shifts. The crew walk between jobs round the hull instead of flying in straight lines. The jobs are the ship, the mech heap and the camp.
+  - The mech's scattered parts are hauled into a heap beside the ship, and the heap shrinks every night.
+  - Every piece of wreckage on the island is gone by the end.
+  - The ship is repaired one part a day (wings and fin, then the dressing, then the hull) by swapping the burnt model's parts for the clean model's. The new repaired ship from Blender must keep the FBX part names `Hull Shell`, `Wings And Fin` and `Dressing` for this to keep working.
+- **The camp:** the crabs reuse the desert camp prefab, put where the ruined camp's fire pit was (the ruined camp is hidden). It shows every saved trophy and one new, empty stand.
+- **My calls (to confirm):**
+  - **The Cavendish trophy is his white flag.** It is also what he leaves behind in both branches. Eugene hands it over after the timelapse.
+  - **The flag gates the goodbyes.** Eugene's thanks only open once the flag is on its stand. That shows the new stand off and keeps the player from skipping it.
+  - **The finale stand is added at runtime** (slot 10, 100° and 7 m from the fire), not built into a scene, because the Wasteland camp only exists in the ending.
+- **Not changed here:** the repaired ship is still the existing clean model, and the take-off is still the old flight. Both are separate pieces of work.
+- **Checked** (Unity 6000.6.2f1, batch Play mode in a copy of the project): `tools/unity/EndingSmoke.cs` passes both branches, with no errors. It checks the parley at 103 m from the mech, 91-92 wreck pieces cleared and 11 stands, then the stills. `FinaleTrophyBuilder` was run in that copy, and its prefab and materials are committed.
+- **Not checked:** a hand play-through (timing, feel, how the timelapse reads at speed), and the dev menu's Wasteland "The ending" quest step against the new flag step (that is on another branch).

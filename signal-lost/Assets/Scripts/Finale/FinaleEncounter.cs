@@ -74,6 +74,8 @@ namespace SignalLost.Finale
         [SerializeField, Range(0.1f, 1.5f)] private float mechDamage = 0.85f;
         [Tooltip("Eugene first, then his cousins: who answers the call-in.")]
         [SerializeField] private GameObject[] crewPrefabs = new GameObject[0];
+        [Tooltip("The camp the crabs put up during the ending's rebuild, with every level's trophy stands (DesertCamp).")]
+        [SerializeField] private GameObject campPrefab;
 
         private static readonly string[] ShieldLines =
         {
@@ -101,6 +103,7 @@ namespace SignalLost.Finale
         private static FinaleEncounter running;
         public CavendishMech Mech => mech;
         public GameObject[] CrewPrefabs => crewPrefabs;
+        public GameObject CampPrefab => campPrefab;
         public CrewCallIn Crew { get; private set; }
         public int Retries { get; private set; }
         /// <summary>The first shield's mote task while it runs.</summary>

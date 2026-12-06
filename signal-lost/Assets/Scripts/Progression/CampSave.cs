@@ -56,7 +56,12 @@ namespace SignalLost.Progression
                 Line = "Rough on the outside, sparkly on the inside. The claw too. Mostly the claw." },
             new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves,
                 From = "the Cave Axolotl, the deep chamber",
-                Line = "It smiled the whole fight. Still smiling, in a way. Keep it damp and don't make eye contact." }
+                Line = "It smiled the whole fight. Still smiling, in a way. Keep it damp and don't make eye contact." },
+            // The Wasteland (12-06): what Cavendish left behind, whichever way it went. Eugene hands it over after the
+            // rebuild, for the stand the crabs add to the ending's camp.
+            new Trophy { Id = "cavendish_white_flag", Name = "Cavendish's White Flag", Boss = "Cavendish", Level = CampLevel.Finale,
+                From = "Cavendish (and his mech), the Wasteland",
+                Line = "The only thing he ever truly surrendered. Smells of capybara, engine grease and betrayal. Hand wash only." }
         };
 
         public static Trophy Find(string id)
@@ -69,7 +74,7 @@ namespace SignalLost.Progression
     }
 
     /// <summary>The levels whose trophies share a stand set (the order they are earned in).</summary>
-    public enum CampLevel { Tutorial, Desert, Caves, Mudlands }
+    public enum CampLevel { Tutorial, Desert, Caves, Mudlands, Finale }
 
     /// <summary>
     /// What the base camp remembers between play sessions: which trophy sits on which stand. The camp is the same in
@@ -119,9 +124,15 @@ namespace SignalLost.Progression
 
         public static bool IsPlaced(string trophyId) => Current.trophies.Contains(trophyId);
 
-        /// <summary>Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves, 1 Mudlands.</summary>
+        /// <summary>
+        /// Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves,
+        /// 1 Mudlands. Slot 10 and up are the ending's (Cavendish's flag, on the stand added to the Wasteland's camp).
+        /// </summary>
         public static CampLevel LevelOfStand(int stand) =>
-            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : CampLevel.Mudlands;
+            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : stand == 9 ? CampLevel.Mudlands : CampLevel.Finale;
+
+        /// <summary>The ending's stand (Cavendish's flag).</summary>
+        public const int FinaleStand = 10;
 
         public static void Place(string trophyId, int stand)
         {
