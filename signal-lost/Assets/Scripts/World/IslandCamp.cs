@@ -28,6 +28,9 @@ namespace SignalLost.World
         [SerializeField] private Transform merchantStand;
         [Tooltip("The camp's pieces in the order they go up.")]
         [SerializeField] private Transform[] pieces = new Transform[0];
+        [Tooltip("How far Cavendish's Visual drops when he sits down after pitching camp. The Desert and the Caves use " +
+            "CavendishSitDrop (he lies down behind his log); the Mudlands uses 0 (he sits up on top of it, 12-05).")]
+        [SerializeField] private float cavendishSitDrop = CavendishSitDrop;
 
         private static readonly List<IslandCamp> All = new List<IslandCamp>();
         private Vector3[] scales;
@@ -116,7 +119,11 @@ namespace SignalLost.World
         /// <summary>Sits Cavendish and Eugene on their logs.</summary>
         public void SeatResidents()
         {
-            if (cavendish != null && cavendishSeat != null) SitCavendish(cavendish.transform, cavendishSeat);
+            if (cavendish != null && cavendishSeat != null)
+            {
+                cavendish.transform.SetPositionAndRotation(cavendishSeat.position, cavendishSeat.rotation);
+                SetCavendishDrop(cavendish.transform, cavendishSitDrop);
+            }
             if (merchant != null && merchantSeat != null) merchant.transform.SetPositionAndRotation(merchantSeat.position, merchantSeat.rotation);
         }
 
