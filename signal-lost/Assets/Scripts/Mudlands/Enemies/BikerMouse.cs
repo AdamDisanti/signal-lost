@@ -30,7 +30,8 @@ namespace SignalLost.Mudlands
         private static readonly Color Pink = new Color(0.66f, 0.42f, 0.58f), PinkDark = new Color(0.46f, 0.26f, 0.44f), Glow = new Color(0.55f, 1f, 0.78f),
             EyeBead = new Color(0.05f, 0.05f, 0.06f);
         private static readonly Color[] Jackets = { new Color(0.12f, 0.12f, 0.13f), new Color(0.42f, 0.26f, 0.16f), new Color(0.6f, 0.13f, 0.12f) };
-        private static readonly Color[] Paints = { new Color(0.75f, 0.15f, 0.15f), new Color(0.2f, 0.35f, 0.75f), new Color(0.9f, 0.7f, 0.15f), new Color(0.2f, 0.6f, 0.35f) };
+        // 12-06: faded, muddy gang paints (the minis were rebuilt simpler in mud_bikes.py: too modern)
+        private static readonly Color[] Paints = { new Color(0.5f, 0.2f, 0.17f), new Color(0.22f, 0.3f, 0.45f), new Color(0.58f, 0.48f, 0.22f), new Color(0.24f, 0.4f, 0.28f) };
 
         [SerializeField, Range(-1, 35)] private int variant = -1;
 
