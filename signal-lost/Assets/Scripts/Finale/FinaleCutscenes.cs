@@ -104,6 +104,11 @@ namespace SignalLost.Finale
         private readonly List<Transform> crew = new List<Transform>();
         private Transform cavendish, ship, eugene;
         private Transform burnt, clean;
+        // The Blender ship (12-06, ShipModels): what the wreck is repaired into, and the wreck's own insides (its bay,
+        // cockpit, glass and markings), hidden once the new hull is on so the new cockpit and canopy show.
+        private Transform repaired;
+        private readonly List<Renderer> wreckInsides = new List<Renderer>();
+        private ShipThrusters flyerThrusters;
         private DockBoat boat;
         private Light sun;
         private Quaternion sunRest;
@@ -897,7 +902,20 @@ namespace SignalLost.Finale
         // The burnt ship and the clean one, split into their three parts: each day one part swaps from burnt to clean.
         private void PrepareRepair()
         {
-            if (burnt == null || clean == null) return;
+            if (burnt == null) return;
+            repaired = ShipModels.Find(burnt.parent) ?? ShipModels.LoadShip(burnt.parent);
+            if (repaired != null)
+            {
+                // The crabs cleared the bottles out with everything else.
+                ShipModels.SetClutter(repaired, false);
+                Transform old = clean;
+                clean = repaired;
+                wreckInsides.Clear();
+                foreach (Renderer r in burnt.parent.GetComponentsInChildren<Renderer>(true))
+                    if (!(r is ParticleSystemRenderer) && !r.transform.IsChildOf(burnt) && !r.transform.IsChildOf(repaired) && (old == null || !r.transform.IsChildOf(old)))
+                        wreckInsides.Add(r);
+            }
+            if (clean == null) return;
             clean.gameObject.SetActive(true);
             void Sort(Transform model, List<Renderer>[] into, bool on)
             {
@@ -918,6 +936,26 @@ namespace SignalLost.Finale
             Sort(clean, cleanParts, false);
         }
 
+        /// <summary>
+        /// Whole again, she stands level on her landing legs instead of lying nose-down and rolled where she crashed:
+        /// the wreck's Hull (the new model, and the old colliders with it) is turned upright on the ground under it.
+        /// </summary>
+        private void LevelShip()
+        {
+            if (repaired == null || repaired.parent == null || ship == null) return;
+            Transform hull = repaired.parent;
+            Vector3 at = hull.position;
+            // The ship was set 0.4 m into the ground (FinaleBuilder.PlaceShip); the legs' pads sit on the hull's y 0.
+            hull.SetPositionAndRotation(new Vector3(at.x, ship.position.y + 0.4f, at.z), Quaternion.LookRotation(Flat(hull.forward), Vector3.up));
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>True once the repaired ship stands level (tests).</summary>
+        public bool ShipLevel => repaired != null && repaired.gameObject.activeInHierarchy && Vector3.Angle(repaired.up, Vector3.up) < 1f;
+
+        /// <summary>The Blender ship the wreck was repaired into, or null (tests).</summary>
+        public Transform RepairedShip => repaired;
+
         private void ApplyRepair(int stage)
         {
             RepairStage = stage;
@@ -927,6 +965,11 @@ namespace SignalLost.Finale
             bool first = true;
             foreach (Renderer r in burntParts[part]) if (r != null) { r.enabled = false; if (first) { where = r.bounds; first = false; } else where.Encapsulate(r.bounds); }
             foreach (Renderer r in cleanParts[part]) if (r != null) r.enabled = true;
+            if (stage == ShipParts.Length)
+            {
+                foreach (Renderer r in wreckInsides) if (r != null) r.enabled = false;
+                LevelShip();
+            }
             // A puff of white smoke and a shower of welding sparks as the new part goes on.
             ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, where.center, Vector3.up, 60, 2f, 3f, 90f, new Color(0.92f, 0.92f, 0.92f));
             for (int i = 0; i < 6; i++)
@@ -1351,11 +1394,17 @@ namespace SignalLost.Finale
 
         private IEnumerator Flight()
         {
+            if (repaired == null && burnt != null) repaired = ShipModels.Find(burnt.parent);
             Vector3 shipAt = ship != null ? ship.position : transform.position;
             Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward, side = Vector3.Cross(Vector3.up, front);
             Bounds hull = ShipBounds();
             Transform flyer = null;
             Vector3 cockpit = hull.center + front * hull.extents.magnitude * 0.42f + Vector3.up * hull.extents.y * 0.35f;
+            // In the Blender ship: on the cockpit floor in front of the seat, seen from the dashcam (as in the opening).
+            Transform eye = ShipModels.Socket(repaired, "Pilot Eye"), dashcam = ShipModels.Socket(repaired, "Dashcam");
+            if (eye != null) cockpit = eye.position - repaired.up * 1.44f + repaired.forward * 0.4f;
+            Vector3 CockpitCam() => dashcam != null ? dashcam.position : p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f;
+            Vector3 CockpitLook() => p0().Player.transform.position + Vector3.up * (dashcam != null ? 1.35f : 1.2f);
             Vector3 space = shipAt + Vector3.up * 2600f;
             Transform casino = null;
             GameObject flask = null;
@@ -1374,18 +1423,21 @@ namespace SignalLost.Finale
                         flyer.position = ship.position;
                         foreach (ParticleSystem ps in flyer.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);
                         foreach (Renderer r in ship.GetComponentsInChildren<Renderer>()) r.enabled = false;
+                        flyerThrusters = ShipThrusters.Attach(ShipModels.Find(flyer));
                     }
                     // Into the cockpit.
                     CutsceneActor.PlacePlayer(p, cockpit, cockpit + front * 3f);
                     p.Player.transform.position = cockpit;
                     return null;
                 })
-                .Shot(() => p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f, () => p0().Player.transform.position + Vector3.up * 1.2f, 50f)
+                .Inside(CockpitCam, CockpitLook, dashcam != null ? 62f : 50f)
                 .FadeIn(0.5f)
                 .Say("Mechanic", "Right then. One for the road.", 2.2f)
                 .Run(p => Swigs(p, f => flask = f))
                 .Say("Mechanic", "Ahh. Okay. Two for the road. Let's go home.", 2.6f)
-                .Shot(() => shipAt + side * 40f - front * 10f + Vector3.up * 6f, Flyer, 50f, showPlayer: false)
+                // Looking at her middle: her root is under the ground, and the camera's wall check from there hit the hull
+                // and pulled the camera in against it.
+                .Shot(() => shipAt + side * 40f - front * 10f + Vector3.up * 6f, () => Flyer() + (flyer != null ? flyer.up : Vector3.up) * 3f, 50f, showPlayer: false)
                 .Run(p => TakeOff(p, flyer, front))
                 .FadeOut(0.6f)
                 .Add(p =>
@@ -1486,7 +1538,9 @@ namespace SignalLost.Finale
                 float k = t / 3.2f;
                 flyer.position = from + Vector3.up * (16f * k * k) + Random.insideUnitSphere * 0.05f * (1f - k);
                 CameraShake.Add(Time.deltaTime * 0.6f);
-                ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - front * 6f + Vector3.down * 1f, -front + Vector3.down, 3, 1f, 8f, 20f);
+                // Up on the belly's lift ports, the mains just ticking over (blue: the laser's cyan, not fire).
+                if (flyerThrusters != null) { flyerThrusters.Lift = Mathf.Clamp01(k * 4f); flyerThrusters.Main = 0.15f; }
+                else ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - front * 6f + Vector3.down * 1f, -front + Vector3.down, 3, 1f, 8f, 20f);
                 ParticleBurst.Spawn(ParticleBurst.Kind.Sand, from + Random.insideUnitSphere * 6f, Vector3.up, 2, 1.5f, 3f, 80f);
                 yield return null;
             }
@@ -1497,7 +1551,8 @@ namespace SignalLost.Finale
                 float k = t / 3.4f;
                 flyer.rotation = rest * Quaternion.Euler(-35f * Mathf.SmoothStep(0f, 1f, k * 2f), 0f, 0f);
                 flyer.position = lift + (flyer.forward) * (220f * k * k) + Vector3.up * 60f * k;
-                ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - flyer.forward * 6f, -flyer.forward, 4, 1.4f, 14f, 15f);
+                if (flyerThrusters != null) { flyerThrusters.Lift = 1f - k; flyerThrusters.Main = 1f; }
+                else ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - flyer.forward * 6f, -flyer.forward, 4, 1.4f, 14f, 15f);
                 yield return null;
             }
         }
@@ -1511,7 +1566,8 @@ namespace SignalLost.Finale
                 {
                     f.position += front * speed * Time.deltaTime;
                     f.rotation = Quaternion.Slerp(f.rotation, Quaternion.LookRotation(front), 1f - Mathf.Exp(-1.5f * Time.deltaTime));
-                    if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, f.position - f.forward * 6f, -f.forward, 2, 0.8f, 10f, 10f);
+                    if (flyerThrusters != null) { flyerThrusters.Main = 0.7f; flyerThrusters.Lift = 0f; }
+                    else if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, f.position - f.forward * 6f, -f.forward, 2, 0.8f, 10f, 10f);
                 }
                 yield return null;
             }
@@ -1564,6 +1620,7 @@ namespace SignalLost.Finale
         private IEnumerator Orbit(CutscenePlayer p, Transform flyer, System.Func<Vector3> centre)
         {
             if (flyer == null) { yield return p.WaitStep(3f); yield break; }
+            if (flyerThrusters != null) flyerThrusters.Main = 0.55f;
             Vector3 c = centre();
             Vector3 from = flyer.position;
             float radius = 140f;

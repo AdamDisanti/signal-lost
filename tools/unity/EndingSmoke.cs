@@ -177,6 +177,12 @@ public static class EndingSmoke
             yield return CaptureUi("Ending_Timelapse2", Cam());
             yield return WaitFor(() => ending.Rebuilt, 25f, "Three days and nights later the ship is rebuilt.");
             Check(ending.RepairStage == 3, "Day three: the hull, and she's whole.");
+            Transform repaired = ending.RepairedShip;
+            Check(repaired != null && repaired.gameObject.activeInHierarchy && SignalLost.Cutscenes.ShipModels.Part(repaired, "Hull Shell") != null,
+                "She's the Blender ship now (Model (Repaired)), hull and all.");
+            Check(ending.ShipLevel, $"She stands level on her landing legs ({(repaired != null ? Vector3.Angle(repaired.up, Vector3.up) : -1f):0.0} degrees off upright).");
+            Transform clutter = SignalLost.Cutscenes.ShipModels.Part(repaired, "Clutter");
+            Check(clutter != null && !clutter.gameObject.activeInHierarchy, "The crabs cleared out the bottles and burger boxes.");
             Check(ending.ScrapHeap == null || !ending.ScrapHeap.gameObject.activeSelf, "The mech has been taken apart, piece by piece.");
             Check(ending.IslandDebris.Count > 0 && ending.IslandDebris.All(d => d == null || !d.activeSelf), $"The island's wreckage is cleared away ({ending.IslandDebris.Count} pieces).");
             int stands = ending.Camp != null ? ending.Camp.GetComponentsInChildren<TrophyStand>().Length : 0;
@@ -202,9 +208,12 @@ public static class EndingSmoke
             Check(board != null && board.Prompt.Contains("Board") && board.Interact(null), "E on the ship: aboard.");
             yield return 4.5f;
             yield return CaptureUi("Ending_Cockpit", Cam());
-            yield return 7.5f;
+            yield return WaitFor(() => UnityEngine.Object.FindObjectsByType<SignalLost.Cutscenes.ShipThrusters>(FindObjectsSortMode.None).Any(t => t.Lift > 0.3f), 25f,
+                "Lift-off on the belly's blue thrusters (no fire).");
+            yield return 1.2f;
             yield return CaptureUi("Ending_TakeOff", Cam());
             yield return WaitFor(() => GameObject.Find("Nav Computer") != null, 30f, "Out in space, the mechanic plots a course.");
+            Check(UnityEngine.Object.FindObjectsByType<SignalLost.Cutscenes.ShipThrusters>(FindObjectsSortMode.None).Any(t => t.Main > 0.5f), "...the main engines burning blue.");
             yield return 2.4f;
             yield return CaptureUi("Ending_Nav", Cam());
             yield return WaitFor(() => GameObject.Find("SpaceCasino") != null, 15f, "The space casino comes into view.");

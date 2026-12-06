@@ -107,15 +107,15 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
    - clear every piece of wreckage off the island;
    - put up camp where the old ruined camp stood.
 
-   The ship is repaired in stages, one a day: the wings and fin, then the pods and dressing, then the hull. The smoke stops on day two. A last shot shows the camp, with every trophy stand and one more, empty: "And the boys put the camp back up. Every trophy on the rack, pal. We even saved you a spot."
+   The burnt wreck is repaired into the [Blender ship](repaired-ship.md) in stages, one a day: the wings and fin, then the pods and dressing, then the hull. The smoke stops on day two. With the hull on, the ship stands up level on her landing legs. A last shot shows the camp, with every trophy stand and one more, empty: "And the boys put the camp back up. Every trophy on the rack, pal. We even saved you a spot."
 4. **Goodbyes (in play):**
    - Eugene hands over **Cavendish's White Flag** (an item card), and the quest reads "Set Cavendish's White Flag on the new trophy stand at camp."
    - **E on the new stand:** the flag goes on display. Until then Eugene isn't ready to be thanked.
    - **E on Eugene:** the thanks and goodbyes.
    - **E on the ship:** boarding.
 5. **The flight:**
-   - In the cockpit: two swigs of scotch.
-   - Take-off, then space: stars and the planet below.
+   - In the cockpit, seen from the dashcam: two swigs of scotch.
+   - Take-off on blue thrusters (the belly's lift ports, then the mains; see [repaired ship](repaired-ship.md)), then space: stars and the planet below.
    - The nav computer plots a course to **the Lucky Comet** (a space casino), then the ship orbits it.
 6. **Credits:** a fade to black reading **[insert credits]**. Any key then goes back to the main menu.
 

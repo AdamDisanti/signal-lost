@@ -1189,3 +1189,17 @@ Adam's ending fixes, built on the trophy pop-up branch. The scenes are described
 - **Not changed here:** the repaired ship is still the existing clean model, and the take-off is still the old flight. Both are separate pieces of work.
 - **Checked** (Unity 6000.6.2f1, batch Play mode in a copy of the project): `tools/unity/EndingSmoke.cs` passes both branches, with no errors. It checks the parley at 103 m from the mech, 91-92 wreck pieces cleared and 11 stands, then the stills. `FinaleTrophyBuilder` was run in that copy, and its prefab and materials are committed.
 - **Not checked:** a hand play-through (timing, feel, how the timelapse reads at speed), and the dev menu's Wasteland "The ending" quest step against the new flag step (that is on another branch).
+
+### Repaired ship and thrusters (12-06)
+
+Adam asked for a fully repaired ship from Blender for the opening and the ending, with one ship, a full cockpit and a removable clutter layer. He also asked for blue sparking thrusters like the mining laser in place of the fire contrail. Details are in [repaired ship](repaired-ship.md).
+
+- **Same hull stations as the wreck.** The repaired ship lines up with the burnt one, so the timelapse swaps them part by part.
+- **Loaded at runtime from Resources**, like the sky whale. The shared wreck prefab and the scenes aren't rebuilt.
+- **My calls (to confirm):**
+  - **She stands level when the hull goes on.** The whole Hull, colliders included, turns upright on new landing legs instead of keeping the crash's nose-down roll.
+  - **No clutter after the rebuild.** The crabs cleaned it out.
+  - **The ending's "one for the road" is filmed from the dashcam**, a callback to the opening.
+  - **"Like the mining laser" read as the laser's charge-coil cyan**, with coils glowing in the engine throats and arcs crackling round the plumes.
+  - **Lift-off uses four belly ports**, so she can rise straight up before the mains take over.
+- **Checked:** `ShipSmoke` and `EndingSmoke` (both branches) in batch Play mode, in a copy of the project. **Not checked:** a hand play-through, and frame rate.
