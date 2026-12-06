@@ -25,7 +25,7 @@ All numbers are provisional: they haven't been playtested.
 
 | Key | With the fists up |
 | --- | --- |
-| **Q** | Cycles laser → scanner → fists → laser (once the laser is found). Without the scanner, Q swaps laser and fists. |
+| **2** | Fists up (once the laser is found). **1** is the laser, **Q** the scanner, and the mouse wheel cycles laser → scanner → fists (12-06). |
 | **Left click** | Punch combo: jab, cross, then a heavy hook that shoves and jolts small enemies. |
 | **Right click** | Magnet pull (Knuckles II+). |
 | **Left + right click together** | **Smash** (Knuckles I+): a ground smash, or an air slam in mid-air (Knuckles II+). Works on a gamepad too (both attack buttons). |
@@ -209,7 +209,7 @@ The panel at the top left lists these.
   - `JumpHeightScale`;
   - the double jump;
   - `Lunge`/`EndLunge`.
-- `ScannerToggle.SwapPressed`, so Q can cycle (unused unless the fists are added).
+- `ScannerToggle.SwapPressed`: the scanner hands Q to `PlayerGear`, which picks items (Q, 1, 2, the wheel).
 - `PlayerGear`: `Held.Fists` and `AddFists` (the cycle, off unless a scene adds the fists).
 - `FirstPersonHands`: the guard and punch poses (only with the fists up).
 - `MiningLaser.AimOrigin`/`InputActions`, read by the fists.

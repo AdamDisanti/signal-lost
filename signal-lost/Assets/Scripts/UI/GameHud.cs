@@ -213,8 +213,16 @@ namespace SignalLost.UI
             MiningLaser laser = gear != null ? gear.Laser : null;
             PlayerGear.Held held = gear != null ? gear.InHand : PlayerGear.Held.Nothing;
             handTitle.text = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" : "EMPTY HANDS";
-            bool canSwap = gear != null && gear.Has(PlayerItem.Scanner) && gear.Has(PlayerItem.MiningLaser);
-            if (canSwap) handTitle.text += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>";
+            if (gear != null && gear.Has(PlayerItem.MiningLaser))
+            {
+                // Keys for the other items (12-06: Q scanner, 1 laser, 2 fists, wheel cycles).
+                string keys = held == PlayerGear.Held.Laser ? "" : KeyBindings.Hint("laser") + " laser";
+                if (held != PlayerGear.Held.Scanner && gear.Has(PlayerItem.Scanner)) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("swap") + " scanner";
+                if (gear.CanUseFists) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("fists") + " fists";
+                if (keys.Length > 0) handTitle.text += $"  <size=80%><color=#A9B4CC>{keys}</color></size>";
+            }
+            else if (gear != null && gear.Has(PlayerItem.Scanner) && held != PlayerGear.Held.Scanner)
+                handTitle.text += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} scanner</color></size>";
 
             if (laser == null || !gear.Has(PlayerItem.MiningLaser))
             {
@@ -404,6 +412,11 @@ namespace SignalLost.UI
 
             RectTransform handBlock = Block(barRect, "Hands", 840f, 330f, "EMPTY HANDS");
             handTitle = handBlock.Find("Title").GetComponent<TextMeshProUGUI>();
+            // One line, shrinking to fit the item keys after the name (12-06).
+            handTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            handTitle.enableAutoSizing = true;
+            handTitle.fontSizeMin = 12f;
+            handTitle.fontSizeMax = handTitle.fontSize;
             for (int i = 0; i < 3; i++)
             {
                 Image pip = UiTheme.Panel("Combo Pip", handBlock, Color.white, null, 0.35f);

@@ -273,6 +273,7 @@ namespace SignalLost.Finale
 
     /// <summary>
     /// A mirror pylon for the light-beam task: only a <see cref="Lightbearer"/> can turn it (E), a quarter turn at a time.
+    /// Once it is turned to the right facing it locks there (Adam, 12-06: easier for a first playthrough).
     /// </summary>
     public sealed class MirrorPylon : MonoBehaviour, IInteractable
     {
@@ -280,6 +281,8 @@ namespace SignalLost.Finale
 
         /// <summary>Which of its four facings it points now (0 is the one that carries the beam on).</summary>
         public int Facing { get; private set; }
+        /// <summary>Turned onto the right facing by the player: it can't be turned again.</summary>
+        public bool Locked { get; private set; }
         public Transform Head { get; private set; }
         public Vector3 Point => transform.position + Vector3.up * HeadHeight;
         /// <summary>The flat direction it points at facing 0 (set by the task).</summary>
@@ -334,12 +337,13 @@ namespace SignalLost.Finale
             if (Head != null) Head.rotation = Quaternion.Slerp(Head.rotation, headTarget, 1f - Mathf.Exp(-6f * Time.deltaTime));
         }
 
-        public string Prompt => Lightbearer.Active ? "Turn the mirror" : "Turn the mirror (needs Lightbearer: destroy a Prism-Bot)";
+        public string Prompt => Locked ? "Mirror locked on target" : Lightbearer.Active ? "Turn the mirror" : "Turn the mirror (needs Lightbearer: destroy a Prism-Bot)";
 
-        public bool CanInteract(PlayerInteractor player) => true;
+        public bool CanInteract(PlayerInteractor player) => !Locked;
 
         public bool Interact(PlayerInteractor player)
         {
+            if (Locked) return false;
             if (!Lightbearer.Active)
             {
                 SignalLost.Enemies.Desert.MiniBossHud.Message("Only a Lightbearer can turn the mirrors. Destroy a Prism-Bot!", TaskCarrier.PrismViolet, 2.5f);
@@ -348,6 +352,21 @@ namespace SignalLost.Finale
             }
             SetFacing(Facing + 1);
             Sfx.PlayAt("crab_block", Point, 0.7f, 1.4f, 30f);
+            if (Facing == 0)
+            {
+                Locked = true;
+                Sfx.PlayAt("magic_charge", Point, 0.8f, 1.6f, 40f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Point, Vector3.up, 30, 0.1f, 6f, 40f, new Color(1f, 0.92f, 0.6f));
+                SignalLost.Enemies.Desert.MiniBossHud.Message("MIRROR LOCKED ON TARGET", new Color(1f, 0.9f, 0.6f), 2f);
+                // A steady gold lamp on top: this one's done.
+                var lamp = new GameObject("Locked Lamp").AddComponent<Light>();
+                lamp.transform.SetParent(transform, false);
+                lamp.transform.localPosition = Vector3.up * (HeadHeight + 1.2f);
+                lamp.color = new Color(1f, 0.85f, 0.4f);
+                lamp.range = 6f;
+                lamp.intensity = 2.5f;
+                lamp.shadows = LightShadows.None;
+            }
             return true;
         }
     }

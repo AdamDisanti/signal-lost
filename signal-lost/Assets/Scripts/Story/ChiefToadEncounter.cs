@@ -76,8 +76,7 @@ namespace SignalLost.Story
             Signal(false);
             var movement = player.GetComponent<FirstPersonController>();
             Camera view = player.GetComponentInChildren<Camera>();
-            bool wasInvulnerable = player.Health.Invulnerable;
-            player.Health.Invulnerable = true;
+            player.Health.Guard(this);
             if (movement != null) movement.enabled = false;
 
             // A camera on the bank between the player and the pond, low, looking at the middle.
@@ -132,7 +131,7 @@ namespace SignalLost.Story
                 movement.ResetMotion();
                 movement.enabled = true;
             }
-            player.Health.Invulnerable = wasInvulnerable;
+            player.Health.Unguard(this);
             if (frogs != null) frogs.Sustain(3, 5);
             Current = State.Fighting;
             Started?.Invoke();

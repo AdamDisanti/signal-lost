@@ -97,7 +97,7 @@ namespace SignalLost.Melee
         private Transform eye;
         private Vector3 pullFrom;
         private float stepStarted, lastPunch, climbShown, releasedAt, comboDamage;
-        private bool queued, madeInvulnerable, invulnerableBefore;
+        private bool queued, madeInvulnerable;
         private Vector3 startSide = Vector3.forward;
         private float punchUnit;
         private LineRenderer beam;
@@ -451,15 +451,14 @@ namespace SignalLost.Melee
         {
             if (Current == Step.Falling) Current = Step.None;
             slamOnLanding = false;
-            if (madeInvulnerable && health != null) health.Invulnerable = invulnerableBefore;
+            if (health != null) health.Unguard(this);
             madeInvulnerable = false;
         }
 
         private void MakeInvulnerable()
         {
-            if (health == null || madeInvulnerable) return;
-            invulnerableBefore = health.Invulnerable;
-            health.Invulnerable = true;
+            if (health == null) return;
+            health.Guard(this); // its own claim (12-06): see Health.Guard
             madeInvulnerable = true;
         }
 

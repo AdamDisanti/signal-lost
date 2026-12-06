@@ -842,3 +842,18 @@ Adam's request after playing the overhaul: clean up dead robots' parts, rework t
   - **Ship model:** the generated hull keeps its colliders under the model; the debris models are stretched to the old pieces.
 - **Not covered:** the tutorial's big crab can't be climbed (it isn't a boss component). The Wasteland's scattered debris pieces share the tutorial's clean look.
 
+## Boss instructions, gear keys and god mode (12-06)
+
+Adam's requests after reading how the mirrors work. Details in [final boss](final-boss.md#instructions-the-shield-panel-and-locking-mirrors-12-06), [core player](core-player.md) and [melee](melee-rage.md#controls).
+
+- **Adam's answers to the questions before building:**
+  - Instruction windows show the first time each mechanic comes up in a run, for the robots, motes, mirrors and the boss combo.
+  - While one is open: 5% speed and the overload timer paused.
+  - The finale's tasks and robots move to the side panel; the top bar keeps name, health and phase.
+  - God mode keeps the End cheat and adds immunity.
+  - Q with the scanner out does nothing.
+  - Commit the previous round first, then build this as a second commit.
+- **Gear keys, game-wide:** Q scanner, 1 laser, 2 fists; the mouse wheel cycles laser, scanner, fists. The 1 and 2 keys were the unused "Previous" and "Next" actions, renamed `EquipLaser` and `EquipFists`, plus a new `CycleGear` on the wheel. Both are rebindable in the settings ("Mining laser", "Fists / knuckles"), and "swap" keeps its id as the scanner key.
+- **Immune after a boss combo (bug):** the combo and the fists' slam each saved the player's `Invulnerable` flag and put back what they saved. Holding both buttons through the slam started a fists slam dive mid-fall, which saved "immune" (the combo's) and restored it after the combo had cleared it, so the player stayed immune. Fix: `Health.Guard(owner)` / `Unguard(owner)`, one claim per owner. The combo, the fists, the Mudlands boss entrances, the Chief Toad cutscene and the instruction windows use it. `FinaleSmoke` now starts a fists slam mid-fall and checks the player can be hurt after landing.
+- **My calls:** the windows also stop the 12 s count while the game is paused; the gamepad's d-pad left and right pick the laser and fists (as "Previous" and "Next" were bound).
+

@@ -35,6 +35,15 @@ namespace SignalLost.UI
         private readonly System.Collections.Generic.Queue<(string title, string body, Color color, string kicker)> cards =
             new System.Collections.Generic.Queue<(string, string, Color, string)>();
 
+        /// <summary>
+        /// How far down from the top of the screen (reference pixels) the quest tracker reaches, including its margin;
+        /// 0 while it is hidden. Side panels (the finale's shield panel) sit under it.
+        /// </summary>
+        public static float TrackerBottom =>
+            instance != null && instance.TrackerShown ? 36f + instance.trackerPanel.sizeDelta.y : 0f;
+
+        private bool TrackerShown => !string.IsNullOrEmpty(trackedKey) && !trackedKey.StartsWith("|");
+
         /// <summary>True while a card waits to be dismissed.</summary>
         public bool CardOpen => cardOpen;
 
@@ -121,7 +130,7 @@ namespace SignalLost.UI
             float now = Time.unscaledTime;
             // Full-screen menus (inventory, shop) get the whole screen; the HUD steps aside.
             rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, UiMenus.FullScreenOpen ? 0f : 1f, Time.unscaledDeltaTime * 8f);
-            bool trackerVisible = !string.IsNullOrEmpty(trackedKey) && !trackedKey.StartsWith("|");
+            bool trackerVisible = TrackerShown;
             trackerGroup.alpha = Mathf.MoveTowards(trackerGroup.alpha, trackerVisible ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             trackerPanel.localScale = Vector3.one * Mathf.LerpUnclamped(0.92f, 1f, UiTheme.Pop((now - trackerChanged) / 0.35f));
 

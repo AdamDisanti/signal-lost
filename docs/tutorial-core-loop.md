@@ -13,7 +13,7 @@ This supersedes parts of [tutorial gameplay](tutorial-gameplay.md), [tutorial NP
 | WASD, mouse, Shift, Space | Move, look, sprint, jump (unchanged) |
 | E | Talk / pick up. In a popup: finish the line, then next. Click also works |
 | Escape | Close a popup or menu without finishing it |
-| Q | Raise the scanner (puts the laser away); Q again swaps back |
+| Q | Raise the scanner (puts the laser away); 1 brings the laser back (12-06; Q again does nothing), and the mouse wheel cycles |
 | Left click | Laser combo: jab, bash, slam |
 | Hold / release right click | Charge and fire a bolt |
 | F | Take a sip from the flask |
@@ -45,7 +45,7 @@ The top-right tracker always shows the current objective. The bottom-left hint s
 ### Items
 
 - The player owns three items: the mining laser, the scanner and the flask. Ownership survives death and blackout for the Play session; there is no save yet.
-- **Q** raises the scanner and holsters the laser; Q again swaps back. Drinking, death and blackout lower the scanner.
+- **Q** raises the scanner and holsters the laser; **1** brings the laser back (the mouse wheel cycles too). Drinking, death and blackout lower the scanner.
 - **Mining laser:** a bolt starts a **10 s cooldown**. The third combo hit **stuns small enemies for 2 s** (desert fodder only; crabs, frogs and mini-bosses are not stunned), then melee needs **3 s** to recharge. The debug HUD shows both countdowns.
 - **Flask:** a sip heals 35 HP while sober, and **half as much for every drunk stack** (35, 17.5, 8.75...). It heals fully again once sober (one stack wears off every 15 s). **Blackout on the sip after 5 stacks.** After a death or blackout you come round with a short wake-up.
 

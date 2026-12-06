@@ -140,7 +140,7 @@ namespace SignalLost.Melee
             if (fists == null) return;
             int tier = fists.KnuckleTier;
             handsTitle.text = (tier > 0 ? "GAUSS KNUCKLES " + MeleeLoadout.Numeral(tier) : "FISTS") +
-                              $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>";
+                              $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("laser")} laser  {KeyBindings.Hint("swap")} scanner</color></size>";
             float pull = fists.PullCooldown > 0f ? 1f - fists.PullCooldownRemaining / fists.PullCooldown : 1f;
             pullFill.rectTransform.anchorMax = new Vector2(tier >= 2 ? Mathf.Clamp01(pull) : 0f, 1f);
             pullFill.color = fists.PullCooldownRemaining > 0f ? new Color(0.45f, 0.55f, 0.7f) : Gauss;

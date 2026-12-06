@@ -74,6 +74,7 @@ public static class MeleeSmoke
 
     private static IEnumerator Run()
     {
+        SignalLost.UI.MechanicBriefing.Suppressed = true;
         Application.logMessageReceived += (message, stack, type) =>
         {
             if ((type == LogType.Exception || type == LogType.Error) && !(message + stack).Contains("SearchDatabase")) errors.Add(message + "\n" + stack);
@@ -101,16 +102,17 @@ public static class MeleeSmoke
         Check(movement.DoubleJump && Near(movement.JumpHeightScale, 1.55f) && Near(movement.SpeedBonus, 1.22f),
             $"Moon Shoes III: double jump, jump x{movement.JumpHeightScale:0.00}, run x{movement.SpeedBonus:0.00}.");
 
-        // ---------- Q: laser -> scanner -> fists -> laser ----------
+        // ---------- Gear keys (12-06): Q scanner, 1 laser, 2 fists ----------
         Check(gear.InHand == PlayerGear.Held.Laser, "The laser is out to start with.");
-        gear.Scanner.SetRaised(true); // Q from the laser: the scanner raises itself
+        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "Q raises the scanner.");
+        Check(gear.Scanner.SwapPressed(), "The scanner hands Q to the gear (so Q again doesn't lower it).");
         yield return null;
-        Check(gear.InHand == PlayerGear.Held.Scanner, "Q raises the scanner.");
-        Check(gear.Scanner.SwapPressed(), "Q with the scanner up is taken by the gear...");
+        Check(gear.InHand == PlayerGear.Held.Scanner, "Q with the scanner out does nothing.");
+        Check(gear.Select(PlayerGear.Held.Fists), "2...");
         yield return null;
-        Check(gear.InHand == PlayerGear.Held.Fists && fists.enabled && !gear.Laser.enabled && !gear.Scanner.IsRaised, "...and puts the fists up.");
+        Check(gear.InHand == PlayerGear.Held.Fists && fists.enabled && !gear.Laser.enabled && !gear.Scanner.IsRaised, "...puts the fists up.");
         Check(Near(movement.SpeedBonus, 1.22f * 1.16f), $"With the knuckles up the player runs faster (x{movement.SpeedBonus:0.00}).");
-        Check(gear.Scanner.SwapPressed(), "Q with the fists up...");
+        Check(gear.Select(PlayerGear.Held.Laser), "1...");
         yield return null;
         Check(gear.InHand == PlayerGear.Held.Laser && gear.Laser.enabled && !fists.enabled && Near(movement.SpeedBonus, 1.22f), "...goes back to the laser.");
         gear.SetFistsOut(true);
@@ -392,7 +394,11 @@ public static class MeleeSmoke
             yield return PunchAndWait();
         }
         int kills = arena.Kills - killsBefore;
-        Check(kills >= 3 && rage.Stacks >= 3, $"Brawling through the horde with the fists kills robots and builds rage ({kills} kills, {rage.Stacks} stacks).");
+        Health near = UnityEngine.Object.FindObjectsByType<Robotify>().Select(r => r.GetComponent<Health>()).Where(h => h != null && !h.IsDead)
+            .OrderBy(h => Vector3.Distance(h.transform.position, life.transform.position)).FirstOrDefault();
+        Check(kills >= 3 && rage.Stacks >= 3, $"Brawling through the horde with the fists kills robots and builds rage ({kills} kills, {rage.Stacks} stacks; "
+            + $"in hand {gear.InHand}, fists {fists.enabled}, tier {fists.KnuckleTier}, combo {combo.Current}, moving {movement.enabled}, "
+            + $"nearest {(near != null ? Vector3.Distance(near.transform.position, life.transform.position).ToString("0.0") + " m, " + near.Current.ToString("0") + " hp, invulnerable " + near.Invulnerable : "none")}).");
         yield return 0.3f;
         int leftovers = UnityEngine.Object.FindObjectsByType<RobotPart>(FindObjectsInactive.Include).Count(p => p.GetComponentInParent<Health>() is Health h && h.IsDead);
         Check(leftovers == 0, $"Dead robots leave no antennas, visors or rivets behind ({leftovers} left).");

@@ -26,8 +26,36 @@ namespace SignalLost.Combat
         /// <summary>Raised when damage is refused because this is <see cref="Invulnerable"/>, e.g. a friendly NPC being hit.</summary>
         public event Action<Health, float, GameObject> Blocked;
 
-        // Runtime protection for friendly NPCs; normal actors remain damageable by default.
-        public bool Invulnerable { get; set; }
+        private bool invulnerable;
+        private readonly System.Collections.Generic.HashSet<object> guards = new System.Collections.Generic.HashSet<object>();
+
+        /// <summary>
+        /// Refuses all damage. Setting it sets this object's own flag (friendly NPCs, boss phases); it also reads true
+        /// while anything holds a <see cref="Guard"/>, which setting it doesn't clear.
+        /// </summary>
+        public bool Invulnerable
+        {
+            get => invulnerable || guards.Count > 0;
+            set => invulnerable = value;
+        }
+
+        /// <summary>
+        /// Short-lived protection held by <paramref name="owner"/> (a combo, a slam, a cutscene, an instruction pop-up)
+        /// until it calls <see cref="Unguard"/>. Each owner holds its own claim, so protections that overlap can't
+        /// leave the player stuck immune or drop someone else's (12-06: the boss combo and the fists' slam used to save
+        /// and restore one flag, and could end with the player immune for the rest of the fight).
+        /// </summary>
+        public void Guard(object owner)
+        {
+            if (owner != null) guards.Add(owner);
+        }
+
+        public void Unguard(object owner)
+        {
+            if (owner != null) guards.Remove(owner);
+        }
+
+        public bool IsGuardedBy(object owner) => owner != null && guards.Contains(owner);
 
         /// <summary>Shown in this one's place on the crosshair readout: a boss's weak spot shows the boss's own health.</summary>
         public Health ReadoutAs { get; set; }
@@ -85,7 +113,13 @@ namespace SignalLost.Combat
         /// </summary>
         public bool TakeExactDamage(float amount, GameObject source = null) => Apply(amount, source, true);
 
-        private bool Apply(float amount, GameObject source, bool exact)
+        /// <summary>
+        /// Exact damage that goes through <see cref="Invulnerable"/> and every <see cref="Guard"/> (the finale's reactor
+        /// overload wipe). God mode still blocks it.
+        /// </summary>
+        public bool TakeUnblockableDamage(float amount, GameObject source = null) => Apply(amount, source, true, true);
+
+        private bool Apply(float amount, GameObject source, bool exact, bool unblockable = false)
         {
             if (amount <= 0f || IsDead) return false;
             // Testing cheat: the player's hits are lethal (never their hits on themselves).
@@ -102,7 +136,8 @@ namespace SignalLost.Combat
                 amount = DamageModifier(amount, source);
                 if (amount <= 0f) return false;
             }
-            if (Invulnerable)
+            // God mode (the End cheat, 12-06): the player takes no damage at all.
+            if ((Invulnerable && !unblockable) || (SignalLost.Core.CheatMode.Enabled && GetComponentInParent<SignalLost.Player.PlayerLife>() != null))
             {
                 Blocked?.Invoke(this, amount, source);
                 return false;

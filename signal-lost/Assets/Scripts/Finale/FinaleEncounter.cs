@@ -192,6 +192,8 @@ namespace SignalLost.Finale
             if (mech.Shielded && (Motes != null || Beam != null))
             {
                 if (TaskDone) TryEndRepair();
+                // An instruction window is open: the overload clock waits (Adam, 12-06).
+                if (MechanicBriefing.Showing && wipeAt > 0f) wipeAt += Time.deltaTime;
                 // The overload: the clock runs while the player is up.
                 if (wipeAt > 0f && player != null && !player.IsRespawning && !player.Health.IsDead && Time.time >= wipeAt) Overload();
             }
@@ -272,6 +274,10 @@ namespace SignalLost.Finale
             // A couple of carriers straight away, so the task can start at once.
             for (int i = 0; i < 2; i++) SpawnAdd(true);
             UpdateTaskText();
+            // How it works, the first time each comes up this run (Adam, 12-06): the robots, then the task.
+            MechanicBriefing.ShowOnce(BossBriefings.RobotsKey, () => BossBriefings.Robots(wipeSeconds));
+            if (phase == 1) MechanicBriefing.ShowOnce(BossBriefings.MotesKey, BossBriefings.Motes);
+            else MechanicBriefing.ShowOnce(BossBriefings.MirrorsKey, BossBriefings.Mirrors);
             TryEndRepair();
         }
 
@@ -306,8 +312,7 @@ namespace SignalLost.Finale
             SignalLost.Audio.Sfx.PlayAt("laser_blast", reactor, 1f, 0.4f, 300f);
             MiniBossHud.Message("REACTOR OVERLOAD!", new Color(1f, 0.35f, 0.2f), 4f, "Finish the task and beat the robots before the timer runs out.");
             Say("Cavendish: Too slow, mechanic! Reactor at FULL!", 3f);
-            player.Health.Invulnerable = false;
-            player.Health.TakeDamage(player.Health.Max * 50f, mech.gameObject);
+            player.Health.TakeUnblockableDamage(player.Health.Max * 50f, mech.gameObject);
         }
 
         private bool FromMech(GameObject source) => source != null && mech != null && source.transform.IsChildOf(mech.transform);

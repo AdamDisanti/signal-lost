@@ -122,10 +122,12 @@ namespace SignalLost.Melee
             {
                 var gear = combo.GetComponent<PlayerGear>();
                 bool fistsOut = gear == null || gear.InHand == PlayerGear.Held.Fists;
-                string how = !fistsOut ? $"<b>{KeyBindings.Hint("swap")}</b> fists, then hold <b>{magnet}</b> at {boss.ClimbName}"
+                string how = !fistsOut ? $"<b>{KeyBindings.Hint("fists")}</b> fists, then hold <b>{magnet}</b> at {boss.ClimbName}"
                     : combo.InRange(boss) ? $"Aim at {boss.ClimbName}: hold <b>{magnet}</b> magnet pull"
                     : $"Get within {combo.StartRange:0} m of {boss.ClimbName}";
                 Set("BOSS COMBO READY", how, Color.Lerp(RageHud.Gauss, Color.white, pulse * 0.5f), 1f, RageHud.Gauss);
+                // The first time it's ready this run: how it works (Adam, 12-06).
+                MechanicBriefing.ShowOnce(BossBriefings.ComboKey, () => BossBriefings.Combo(combo.StartRange, combo.RageNeeded, combo.PunchesNeeded));
                 return true;
             }
             if (rage.Stacks == 0) return false;

@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 namespace SignalLost.Melee
 {
     /// <summary>
-    /// Dedicated melee (Adam, 11-10; docs/melee-rage.md): Q cycles the laser, the scanner and bare fists
+    /// Dedicated melee (Adam, 11-10; docs/melee-rage.md): 2 (or the mouse wheel) takes up bare fists
     /// (<see cref="PlayerGear"/>). Left click throws a three-punch combo (jab, cross, a heavy hook that shoves and
     /// jolts small enemies). Gaussian Brass Knuckles make the punches hit harder and the player faster with fists up,
     /// and unlock a tier at a time:
@@ -99,7 +99,7 @@ namespace SignalLost.Melee
         private float elapsed, length, hitAt, hitStopUntil, lastPunchEnd = float.NegativeInfinity;
         private bool hitApplied, queued, waitForRelease;
         private Health lungeTarget, moveTarget;
-        private bool invulnerableBefore, madeInvulnerable;
+        private bool madeInvulnerable;
 
         private Health pullTarget;
         private float pullStarted, pullReadyAt;
@@ -337,7 +337,7 @@ namespace SignalLost.Melee
 
         private void EndMove()
         {
-            if (madeInvulnerable && health != null) health.Invulnerable = invulnerableBefore;
+            if (health != null) health.Unguard(this);
             madeInvulnerable = false;
             move = Move.None;
             moveTarget = null;
@@ -601,10 +601,9 @@ namespace SignalLost.Melee
             diving = true;
             diveStarted = Time.time;
             diveStartY = transform.position.y;
-            if (health != null && !madeInvulnerable)
+            if (health != null)
             {
-                invulnerableBefore = health.Invulnerable;
-                health.Invulnerable = true; // restored when the move ends (EndMove)
+                health.Guard(this); // released when the move ends (EndMove)
                 madeInvulnerable = true;
             }
             movement.Dive(slamDiveSpeed);

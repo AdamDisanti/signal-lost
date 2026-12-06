@@ -226,7 +226,6 @@ namespace SignalLost.Mudlands
         private Camera shot, view;
         private FirstPersonController movement;
         private PlayerLife player;
-        private bool wasInvulnerable;
         private Transform lookTarget;
         private Vector3 lookOffset;
         private bool running;
@@ -248,11 +247,7 @@ namespace SignalLost.Mudlands
             }
             view = player != null ? player.GetComponentInChildren<Camera>() : Camera.main;
             movement = player != null ? player.GetComponent<FirstPersonController>() : null;
-            if (player != null)
-            {
-                wasInvulnerable = player.Health.Invulnerable;
-                player.Health.Invulnerable = true;
-            }
+            if (player != null) player.Health.Guard(this);
             if (movement != null) movement.enabled = false;
             shot = new GameObject("Boss Entrance Camera").AddComponent<Camera>();
             if (view != null)
@@ -278,7 +273,7 @@ namespace SignalLost.Mudlands
                     movement.ResetMotion();
                     movement.enabled = false;
                 }
-                if (player != null) player.Health.Invulnerable = true;
+                if (player != null) player.Health.Guard(this);
                 yield return null;
             }
         }
@@ -295,7 +290,7 @@ namespace SignalLost.Mudlands
                 movement.ResetMotion();
                 movement.enabled = true;
             }
-            if (player != null) player.Health.Invulnerable = wasInvulnerable;
+            if (player != null) player.Health.Unguard(this);
             DrunkDriving.Instance?.Unblock(this);
         }
 

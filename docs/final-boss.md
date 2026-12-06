@@ -196,7 +196,7 @@ The difficulty pass went too far, so the shield phases became **repair stages**:
 5. **Reactor Core:** shoot the glowing core on its chest. It takes more damage than the body. Shots anywhere on the mech count, even from far away.
 6. **Boss combo:** brawl through the robots with the fists to 8 rage. "BOSS COMBO READY" appears. Aim at the mech and right-click: the magnet pull carries you onto its shin. Left-click ten times to punch your way up to the canopy, then hold left and right click together to slam. You fall off, and the mech kneels, stunned, for a few seconds.
 7. **Shield task:**
-   - At two-thirds health the mech kneels to repair, shielded. Burn-Bot and Witch-Bot arrive and are listed under the boss bar. Raise the scanner (Q): it beeps toward the nearest conduit.
+   - At two-thirds health the mech kneels to repair, shielded. Burn-Bot and Witch-Bot arrive and are listed in the shield panel at the right, with the motes task (12-06; the conduits are gone).
    - Beat both robots and break the three conduits. The mech staggers, and phase 2 starts.
 8. **Eugene's crew:** press G. Eugene and all ten cousins scuttle in and fight for 15 s, then the widget counts down 60 s.
 9. **Dying:** die in phase 2. You respawn at the arena's south edge, and the boss bar is back at two-thirds, not full.
@@ -275,6 +275,24 @@ Adam's requests after playing the overhaul: remove the eight conduits but keep t
 - **The wreck is burnt:** the Wasteland's crashed ship shows the burnt, more broken model (see [tutorial core loop](tutorial-core-loop.md#the-crash-site)).
 
 Checked in a disposable copy of the project in batch Play mode: `FinaleSmoke` covers the combo (the tier gate, the 12 m range, the drone view, letting go, the 8% budget capped at the shield, hops round the body, no rage on landing), the motes (drops, pickup, decay, banking), the beam (Lightbearer from a Prism kill, mirror turns, the beam reaching the shield) and the wipe. Not yet hand-played in the editor.
+
+## Instructions, the shield panel and locking mirrors (12-06)
+
+Adam's requests after reading how the mirrors work. Planned with him first.
+
+- **Instruction windows** (`UI/MechanicBriefing.cs`, contents and diagrams in `UI/BossBriefings.cs`):
+  - The robots and the shield, the motes, the mirrors, and the boss combo (the first time one is ready, anywhere in the game) each get a window in the middle of the screen with a drawn diagram and numbered steps.
+  - Each shows the first time it comes up in a run (a play session); a retry after a wipe doesn't show it again. When the shield goes up, the robots' window comes first, then the task's.
+  - It can't be closed for **12 s** (a countdown bar); after that **E** closes it (or goes to the next). It never closes by itself.
+  - While it's open the game runs at **5% speed**, the player can't be hurt, and the **overload timer is paused**. The pause menu still works; the 12 s count stops while paused.
+- **The shield panel:** the overload timer, the robots (each with a health bar) and the task's progress moved out of the boss bar into a checklist panel at the right, under the quest tracker:
+  - **SHIELD UP** and **OVERLOAD m:ss** with a bar that turns orange, then red under 30 s;
+  - **1. Defeat the robots x / y** with their health;
+  - **2. Bank light motes x / 15** (or **Bend the light beam x / 3 locked**) with a progress bar and a line saying what to do next: how many you carry and when the next fades, motes on the ground, which mirror the beam stops at, the Lightbearer time, or "destroy a violet Prism-Bot";
+  - each line turns to **DONE** when finished.
+  The boss bar keeps the name, health, phase and attack, and says "SHIELDED: break it (see the right)".
+- **Mirrors lock:** once a mirror is turned onto its target it locks with a chime, sparks and a gold lamp on top, and can't be turned again (Adam: easier for a first playthrough).
+- **Overload wipe:** it now goes through any protection (a climb, a slam) except god mode.
 
 ## Open questions
 

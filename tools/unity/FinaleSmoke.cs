@@ -42,7 +42,7 @@ public static class FinaleSmoke
     private static void Tick()
     {
         if (!SessionState.GetBool(Key, false)) return;
-        if (EditorApplication.timeSinceStartup - SessionState.GetFloat(Key + "Time", 0) > 420) { Fail(new Exception("Timed out.")); return; }
+        if (EditorApplication.timeSinceStartup - SessionState.GetFloat(Key + "Time", 0) > 600) { Fail(new Exception("Timed out.")); return; }
         if (!EditorApplication.isPlaying || EditorApplication.isCompiling || EditorApplication.timeSinceStartup < resume) return;
         try
         {
@@ -72,6 +72,7 @@ public static class FinaleSmoke
         {
             if ((type == LogType.Exception || type == LogType.Error) && !(message + stack).Contains("SearchDatabase")) errors.Add(message + "\n" + stack);
         };
+        SignalLost.UI.MechanicBriefing.Suppressed = true; // switched back on where the briefings are tested
         yield return 3f;
         var life = UnityEngine.Object.FindAnyObjectByType<PlayerLife>();
         var pockets = life.GetComponent<PlayerInventory>();
@@ -86,6 +87,28 @@ public static class FinaleSmoke
         Check(Mathf.Approximately(life.Health.Max, 130f) && Mathf.Approximately(life.Health.Current, 130f), $"End-game health: {life.Health.Current:0} / {life.Health.Max:0}.");
         Check(pockets.HasKeyItem(KeyItems.LearnersPermit), "The Learner's Permit is in the pockets (Drunk Driving works here).");
         Check(mech.Current == CavendishMech.State.Dormant && mech.Health.Invulnerable && Mathf.Approximately(mech.Health.Max, 6000f), "The mech (6000 health) kneels by the wreck, powered down.");
+
+        // ---------- Gear keys (12-06: Q scanner, 1 laser, 2 fists, the wheel cycles) ----------
+        var gear = life.GetComponent<PlayerGear>();
+        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "Q: the scanner comes out.");
+        Check(gear.Select(PlayerGear.Held.Fists) && gear.InHand == PlayerGear.Held.Fists, "2: the fists come out.");
+        Check(gear.Select(PlayerGear.Held.Laser) && gear.InHand == PlayerGear.Held.Laser, "1: the laser comes out.");
+        System.Reflection.MethodInfo wheelStep = typeof(PlayerGear).GetMethod("Step", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        wheelStep.Invoke(gear, new object[] { 1 });
+        PlayerGear.Held afterDown = gear.InHand;
+        wheelStep.Invoke(gear, new object[] { 1 });
+        PlayerGear.Held afterTwo = gear.InHand;
+        wheelStep.Invoke(gear, new object[] { -1 });
+        Check(afterDown == PlayerGear.Held.Scanner && afterTwo == PlayerGear.Held.Fists && gear.InHand == PlayerGear.Held.Scanner,
+            $"The wheel cycles laser, scanner, fists and back ({afterDown}, {afterTwo}, {gear.InHand}).");
+        gear.Select(PlayerGear.Held.Laser);
+
+        // ---------- God mode (End): no damage at all ----------
+        SignalLost.Core.CheatMode.Set(true);
+        float godBefore = life.Health.Current;
+        bool godHurt = life.Health.TakeDamage(50f, mech.gameObject) | life.Health.TakeExactDamage(50f) | life.Health.TakeUnblockableDamage(500f);
+        SignalLost.Core.CheatMode.Set(false);
+        Check(!godHurt && Mathf.Approximately(life.Health.Current, godBefore), "God mode (End) blocks every kind of damage, even the overload's.");
         yield return Capture("Arrival", view);
 
         // ---------- The intro ----------
@@ -240,6 +263,11 @@ public static class FinaleSmoke
         combo.Drive(false, true, true);
         Check(combo.SlamCharge > 0f, "Holding left and right click together charges the slam.");
         typeof(SignalLost.Melee.BossCombo).GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(combo, null);
+        // Both buttons still held as the player drops off: the fists start their own slam dive mid-fall. That used to
+        // save "immune" (the combo's) and put it back after the combo cleared it, leaving the player immune (12-06 bug).
+        var fistsAfter = life.GetComponent<SignalLost.Melee.PlayerFists>();
+        if (fistsAfter != null && fistsAfter.enabled)
+            typeof(SignalLost.Melee.PlayerFists).GetMethod("StartSlam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(fistsAfter, null);
         Check(!combo.Holding && combo.LastFinished && rageMeter.Stacks == 0, $"The slam ends the combo and spends the rage ({rageMeter.Stacks} left).");
         combo.AssumeGrip = false;
         float dealt = mechBefore - mech.Health.Current;
@@ -247,6 +275,7 @@ public static class FinaleSmoke
             $"The combo did {combo.LastDamage:0} ({combo.LastDamage / mech.Health.Max:P1} of the mech; {dealt:0} with the fires and adds meanwhile), no knuckle or rage bonus, and not past the shield.");
         Check(mech.Current == CavendishMech.State.Staggered && !mech.Climbed, "The slam staggers the mech.");
         yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.None && life.GetComponent<CharacterController>().isGrounded, 8f, "The player falls off and lands.");
+        yield return 1f; // the fists' slam ends too
         Check(!life.Health.Invulnerable && rageMeter.Stacks == 0, $"Once down, the player can be hurt again, and the landing gave no rage ({rageMeter.Stacks}).");
         Health victim = FinaleEncounter.Adds.Select(a => a.Health).FirstOrDefault(h => h != null && !h.IsDead);
         if (victim != null)
@@ -281,7 +310,28 @@ public static class FinaleSmoke
         yield return CaptureFrom("Horde", life.transform.position + Vector3.up * 6f - life.transform.forward * 6f, FinaleEncounter.Adds[0].Go.transform.position);
 
         // ---------- First repair: Burn-Bot and Witch-Bot, and the motes ----------
+        SignalLost.UI.MechanicBriefing.Suppressed = false;
+        SignalLost.UI.MechanicBriefing.ForgetSeen();
+        life.Health.Invulnerable = false;
         mech.Health.TakeDamage(mech.Health.Max, life.gameObject);
+        // The instructions (12-06): the robots, then the motes; slowed world, immune player, paused clock, 12 s lock.
+        Check(SignalLost.UI.MechanicBriefing.Showing && Mathf.Abs(Time.timeScale - SignalLost.UI.MechanicBriefing.SlowScale) < 0.001f && life.Health.Invulnerable,
+            $"The shield's instructions open in the middle of the screen: the game at {Time.timeScale:P0} speed and the player immune.");
+        float clockAtOpen = encounter.WipeLeft;
+        yield return CaptureUi("Briefing_Robots", view);
+        yield return 2f;
+        Check(Mathf.Abs(encounter.WipeLeft - clockAtOpen) < 0.05f, $"The overload clock is paused meanwhile ({clockAtOpen:0.0} s -> {encounter.WipeLeft:0.0} s).");
+        Check(!SignalLost.UI.MechanicBriefing.TryClose() && SignalLost.UI.MechanicBriefing.LockLeft > 8f, $"It can't be closed before 12 s ({SignalLost.UI.MechanicBriefing.LockLeft:0.0} s left).");
+        yield return SignalLost.UI.MechanicBriefing.LockLeft + 0.3f;
+        Check(SignalLost.UI.MechanicBriefing.Showing, "It doesn't close by itself after 12 s.");
+        Check(SignalLost.UI.MechanicBriefing.TryClose() && SignalLost.UI.MechanicBriefing.Showing, "After 12 s, E moves on to the next one (the motes).");
+        yield return CaptureUi("Briefing_Motes", view);
+        Check(!SignalLost.UI.MechanicBriefing.TryClose(), "The next one is locked for its own 12 s.");
+        yield return SignalLost.UI.MechanicBriefing.LockLeft + 0.3f;
+        Check(SignalLost.UI.MechanicBriefing.TryClose() && !SignalLost.UI.MechanicBriefing.Showing && Mathf.Approximately(Time.timeScale, 1f) && !life.Health.Invulnerable,
+            "Closed with E: full speed again and the player can be hurt.");
+        SignalLost.UI.MechanicBriefing.Suppressed = true;
+        life.Health.Invulnerable = true;
         Check(mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.66f) < 0.005f && mech.Health.Invulnerable, "At 66% the shield goes up and the mech is immune.");
         Check(encounter.Motes != null && encounter.Beam == null && Mathf.Abs(encounter.WipeLeft - encounter.WipeSeconds) < 1f && encounter.WipeSeconds >= 140f,
             $"The first shield's task is the motes, with {encounter.WipeLeft:0} s before the reactor overloads.");
@@ -294,6 +344,12 @@ public static class FinaleSmoke
         Check(first.SequenceEqual(new[] { "Burn-Bot", "Witch-Bot" }) && encounter.Robots.All(r => r.Alive && r.Go.GetComponent<Robotify>() != null),
             "Burn-Bot and Witch-Bot come in, in robot skins: " + string.Join(", ", first) + ".");
         Check(encounter.Robots.All(r => r.MiniBoss == null || !BarShown(r.MiniBoss)), "Their own boss bars stay hidden (the finale HUD lists them).");
+        {
+            Transform shieldPanel = UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude).FirstOrDefault(t => t.name == "Shield Panel");
+            Check(shieldPanel != null && shieldPanel.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(t => t.text.Contains("Bank light motes")),
+                "The shield's checklist (overload clock, robots, motes) shows in the panel at the right.");
+            yield return CaptureUi("ShieldPanel", view);
+        }
         life.Health.Invulnerable = false;
         float hp = life.Health.Current;
         life.Health.TakeDamage(20f, encounter.Robots[0].Go);
@@ -424,6 +480,8 @@ public static class FinaleSmoke
         Check(Lightbearer.Active && Lightbearer.Left > 25f, $"Destroying a Prism-Bot makes the player a Lightbearer ({Lightbearer.Left:0} s).");
         foreach (MirrorPylon mirror in beam.Mirrors)
             for (int turns = 0; turns < 4 && mirror.Facing != 0; turns++) mirror.Interact(hands);
+        Check(beam.Mirrors.All(m => m.Locked && m.Facing == 0) && !beam.Mirrors[0].Interact(hands) && beam.Mirrors[0].Facing == 0,
+            "Each mirror locks once it's turned onto its target, and won't turn again.");
         yield return 0.2f;
         Check(beam.OnShield && beam.Reached == 3, $"Turned right, the mirrors carry the beam into the shield ({beam.Reached} mirrors).");
         Vector3 middle = encounter.transform.position;
@@ -453,6 +511,17 @@ public static class FinaleSmoke
         Check(FinaleEncounter.Adds.Count == 0 && encounter.Robots.All(r => !r.Alive), "With Cavendish down, his robots power off (the horde and any robot mini-bosses).");
         Check(StageProgress.HasMainPart("Reactor Core") && StageProgress.IsCleared(StageProgress.Finale), "The Reactor Core is recovered and the finale counts as cleared.");
         Check(errors.Count == 0, errors.Count == 0 ? "No errors or exceptions during the fight." : "Errors during the fight:\n" + string.Join("\n---\n", errors.Take(5)));
+
+        // ---------- The other two instruction windows, for the record ----------
+        SignalLost.UI.MechanicBriefing.Suppressed = false;
+        SignalLost.UI.MechanicBriefing.Show(SignalLost.UI.BossBriefings.Mirrors());
+        SignalLost.UI.MechanicBriefing.Show(SignalLost.UI.BossBriefings.Combo(12f, 8, 10));
+        yield return 0.5f;
+        yield return CaptureUi("Briefing_Mirrors", view);
+        yield return SignalLost.UI.MechanicBriefing.LockLeft + 0.3f;
+        Check(SignalLost.UI.MechanicBriefing.TryClose() && SignalLost.UI.MechanicBriefing.Showing, "The mirrors' window closes onto the combo's.");
+        yield return 0.5f;
+        yield return CaptureUi("Briefing_Combo", view);
     }
 
     // A spot this far from the mech with nothing solid in between (the magnet test needs a straight pull).
@@ -497,6 +566,10 @@ public static class FinaleSmoke
         int hits = 0;
         Action<Health, float, GameObject> count = (h, a, src) => { if (src == mech.gameObject) hits++; };
         life.Health.Damaged += count;
+        int blocked = 0;
+        Action<Health, float, GameObject> block = (h, a, src) => blocked++;
+        life.Health.Blocked += block;
+        bool immuneAtStart = life.Health.Invulnerable;
         for (int tries = 0; tries < 40 && !mech.ForceAttack(attack); tries++) yield return 0.1f;
         bool captured = false;
         for (float t = 0f; t < 14f && !string.IsNullOrEmpty(mech.AttackName); t += 0.1f)
@@ -519,8 +592,10 @@ public static class FinaleSmoke
             yield return 0.1f;
         }
         life.Health.Damaged -= count;
+        life.Health.Blocked -= block;
+        float apart = Vector3.Distance(life.transform.position, mech.transform.position);
         life.Health.Invulnerable = true;
-        Check(hits > 0, $"{attack}: it lands on a player who stands still ({hits} hits).");
+        Check(hits > 0, $"{attack}: it lands on a player who stands still ({hits} hits; blocked {blocked}, immune at start {immuneAtStart}, {apart:0} m from the mech, timescale {Time.timeScale}).");
         life.Health.Restore();
     }
 
@@ -578,6 +653,24 @@ public static class FinaleSmoke
     }
 
     // Renders through the camera with the HUD canvases drawn into it (the same trick as CoreSystemsSmoke).
+    // A capture with the screen-space HUD in it: overlay canvases are drawn by this camera for the shot.
+    private static IEnumerator CaptureUi(string name, Camera cam)
+    {
+        Camera shot = Camera.main != null ? Camera.main : cam;
+        var switched = new List<Canvas>();
+        foreach (Canvas canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude))
+        {
+            if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = shot;
+            // Right at the near plane, so the world can't cover it (higher sorting orders nearer).
+            canvas.planeDistance = shot.nearClipPlane + 0.002f + 0.0005f * (100 - Mathf.Clamp(canvas.sortingOrder, 0, 99));
+            switched.Add(canvas);
+        }
+        yield return Capture(name, shot);
+        foreach (Canvas canvas in switched) if (canvas != null) canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+    }
+
     private static IEnumerator Capture(string name, Camera cam)
     {
         if (Array.IndexOf(Environment.GetCommandLineArgs(), "-finaleRender") < 0) yield break;
