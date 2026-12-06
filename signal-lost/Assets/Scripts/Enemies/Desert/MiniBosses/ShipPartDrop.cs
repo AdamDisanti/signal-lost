@@ -29,6 +29,8 @@ namespace SignalLost.Enemies.Desert
         private Transform player;
         private Health playerHealth;
         private Transform display; // the part, centred and scaled to the shared collectable size (GroundItem)
+        /// <summary>The floating model the player walks up to (the developer menu's fast-forward walks the player onto it).</summary>
+        public Transform Display => display;
         private Vector3 from, rest;
         private Quaternion fromRotation;
         private float born;
@@ -36,6 +38,13 @@ namespace SignalLost.Enemies.Desert
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
+        {
+            Recovered.Clear();
+            RecoveredStages.Clear();
+        }
+
+        /// <summary>Testing tool (the developer menu): forgets every recovered part, as at the start of a run.</summary>
+        public static void ForgetAll()
         {
             Recovered.Clear();
             RecoveredStages.Clear();

@@ -5,8 +5,8 @@ using UnityEngine.SceneManagement;
 namespace SignalLost.Progression
 {
     /// <summary>
-    /// TESTING TOOL (Lawson, 11-08): jump to the next stage (right arrow, the "stage_next" key binding) or the one
-    /// before (left arrow, "stage_previous") in the order the islands are sailed (final order, Adam 12-05): Crash Meadow (the tutorial),
+    /// TESTING TOOL (Lawson, 11-08): jump to the next stage or the one before (12-06: from Settings &gt; Developer, no longer
+    /// the arrow keys, so players can't set it off by accident; docs/dev-menu.md) in the order the islands are sailed (final order, Adam 12-05): Crash Meadow (the tutorial),
     /// the Crystal Caves, the Mudlands, the Desert Dunes, then the Wasteland (the finale, always last; Adam, 11-09). Arriving
     /// this way counts every stage before the one you land in as finished, the way playing it through would have left things:
     /// <list type="bullet">
@@ -71,6 +71,27 @@ namespace SignalLost.Progression
                 Parts = new (string, string)[0], Trophies = new string[0], Stands = new int[0]
             },
         };
+
+        /// <summary>How many stages there are (the Wasteland last).</summary>
+        public static int StageCount => Stages.Length;
+        /// <summary>The scene stage <paramref name="index"/> is played in.</summary>
+        public static string SceneOf(int index) => Stages[index].Scene;
+        /// <summary>The stage's name for messages ("the Crystal Caves").</summary>
+        public static string NameOf(int index) => Stages[index].Name;
+
+        /// <summary>
+        /// The developer menu's jumps: forgets the whole run's progress (stages, parts, flags, the trophies on the camp's
+        /// stands) and then counts every stage before <paramref name="target"/> as finished, so the state is what playing
+        /// through to it would have left, whichever way the jump goes.
+        /// </summary>
+        public static void ResetTo(int target)
+        {
+            StageProgress.ResetAll();
+            ShipPartDrop.ForgetAll();
+            SignalLost.Mudlands.MudlandsProgress.RestoreFlags(null);
+            CampSave.Clear();
+            FinishUpTo(target);
+        }
 
         private const string NotBuilt = "the ending";
         private static bool loading;

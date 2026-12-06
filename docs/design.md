@@ -1170,3 +1170,25 @@ Two lines above were written before the build settled. They are corrected here r
     - The Briarwing gauntlet is skipped by the test, then the boss dies.
 - **Generated assets are not in the project yet.** The boss prefabs, materials, kit meshes, `DesertEnvironment.prefab` and `DesertDunes.unity` were built in a copy. To make them in the editor, run **Signal Lost > Desert Bosses > Build Briarwing, Cindermaw and Pitchclaw**, then **Install Desert Story**.
 - **Not checked:** Act 3 in the real scene (Pitchclaw's gauntlet, the leak skirmishes, the Storm Forge with the boss: no smoke covers Act 3), how either fight feels with a player, the gauntlet waves' difficulty, the Storm Forge's rods and the Briar Garden's hedges under a real fight, and frame rate with all the neon trails and lights. These need a hand play-through.
+
+## Developer menu (12-06)
+
+Adam asked for a developer menu in Settings that the professor can use during playtests: a table of contents with each level, jumps to the very start of a level (arriving on the boat, with its cutscenes), the loadout and quest items a playthrough would have given, and a way to fast-forward a quest with its map changes. Details are in [developer menu](dev-menu.md).
+
+Adam's answers before starting:
+
+- **Loadout on a jump:** "shop-complete". Every upgrade from the islands already passed is given at its top tier, with their key items, two of each supply and a little scrap. The island you land on adds nothing. The Wasteland keeps its own full loadout.
+- **Quest skips:** start at any quest; there is also a "Complete current quest" button.
+- **Visibility:** always shown, as a labelled Developer tab, on the title screen and in the pause menu.
+- **Cheats:** the existing ones go in the menu and come off the keyboard (End, the arrows, `]`), so players can't use them by accident.
+
+My calls (to confirm):
+
+- **Where a quest starts:** with its quest-giver ready to hand it over, so the briefing still plays. The previous quest's report pay comes with it, as in play. The Wasteland's "quests" are the final fight's phases and shields.
+- **Jumping back** to an earlier island forgets the later islands' progress, including their trophies on the camp stands (the camp save), so the state matches a real playthrough. The old arrow skip kept it.
+- **Fast-forwarding plays the quests** through the game's own code, rather than setting flags. A boss is brought down for real, so its defeat, drops and map changes run as usual. It runs at 2.5x speed behind a black screen and took 6-36 s per island in testing.
+- **The tutorial's first upgrade,** when skipped, is Padded Overalls I, paid with the scrap the cousins would have dropped.
+- **The caves' Crystal Disruptor,** when the Axolotl is skipped, is bought for you (the chamber needs it).
+- **Next / Previous island** go to the island's start by boat (with the loadout). The old arrow skip landed you without the voyage or the loadout.
+- **Sailing normally still loses the pockets.** Only the jumps fill them in; carrying them over is the save system's job.
+- **Crash Meadow's "Set Sail"** has no stage after it, so completing it boards the boat to the caves instead.

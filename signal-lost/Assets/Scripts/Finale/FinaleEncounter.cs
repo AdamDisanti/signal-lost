@@ -280,8 +280,17 @@ namespace SignalLost.Finale
             // A couple of carriers straight away, so the task can start at once.
             for (int i = 0; i < 2; i++) SpawnAdd(true);
             UpdateTaskText();
-            // How it works, the first time each comes up this run (Adam, 12-06): the robots, then the task.
-            // The drone view behind each one looks at what it's about: the kneeling mech, the bank, the arena's mirrors.
+            ShowShieldBriefings(phase);
+            TryEndRepair();
+        }
+
+        /// <summary>
+        /// How a shield works, the first time each comes up this run (Adam, 12-06): the robots, then the task. The drone
+        /// view behind each one looks at what it's about: the kneeling mech, the bank, the arena's mirrors. Public for
+        /// the developer menu, which shows them again once a jump to a shield has fast-forwarded past its rising.
+        /// </summary>
+        public void ShowShieldBriefings(int phase)
+        {
             Vector3 MechChest() => mech != null ? mech.transform.position + Vector3.up * 6f : transform.position;
             MechanicBriefing.ShowOnce(BossBriefings.RobotsKey, () => Focused(BossBriefings.Robots(wipeSeconds), MechChest));
             if (phase == 1)
@@ -290,7 +299,20 @@ namespace SignalLost.Finale
                 MechanicBriefing.ShowOnce(BossBriefings.MotesKey, () => Focused(BossBriefings.Motes(), () => bank));
             }
             else MechanicBriefing.ShowOnce(BossBriefings.MirrorsKey, () => Focused(BossBriefings.Mirrors(), () => transform.position + Vector3.up * 3f));
-            TryEndRepair();
+        }
+
+        /// <summary>
+        /// Testing tool (the developer menu's fast-forward, docs/dev-menu.md): the current shield's repair as if played:
+        /// its two robots beaten, its task done, and the shield broken, so the next phase starts the usual way.
+        /// </summary>
+        public void FinishRepairForTests()
+        {
+            if (!mech.Shielded) return;
+            foreach (FinaleRobots.Robot robot in repairRobots)
+                if (robot.Alive) robot.Health.TakeUnblockableDamage(robot.Health.Max * 10f, player != null ? player.gameObject : null);
+            Say("Cavendish: No, no, NO! My repairs!", 2.5f);
+            EndTasks();
+            mech.BreakShield();
         }
 
         private static MechanicBriefing.Content Focused(MechanicBriefing.Content content, System.Func<Vector3> focus)

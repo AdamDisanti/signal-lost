@@ -140,6 +140,11 @@ namespace SignalLost.Story
         private int nextReminder;
 
         public Stage Current => stage;
+        public NpcActor Cavendish => cavendish;
+        public MerchantCrab Merchant => merchant;
+        public ChiefToadEncounter Toad => toad;
+        /// <summary>The laser and scanner are back (the search is over once Cavendish hears it).</summary>
+        public bool GearFound => HasAllGear;
         /// <summary>Tutorial completion time, for playtests.</summary>
         public TutorialRunTimer Timer { get; } = new TutorialRunTimer();
         public event Action<Stage> StageChanged;
@@ -522,6 +527,82 @@ namespace SignalLost.Story
         private static void Signal(Component owner, bool on)
         {
             if (owner != null && owner.TryGetComponent(out QuestSignalSource signal)) signal.enabled = on;
+        }
+
+        // ---------- Testing (the developer menu, docs/dev-menu.md) ----------
+
+        /// <summary>
+        /// Testing: finishes the current step as if played, through the story's own paths: conversations are taken as
+        /// heard, the tools and the flask are picked up, the crab gives up and goes home, the first upgrade is bought
+        /// (Padded Overalls I, with the scrap the cousins would have dropped), the frogs are cleared and the cooling system
+        /// is handed over. The Chief Toad's fight is left to the caller (bring him down; his loot drops the usual way).
+        /// Returns what it did.
+        /// </summary>
+        public string CompleteCurrentForTests()
+        {
+            DialogueUi.Instance.CloseAll();
+            Stage before = stage;
+            var interactor = player.GetComponent<PlayerInteractor>();
+            switch (stage)
+            {
+                case Stage.Opening:
+                    SkipOpening();
+                    break;
+                case Stage.Greeting:
+                    EnterSearch();
+                    break;
+                case Stage.SearchGear when !HasAllGear:
+                    foreach (ItemPickup pickup in new[] { scannerPickup, laserPickup })
+                        if (pickup != null && !gear.Has(pickup.Gear))
+                        {
+                            if (interactor == null || !pickup.Interact(interactor)) gear.Collect(pickup.Gear);
+                            pickup.gameObject.SetActive(false);
+                        }
+                    UpdateSearchObjective();
+                    break;
+                case Stage.SearchGear:
+                    EnterFight();
+                    break;
+                case Stage.Fight:
+                case Stage.MerchantComing:
+                    merchant.SettleForTests();
+                    if (!gear.Has(PlayerItem.Flask)) gear.Collect(PlayerItem.Flask);
+                    if (stage == Stage.Fight) EnterMerchantComing();
+                    if (stage == Stage.MerchantComing) OnMerchantHome();
+                    DialogueUi.Instance.CloseAll();
+                    break;
+                case Stage.MerchantIntro:
+                    EnterFirstUpgrade();
+                    break;
+                case Stage.FirstUpgrade:
+                    Upgrade first = UpgradeCatalog.Find("padded_overalls");
+                    if (first != null)
+                    {
+                        foreach ((ScrapType type, int amount) in first.Cost) pockets.AddScrap(type, amount);
+                        if (!pockets.Buy(first)) EnterShowCavendish();
+                    }
+                    else EnterShowCavendish();
+                    break;
+                case Stage.ShowCavendish:
+                    EnterFrogs();
+                    break;
+                case Stage.Frogs:
+                    if (frogs != null) frogs.FinishForTests();
+                    else OnFrogsCleared();
+                    break;
+                case Stage.FrogsDone:
+                    EnterChiefToad();
+                    break;
+                case Stage.ToadBeaten when CarryingPart:
+                    OnPartGiven();
+                    break;
+                case Stage.TrophyPlaced:
+                    EnterDemoComplete();
+                    break;
+                default:
+                    return "nothing to complete at " + stage;
+            }
+            return $"{before} -> {stage}";
         }
 
         // ---------- Opening ----------

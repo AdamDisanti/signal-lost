@@ -238,6 +238,10 @@ namespace SignalLost.Story
         public Stage Current => stage;
         public int JobIndex => job;
         public Job CurrentJob => job < jobs.Length ? jobs[job] : null;
+        public NpcActor Cavendish => cavendish;
+        /// <summary>The Core Worm's ambush at the rack, and its lair under the desert (the developer menu's fast-forward).</summary>
+        public DesertStageExit WormAmbush => wormAmbush;
+        public WormLair Lair => lair;
         public event Action<Stage> StageChanged;
 
         private void Awake()
@@ -365,12 +369,7 @@ namespace SignalLost.Story
 
         private void Update()
         {
-            // Testing tool (12-05): "]" skips the whole of Act 1 and puts you at Cavendish's camp as Act 2 starts.
-            if (SignalLost.Core.KeyBindings.WasPressed("cheat_act2") && !skippingToAct2)
-            {
-                if (job == 0) BeginSkipToAct2();
-                else MiniBossHud.Message("TESTING TOOL: skip to Act 2 works during Act 1 only.", new Color(1f, 0.85f, 0.3f), 2.5f);
-            }
+            // (12-06: the "]" skip to Act 2 is now Settings > Developer's quest list; BeginSkipToAct2 stays for the tests.)
             // The ruins' fights are Skimmer only (12-02): once the count is running, and through Cindermaw, no getting out.
             KartVehicle kart = Kart;
             if (kart != null)
@@ -1496,6 +1495,13 @@ namespace SignalLost.Story
                 case Stage.Loot:
                     trophyPlaced = true;
                     OnTrophyHome();
+                    break;
+                case Stage.Tasks when CurrentJob != null:
+                    foreach (QuestTask task in CurrentJob.tasks) if (task != null && !task.IsDone) task.Complete();
+                    break;
+                case Stage.Homecoming when fangPlaced:
+                    DialogueUi.Instance.CloseAll();
+                    EnterDone();
                     break;
                 default:
                     return "nothing to complete at " + stage;

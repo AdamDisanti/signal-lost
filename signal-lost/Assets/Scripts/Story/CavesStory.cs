@@ -141,6 +141,12 @@ namespace SignalLost.Story
         private ScannerController scanner;
 
         public Stage Current => stage;
+        public NpcActor Cavendish => cavendish;
+        public AxolotlLair Lair => lair;
+        /// <summary>The current job's bosses (the Beetles are four), or none.</summary>
+        public DesertMiniBoss[] CurrentBosses => CurrentJob != null ? CurrentJob.bosses : Array.Empty<DesertMiniBoss>();
+        /// <summary>Whether the Crystal Disruptor is installed (the Axolotl's chamber needs it).</summary>
+        public bool CanSeeAxolotl => HasDisruptor;
         public int JobIndex => job;
         public int PartsHandedIn => partsHandedIn;
         public event Action<Stage> StageChanged;
@@ -636,6 +642,46 @@ namespace SignalLost.Story
         public void SkipKnuckleReport()
         {
             if (stage == Stage.KnuckleReport) FinishKnuckles();
+        }
+
+        /// <summary>
+        /// Testing (the developer menu, docs/dev-menu.md): finishes the current step as if played, through the story's own
+        /// paths: conversations taken as heard, the forge used, the cracked stones punched, a job's tasks done, the parts
+        /// handed in and the wrap-up heard. Fights and their loot are left to the caller. Returns what it did.
+        /// </summary>
+        public string CompleteCurrentForTests(PlayerInteractor interactor)
+        {
+            DialogueUi.Instance.CloseAll();
+            Stage before = stage;
+            switch (stage)
+            {
+                case Stage.Welcome:
+                    if (HasKnuckleQuest) BeginKnuckles();
+                    else BeginJob(0);
+                    break;
+                case Stage.Knuckles:
+                    if (!forge.IsDone && (interactor == null || !forge.Interact(interactor))) forge.Complete();
+                    foreach (PunchPost post in posts)
+                        if (post != null && !post.IsBroken)
+                            using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee))
+                                post.GetComponent<SignalLost.Combat.Health>().TakeDamage(9999f, interactor != null ? interactor.gameObject : null);
+                    break;
+                case Stage.KnuckleReport:
+                    FinishKnuckles();
+                    break;
+                case Stage.Tasks:
+                    foreach (QuestTask task in jobs[job].tasks) if (task != null && !task.IsDone) task.Complete();
+                    break;
+                case Stage.Report:
+                    HandIn();
+                    break;
+                case Stage.Homecoming when GillHome:
+                    EnterDone();
+                    break;
+                default:
+                    return "nothing to complete at " + stage;
+            }
+            return $"{before} -> {stage}";
         }
 
         /// <summary>Hands in the part as if Cavendish had been talked to (tests and debugging).</summary>

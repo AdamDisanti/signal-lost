@@ -7,6 +7,7 @@ Back to [Home](../Home.md). How the team works and what has been decided.
 - [Team](../team.md): responsibilities and the roster.
 - [Design](../design.md): the design log (scope, decisions by date and open questions).
 - [Original game design document](../reference/Game%20Design%20Document.docx): the supplied reference, kept unchanged.
+- [Developer menu](../dev-menu.md): Settings > Developer: jump to any island or quest, complete the current quest, god mode.
 - [Playtest](../playtest.md): the full-game playtest: getting the build, the route through the islands, the testing tools, what to check and how to report.
 - [Demo build](../demo-build.md): building the Mac and Windows demo, and the full-game playtest build.
 - [Assets](../assets.md): the asset attribution register.

@@ -62,6 +62,21 @@ namespace SignalLost.World
             return true;
         }
 
+        /// <summary>
+        /// Testing tool (the developer menu, docs/dev-menu.md): only the arrival half. Fades to black, loads
+        /// <paramref name="scene"/>, then the boat sails up to the island's arrival dock and the camp goes up, exactly as
+        /// after a real voyage, so the island starts the way playing through would start it. False if a voyage is already
+        /// under way or the scene can't be loaded.
+        /// </summary>
+        public static bool BeginArrival(string scene, string islandName)
+        {
+            if (current != null || string.IsNullOrEmpty(scene) || !Application.CanStreamedLevelBeLoaded(scene)) return false;
+            current = new GameObject("Island Voyage (arrival)").AddComponent<IslandVoyage>();
+            DontDestroyOnLoad(current.gameObject);
+            current.StartCoroutine(current.Run(null, scene, islandName));
+            return true;
+        }
+
         private void OnDestroy()
         {
             if (current == this) current = null;
@@ -72,15 +87,25 @@ namespace SignalLost.World
             if (KeyBindings.WasPressed("jump")) skip = true;
         }
 
-        private IEnumerator Run(IslandDock from)
-        {
-            string destination = from.DestinationScene, destinationName = from.DestinationName;
-            rig = PlayerRig.Grab();
-            shot = MakeCamera(rig.Camera);
-            ExtendFog();
-            yield return Depart(from);
+        private IEnumerator Run(IslandDock from) => Run(from, from.DestinationScene, from.DestinationName);
 
+        // With no departure dock (the developer menu's arrivals), it starts at the fade to black.
+        private IEnumerator Run(IslandDock from, string destination, string destinationName)
+        {
             ScreenFade fade = ScreenFade.Instance;
+            if (from != null)
+            {
+                rig = PlayerRig.Grab();
+                shot = MakeCamera(rig.Camera);
+                ExtendFog();
+                yield return Depart(from);
+            }
+            else
+            {
+                fade.SetCaption("Sailing to " + destinationName, "");
+                yield return fade.FadeTo(1f, FadeOutSeconds);
+            }
+
             fade.SetCaption("Sailing to " + destinationName, "");
             AsyncOperation load = SceneManager.LoadSceneAsync(destination);
             while (!load.isDone) yield return null;
@@ -88,6 +113,7 @@ namespace SignalLost.World
             yield return null;
 
             rig = PlayerRig.Grab();
+            if (shot == null) shot = MakeCamera(rig.Camera);
             ExtendFog();
             yield return Arrive(IslandDock.Find(IslandDock.Role.Arrival), fade);
             rig.Release();

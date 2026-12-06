@@ -60,6 +60,21 @@ namespace SignalLost.Enemies
             Spawn(0);
         }
 
+        /// <summary>
+        /// Testing tool (the developer menu's fast-forward): every wave counts as cleared at once, and
+        /// <see cref="Cleared"/> is raised as clearing the last frog would.
+        /// </summary>
+        public void FinishForTests()
+        {
+            if (Finished) return;
+            foreach (MortarFrog frog in alive) if (frog != null) Destroy(frog.gameObject);
+            alive.Clear();
+            wave = waves.Length - 1;
+            Defeated = Total;
+            Finished = true;
+            Cleared?.Invoke();
+        }
+
         /// <summary>Keeps between <paramref name="min"/> and <paramref name="max"/> frogs alive until <see cref="StopSustain"/>.</summary>
         public void Sustain(int min, int max)
         {
