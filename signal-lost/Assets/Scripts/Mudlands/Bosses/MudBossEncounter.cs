@@ -33,6 +33,7 @@ namespace SignalLost.Mudlands
         public event Action Started, Defeated;
 
         private PlayerLife player;
+        private Health playerHealth;
 
         public void Configure(MudBoss target, float radius)
         {
@@ -42,7 +43,6 @@ namespace SignalLost.Mudlands
 
         private void Awake()
         {
-            player = FindAnyObjectByType<PlayerLife>();
             if (boss != null) boss.gameObject.SetActive(false);
             Signal(false);
         }
@@ -50,13 +50,26 @@ namespace SignalLost.Mudlands
         private void OnEnable()
         {
             if (boss != null) boss.Beaten += OnBeaten;
-            if (player != null) player.Health.Died += OnPlayerDied;
+            HookPlayer();
         }
 
         private void OnDisable()
         {
             if (boss != null) boss.Beaten -= OnBeaten;
-            if (player != null) player.Health.Died -= OnPlayerDied;
+            if (playerHealth != null) playerHealth.Died -= OnPlayerDied;
+            playerHealth = null;
+        }
+
+        // 12-06: PlayerLife fills its Health in its own Awake, which can run after this OnEnable (player.Health was
+        // null, an NRE at Play start, so the boss never left). Take the Health component straight off the player, and
+        // keep trying from Update if the player isn't there yet.
+        private void HookPlayer()
+        {
+            if (playerHealth != null) return;
+            if (player == null) player = FindAnyObjectByType<PlayerLife>();
+            if (player == null) return;
+            playerHealth = player.GetComponent<Health>();
+            if (playerHealth != null) playerHealth.Died += OnPlayerDied;
         }
 
         // The player died in this fight: the boss resets itself on the same event (DesertMiniBoss); a frame later, once it
@@ -86,7 +99,8 @@ namespace SignalLost.Mudlands
 
         private void Update()
         {
-            if (Current != State.Armed || player == null || player.IsRespawning || player.Health.IsDead || UiMenus.AnyOpen) return;
+            HookPlayer();
+            if (Current != State.Armed || playerHealth == null || player.IsRespawning || playerHealth.IsDead || UiMenus.AnyOpen) return;
             Vector3 offset = player.transform.position - transform.position;
             offset.y = 0f;
             if (offset.magnitude <= triggerRadius) StartCoroutine(Run());

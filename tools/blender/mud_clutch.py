@@ -23,7 +23,8 @@ PALETTE = {  # sRGB, as in the C#: (colour, glow)
 for _k, _v in mud_bikes.PALETTE.items():  # the bike ghosts' colours (previews only)
     PALETTE.setdefault(_k, _v)
 
-UPPER, FORE, THIGH, SHIN, ANKLE, STAND = 0.42, 0.42, 0.44, 0.43, 0.1, 0.93
+# 12-06 rat pass: longer arms (0.46 + 0.48, were 0.42 + 0.42) and a heels-up rat foot (ankle 0.16 up, was 0.1)
+UPPER, FORE, THIGH, SHIN, ANKLE, STAND = 0.46, 0.48, 0.44, 0.43, 0.16, 0.93
 # 12-05 b3 moved: the neck up and forward (was (0, 0.6, 0.03)), so his head turns clear of his heavy shoulders
 SPINE_AT, NECK, SHOULDER, HIP = (0, 0.1, -0.02), (0, 0.64, 0.06), (0.27, 0.5, 0), (0.14, -0.02, 0.02)
 HIP_ON_SEAT = V(0, 0.99, -0.22)
@@ -56,7 +57,7 @@ def build():
     r.pivot("Mouth", "Head", (0.02, 0.015, 0.39), rot=(-35, 0, 0), scale=(1, 0.6, 1))
     parent, at = "Rider", (0, -0.02, -0.2)
     for i in range(4):
-        r.pivot("Tail %d" % (i + 1), parent, at, rot=(10, 0, 0) if i == 0 else (-10, 0, 0), joint=0.07)
+        r.pivot("Tail %d" % (i + 1), parent, at, rot=(10, 0, 0) if i == 0 else (-10, 0, 0), joint=0.11 if i == 0 else 0.07)
         parent, at = "Tail %d" % (i + 1), (0, 0, -0.27)
 
     hips(r.part("clutch2_hips"))
@@ -76,10 +77,10 @@ def build():
     r.part("clutch2_brow").ball((0, 0, 0), (0.07, 0.02, 0.025), "FurDark", subdiv=0, label="brow")
     r.part("clutch2_mouth").ball((0, 0, 0), (0.065, 0.025, 0.018), "MouthDark", subdiv=0, label="slot")
     mud_bikes.add_clutch(r, ghost=True, keys={"clutch3_body", "clutch3_tank", "clutch3_back", "clutch3_front"})
-    radius = 0.045
+    radius = 0.075  # 12-06 rat pass: a thick rat's tail (was 0.045, tapering 0.78)
     for i in range(4):
-        tail(r.part("clutch3_tail_%d" % i), radius, radius * 0.78, i == 3)
-        radius *= 0.78
+        tail(r.part("clutch3_tail_%d" % i), radius, radius * 0.8, i == 3)
+        radius *= 0.8
 
     r.show("clutch2_hips", "Rider", name="Hips")
     r.show("clutch2_torso", "Spine", name="Jacket")
@@ -154,20 +155,21 @@ def head(p):
          [(0.3, 0.28), (0.5, 0.46), (0.56, 0.5), (0.5, 0.44), (0.34, 0.3)], (0, 1, 0), 8, "Fur", label="cranium")
     loft(p, [(-0.2, 0.33, 0.14), (-0.1, 0.345, 0.205), (0, 0.34, 0.215), (0.1, 0.345, 0.205), (0.2, 0.33, 0.14)],
          [(0.06, 0.05), (0.07, 0.06), (0.07, 0.055), (0.07, 0.06), (0.06, 0.05)], (0, 1, 0), 6, "Fur", power=2.2, label="brow ridge")
-    loft(p, [(0, 0.13, 0.04), (0, 0.12, 0.2), (0, 0.11, 0.32), (0, 0.1, 0.42), (0, 0.1, 0.47)],
-         [(0.4, 0.26), (0.32, 0.2), (0.22, 0.15), (0.12, 0.09), (0.06, 0.05)], (0, 1, 0), 8,
+    # 12-06 rat pass: a longer pointed snout (to z 0.6, was 0.47)
+    loft(p, [(0, 0.13, 0.04), (0, 0.12, 0.2), (0, 0.11, 0.35), (0, 0.1, 0.49), (0, 0.095, 0.585)],
+         [(0.4, 0.26), (0.31, 0.2), (0.21, 0.145), (0.12, 0.09), (0.055, 0.048)], (0, 1, 0), 8,
          lambda band, i, rp: "FurLight" if rp[1] < -0.3 else "Fur", power=2.2, label="snout")
-    loft(p, [(-0.25, 0.12, 0.06), (-0.13, 0.11, 0.17), (0, 0.1, 0.2), (0.13, 0.11, 0.17), (0.25, 0.12, 0.06)],
-         [(0.14, 0.14), (0.2, 0.17), (0.18, 0.13), (0.2, 0.17), (0.14, 0.14)], (0, 1, 0), 6, "FurLight", power=2.2,
+    loft(p, [(-0.2, 0.115, 0.14), (-0.1, 0.105, 0.26), (0, 0.1, 0.29), (0.1, 0.105, 0.26), (0.2, 0.115, 0.14)],
+         [(0.11, 0.12), (0.15, 0.14), (0.13, 0.11), (0.15, 0.14), (0.11, 0.12)], (0, 1, 0), 6, "FurLight", power=2.2,
          label="whisker pads")
-    loft(p, [(0, 0.04, 0.04), (0, 0.03, 0.2), (0, 0.008, 0.32), (0, -0.002, 0.378)],
-         [(0.32, 0.16), (0.24, 0.13), (0.16, 0.1), (0.08, 0.065)], (0, 1, 0), 8, "FurLight", power=2.2, label="chin")
-    p.ball((0, 0.1, 0.48), (0.07, 0.055, 0.055), "Pink", subdiv=0, label="nose")
+    loft(p, [(0, 0.04, 0.04), (0, 0.03, 0.2), (0, 0.012, 0.34), (0, 0.01, 0.44), (0, 0.02, 0.5)],
+         [(0.32, 0.16), (0.24, 0.13), (0.16, 0.1), (0.1, 0.07), (0.06, 0.05)], (0, 1, 0), 8, "FurLight", power=2.2, label="chin")
+    p.ball((0, 0.095, 0.6), (0.055, 0.045, 0.045), "Pink", subdiv=0, label="nose")
     for x in (-0.018, 0.018):  # buck teeth under the snout
-        p.box((x, 0.035, 0.405), (0.03, 0.05, 0.015), "Bone", rot=(-25, 0, 0), label="tooth")
+        p.box((x, 0.04, 0.53), (0.03, 0.06, 0.015), "Bone", rot=(-25, 0, 0), label="tooth")
     for s in (-1, 1):
         for i in range(2):
-            p.rod((0.07 * s, 0.08 + i * 0.03, 0.42), (0.32 * s, 0.06 + i * 0.1, 0.39), 0.008, 4, "PinkDark", label="feeler")
+            p.rod((0.05 * s, 0.08 + i * 0.03, 0.54), (0.3 * s, 0.06 + i * 0.1, 0.5), 0.008, 4, "PinkDark", label="feeler")
         for y, z, tilt in ((0.1, 0.06, 95),):  # rugged cheek fur (short: clear of his arm when it's overhead)
             p.prism((0.25 * s, y, z), (0, -30 * s, -tilt * s), 0.045, 0.0, 0.08, 4, "FurDark", twist=0.785, label="tuft")
     loft(p, [(0, 0.33, -0.3), (0, 0.36, -0.2), (0, 0.38, -0.02), (0, 0.39, 0.13), (0, 0.405, 0.225)],
@@ -205,11 +207,13 @@ def fore(p):
 
 def hand(p, s):
     # A big bare paw: a pink palm, three long fingers with hooked claws, a thumb (12-05 b3: no glove).
-    p.ball((0, -0.07, 0), (0.085, 0.09, 0.065), "Fur", subdiv=0, label="paw")
+    # 12-06 rat pass: a bigger paw, long fingers and big hooked claws
+    p.ball((0, -0.075, 0), (0.095, 0.1, 0.07), "Fur", subdiv=0, label="paw")
     for i in range(3):
-        x = (i - 1) * 0.05
-        p.ball((x, -0.14, 0.03), (0.03, 0.04, 0.034), "Pink", subdiv=0, label="finger")
-        p.prism((x, -0.155, 0.055), (70, 0, 0), 0.015, 0.0, 0.05, 4, "Claw", twist=0.785, label="claw")
+        x = (i - 1) * 0.055
+        p.ball((x, -0.155, 0.03), (0.032, 0.05, 0.036), "Pink", subdiv=0, label="finger")
+        p.prism((x, -0.185, 0.05), (40, 0, 0), 0.024, 0.008, 0.06, 4, "Claw", twist=0.785, label="claw")
+        p.prism((x, -0.23, 0.087), (95, 0, 0), 0.0105, 0.0, 0.055, 4, "Claw", twist=0.785, label="claw hook")
     p.ball((-0.07 * s, -0.08, 0.045), (0.028, 0.042, 0.028), "Pink", rot=(0, 0, 30 * s), subdiv=0, label="thumb")
 
 
@@ -228,12 +232,15 @@ def shin(p):
 def hind_foot(p):
     # A long clawed hind foot (12-05 b3: was the engineer boot; same key and pivot): a furry heel, a long pink sole
     # forward, three toes with claws, the sole at y = -Ankle.
-    p.ball((0, -0.045, 0.02), (0.075, 0.06, 0.1), "Fur", subdiv=0, label="heel")
-    p.ball((0, -ANKLE + 0.03, 0.13), (0.075, 0.03, 0.17), "Pink", subdiv=0, label="sole")
+    # 12-06 rat pass: a long rat's foot, heel up at the ankle (0.16 off the ground, was 0.1), the furry instep sloping
+    # down to a long pink sole and toes flat on the ground.
+    p.ball((0, -0.03, 0.0), (0.06, 0.06, 0.07), "Fur", subdiv=0, label="heel")
+    p.ball((0, -0.085, 0.12), (0.07, 0.05, 0.16), "Fur", rot=(18, 0, 0), subdiv=0, label="instep")
+    p.ball((0, -ANKLE + 0.026, 0.25), (0.068, 0.026, 0.13), "Pink", subdiv=0, label="sole")
     for i in range(3):
         x = (i - 1) * 0.045
-        p.ball((x, -ANKLE + 0.035, 0.28), (0.025, 0.025, 0.045), "Pink", subdiv=0, label="toe")
-        p.prism((x, -ANKLE + 0.03, 0.315), (88, 0, 0), 0.013, 0.0, 0.05, 4, "Claw", twist=0.785, label="toe claw")
+        p.ball((x, -ANKLE + 0.03, 0.38), (0.025, 0.025, 0.045), "Pink", subdiv=0, label="toe")
+        p.prism((x, -ANKLE + 0.025, 0.415), (88, 0, 0), 0.014, 0.0, 0.06, 4, "Claw", twist=0.785, label="toe claw")
 
 
 def eye(p):
@@ -279,21 +286,22 @@ def shoulder(p, s):
 
 
 STAND_HAND = 0.46   # 12-05 b3: the standing hands further out (0.46, was 0.38), clear of his chest
+STAND_HAND_Y, STAND_DROP = 0.4, 0.16   # 12-06 rat pass: long arms hanging low in front (y 0.4 z 0.14, was 0.55, 0), crouched
 
 
 def stand_pose(phase=None):
     st = math.sin(phase) if phase is not None else 0.0
     face = euler((0, 0, 0))
-    # 12-05 b3: hunched like a rat on its hind legs (hip 4 cm lower, hips 8, spine 18, head -14; were 0, 4, 2, 0)
-    return {"Hip": V(0, STAND - 0.04 - abs(st) * 0.03, 0), "HipRot": (8, 0, 0), "Spine": (18, 0, 0), "Head": (-14, 0, 0),
+    # 12-06 rat pass: crouched and hunched (hip 16 cm down, hips 16, spine 26, head -36; b3 had 4, 8, 18, -14)
+    return {"Hip": V(0, STAND - STAND_DROP - abs(st) * 0.03, 0), "HipRot": (16, 0, 0), "Spine": (26, 0, 0), "Head": (-36, 0, 0),
             "FootL": V(-0.17, ANKLE + max(0, st) * 0.12, st * 0.22), "FootR": V(0.17, ANKLE + max(0, -st) * 0.12, -st * 0.22),
-            "FootLRot": face, "FootRRot": face, "HandL": V(-STAND_HAND, 0.55, -st * 0.15), "HandR": V(STAND_HAND, 0.55, st * 0.15),
+            "FootLRot": face, "FootRRot": face, "HandL": V(-STAND_HAND, STAND_HAND_Y, 0.14 - st * 0.15), "HandR": V(STAND_HAND, STAND_HAND_Y, 0.14 + st * 0.15),
             "HandLRot": bone(V(0, -1, 0), V(1, 0, 0)), "HandRRot": bone(V(0, -1, 0), V(-1, 0, 0))}
 
 
 GLASSES_DOWN = V(0, 0.19, 0.37)
 LOOK_PITCH = (-30, 15)   # 12-05 b3: was (-45, 35): his long snout and the back of his skull stay out of his shoulders
-FACE_DOWN_HEAD, FACE_DOWN_HIP = (-50, 0, 30), 0.34   # 12-05 b3: was (-35, 0, 70), 0.24: his cheek on the ground, not in it
+FACE_DOWN_HEAD, FACE_DOWN_HIP = (-50, 0, 30), 0.38   # 12-06: hip 0.38 (was 0.34): his longer snout   # 12-05 b3: was (-35, 0, 70), 0.24: his cheek on the ground, not in it
 
 
 def glasses_pose():
@@ -316,16 +324,18 @@ def code_poses():
     chest = euler(p["HipRot"]) @ euler(p["Spine"])
     # 12-05 b3: the overhead fist 16 cm further out (chest x 0.04, was -0.12) and the pump's 8 (0.1, was 0.02): his
     # forearm clears his ear
-    P["overhead"] = dict(p, HandR=shoulder(p, 1) + chest @ V(0.04, 0.72, 0.05) + V(0.08, 0, 0),
+    P["overhead"] = dict(p, HandR=shoulder(p, 1) + chest @ V(0.2, 0.8, 0.05) + V(0.08, 0, 0),  # 12-06: (0.04, 0.72): longer arms, out past his ear
                          HandRRot=bone(V(0, 1, 0), chest @ V(0, 0, 1)))
     for to, nm in ((V(0, 0, 1), "crack front"), (V(1, 0, 0), "crack side")):
         p = ride()
         sh = shoulder(p, 1)
-        P[nm + " up"] = dict(p, HandR=sh + V(0, 0.7, 0), HandRRot=bone(to + V(0, -0.2, 0), V(0, 1, 0)))
-        P[nm] = dict(p, HandR=sh + to * 0.78 + V(0, -0.1, 0), HandRRot=bone(to + V(0, -0.2, 0), V(0, 1, 0)), Spine=(6, -20, 0))
+        P[nm + " up"] = dict(p, HandR=sh + V(0.14, 0.8, 0),  # 12-06: (0.14, 0.8) and 0.88, were (0, 0.7) and 0.78 (longer arms)
+                               HandRRot=bone(to + V(0, -0.2, 0), V(0, 1, 0)))
+        P[nm] = dict(p, HandR=sh + to * 0.88 + V(0, -0.1, 0), HandRRot=bone(to + V(0, -0.2, 0), V(0, 1, 0)), Spine=(6, -20, 0))
     p = ride()
     chest = euler(p["HipRot"]) @ euler(p["Spine"])
-    P["pump"] = dict(p, HandR=shoulder(p, 1) + chest @ V(0.1, 0.73, 0.08), HandRRot=bone(chest @ V(0, 1, 0), chest @ V(0, 0, -1)))
+    P["pump"] = dict(p, HandR=shoulder(p, 1) + chest @ V(0.24, 0.8, 0.08),  # 12-06: (0.1, 0.73)
+                      HandRRot=bone(chest @ V(0, 1, 0), chest @ V(0, 0, -1)))
     P["glasses"] = glasses_pose()
     P["feet down"] = dict(ride(), FootL=V(-0.52, ANKLE, 0.22), FootR=V(0.52, ANKLE, 0.22), FootLRot=(0, -12, 0),
                           FootRRot=(0, 12, 0))
@@ -333,7 +343,8 @@ def code_poses():
     P["walk A"], P["walk B"] = stand_pose(math.pi / 2), stand_pose(-math.pi / 2)
     P["sit"] = {"Hip": V(0, 0.22, 0), "HipRot": (-18, 0, 0), "Spine": (-8, 0, 0), "Head": (0, 0, 0),
                 "FootL": V(-0.3, ANKLE, 0.82), "FootR": V(0.32, ANKLE, 0.7), "FootLRot": (-50, -15, 0), "FootRRot": (-50, 15, 0),
-                "HandL": V(-0.42, 0.16, -0.32), "HandR": V(0.42, 0.16, -0.32), "HandLRot": bone(V(0, -1, 0), V(0, 0, -1)),
+                "HandL": V(-0.42, 0.27, -0.32), "HandR": V(0.42, 0.27, -0.32),  # 12-06: y 0.27, was 0.16 (claws)
+                 "HandLRot": bone(V(0, -1, 0), V(0, 0, -1)),
                 "HandRRot": bone(V(0, -1, 0), V(0, 0, -1))}
     for up, nm in ((0, "face down"), (1, "face down hand up")):
         hr = bone(V(0, 0, 1), V(0, -1, 0)) if up == 0 else bone(V(0, 1, 0), V(0, 0, 1))

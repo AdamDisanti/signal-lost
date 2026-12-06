@@ -70,7 +70,7 @@ namespace SignalLost.Mudlands
             FurDark = new Color(0.22f, 0.32f, 0.27f), Pink = new Color(0.66f, 0.42f, 0.58f), PinkDark = new Color(0.46f, 0.26f, 0.44f),
             Glow = new Color(0.55f, 1f, 0.78f),
             Leather = Hoverbikes.Clutch.Leather, LeatherHi = Hoverbikes.Clutch.LeatherHi, Denim = new Color(0.26f, 0.3f, 0.36f),
-            DenimDark = new Color(0.18f, 0.21f, 0.26f), Boot = new Color(0.3f, 0.19f, 0.11f), Sole = new Color(0.08f, 0.07f, 0.07f),
+            Boot = new Color(0.3f, 0.19f, 0.11f), Sole = new Color(0.08f, 0.07f, 0.07f),
             Shirt = new Color(0.58f, 0.2f, 0.16f), Bandana = new Color(0.62f, 0.2f, 0.15f), Gold = new Color(0.75f, 0.6f, 0.3f),
             Cheese = Hoverbikes.Clutch.Cheese, CheeseHole = Hoverbikes.Clutch.CheeseHole, Chrome = Hoverbikes.Clutch.Chrome,
             Nitro = new Color(0.7f, 0.35f, 1f), Lamp = Hoverbikes.Clutch.Lamp, TailRed = Hoverbikes.Clutch.TailRed, Line = new Color(1f, 0.85f, 0.4f);
@@ -85,7 +85,8 @@ namespace SignalLost.Mudlands
         private static Vector3 ForkAxis => Hoverbikes.Clutch.ForkAxis;
 
         // ---------- The rider (his own frame: +Z forward, feet at y = 0) ----------
-        private const float UpperArm = 0.42f, Forearm = 0.42f, Thigh = 0.44f, Shin = 0.43f, Ankle = 0.1f, StandHeight = 0.93f;
+        // 12-06 rat pass: longer arms (0.46 + 0.48, were 0.42 + 0.42) and a heels-up rat foot (ankle 0.16 up, was 0.1).
+        private const float UpperArm = 0.46f, Forearm = 0.48f, Thigh = 0.44f, Shin = 0.43f, Ankle = 0.16f, StandHeight = 0.93f;
         // 12-05 b3: the neck up and forward (was (0, 0.6, 0.03)), so his head turns clear of his heavy shoulders.
         private static readonly Vector3 SpineAt = new Vector3(0f, 0.1f, -0.02f), NeckAt = new Vector3(0f, 0.64f, 0.06f),
             ShoulderAt = new Vector3(0.27f, 0.5f, 0f), HipJointAt = new Vector3(0.14f, -0.02f, 0.02f);
@@ -504,17 +505,6 @@ namespace SignalLost.Mudlands
             k.Ball(new Vector3(0f, -links * spacing, 0f), 0.05f, Chrome, 0);
         }
 
-        // A drooping chain between two points.
-        private static void ChainArc(MeshKit k, Vector3 from, Vector3 to, float sag, int links)
-        {
-            for (int i = 0; i <= links; i++)
-            {
-                float t = (float)i / links;
-                Vector3 p = Vector3.Lerp(from, to, t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * sag;
-                Torus(k, p, Quaternion.Euler(i % 2 == 0 ? 0f : 90f, 0f, 0f), 0.026f, 0.009f, Chrome);
-            }
-        }
-
         protected override Action<MeshKit> KeyItemModel() => null;
 
         // =====================================================================================================
@@ -593,7 +583,9 @@ namespace SignalLost.Mudlands
             if (!cine.Skipped)
             {
                 Sfx.Play("rev", 1f, 0.75f);
-                Vector3 camAt = r1 - Vector3.Cross(Vector3.up, u) * 3.4f + Vector3.up * 0.7f + u; // on the outside of the bend he takes
+                // On the outside of the bend he takes. (12-06 play-test: 3.4 x Size off the line, was 3.4: at 1.4x he passed
+                // so close his head went out of the top of the frame.)
+                Vector3 camAt = r1 - Vector3.Cross(Vector3.up, u) * 3.4f * Size + Vector3.up * 0.7f + u;
                 cine.Cut(camAt, r1 - u * 30f + Vector3.up * 1.2f);
                 if (cam != null) cam.fieldOfView = 40f;
                 bool passed = false;
@@ -605,7 +597,7 @@ namespace SignalLost.Mudlands
                     Animate(Time.deltaTime);
                     Backfire(0.06f);
                     // The camera holds until he is close, then whips round after him as he goes by.
-                    Vector3 to = transform.position + Vector3.up * 1.2f - cam.transform.position;
+                    Vector3 to = transform.position + Vector3.up * 1.6f * Size - cam.transform.position; // 12-06: his chest (was 1.2, the tank)
                     float rate = to.magnitude < 9f ? 14f : 4f;
                     cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(to), 1f - Mathf.Exp(-rate * Time.deltaTime));
                     if (!passed && Vector3.Dot(transform.position - camAt, u) > -1f)
@@ -640,7 +632,7 @@ namespace SignalLost.Mudlands
             if (!cine.Skipped)
             {
                 // He's just ahead of the lens, tearing away up the lot...
-                Vector3 camStart = kick + (-d * 3.8f + side * 0.35f + Vector3.up * 1.25f) * Size;
+                Vector3 camStart = kick + (-d * 4.4f + side * 0.35f + Vector3.up * 1.25f) * Size; // 12-06 play-test: 4.4 back (was 3.8)
                 cine.Cut(camStart, kick + d * 8f + Vector3.up * 0.7f);
                 if (cam != null) cam.fieldOfView = 31f;
                 while (dist < kickAt && !cine.Tick())
@@ -717,9 +709,10 @@ namespace SignalLost.Mudlands
                     {
                         Vector3 eye = camStart + d * (slid * 0.42f);
                         cam.transform.position = eye;
-                        Vector3 aimAt = transform.position + (Vector3.up * 0.7f + d * 0.4f) * Size;
+                        // 12-06 play-test: aimed higher (1.1, was 0.7) and a wider end (28, was 25): his head was cut off the top
+                        Vector3 aimAt = transform.position + (Vector3.up * 1.1f + d * 0.4f) * Size;
                         cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(aimAt - eye), 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
-                        cam.fieldOfView = Mathf.Lerp(31f, 25f, s);
+                        cam.fieldOfView = Mathf.Lerp(31f, 28f, s);
                     }
                     if (speed <= 0.01f && slow >= 0.99f) break;
                     yield return null;
@@ -1093,7 +1086,8 @@ namespace SignalLost.Mudlands
             if (AgentReady) Agent.Move(ramDirection * speed * dt);
             transform.rotation = Quaternion.LookRotation(ramDirection);
             if (Random.value < 0.5f) ParticleBurst.Spawn(ParticleBurst.Kind.Sand, transform.position - transform.forward * 1.2f, -ramDirection + Vector3.up, 4, 0.5f, 4f, 30f, new Color(0.35f, 0.27f, 0.2f, 0.8f));
-            if (!ramHit && PlayerDistance < 2f * Size)
+            // 12-06 play-test: the chopper's own footprint (a 2.8 m circle hit 1.4 m off its sides, and late at its long nose)
+            if (!ramHit && PlayerTouches(0.75f, -1.59f, 2.42f, 0.5f))
             {
                 ramHit = true;
                 if (HurtPlayer(25f)) ShovePlayer(ramDirection + Vector3.Cross(Vector3.up, ramDirection) * 0.5f, 6f);
@@ -2374,7 +2368,8 @@ namespace SignalLost.Mudlands
             Quaternion chest = p.HipRot * p.Spine;
             float a = Time.time * 14f;
             // 12-05 b3: 16 cm further out (chest x 0.04, was -0.12), his forearm clear of his ear
-            Vector3 up = Shoulder(p, 1f) + chest * new Vector3(0.04f, 0.72f, 0.05f) + Visual.InverseTransformDirection(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))) * 0.08f;
+            // 12-06 rat pass: (0.2, 0.8), was (0.04, 0.72): his longer arm reaches up and out past his ear
+            Vector3 up = Shoulder(p, 1f) + chest * new Vector3(0.2f, 0.8f, 0.05f) + Visual.InverseTransformDirection(new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a))) * 0.08f;
             p.HandR = Vector3.Lerp(p.HandR, up, amount);
             p.HandRRot = Quaternion.Slerp(p.HandRRot, Bone(Vector3.up, chest * Vector3.forward), amount);
             return p;
@@ -2387,8 +2382,8 @@ namespace SignalLost.Mudlands
             if (to.sqrMagnitude < 0.01f) to = Vector3.forward;
             to.Normalize();
             Vector3 shoulder = Shoulder(p, 1f);
-            Vector3 from = shoulder + Vector3.up * 0.7f;
-            Vector3 strike = shoulder + to * 0.78f + Vector3.down * 0.1f;
+            Vector3 from = shoulder + new Vector3(0.14f, 0.8f, 0f); // 12-06 rat pass: was up 0.7 and 0.78 (longer arms)
+            Vector3 strike = shoulder + to * 0.88f + Vector3.down * 0.1f;
             float swing = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 2.5f));
             p.HandR = Vector3.Lerp(from, strike, swing);
             p.HandRRot = Bone(to + Vector3.down * 0.2f, Vector3.up);
@@ -2400,7 +2395,7 @@ namespace SignalLost.Mudlands
         private Pose PumpRight(Pose p, float beat)
         {
             Quaternion chest = p.HipRot * p.Spine;
-            p.HandR = Shoulder(p, 1f) + chest * new Vector3(0.1f, 0.55f + beat * 0.18f, 0.08f); // 12-05 b3: x 0.1, was 0.02
+            p.HandR = Shoulder(p, 1f) + chest * new Vector3(0.24f, 0.62f + beat * 0.18f, 0.08f); // 12-06: (0.24, 0.62), was (0.1, 0.55)
             p.HandRRot = Bone(chest * Vector3.up, chest * Vector3.back);
             return p;
         }
@@ -2718,7 +2713,7 @@ namespace SignalLost.Mudlands
                 Hip = hip, HipRot = facing * Quaternion.Euler(-18f, 0f, 0f), Spine = Quaternion.Euler(-8f, 0f, 0f), Head = Quaternion.identity,
                 FootL = at + facing * new Vector3(-0.3f, Ankle, 0.82f), FootR = at + facing * new Vector3(0.32f, Ankle, 0.7f),
                 FootLRot = facing * Quaternion.Euler(-50f, -15f, 0f), FootRRot = facing * Quaternion.Euler(-50f, 15f, 0f),
-                HandL = at + facing * new Vector3(-0.42f, 0.16f, -0.32f), HandR = at + facing * new Vector3(0.42f, 0.16f, -0.32f),
+                HandL = at + facing * new Vector3(-0.42f, 0.27f, -0.32f), HandR = at + facing * new Vector3(0.42f, 0.27f, -0.32f), // 12-06: y 0.27 (claws), was 0.16
                 HandLRot = facing * Bone(Vector3.down, Vector3.back), HandRRot = facing * Bone(Vector3.down, Vector3.back),
             };
         }
@@ -2730,13 +2725,14 @@ namespace SignalLost.Mudlands
             float stepL = phase > 0f ? Mathf.Sin(phase) : 0f;
             return new Pose
             {
-                // 12-05 b3: hunched like a rat on its hind legs (hip 4 cm lower, hips 8, spine 18, head -14; were 0, 4, 2, 0)
-                Hip = at + Vector3.up * (StandHeight - 0.04f + sway - Mathf.Abs(stepL) * 0.03f), HipRot = facing * Quaternion.Euler(8f, 0f, 0f),
-                Spine = Quaternion.Euler(18f, 0f, 0f), Head = Quaternion.Euler(-14f, 0f, 0f),
+                // 12-06 rat pass: crouched and hunched (hip 16 cm down, hips 16, spine 26, head -36; b3 had 4, 8, 18, -14)
+                Hip = at + Vector3.up * (StandHeight - 0.16f + sway - Mathf.Abs(stepL) * 0.03f), HipRot = facing * Quaternion.Euler(16f, 0f, 0f),
+                Spine = Quaternion.Euler(26f, 0f, 0f), Head = Quaternion.Euler(-36f, 0f, 0f),
                 FootL = at + facing * new Vector3(-0.17f, Ankle + Mathf.Max(0f, stepL) * 0.12f, stepL * 0.22f),
                 FootR = at + facing * new Vector3(0.17f, Ankle + Mathf.Max(0f, -stepL) * 0.12f, -stepL * 0.22f),
                 FootLRot = facing, FootRRot = facing,
-                HandL = at + facing * new Vector3(-0.46f, 0.55f, -stepL * 0.15f), HandR = at + facing * new Vector3(0.46f, 0.55f, stepL * 0.15f), // x was 0.38
+                // 12-06 rat pass: the long arms hang low in front (y 0.4, z 0.14; was 0.55, 0)
+                HandL = at + facing * new Vector3(-0.46f, 0.4f, 0.14f - stepL * 0.15f), HandR = at + facing * new Vector3(0.46f, 0.4f, 0.14f + stepL * 0.15f),
                 HandLRot = facing * Bone(Vector3.down, Vector3.right), HandRRot = facing * Bone(Vector3.down, Vector3.left),
             };
         }
@@ -2745,7 +2741,7 @@ namespace SignalLost.Mudlands
         private Pose FaceDown(Vector3 at, Quaternion facing, float handUp)
         {
             Quaternion prone = facing * Quaternion.Euler(90f, 0f, 0f);
-            Vector3 hip = at + Vector3.up * 0.34f; // 12-05 b3: 0.34 and the head (-50, 0, 30); were 0.24 and (-35, 0, 70)
+            Vector3 hip = at + Vector3.up * 0.38f; // 12-06: 0.38 (his longer snout); b3 0.34 and the head (-50, 0, 30); were 0.24 and (-35, 0, 70)
             float tremble = Mathf.Sin(Time.time * 26f) * 0.03f * handUp;
             return new Pose
             {

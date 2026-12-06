@@ -1,0 +1,252 @@
+{
+ "character": "BikerMice",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "BikerMice_Bandana0",
+   "key": "Bandana0",
+   "color": [
+    0.12,
+    0.12,
+    0.13
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Bandana1",
+   "key": "Bandana1",
+   "color": [
+    0.42,
+    0.26,
+    0.16
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Bandana2",
+   "key": "Bandana2",
+   "color": [
+    0.6,
+    0.13,
+    0.12
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_BarkDark",
+   "key": "BarkDark",
+   "color": [
+    0.19,
+    0.15,
+    0.23
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Bone",
+   "key": "Bone",
+   "color": [
+    0.84,
+    0.79,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Claw",
+   "key": "Claw",
+   "color": [
+    0.86,
+    0.8,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Eye",
+   "key": "Eye",
+   "color": [
+    0.05,
+    0.05,
+    0.06
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Fur0",
+   "key": "Fur0",
+   "color": [
+    0.33,
+    0.43,
+    0.29
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Fur1",
+   "key": "Fur1",
+   "color": [
+    0.27,
+    0.4,
+    0.38
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Fur2",
+   "key": "Fur2",
+   "color": [
+    0.42,
+    0.45,
+    0.25
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_FurDark",
+   "key": "FurDark",
+   "color": [
+    0.15,
+    0.2,
+    0.16
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_FurLight",
+   "key": "FurLight",
+   "color": [
+    0.55,
+    0.6,
+    0.47
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Glow",
+   "key": "Glow",
+   "color": [
+    0.55,
+    1.0,
+    0.78
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "BikerMice_Hull",
+   "key": "Hull",
+   "color": [
+    0.8,
+    0.79,
+    0.74
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_HullStripe",
+   "key": "HullStripe",
+   "color": [
+    0.93,
+    0.45,
+    0.12
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_MouthDark",
+   "key": "MouthDark",
+   "color": [
+    0.16,
+    0.08,
+    0.1
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_Pink",
+   "key": "Pink",
+   "color": [
+    0.66,
+    0.42,
+    0.58
+   ],
+   "glow": 0
+  },
+  {
+   "name": "BikerMice_White",
+   "key": "White",
+   "color": [
+    0.95,
+    0.94,
+    0.9
+   ],
+   "glow": 0
+  }
+ ],
+ "meshes": [
+  {
+   "key": "mouse2_body_0",
+   "triangles": 424
+  },
+  {
+   "key": "mouse2_head_0",
+   "triangles": 376
+  },
+  {
+   "key": "mouse2_arm_0",
+   "triangles": 90
+  },
+  {
+   "key": "mouse2_body_1",
+   "triangles": 424
+  },
+  {
+   "key": "mouse2_head_1",
+   "triangles": 376
+  },
+  {
+   "key": "mouse2_arm_1",
+   "triangles": 90
+  },
+  {
+   "key": "mouse2_body_2",
+   "triangles": 424
+  },
+  {
+   "key": "mouse2_head_2",
+   "triangles": 376
+  },
+  {
+   "key": "mouse2_arm_2",
+   "triangles": 90
+  },
+  {
+   "key": "mouse2_bandana_0",
+   "triangles": 180
+  },
+  {
+   "key": "mouse2_bandana_1",
+   "triangles": 180
+  },
+  {
+   "key": "mouse2_bandana_2",
+   "triangles": 180
+  },
+  {
+   "key": "mouse2_dome",
+   "triangles": 52
+  },
+  {
+   "key": "mouse2_spikes",
+   "triangles": 38
+  },
+  {
+   "key": "mouse2_tail",
+   "triangles": 52
+  },
+  {
+   "key": "mouse2_eye",
+   "triangles": 20
+  }
+ ]
+}

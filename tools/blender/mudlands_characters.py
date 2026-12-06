@@ -16,7 +16,7 @@ if HERE not in sys.path:
 OUT = os.path.join(REPO, "signal-lost", "Assets", "Resources", "SignalLost", "MudCharacters")
 ART = os.path.join(REPO, "art", "mudlands-characters")
 NAMES = {"silt": "mud_silt", "kong": "mud_kong", "witch": "mud_witch", "clutch": "mud_clutch", "kart": "mud_kart",
-         "bikes": "mud_bikes"}
+         "bikes": "mud_bikes", "mice": "mud_mice"}
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 opts = set(argv) | set(globals().get("OPTIONS", []))

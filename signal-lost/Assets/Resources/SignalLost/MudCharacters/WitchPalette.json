@@ -83,16 +83,6 @@
    "glow": 0
   },
   {
-   "name": "Witch_Hair",
-   "key": "Hair",
-   "color": [
-    0.72,
-    0.71,
-    0.69
-   ],
-   "glow": 0
-  },
-  {
    "name": "Witch_Handle",
    "key": "Handle",
    "color": [
@@ -241,26 +231,16 @@
     0.13
    ],
    "glow": 0
-  },
-  {
-   "name": "Witch_Wart",
-   "key": "Wart",
-   "color": [
-    0.56,
-    0.52,
-    0.36
-   ],
-   "glow": 0
   }
  ],
  "meshes": [
   {
    "key": "witch2_hips",
-   "triangles": 208
+   "triangles": 264
   },
   {
    "key": "witch2_torso",
-   "triangles": 216
+   "triangles": 232
   },
   {
    "key": "witch2_cape0",
@@ -276,7 +256,7 @@
   },
   {
    "key": "witch2_head",
-   "triangles": 298
+   "triangles": 290
   },
   {
    "key": "witch2_hat",
@@ -292,7 +272,7 @@
   },
   {
    "key": "witch2_upper",
-   "triangles": 60
+   "triangles": 68
   },
   {
    "key": "witch2_fore",
