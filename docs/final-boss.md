@@ -248,9 +248,37 @@ Adam's request: a new Blender model, the laser hitting reliably, melee that work
 
 Checked in a disposable copy of the project in batch Play mode: `FinaleSmoke` passes, with new checks for the model's size, the pilot, the pacing, shots at nine body parts, the full boss combo (no combo at 7 rage, the pull, no damage while climbing, ten punches climbing from 3 m to 16 m up, the slam spending the rage, 877 damage, the stagger, the landing), and Spark Tick rarity (8% of picks, none at the cap). Screenshots confirmed the model, the canopy and each attack's effects. Not yet hand-played in the editor.
 
+## Shield tasks and balance (12-06)
+
+Adam's requests after playing the overhaul: remove the eight conduits but keep the robot mini-bosses, add Destiny-style shield mechanics, and make it harder (life steal was too strong, and the Scotch was barely needed).
+
+- **The conduits are gone** (`ShieldConduit` deleted; the menu item **Signal Lost > Finale > Remove Shield Conduits** cleared them from the scene). The robot mini-bosses are unchanged, and the shield still drops only when the task is done **and** every robot is down.
+- **Shield 1 (at 66%): motes.**
+  - Gold "Charged" robots (glowing marker, gold accents) drop 3 light motes each when killed.
+  - Walk over motes to carry them (up to 15).
+  - Carried motes decay one at a time every 10 s after the last pickup, and motes on the ground fade after 25 s.
+  - Bank 15 motes at the lamp-ringed bank, 9 m from the mech toward the arena centre.
+- **Shield 2 (at 33%): the light beam.**
+  - A lens across the arena from the mech shines at three mirror pylons standing around the arena.
+  - Each mirror starts facing the wrong way. Turning one a quarter (interact) needs the **Lightbearer** buff (30 s), which comes from killing a violet "Prism" robot.
+  - When the beam runs lens → mirrors → shield for 1.5 s, the task is done.
+- **Carriers:** up to 3 task robots are alive at once. The adds spawned when a shield goes up are carriers.
+- **Hard wipe (Adam's choice):** each shield phase has **2:30**. When time runs out, the mech overloads and kills the player, which starts the usual retry. The HUD shows `ROBOTS x/y`, the task's progress, the Lightbearer time and `OVERLOAD m:ss`, which flashes red under 30 s.
+- **Harder:**
+  - The breather after each attack is **3 s** (it was 4.5 s).
+  - The mech hits harder (`mechDamage` **0.85**, it was 0.7).
+  - Life steal is lower and halved in boss fights (see [melee](melee-rage.md#life-steal)).
+  - Target: about 5–7 Scotch sips per fight.
+- **The boss combo** now takes 8% of the mech's maximum health, capped at the next shield, and needs Knuckles III; see [melee](melee-rage.md#the-boss-combo-every-boss-12-06). The climb runs round the whole body to the collar.
+- **The mech stays put while shielded:** other agents could push it, so it now has the lowest avoidance priority and stops moving.
+- **Dead robots' parts:** robotified enemies now drop their robot parts when they die, instead of leaving them floating in the arena.
+- **The wreck is burnt:** the Wasteland's crashed ship shows the burnt, more broken model (see [tutorial core loop](tutorial-core-loop.md#the-crash-site)).
+
+Checked in a disposable copy of the project in batch Play mode: `FinaleSmoke` covers the combo (the tier gate, the 12 m range, the drone view, letting go, the 8% budget capped at the shield, hops round the body, no rage on landing), the motes (drops, pickup, decay, banking), the beam (Lightbearer from a Prism kill, mirror turns, the beam reaching the shield) and the wipe. Not yet hand-played in the editor.
+
 ## Open questions
 
 - Balance: mech health (6000), the robots' 70% health, the horde's growth, damage, attack timings and the shield thresholds all need playtesting against the 15-minute cap.
 - Do crew pinches count for anything beyond chip damage (for example, interrupting an attack)?
-- Should the shield phases have a time limit (an enrage)?
+- ~~Should the shield phases have a time limit (an enrage)?~~ Yes: a hard wipe after 2:30 (12-06).
 - Where the approach's enemies come from, once each island's enemies exist.

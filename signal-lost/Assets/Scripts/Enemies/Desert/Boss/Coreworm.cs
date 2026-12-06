@@ -182,6 +182,9 @@ namespace SignalLost.Enemies.Desert
             foreach (Health box in ventHitboxes) Relay(box, HitKind.Vent);
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            // The knuckles' boss combo (Adam, 12-06): climb the head, wherever it goes, between phase changes.
+            SignalLost.Melee.BossClimbTarget.Attach(this, health, displayName, () => Fighting && !IsDefeated && !Invulnerable, () => GetComponent<SignalLost.Finale.Robotify>() != null,
+                () => SignalLost.Melee.BossClimbs.FloorFromMarks(health, phaseThresholds), head);
             BuildBeam();
             SetUpSound();
             // Its hit boxes move every frame: on a kinematic body that is cheap; without one Unity treats them as

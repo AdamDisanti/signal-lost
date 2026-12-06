@@ -32,6 +32,7 @@ namespace SignalLost.Finale
         // Sound for every robot (the boss copies and the horde): a metal clang when hit, sparks and a bang when destroyed.
         private SignalLost.Combat.Health health;
         private float nextClang;
+        private bool partsRemoved;
 
         private void Awake()
         {
@@ -39,6 +40,7 @@ namespace SignalLost.Finale
             if (health == null) return;
             health.Damaged += Clang;
             health.Died += Destroyed;
+            health.Changed += Revived;
         }
 
         private void OnDestroy()
@@ -46,6 +48,7 @@ namespace SignalLost.Finale
             if (health == null) return;
             health.Damaged -= Clang;
             health.Died -= Destroyed;
+            health.Changed -= Revived;
         }
 
         private void Clang(SignalLost.Combat.Health _, float amount, GameObject source)
@@ -59,6 +62,25 @@ namespace SignalLost.Finale
         {
             SignalLost.Audio.Sfx.PlayAt("car_explode", transform.position + Vector3.up, 0.8f, Random.Range(1f, 1.15f), 60f);
             SignalLost.Audio.Sfx.PlayAt("hex_zap", transform.position + Vector3.up, 0.8f, 0.7f, 35f); // a dying electric crackle
+            RemoveParts();
+        }
+
+        // The bolted-on bits hang off the creature's root or head, so a creature that hides its body when it dies (instead of
+        // being destroyed) used to leave its antenna, visor and rivets floating in the arena (Adam, 12-06). They go with the bang.
+        private void RemoveParts()
+        {
+            partsRemoved = true;
+            antennaLight = null;
+            foreach (RobotPart part in GetComponentsInChildren<RobotPart>(true))
+                if (part != null) Destroy(part.gameObject);
+        }
+
+        // A robot brought back to full health (a retried phase) gets its bits back.
+        private void Revived(SignalLost.Combat.Health h)
+        {
+            if (!partsRemoved || !addParts || h.IsDead) return;
+            partsRemoved = false;
+            AddParts();
         }
 
         private IEnumerator Start()
@@ -68,7 +90,7 @@ namespace SignalLost.Finale
             yield return null;
             yield return null;
             Repaint();
-            if (addParts) AddParts();
+            if (addParts && !partsRemoved && (health == null || !health.IsDead)) AddParts();
         }
 
         private void Update()

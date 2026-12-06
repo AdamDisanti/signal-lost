@@ -73,6 +73,7 @@ The top-right tracker always shows the current objective. The bottom-left hint s
 ### The crash site
 
 - A new **stripped shipwreck** replaces the old crashed rocket. The rocket instance is switched off; its assets and GUIDs are untouched.
+- **The Blender model (12-06):** the ship's look is now a Blender model (`tools/blender/crashed_ship.py`, `Shipwreck/Models/CrashedShip.fbx`), built on the same hull stations as before, with raised plates and seams, torn edges with jagged shards, aerofoil wings, thruster pods, an antenna dish, hazard bands round the bay, rungs and a bent nose strut. The builder keeps the generated hull underneath with its renderers removed. Its colliders (both skins), reactor bay, engine bay, cockpit, hatch and markings stay, so the **laser's spot in the reactor bay** and the **scanner under the fallen hull panel** are where they were. The hull panel, hull chunk and broken wing debris use the model's pieces, stretched to the old ones' size so their colliders still fit. The Wasteland's copy shows `CrashedShipBurnt.fbx` instead: soot, rust and embers, more holes, the port wing and the fin snapped off, a bent antenna (**Signal Lost > Finale > Burn Wasteland Wreck**).
 - **Missing parts:** the ship lies nose-down on its torn-open side, facing Cavendish. Each part the bosses took has an empty socket with hanging cables and red fault lamps:
   - engine core: an empty mounting ring in the open tail;
   - reactor core: an empty clamped cradle in the open mid bay, which you can walk into;

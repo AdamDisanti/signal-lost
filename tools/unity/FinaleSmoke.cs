@@ -15,7 +15,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Batch Play-mode check of the final boss slice (docs/final-boss.md) in the Wasteland scene: the playtest loadout,
-// the intro, the mech's attacks, the phase 1 shield and conduits, the crew call-in, a death and phase retry, the car
+// the intro, the mech's attacks, the shields' tasks (motes, the light beam) and the overload wipe, the boss combo, the crew call-in, a death and phase retry, the car
 // blast, the phase 2 placeholder task, phase 3 and the end. Copy into an Editor folder of a disposable project copy:
 //   Unity -batchmode -projectPath <temp-project> -executeMethod FinaleSmoke.Start -logFile <log>
 // Omit -quit. Add -finaleRender (without -nographics) to save captures to Logs/Finale_*.png. Not a physical-input test.
@@ -127,8 +127,8 @@ public static class FinaleSmoke
         Check(body.size.y > 18f && body.size.y < 23f, $"The Blender mech stands {body.size.y:0.0} m tall (the old one was 15.5 m).");
         Check(mech.Rig.Pilot != null && mech.Rig.Pilot.GetComponentInChildren<Renderer>() != null && mech.Rig.Pilot.position.y > 16f, "Cavendish stands in the canopy in the mech's head.");
         float[] tempos = Private<float[]>(mech, "tempo");
-        Check(Private<float>(mech, "windupScale") >= 1.7f && Private<float>(mech, "cooldownScale") >= 1.7f && Private<float>(mech, "attackGap") >= 4f && tempos[2] <= 1.25f,
-            $"Hard-but-fair pacing: wind-ups x{Private<float>(mech, "windupScale")}, cooldowns x{Private<float>(mech, "cooldownScale")}, a {Private<float>(mech, "attackGap")} s breather, tempo {string.Join("/", tempos)}.");
+        Check(Private<float>(mech, "windupScale") >= 1.7f && Private<float>(mech, "cooldownScale") >= 1.7f && Private<float>(mech, "attackGap") <= 3.01f && tempos[2] <= 1.25f,
+            $"Harder-but-fair pacing (12-06: breather 3 s): wind-ups x{Private<float>(mech, "windupScale")}, cooldowns x{Private<float>(mech, "cooldownScale")}, a {Private<float>(mech, "attackGap")} s breather, tempo {string.Join("/", tempos)}.");
         Check(MiningLaser.MaxShotRange >= 500f, $"Laser bolts fly until they hit something (safety cap {MiningLaser.MaxShotRange:0} m).");
         Physics.SyncTransforms();
         var parts = new (string name, Transform on, Vector3 at)[]
@@ -150,31 +150,73 @@ public static class FinaleSmoke
         }
         Check(missed.Count == 0, missed.Count == 0 ? $"Shots at the head, arms, pauldrons, pods, thighs, shins, feet and reactor all hit the mech ({parts.Length} parts)." : "Shots that miss the mech's hitboxes: " + string.Join(", ", missed));
 
-        // ---------- The boss combo ----------
+        // ---------- The boss combo (12-06: grip, 12 m, Knuckles III, a share of health, third person) ----------
         yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
         var combo = life.GetComponent<SignalLost.Melee.BossCombo>();
+        var comboView = life.GetComponent<SignalLost.Melee.BossComboView>();
         var rageMeter = life.GetComponent<SignalLost.Melee.RageMeter>();
         var knuckles = life.GetComponent<SignalLost.Melee.PlayerFists>();
-        Teleport(life, mech.transform.position + mech.transform.forward * 14f);
+        Camera firstPersonCam = Camera.main;
+        void Aim()
+        {
+            Vector3 lookAt = mech.ClimbCentre - view.transform.position;
+            life.transform.rotation = Quaternion.LookRotation(new Vector3(lookAt.x, 0f, lookAt.z));
+            for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
+            view.transform.rotation = Quaternion.LookRotation(mech.ClimbCentre - view.transform.position);
+            Physics.SyncTransforms();
+        }
         life.GetComponent<PlayerGear>().SetFistsOut(true);
         rageMeter.ResetStacks();
         rageMeter.Add(7);
+        Teleport(life, mech.transform.position + mech.transform.forward * 10f);
         yield return 0.3f;
         Check(!combo.Ready, $"At 7 of 10 rage there's no boss combo yet (it takes {combo.RageNeeded}).");
         rageMeter.Add(3);
-        Check(combo.Ready, $"With the knuckles (tier {knuckles.KnuckleTier}) and {rageMeter.Stacks} rage, a boss combo is ready.");
-        Vector3 lookAt = mech.ClimbCentre - view.transform.position;
-        life.transform.rotation = Quaternion.LookRotation(new Vector3(lookAt.x, 0f, lookAt.z));
-        for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
-        view.transform.rotation = Quaternion.LookRotation(mech.ClimbCentre - view.transform.position);
-        Physics.SyncTransforms();
-        float mechBefore = mech.Health.Current, groundY = life.transform.position.y;
+        knuckles.KnuckleTier = 2;
+        Check(!combo.Ready, "Knuckles II isn't enough: the boss combo unlocks at Knuckles III.");
+        knuckles.KnuckleTier = 3;
+        Check(combo.Ready && combo.TierNeeded == 3, $"With Knuckles III and {rageMeter.Stacks} rage, a boss combo is ready.");
+        Teleport(life, mech.transform.position + mech.transform.forward * 40f);
+        yield return 0.2f;
+        Aim();
+        Check(!combo.InRange(mech) && !combo.TryStart(), $"From 40 m away the pull doesn't reach (range {combo.StartRange:0} m from its body).");
+        Teleport(life, mech.transform.position + mech.transform.forward * 10f);
+        yield return 0.2f;
+        Aim();
+        Check(combo.InRange(mech), "From 10 m it's in range.");
+
+        // Letting go of the grip (right click) drops the player, rage kept.
         life.Health.Invulnerable = false; // as in play
-        bool pulled = combo.TryStart();
-        if (!pulled) pulled = combo.Begin(mech) && false;
-        Check(pulled, "Aiming the magnet pull (right click) at the mech starts the combo.");
+        combo.AssumeGrip = true; // right click held (batch mode has no mouse)
+        Check(combo.TryStart(), "Aiming the magnet pull (right click) at the mech starts the combo.");
         yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.Climbing, 3f, "The pull carries the player onto the mech.");
+        Check(comboView.Showing && Camera.main == comboView.Drone && comboView.Figure != null && comboView.Figure.GetComponentsInChildren<Renderer>().Length > 20,
+            "On the boss the view goes third person: a drone camera and the mechanic's body.");
+        Check(!firstPersonCam.enabled && life.GetComponentsInChildren<Renderer>().All(r => !r.enabled), "The first-person camera and hands are hidden meanwhile.");
+        for (int i = 0; i < 2; i++) { combo.Drive(true, false, true); yield return 0.3f; }
+        int rageKept = rageMeter.Stacks;
+        combo.AssumeGrip = false;
+        combo.Drive(false, false, false);
+        Check(combo.Current == SignalLost.Melee.BossCombo.Step.Falling && !combo.LastFinished, "Letting go of right click mid-climb drops the player off.");
+        yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.None && life.GetComponent<CharacterController>().isGrounded, 8f, "They land.");
+        Check(rageMeter.Stacks >= rageKept - 1 && !comboView.Showing && Camera.main == firstPersonCam && firstPersonCam.enabled,
+            $"Rage is kept ({rageMeter.Stacks}) and the view is back in first person.");
+        yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting && string.IsNullOrEmpty(mech.AttackName), 10f, "The mech is ready again.");
+
+        // The full combo.
+        rageMeter.Add(10);
+        Teleport(life, mech.transform.position + mech.transform.forward * 10f);
+        yield return 0.2f;
+        Aim();
+        float mechBefore = mech.Health.Current, groundY = life.transform.position.y;
+        combo.AssumeGrip = true;
+        Check(combo.TryStart(), "A second pull starts a new combo.");
+        float budget = combo.Budget, expected = Mathf.Min(0.08f * mech.Health.Max, mechBefore - 0.66f * mech.Health.Max);
+        Check(Mathf.Abs(budget - expected) < 0.5f, $"The combo will deal 8% of the mech's health, capped at the phase: {budget:0} ({expected:0} expected, of {mech.Health.Max:0}).");
+        yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.Climbing, 3f, "Onto the mech.");
         float startY = life.transform.position.y;
+        Vector3 Side() { Vector3 d = life.transform.position - mech.ClimbCentre; d.y = 0f; return d; }
+        Vector3 side0 = Side(), side2 = side0;
         Check(mech.Climbed && string.IsNullOrEmpty(mech.AttackName), "The mech stops attacking and struggles while the player is on it.");
         float safeHp = life.Health.Current;
         life.Health.TakeDamage(25f, mech.gameObject);
@@ -182,25 +224,36 @@ public static class FinaleSmoke
         float halfwayY = startY;
         for (int i = 0; i < 60 && combo.Current == SignalLost.Melee.BossCombo.Step.Climbing; i++)
         {
-            combo.Drive(true, false, false);
+            combo.Drive(true, false, true);
+            yield return 0.3f;
+            if (combo.Punches == 2 && side2 == side0) { yield return 0.2f; side2 = Side(); }
             if (combo.Punches == 5) halfwayY = life.transform.position.y;
-            yield return 0.25f;
+            if (combo.Punches == 4 && i < 8) yield return CaptureDrone("Combo_ThirdPerson", comboView);
         }
-        yield return 0.6f;
+        yield return 0.8f;
         float topY = life.transform.position.y;
         Check(combo.Current == SignalLost.Melee.BossCombo.Step.SlamReady && combo.Punches == combo.PunchesNeeded,
-            $"Ten punches climb to the top ({combo.Punches} / {combo.PunchesNeeded}, {combo.Current}).");
+            $"Ten punches with the grip held climb to the top ({combo.Punches} / {combo.PunchesNeeded}, {combo.Current}).");
         Check(topY > halfwayY + 3f && halfwayY > startY + 3f, $"Each punch climbs higher: {startY - groundY:0.0} m, {halfwayY - groundY:0.0} m at 5, {topY - groundY:0.0} m at 10.");
-        yield return CaptureFrom("Combo_Top", life.transform.position + mech.transform.right * 9f + mech.transform.forward * 7f + Vector3.up * 1f, life.transform.position + Vector3.up * 1.2f);
-        yield return CaptureFrom("Combo_Climb_Wide", mech.transform.position + mech.transform.right * 26f + mech.transform.forward * 22f + Vector3.up * 6f, mech.transform.position + Vector3.up * 11f);
+        Check(Vector3.Angle(side0, side2) > 120f, $"The punches hop the player round the mech ({Vector3.Angle(side0, side2):0} degrees round after two).");
+        yield return CaptureDrone("Combo_Top", comboView);
         combo.Drive(false, true, true);
         Check(combo.SlamCharge > 0f, "Holding left and right click together charges the slam.");
         typeof(SignalLost.Melee.BossCombo).GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(combo, null);
         Check(!combo.Holding && combo.LastFinished && rageMeter.Stacks == 0, $"The slam ends the combo and spends the rage ({rageMeter.Stacks} left).");
-        Check(mechBefore - mech.Health.Current >= 300f, $"The combo did {mechBefore - mech.Health.Current:0} damage ({combo.LastDamage:0} counted, {(mechBefore - mech.Health.Current) / mech.Health.Max:P0} of the mech).");
+        combo.AssumeGrip = false;
+        float dealt = mechBefore - mech.Health.Current;
+        Check(Mathf.Abs(combo.LastDamage - budget) < 1f && mech.HealthFraction >= 0.66f - 0.001f,
+            $"The combo did {combo.LastDamage:0} ({combo.LastDamage / mech.Health.Max:P1} of the mech; {dealt:0} with the fires and adds meanwhile), no knuckle or rage bonus, and not past the shield.");
         Check(mech.Current == CavendishMech.State.Staggered && !mech.Climbed, "The slam staggers the mech.");
         yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.None && life.GetComponent<CharacterController>().isGrounded, 8f, "The player falls off and lands.");
-        Check(!life.Health.Invulnerable, "Once down, the player can be hurt again.");
+        Check(!life.Health.Invulnerable && rageMeter.Stacks == 0, $"Once down, the player can be hurt again, and the landing gave no rage ({rageMeter.Stacks}).");
+        Health victim = FinaleEncounter.Adds.Select(a => a.Health).FirstOrDefault(h => h != null && !h.IsDead);
+        if (victim != null)
+        {
+            using (SignalLost.Melee.RageMeter.NoGain()) victim.TakeDamage(victim.Max * 10f, life.gameObject);
+            Check(rageMeter.Stacks == 0, "Kills inside the landing's no-rage scope give no rage.");
+        }
         yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting, 6f, "The mech recovers and fights on.");
         life.Health.Invulnerable = true;
         life.GetComponent<PlayerGear>().SetFistsOut(false);
@@ -227,9 +280,11 @@ public static class FinaleSmoke
         int earlyCap = encounter.HordeCap;
         yield return CaptureFrom("Horde", life.transform.position + Vector3.up * 6f - life.transform.forward * 6f, FinaleEncounter.Adds[0].Go.transform.position);
 
-        // ---------- First repair: Burn-Bot and Witch-Bot, and the conduits ----------
+        // ---------- First repair: Burn-Bot and Witch-Bot, and the motes ----------
         mech.Health.TakeDamage(mech.Health.Max, life.gameObject);
         Check(mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.66f) < 0.005f && mech.Health.Invulnerable, "At 66% the shield goes up and the mech is immune.");
+        Check(encounter.Motes != null && encounter.Beam == null && Mathf.Abs(encounter.WipeLeft - encounter.WipeSeconds) < 1f && encounter.WipeSeconds >= 140f,
+            $"The first shield's task is the motes, with {encounter.WipeLeft:0} s before the reactor overloads.");
         Check(encounter.HordeCap > earlyCap, $"The horde keeps coming, faster while it repairs (cap {earlyCap} -> {encounter.HordeCap}).");
         Vector3 kneelAt = mech.transform.position;
         yield return 3f;
@@ -245,7 +300,7 @@ public static class FinaleSmoke
         Check(Mathf.Abs(hp - life.Health.Current - 14f) < 0.01f, $"The robots hit the player at 70% (a 20 hit took {hp - life.Health.Current:0.#}).");
         hp = life.Health.Current;
         life.Health.TakeDamage(20f, mech.gameObject);
-        Check(Mathf.Abs(hp - life.Health.Current - 14f) < 0.01f, $"The mech hits the player 30% softer (12-05: a 20 hit took {hp - life.Health.Current:0.#}).");
+        Check(Mathf.Abs(hp - life.Health.Current - 17f) < 0.01f, $"The mech hits the player 15% softer (12-06, was 30%: a 20 hit took {hp - life.Health.Current:0.#}).");
         life.Health.Invulnerable = true;
         life.Health.Restore();
         yield return 4f;
@@ -259,9 +314,41 @@ public static class FinaleSmoke
         yield return 2.5f;
         yield return Capture("Crew", view);
 
-        foreach (ShieldConduit c in UnityEngine.Object.FindObjectsByType<ShieldConduit>().Where(c => c.Live).ToArray()) c.GetComponent<Health>().TakeDamage(500f, life.gameObject);
-        yield return 1f;
-        Check(mech.Shielded && mech.Phase == 1, "Breaking the conduits isn't enough while a robot still stands.");
+        // The motes: Charged robots drop them, the player picks them up, they fade, and they're dunked at the bank.
+        MoteTask motes = encounter.Motes;
+        yield return WaitFor(() => Carriers(TaskCarrier.Kind.Charged).Any(), 8f, "Charged (gold) robots join the horde.");
+        Health charged = Carriers(TaskCarrier.Kind.Charged).First();
+        Vector3 chargedAt = charged.transform.position;
+        charged.TakeDamage(charged.Max * 10f, life.gameObject);
+        yield return 0.2f;
+        Check(motes.OnGround + motes.Carried >= MoteTask.PerKill, $"A Charged robot drops {MoteTask.PerKill} motes ({motes.OnGround} on the ground, {motes.Carried} already picked up).");
+        yield return CaptureFrom("Motes_Dropped", chargedAt + Vector3.up * 4f + (life.transform.position - chargedAt).normalized * 5f, chargedAt);
+        Teleport(life, chargedAt);
+        yield return 0.4f;
+        Check(motes.Carried >= MoteTask.PerKill - 1, $"Walking over them picks them up ({motes.Carried} carried).");
+        int carried = motes.Carried;
+        typeof(MoteTask).GetField("decayAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(motes, Time.time);
+        yield return 0.1f;
+        Check(motes.Carried == carried - 1, $"Carried motes fade one at a time ({carried} -> {motes.Carried}).");
+        carried = motes.Carried;
+        Teleport(life, motes.BankPosition);
+        yield return 0.3f;
+        Check(motes.Banked == carried && motes.Carried == 0, $"Stepping onto the bank at the mech's feet dunks them ({motes.Banked} / {MoteTask.Needed}).");
+        yield return CaptureFrom("Motes_Bank", motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 9f + Vector3.up * 5f, motes.BankPosition + Vector3.up * 0.5f);
+        Teleport(life, motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 8f);
+        yield return 0.2f;
+        for (int tries = 0; tries < 4 && !motes.Done; tries++)
+        {
+            Teleport(life, motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 8f);
+            yield return 0.2f;
+            motes.Drop(life.transform.position, MoteTask.Needed - motes.Banked);
+            yield return 0.4f;
+            Teleport(life, motes.BankPosition);
+            yield return 0.3f;
+        }
+        Check(motes.Done, $"Fifteen dunked: the task is done ({motes.Banked}).");
+        yield return 0.5f;
+        Check(mech.Shielded && mech.Phase == 1, "The motes aren't enough while a robot still stands.");
         // Smash one robot with the knuckles (the end-game loadout has Knuckles III), then beat both the plain way.
         FinaleRobots.Robot finished = encounter.Robots.FirstOrDefault(r => r.Alive && r.Name == "Burn-Bot") ?? encounter.Robots.First(r => r.Alive);
         var fists = life.GetComponent<SignalLost.Melee.PlayerFists>();
@@ -281,7 +368,7 @@ public static class FinaleSmoke
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
         for (float t = 0f; t < 10f && !(mech.Phase == 2 && mech.Current == CavendishMech.State.Fighting); t += 0.1f) yield return 0.1f;
         Check(mech.Phase == 2 && mech.Current == CavendishMech.State.Fighting,
-            $"With both robots beaten and the conduits broken, phase 2 starts (phase {mech.Phase}, {mech.Current}, shielded {mech.Shielded}, robots left {encounter.RobotsLeft}, conduits left {encounter.ConduitsLeft}).");
+            $"With both robots beaten and the motes dunked, phase 2 starts (phase {mech.Phase}, {mech.Current}, shielded {mech.Shielded}, robots left {encounter.RobotsLeft}, task left {encounter.Motes != null}).");
 
         // ---------- Phase 2 attacks ----------
         yield return Attack(mech, life, "Coolant tidal wave", view);
@@ -302,6 +389,18 @@ public static class FinaleSmoke
         // ---------- Second repair: Mecha-Worm and Mecha-Buzzard ----------
         mech.Health.TakeDamage(mech.Health.Max, life.gameObject);
         Check(mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.33f) < 0.005f, "At 33% the shield goes up again.");
+        // The overload: out of time, the reactor wipes the player and the phase restarts.
+        life.Health.Invulnerable = false;
+        typeof(FinaleEncounter).GetField("wipeAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(encounter, Time.time);
+        yield return 0.3f;
+        Check(life.Health.IsDead || life.IsRespawning, "When the overload timer runs out, the reactor wipes the player.");
+        yield return WaitFor(() => !life.IsRespawning && mech.Current == CavendishMech.State.Staggered, 12f, "The player respawns.");
+        Check(mech.Phase == 2 && !mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.66f) < 0.005f && encounter.Beam == null && encounter.WipeLeft < 0f,
+            "The wipe restarts phase 2 (shield and task cleared).");
+        yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting, 6f, "The fight resumes.");
+        life.Health.Invulnerable = true;
+        mech.Health.TakeDamage(mech.Health.Max, life.gameObject);
+        Check(mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.33f) < 0.005f && encounter.Beam != null, "Back to 33%: the shield and the beam task again.");
         yield return 4f;
         string[] second = encounter.Robots.Skip(Mathf.Max(0, encounter.Robots.Count - 2)).Select(r => r.Name).ToArray();
         Check(second.SequenceEqual(new[] { "Mecha-Worm", "Mecha-Buzzard" }), "Mecha-Worm and Mecha-Buzzard come in: " + string.Join(", ", second) + ".");
@@ -312,14 +411,34 @@ public static class FinaleSmoke
             Vector3 at = robot.Go.transform.position;
             yield return CaptureFrom("Robot_" + robot.Name, at + (life.transform.position - at).normalized * 10f + Vector3.up * 5f, at + Vector3.up * 1.5f);
         }
-        foreach (ShieldConduit c in UnityEngine.Object.FindObjectsByType<ShieldConduit>().Where(c => c.Live).ToArray()) c.GetComponent<Health>().TakeDamage(500f, life.gameObject);
+        // The light beam: a Prism-Bot makes a Lightbearer, who turns the three mirrors to carry the beam into the shield.
+        BeamTask beam = encounter.Beam;
+        Check(beam != null && encounter.Motes == null && beam.Mirrors.Count == 3 && !beam.OnShield, "The second shield's task is the light beam: a sun lens and three mirror pylons.");
+        var hands = life.GetComponent<PlayerInteractor>();
+        Check(!Lightbearer.Active && !beam.Mirrors[0].Interact(hands), "Without the Lightbearer buff the mirrors won't turn.");
+        yield return WaitFor(() => Carriers(TaskCarrier.Kind.Prism).Any(), 8f, "Prism-Bots (violet) join the horde.");
+        Health prism = Carriers(TaskCarrier.Kind.Prism).First();
+        yield return CaptureFrom("PrismBot", prism.transform.position + prism.transform.forward * 4f + Vector3.up * 2f, prism.transform.position + Vector3.up);
+        prism.TakeDamage(prism.Max * 10f, life.gameObject);
+        yield return 0.2f;
+        Check(Lightbearer.Active && Lightbearer.Left > 25f, $"Destroying a Prism-Bot makes the player a Lightbearer ({Lightbearer.Left:0} s).");
+        foreach (MirrorPylon mirror in beam.Mirrors)
+            for (int turns = 0; turns < 4 && mirror.Facing != 0; turns++) mirror.Interact(hands);
+        yield return 0.2f;
+        Check(beam.OnShield && beam.Reached == 3, $"Turned right, the mirrors carry the beam into the shield ({beam.Reached} mirrors).");
+        Vector3 middle = encounter.transform.position;
+        yield return CaptureFrom("Beam_Wide", middle + (middle - mech.transform.position).normalized * 30f + Vector3.up * 26f, middle + Vector3.up * 3f);
+        yield return BeamTask.HoldSeconds + 0.5f;
+        Check(beam.Done && mech.Shielded, "Held on the shield, the beam breaks its power; the robots must still be beaten.");
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
-        yield return WaitFor(() => mech.Phase == 3 && mech.Current == CavendishMech.State.Fighting, 8f, "With both beaten and the conduits broken, phase 3 starts.");
+        yield return WaitFor(() => mech.Phase == 3 && mech.Current == CavendishMech.State.Fighting, 8f, "With both beaten and the beam on the shield, phase 3 starts.");
 
         // ---------- Phase 3: the barrage gets an extra volley ----------
         // (The robots are checked; clear them so they can't knock the "standing still" player off the line.)
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Go != null) UnityEngine.Object.Destroy(robot.Go);
         foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
+        // Old fires out first: craters landing on a burning patch merge into it, which made the count depend on luck.
+        foreach (var old in UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>()) UnityEngine.Object.Destroy(old.gameObject);
         yield return 0.2f;
         int fires = UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length;
         yield return Attack(mech, life, "Rocket barrage", view);
@@ -431,6 +550,17 @@ public static class FinaleSmoke
     {
         for (float t = 0f; t < seconds && !condition(); t += 0.1f) yield return 0.1f;
         Check(condition(), message);
+    }
+
+    // Live horde robots carrying a shield task's motes or prism.
+    private static IEnumerable<Health> Carriers(TaskCarrier.Kind kind) =>
+        FinaleEncounter.Adds.Where(a => a.Go != null && a.Health != null && !a.Health.IsDead && a.Go.TryGetComponent(out TaskCarrier c) && c.What == kind).Select(a => a.Health);
+
+    // A frame from the boss combo's drone camera.
+    private static IEnumerator CaptureDrone(string name, SignalLost.Melee.BossComboView comboView)
+    {
+        if (comboView.Drone == null) yield break;
+        yield return Capture(name, comboView.Drone);
     }
 
     private static IEnumerator CaptureFrom(string name, Vector3 at, Vector3 target)

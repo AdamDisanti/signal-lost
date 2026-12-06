@@ -821,3 +821,24 @@ Adam's request after the combat refinement: a new Blender model for Cavendish's 
   - The prefab and scenes still store the old 30 m `shotRange`, which is now ignored.
 - **Ambiguity recorded:** the request said "above 75% rage stacks"; with 10 stacks that is read as 8 or more (7.5 rounded up). The HUD says "RAGE x / 8".
 
+## Boss mechanics (12-06)
+
+Adam's request after playing the overhaul: clean up dead robots' parts, rework the boss combo (hold the grip, a sensible range, no rage refill, a third-person view, every boss, Knuckles III, no one-shots), replace the conduits with Destiny-style shield tasks, make the fight harder, and remake the crashed ship in Blender. Details in [final boss](final-boss.md#shield-tasks-and-balance-12-06), [melee](melee-rage.md#the-boss-combo-every-boss-12-06) and [tutorial core loop](tutorial-core-loop.md#the-crash-site).
+
+- **Adam's answers to the questions before building:**
+  - Shield tasks: one per shield, the first with motes (with decay, replacing ribbons) and the second with a light beam. Missing the timer is a hard wipe.
+  - Combo damage is a share of max health (8% bosses, 12% mini-bosses), with no rage from the landing.
+  - Start range is 12 m, and releasing right click drops the player.
+  - Life steal down and halved in boss fights, plus a harder mech.
+  - The combo works on all bosses at any time, and the third-person view uses the mechanic model.
+  - The ship keeps the same layout with a new model, and the Wasteland gets a burnt version.
+  - Commit the overhaul first, then branch.
+- **My calls:**
+  - **Combo damage:** 40% of the budget is spread over the punches and the rest goes to the slam; the budget stops at the current phase's end.
+  - **Combo hop:** a quarter turn per punch.
+  - **Shield tasks:** 2:30 per shield; up to 3 task robots alive; Lightbearer lasts 30 s. Motes: 3 per Charged kill, decay every 10 s, last 25 s on the ground.
+  - **Breather:** 3 s.
+  - **Robotified bosses:** robotified stage bosses in the Wasteland count as mini-bosses for the combo.
+  - **Ship model:** the generated hull keeps its colliders under the model; the debris models are stretched to the old pieces.
+- **Not covered:** the tutorial's big crab can't be climbed (it isn't a boss component). The Wasteland's scattered debris pieces share the tutorial's clean look.
+

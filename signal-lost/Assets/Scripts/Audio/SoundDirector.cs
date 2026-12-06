@@ -359,10 +359,9 @@ namespace SignalLost.Audio
                 lastHit = Time.time;
                 return;
             }
-            // Smashing barrels and crates, the training dummy and the finale's shield conduits aren't fights either.
+            // Smashing barrels and crates and the training dummy aren't fights either.
             if (victim.GetComponentInParent<SignalLost.Mudlands.Destructible>() != null ||
-                victim.GetComponentInParent<TrainingDummy>() != null ||
-                victim.GetComponentInParent<SignalLost.Finale.ShieldConduit>() != null) return;
+                victim.GetComponentInParent<TrainingDummy>() != null) return;
             if (Vector3.Distance(victim.transform.position, player.position) < FightRadius) lastHit = Time.time;
         }
 

@@ -76,19 +76,28 @@ namespace SignalLost.Combat
         private void Awake() => current = maxHealth;
 
         /// <summary>Applies damage. Returns false if the amount is not positive or this is already dead.</summary>
-        public bool TakeDamage(float amount, GameObject source = null)
+        public bool TakeDamage(float amount, GameObject source = null) => Apply(amount, source, false);
+
+        /// <summary>
+        /// Applies exactly <paramref name="amount"/>: no <see cref="OutgoingModifier"/> (rage) and no <see cref="DamageModifier"/>
+        /// (armour, shells). For damage set as a share of this one's health, such as the knuckles' boss combo. Still
+        /// refused while <see cref="Invulnerable"/>.
+        /// </summary>
+        public bool TakeExactDamage(float amount, GameObject source = null) => Apply(amount, source, true);
+
+        private bool Apply(float amount, GameObject source, bool exact)
         {
             if (amount <= 0f || IsDead) return false;
             // Testing cheat: the player's hits are lethal (never their hits on themselves).
             if (SignalLost.Core.CheatMode.Enabled && source != null && source.GetComponentInParent<SignalLost.Player.PlayerLife>() != null &&
                 GetComponentInParent<SignalLost.Player.PlayerLife>() == null)
                 amount = SignalLost.Core.CheatMode.Damage;
-            if (OutgoingModifier != null)
+            if (OutgoingModifier != null && !exact)
             {
                 amount = OutgoingModifier(amount, source, this);
                 if (amount <= 0f) return false;
             }
-            if (DamageModifier != null)
+            if (DamageModifier != null && !exact)
             {
                 amount = DamageModifier(amount, source);
                 if (amount <= 0f) return false;

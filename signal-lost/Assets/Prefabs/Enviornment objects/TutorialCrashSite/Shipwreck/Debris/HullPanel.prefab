@@ -9,8 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2467088867468530302}
-  - component: {fileID: 6010717097258326045}
-  - component: {fileID: 6298575380261829598}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -27,27 +25,61 @@ Transform:
   m_GameObject: {fileID: 163528635722518570}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.0050374866, y: 0.021279797, z: -0.014445066}
+  m_LocalScale: {x: 1.0481956, y: 1.4315479, z: 1.214881}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7966548493989140026}
   m_Father: {fileID: 2003973583427693755}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &6010717097258326045
+--- !u!1 &1843857093467459489
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7966548493989140026}
+  - component: {fileID: 2489919970756293042}
+  - component: {fileID: 7561519448950040129}
+  m_Layer: 0
+  m_Name: DebrisHullPanel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 2147483647
+  m_IsActive: 1
+--- !u!4 &7966548493989140026
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1843857093467459489}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.70710677}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 0.99999994, z: 0.99999994}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2467088867468530302}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &2489919970756293042
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 163528635722518570}
-  m_Mesh: {fileID: 4300000, guid: da84beec03fbc4e88ae12afe3d22035d, type: 2}
---- !u!23 &6298575380261829598
+  m_GameObject: {fileID: 1843857093467459489}
+  m_Mesh: {fileID: 3226037601832501450, guid: d83b0df0badd54bcaa6f6841ae3a955c, type: 3}
+--- !u!23 &7561519448950040129
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 163528635722518570}
+  m_GameObject: {fileID: 1843857093467459489}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -66,10 +98,12 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
+  - {fileID: 2100000, guid: f2a0fb23a0aa24c7f8063f69f0a1628a, type: 2}
   - {fileID: 2100000, guid: 1cca1a51046484584975ea61cd1371eb, type: 2}
+  - {fileID: 2100000, guid: 694e0602a48f2497ebd0d44bc6c98269, type: 2}
   - {fileID: 2100000, guid: 0bc0d340da4054e48a236ad9ab66d4f3, type: 2}
   - {fileID: 2100000, guid: f323665ad484442e08d316abdc2b151e, type: 2}
-  - {fileID: 2100000, guid: 694e0602a48f2497ebd0d44bc6c98269, type: 2}
+  - {fileID: 2100000, guid: 4cb1fbb450c14495ea651dc303b07713, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

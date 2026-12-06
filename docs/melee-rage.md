@@ -86,7 +86,7 @@ Knuckles III makes both reach 30% further, and rage makes them reach further sti
 
 ### Life steal
 
-With the knuckles on, a share of the melee damage you deal to enemies heals you: **4% at I, 5% at II, 6% at III**, and **+5% of that per rage stack** (×1.5 at 10 stacks). It counts punches, pounds, smashes and the marks they set off. Chain lightning doesn't count, and bare fists don't heal. (`MeleeLifeSteal`.)
+With the knuckles on, a share of the melee damage you deal to enemies heals you: **2% at I, 2.5% at II, 3% at III** (12-06; it was 4/5/6%), and **+2.5% of that per rage stack** (×1.25 at 10 stacks). **During a boss or mini-boss fight it is halved**, against the boss and its adds alike (Adam, 12-06: life steal made the Scotch unnecessary). It counts punches, pounds, smashes and the marks they set off. Chain lightning doesn't count, and bare fists don't heal. (`MeleeLifeSteal`.)
 
 ### The boss combo (12-05)
 
@@ -101,6 +101,26 @@ Adam: "when the player tries to combo a boss, they stay magnetized to the boss a
 - **Damage:** each punch does 12 × the punch multiplier, +8% per punch; the slam does 150 × the multiplier. Rage boosts both like any melee damage. With Knuckles III and full rage, a combo did 877 in testing (15% of the mech).
 - **Safety (Adam's choice):** the player can't be hurt from the pull until they land. The mech stops attacking and claws at its chest while they climb.
 - **Any boss can opt in** through `IBossClimb` (`Scripts/Melee/IBossClimb.cs`): its health, its name, whether it can be climbed now, and where the climb goes. The mech is the only one so far.
+
+**Reworked on 12-06; the list below replaces the 12-05 numbers above where they differ.**
+
+### The boss combo, every boss (12-06)
+
+Adam's requests: hold the grip through the combo, a reasonable start range, no full rage after it, a third-person view, every boss and mini-boss, Knuckles III, and damage that doesn't one-shot.
+
+- **Unlock:** Knuckles **III** and 8 of 10 rage.
+- **Start:** within **12 m** of the boss's climb surface (vertical distance counts half). It used to work from across the stage.
+- **Hold the grip:** keep **right click** held from the pull to the slam and press **left click** ten times. Each punch hops the player a quarter of the way round the boss and higher, so the climb goes front, side, back and side again. Releasing right click drops the player off (they keep their rage). Going 1.8 s without a punch still loses the grip.
+- **The slam:** at the top, hold both buttons, as before.
+- **Damage:** a share of the boss's **maximum health**, with no knuckle or rage multiplier:
+  - **8%** for a stage boss, **12%** for a mini-boss;
+  - 40% of it is spread over the ten punches (each a little harder than the last) and the slam deals the rest;
+  - it never takes a boss past the end of its current phase (`PhaseFloor`, from the boss bar's phase marks or the mech's shield thresholds).
+- **No rage refill:** the landing's air slam gives no rage (`RageMeter.NoGain`), so the slam's spend sticks.
+- **Every boss and mini-boss**, at any time in its fight, including flying and burrowing ones: the cave Axolotl, Clutch McCheddar, Chief Toad, the desert mini-bosses, the Core Worm (on its head), the robotified mini-bosses and the Wasteland mech. Each adds a `BossClimbTarget`, which measures the boss's visible body every frame and climbs its colliders (or an oval inside its bounds). While a burrower is underground, the climb stays where it was last seen, carried along with it. Robotified mini-bosses count as mini-bosses, and the robotified stage bosses in the Wasteland count as mini-bosses too.
+  - Only the Wasteland mech stops to struggle; every other boss keeps fighting, though the player is still safe while climbing.
+  - The tutorial's big crab isn't a boss in this sense (not a `DesertMiniBoss`), so it can't be climbed.
+- **Third person (`BossComboView`):** from the pull to the landing, a drone camera circles the boss slowly (9°/s) at 9–26 m depending on its size, showing the mechanic model (`MechanicModel` in the island's outfit, with the knuckles) hopping round and up the boss, punching with alternating arms, and slamming. It goes back to first person on landing. The HUD prompt moves up while the drone view is showing.
 
 ## Rage
 

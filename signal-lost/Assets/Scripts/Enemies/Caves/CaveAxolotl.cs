@@ -31,6 +31,9 @@ namespace SignalLost.Enemies.Caves
     /// </summary>
     public sealed class CaveAxolotl : DuelBoss, IScannerDisruptable
     {
+        /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
+        public override bool IsStageBoss => true;
+
         public const string Stage = ShardMole.Stage;
         public const string MainPart = "Flight Control Module";
         private const float BallRadius = 1.3f;

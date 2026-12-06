@@ -351,6 +351,30 @@ public static class MeleeSmoke
         Health witch = arena.Extras.Select(x => x != null ? x.GetComponent<Health>() : null).FirstOrDefault(h => h != null && h.name == "Witch-Bot");
         Check(witch != null && !witch.IsDead, "Robot mini-bosses fight.");
         yield return CaptureFrom("Robots", life.transform.position + Vector3.up * 5f - life.transform.forward * 7f, witch.transform.position);
+
+        // ---------- The boss combo on a mini-boss (12-06: every boss and mini-boss, fliers too; 12% of its health) ----------
+        var combo = life.GetComponent<BossCombo>();
+        var climb = witch.GetComponent<BossClimbTarget>();
+        Check(climb != null && climb.IsMiniBoss, "Every mini-boss can be climbed: Witch-Bot has a climb target and counts as a mini-boss.");
+        yield return WaitFor(() => climb.CanBeClimbed, 8f, "Witch-Bot is in the fight and climbable.");
+        rage.Add(RageMeter.MaxStacks);
+        float witchBefore = witch.Current;
+        combo.AssumeGrip = true; // right click held (batch mode has no mouse)
+        Check(combo.Begin(climb), "A boss combo starts on Witch-Bot on her broom.");
+        float witchBudget = combo.Budget, witchExpected = Mathf.Min(0.12f * witch.Max, witchBefore - climb.PhaseFloor);
+        Check(Mathf.Abs(witchBudget - witchExpected) < 0.5f, $"It will deal 12% of her health, capped at her phase ({witchBudget:0} of {witch.Max:0}; {witchExpected:0} expected).");
+        yield return WaitFor(() => combo.Current == BossCombo.Step.Climbing, 3f, "The pull carries the player onto her.");
+        float climbStart = life.transform.position.y;
+        for (int i = 0; i < 40 && combo.Current == BossCombo.Step.Climbing; i++) { combo.Drive(true, false, true); yield return 0.3f; }
+        yield return 0.8f;
+        Check(combo.Current == BossCombo.Step.SlamReady, $"Ten punches climb her ({combo.Punches} / {combo.PunchesNeeded}, {combo.Current}, {life.transform.position.y - climbStart:0.0} m up).");
+        Vector3 offWitch = life.transform.position - climb.ClimbCentre;
+        Check(new Vector3(offWitch.x, 0f, offWitch.z).magnitude < 6f, $"The climb stays on her as she flies ({new Vector3(offWitch.x, 0f, offWitch.z).magnitude:0.0} m from her middle).");
+        if (combo.Current == BossCombo.Step.SlamReady)
+            typeof(BossCombo).GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(combo, null);
+        Check(Mathf.Abs(combo.LastDamage - witchBudget) < 1f, $"The combo dealt {combo.LastDamage:0} to Witch-Bot ({combo.LastDamage / witch.Max:P0} of her health).");
+        combo.AssumeGrip = false;
+        yield return WaitFor(() => combo.Current == BossCombo.Step.None, 8f, "The player lands.");
         arena.ClearArena();
         yield return 0.5f;
 
@@ -369,6 +393,9 @@ public static class MeleeSmoke
         }
         int kills = arena.Kills - killsBefore;
         Check(kills >= 3 && rage.Stacks >= 3, $"Brawling through the horde with the fists kills robots and builds rage ({kills} kills, {rage.Stacks} stacks).");
+        yield return 0.3f;
+        int leftovers = UnityEngine.Object.FindObjectsByType<RobotPart>(FindObjectsInactive.Include).Count(p => p.GetComponentInParent<Health>() is Health h && h.IsDead);
+        Check(leftovers == 0, $"Dead robots leave no antennas, visors or rivets behind ({leftovers} left).");
         yield return Capture("Horde");
 
         Check(errors.Count == 0, errors.Count == 0 ? "No errors or exceptions." : $"{errors.Count} errors, first: {errors[0]}");

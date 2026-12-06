@@ -61,6 +61,9 @@ namespace SignalLost.Finale
             shieldCover = UiTheme.Panel("Shield", bar, ShieldColor, null, 0.4f);
             UiTheme.Stretch(shieldCover.rectTransform);
             shieldLabel = UiTheme.Label("Shielded", bar, 18f, new Color(0.05f, 0.15f, 0.15f), TextAlignmentOptions.Center, FontStyles.Bold);
+            shieldLabel.enableAutoSizing = true; // the task line can run long
+            shieldLabel.fontSizeMin = 11f;
+            shieldLabel.fontSizeMax = 18f;
             UiTheme.Stretch(shieldLabel.rectTransform);
             shieldLabel.text = "REPAIRING";
             attack = UiTheme.Label("Attack", p, 18f, UiTheme.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
@@ -135,7 +138,11 @@ namespace SignalLost.Finale
                 if (shielded)
                 {
                     shieldCover.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, 0.55f + 0.25f * Mathf.Sin(Time.time * 5f));
-                    shieldLabel.text = $"REPAIRING: ROBOTS {encounter.RobotsTotal - encounter.RobotsLeft} / {encounter.RobotsTotal}   CONDUITS {encounter.ConduitsTotal - encounter.ConduitsLeft} / {encounter.ConduitsTotal}";
+                    float wipe = encounter.WipeLeft;
+                    string clock = wipe >= 0f ? $"   OVERLOAD {Mathf.FloorToInt(wipe / 60f)}:{Mathf.FloorToInt(wipe % 60f):00}" : "";
+                    string light = Lightbearer.Active ? $"   LIGHTBEARER {Lightbearer.Left:0} s" : "";
+                    shieldLabel.text = $"ROBOTS {encounter.RobotsTotal - encounter.RobotsLeft} / {encounter.RobotsTotal}   {encounter.TaskText}{light}{clock}";
+                    shieldLabel.color = wipe >= 0f && wipe < 30f && Mathf.Repeat(Time.time, 0.8f) < 0.4f ? new Color(0.6f, 0.05f, 0.02f) : new Color(0.05f, 0.15f, 0.15f);
                 }
                 phase.text = mech.Current == CavendishMech.State.Defeated ? "DOWN!" : $"PHASE {mech.Phase} / 3";
                 attack.text = string.IsNullOrEmpty(mech.AttackName) ? "" : mech.AttackName + "!";

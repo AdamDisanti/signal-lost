@@ -59,6 +59,20 @@ namespace SignalLost.Melee
         /// </summary>
         public static IDisposable As(KillKind kind) => new Scope(kind);
 
+        /// <summary>
+        /// Kills inside this block give no rage (Adam, 12-06: the boss combo's landing slam used to refill the meter it had
+        /// just spent by flattening the adds below).
+        /// </summary>
+        public static IDisposable NoGain() => new Muted(true);
+
+        private static int muted;
+
+        private readonly struct Muted : IDisposable
+        {
+            public Muted(bool _) => muted++;
+            public void Dispose() => muted = Mathf.Max(0, muted - 1);
+        }
+
         /// <summary>True while a punch, pound or smash is dealing its damage (inside <see cref="As"/>).</summary>
         public static bool DealingMelee => context != KillKind.Any;
 
@@ -77,6 +91,7 @@ namespace SignalLost.Melee
         private static void ResetStatics()
         {
             context = KillKind.Any;
+            muted = 0;
             Instance = null;
         }
 
@@ -133,7 +148,7 @@ namespace SignalLost.Melee
 
         private void OnKilled(Health dead, GameObject killer)
         {
-            if (killer == null || !killer.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(dead)) return;
+            if (muted > 0 || killer == null || !killer.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(dead)) return;
             int gain = context == KillKind.Melee ? 2 : 1;
             Add(gain);
         }

@@ -378,6 +378,8 @@ MonoBehaviour:
   variant: 3
   size: 1.4424876
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &8936745
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,6 +450,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1178445
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &11875474
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,6 +522,8 @@ MonoBehaviour:
   variant: 3
   size: 0.99497145
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &20616688
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -662,83 +668,8 @@ MonoBehaviour:
   variant: 2
   size: 0.82297
   sign: 
---- !u!1 &32603977
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 32603981}
-  - component: {fileID: 32603980}
-  - component: {fileID: 32603979}
-  - component: {fileID: 32603978}
-  m_Layer: 0
-  m_Name: Conduit 2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &32603978
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 32603977}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &32603979
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 32603977}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &32603980
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 32603977}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &32603981
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 32603977}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.4305111, z: -0, w: 0.90258527}
-  m_LocalPosition: {x: 8.634323, y: 0.1032684, z: -4.00774}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &40775120
 GameObject:
   m_ObjectHideFlags: 0
@@ -809,6 +740,8 @@ MonoBehaviour:
   variant: 2
   size: 0.88525575
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &43932750
 GameObject:
   m_ObjectHideFlags: 0
@@ -879,6 +812,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1431001
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &56175044
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1011,6 +946,8 @@ MonoBehaviour:
   variant: 1
   size: 0.75847423
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &70789221
 GameObject:
   m_ObjectHideFlags: 0
@@ -1081,6 +1018,8 @@ MonoBehaviour:
   variant: 3
   size: 0.892091
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &75114479
 GameObject:
   m_ObjectHideFlags: 0
@@ -1151,6 +1090,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1751915
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &77345331
 GameObject:
   m_ObjectHideFlags: 0
@@ -1221,6 +1162,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2717148
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &90692581
 GameObject:
   m_ObjectHideFlags: 0
@@ -1291,6 +1234,8 @@ MonoBehaviour:
   variant: 1
   size: 1.5501144
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &98912519
 GameObject:
   m_ObjectHideFlags: 0
@@ -1361,6 +1306,8 @@ MonoBehaviour:
   variant: 2
   size: 0.7003996
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &107590310
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1505,6 +1452,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3467393
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &109998164
 GameObject:
   m_ObjectHideFlags: 0
@@ -1575,6 +1524,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1205952
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &113070775
 GameObject:
   m_ObjectHideFlags: 0
@@ -1645,6 +1596,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0760316
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &114630826
 GameObject:
   m_ObjectHideFlags: 0
@@ -1715,6 +1668,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2749676
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &114789488
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1956,6 +1911,8 @@ MonoBehaviour:
   variant: 1
   size: 0.832359
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &117617091
 GameObject:
   m_ObjectHideFlags: 0
@@ -2026,6 +1983,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2729897
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &124632074
 GameObject:
   m_ObjectHideFlags: 0
@@ -2096,6 +2055,8 @@ MonoBehaviour:
   variant: 0
   size: 0.857798
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &130953573
 GameObject:
   m_ObjectHideFlags: 0
@@ -2166,6 +2127,8 @@ MonoBehaviour:
   variant: 2
   size: 0.98108
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &131780997
 GameObject:
   m_ObjectHideFlags: 0
@@ -2236,6 +2199,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3227721
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &136381089
 GameObject:
   m_ObjectHideFlags: 0
@@ -2306,6 +2271,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1005236
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &144700199
 GameObject:
   m_ObjectHideFlags: 0
@@ -2376,6 +2343,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3846248
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &147091935
 GameObject:
   m_ObjectHideFlags: 0
@@ -2446,6 +2415,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9314416
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &150374417
 GameObject:
   m_ObjectHideFlags: 0
@@ -2516,6 +2487,8 @@ MonoBehaviour:
   variant: 2
   size: 0.96754235
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &151430146
 GameObject:
   m_ObjectHideFlags: 0
@@ -2586,6 +2559,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0417651
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &168209815
 GameObject:
   m_ObjectHideFlags: 0
@@ -2656,6 +2631,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2979867
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &170298853
 GameObject:
   m_ObjectHideFlags: 0
@@ -2726,6 +2703,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2379262
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &170474283
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2870,6 +2849,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9248108
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &184492233
 GameObject:
   m_ObjectHideFlags: 0
@@ -2940,6 +2921,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8929446
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &199110004
 GameObject:
   m_ObjectHideFlags: 0
@@ -3010,6 +2993,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2822796
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &203632511
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3228,6 +3213,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0043521
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &213428370
 GameObject:
   m_ObjectHideFlags: 0
@@ -3298,6 +3285,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1540909
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &217391360
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3504,6 +3493,8 @@ MonoBehaviour:
   variant: 3
   size: 0.954473
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &234986307
 GameObject:
   m_ObjectHideFlags: 0
@@ -3574,6 +3565,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9838947
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &235253475
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3718,6 +3711,8 @@ MonoBehaviour:
   variant: 2
   size: 1.4204657
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &243587894
 GameObject:
   m_ObjectHideFlags: 0
@@ -3788,6 +3783,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1616137
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &263155569
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3920,6 +3917,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8168013
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &278623460
 GameObject:
   m_ObjectHideFlags: 0
@@ -3990,6 +3989,8 @@ MonoBehaviour:
   variant: 1
   size: 0.90614146
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &280290180
 GameObject:
   m_ObjectHideFlags: 0
@@ -4094,6 +4095,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8387123
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &290016835
 GameObject:
   m_ObjectHideFlags: 0
@@ -4164,6 +4167,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1848377
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &290491570
 GameObject:
   m_ObjectHideFlags: 0
@@ -4234,6 +4239,8 @@ MonoBehaviour:
   variant: 2
   size: 1.2881417
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &291650238
 GameObject:
   m_ObjectHideFlags: 0
@@ -4304,6 +4311,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3372719
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &300401458
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4448,6 +4457,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3213043
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &302180232
 GameObject:
   m_ObjectHideFlags: 0
@@ -4518,6 +4529,8 @@ MonoBehaviour:
   variant: 3
   size: 0.97272575
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &306516549
 GameObject:
   m_ObjectHideFlags: 0
@@ -4588,6 +4601,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8472643
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &307367069
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4732,6 +4747,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8575772
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &312466076
 GameObject:
   m_ObjectHideFlags: 0
@@ -4802,6 +4819,8 @@ MonoBehaviour:
   variant: 2
   size: 1.308545
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &315889829
 GameObject:
   m_ObjectHideFlags: 0
@@ -4872,6 +4891,8 @@ MonoBehaviour:
   variant: 1
   size: 1.5507702
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &317467260
 GameObject:
   m_ObjectHideFlags: 0
@@ -4942,6 +4963,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3285586
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &318019288
 GameObject:
   m_ObjectHideFlags: 0
@@ -5012,6 +5035,8 @@ MonoBehaviour:
   variant: 0
   size: 0.776137
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &320475462
 GameObject:
   m_ObjectHideFlags: 0
@@ -5082,6 +5107,8 @@ MonoBehaviour:
   variant: 0
   size: 1.00075
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &326637514
 GameObject:
   m_ObjectHideFlags: 0
@@ -5152,6 +5179,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2498223
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &332371263
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5358,6 +5387,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1251327
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &354020925
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5502,6 +5533,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2315897
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &362671721
 GameObject:
   m_ObjectHideFlags: 0
@@ -5572,6 +5605,8 @@ MonoBehaviour:
   variant: 0
   size: 0.96543515
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &367712104
 GameObject:
   m_ObjectHideFlags: 0
@@ -5675,6 +5710,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0050634
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &376259857
 GameObject:
   m_ObjectHideFlags: 0
@@ -5745,6 +5782,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0765734
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &380305485
 GameObject:
   m_ObjectHideFlags: 0
@@ -5815,6 +5854,8 @@ MonoBehaviour:
   variant: 2
   size: 0.97941697
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &388637912
 GameObject:
   m_ObjectHideFlags: 0
@@ -5885,6 +5926,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2831504
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &403531913
 GameObject:
   m_ObjectHideFlags: 0
@@ -5931,16 +5974,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.FinaleEncounter
   mech: {fileID: 1420193313}
-  conduits:
-  - {fileID: 1579633051}
-  - {fileID: 1946388852}
-  - {fileID: 907358044}
-  phaseTwoConduits:
-  - {fileID: 32603978}
-  - {fileID: 1925912762}
-  - {fileID: 1727304719}
-  - {fileID: 1686797104}
   arena: {fileID: 403531916}
+  wipeSeconds: 150
+  maxCarriers: 3
   triggerRadius: 34
   addPrefabs:
   - {fileID: 4396611760563897212, guid: 02cb9d754c6d85845a4686e59f1620ee, type: 3}
@@ -5956,6 +5992,8 @@ MonoBehaviour:
   hordeFastest: 1
   hordeCap: 10
   hordeMaxCap: 26
+  tickShare: 0.083333336
+  maxTicks: 2
   robotSources:
     chiefToad: {fileID: 6973585980690131612, guid: 2c60627200f8abb41ae0c2eabf0fa5ab, type: 3}
     oldBuzzard: {fileID: 8382966763098197558, guid: 6808266fc3f633a4eb852a2b68725aef, type: 3}
@@ -5963,6 +6001,7 @@ MonoBehaviour:
     coreworm: {fileID: 3800563148816475034, guid: 13d807cac1a223748bf9aa40feabe874, type: 3}
   robotHealth: 0.5
   robotDamage: 0.7
+  mechDamage: 0.85
   crewPrefabs:
   - {fileID: 6860099280184028994, guid: 717a3fd787a4140d4bdc747e37b17e28, type: 3}
   - {fileID: 8057727271675140748, guid: 1fc5a531ee6bd492bb66a178b299d5e1, type: 3}
@@ -6058,6 +6097,8 @@ MonoBehaviour:
   variant: 3
   size: 0.98931205
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &409476438
 GameObject:
   m_ObjectHideFlags: 0
@@ -6128,6 +6169,8 @@ MonoBehaviour:
   variant: 1
   size: 1.212829
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &412304107
 GameObject:
   m_ObjectHideFlags: 0
@@ -6264,6 +6307,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9750508
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &435268434
 GameObject:
   m_ObjectHideFlags: 0
@@ -6295,7 +6340,6 @@ Transform:
   m_Children:
   - {fileID: 336771793}
   - {fileID: 1420193316}
-  - {fileID: 1272380441}
   - {fileID: 403531914}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -6369,6 +6413,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3239455
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &440176176
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6661,6 +6707,8 @@ MonoBehaviour:
   variant: 0
   size: 1.5533563
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &450638152
 GameObject:
   m_ObjectHideFlags: 0
@@ -6731,6 +6779,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9625762
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &452777014
 GameObject:
   m_ObjectHideFlags: 0
@@ -6801,6 +6851,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8138435
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &465245347
 GameObject:
   m_ObjectHideFlags: 0
@@ -6871,6 +6923,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1268183
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &478876204
 GameObject:
   m_ObjectHideFlags: 0
@@ -6941,6 +6995,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1810976
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &479617373
 GameObject:
   m_ObjectHideFlags: 0
@@ -7011,6 +7067,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2994652
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &479764839
 GameObject:
   m_ObjectHideFlags: 0
@@ -7081,6 +7139,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2818204
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &479933226
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7225,6 +7285,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3281257
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &504035721
 GameObject:
   m_ObjectHideFlags: 0
@@ -7295,6 +7357,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0156208
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &504626648
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7439,6 +7503,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0226077
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &513227798
 GameObject:
   m_ObjectHideFlags: 0
@@ -7509,6 +7575,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3815958
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &514589536
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7653,6 +7721,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2396085
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &531340042
 GameObject:
   m_ObjectHideFlags: 0
@@ -7723,6 +7793,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0498021
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &531750036
 GameObject:
   m_ObjectHideFlags: 0
@@ -7793,6 +7865,8 @@ MonoBehaviour:
   variant: 1
   size: 1.084619
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &537477415
 GameObject:
   m_ObjectHideFlags: 0
@@ -7863,6 +7937,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3516108
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &540900235
 GameObject:
   m_ObjectHideFlags: 0
@@ -7933,6 +8009,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3615987
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &541719516
 GameObject:
   m_ObjectHideFlags: 0
@@ -8056,6 +8134,8 @@ MonoBehaviour:
   variant: 2
   size: 0.94254255
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &545434792
 GameObject:
   m_ObjectHideFlags: 0
@@ -8126,6 +8206,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1388161
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &548874073
 GameObject:
   m_ObjectHideFlags: 0
@@ -8196,6 +8278,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8004834
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &552892654
 GameObject:
   m_ObjectHideFlags: 0
@@ -8266,6 +8350,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0903444
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &556633617
 GameObject:
   m_ObjectHideFlags: 0
@@ -8336,6 +8422,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1204267
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &561781036
 GameObject:
   m_ObjectHideFlags: 0
@@ -8406,6 +8494,8 @@ MonoBehaviour:
   variant: 2
   size: 1.207302
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &565763399
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8550,6 +8640,8 @@ MonoBehaviour:
   variant: 3
   size: 0.88485414
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &566706297
 GameObject:
   m_ObjectHideFlags: 0
@@ -8620,6 +8712,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3083749
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &571244056
 GameObject:
   m_ObjectHideFlags: 0
@@ -8690,6 +8784,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1574874
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &576149824
 GameObject:
   m_ObjectHideFlags: 0
@@ -8760,6 +8856,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &592457329
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8904,6 +9002,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3122134
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &594979840
 GameObject:
   m_ObjectHideFlags: 0
@@ -9071,6 +9171,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0609018
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &600897674
 GameObject:
   m_ObjectHideFlags: 0
@@ -9141,6 +9243,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3304379
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &602323198
 GameObject:
   m_ObjectHideFlags: 0
@@ -9211,6 +9315,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1954477
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &624421150
 GameObject:
   m_ObjectHideFlags: 0
@@ -9281,6 +9387,8 @@ MonoBehaviour:
   variant: 3
   size: 0.91160446
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &630794637
 GameObject:
   m_ObjectHideFlags: 0
@@ -9351,6 +9459,8 @@ MonoBehaviour:
   variant: 3
   size: 1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &631742050
 GameObject:
   m_ObjectHideFlags: 0
@@ -9421,6 +9531,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0177647
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &632890218
 GameObject:
   m_ObjectHideFlags: 0
@@ -9491,6 +9603,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2919277
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &637711190
 GameObject:
   m_ObjectHideFlags: 0
@@ -9561,6 +9675,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1528572
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &639036848
 GameObject:
   m_ObjectHideFlags: 0
@@ -9631,6 +9747,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8884936
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &639067416
 GameObject:
   m_ObjectHideFlags: 0
@@ -9835,6 +9953,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9156466
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &645956025
 GameObject:
   m_ObjectHideFlags: 0
@@ -9905,6 +10025,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0822387
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &650168525
 GameObject:
   m_ObjectHideFlags: 0
@@ -9975,6 +10097,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0216744
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &655312735
 GameObject:
   m_ObjectHideFlags: 0
@@ -10045,6 +10169,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9063395
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &663651148
 GameObject:
   m_ObjectHideFlags: 0
@@ -10115,6 +10241,8 @@ MonoBehaviour:
   variant: 0
   size: 1.067231
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &665647072
 GameObject:
   m_ObjectHideFlags: 0
@@ -10185,6 +10313,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3483276
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &667161689
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10329,6 +10459,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9514625
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &674686029
 GameObject:
   m_ObjectHideFlags: 0
@@ -10399,6 +10531,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9677946
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &675745745
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10602,6 +10736,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2114143
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &686491641
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10746,6 +10882,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0869288
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &695795259
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10890,6 +11028,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9100471
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &700806975
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10901,6 +11041,10 @@ PrefabInstance:
     - target: {fileID: 2272460888112329686, guid: c5499ef68c77640d1b7eac9ca0e410e3, type: 3}
       propertyPath: m_Name
       value: StrippedShipwreck
+      objectReference: {fileID: 0}
+    - target: {fileID: 7482940508046129222, guid: c5499ef68c77640d1b7eac9ca0e410e3, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8605079374208254876, guid: c5499ef68c77640d1b7eac9ca0e410e3, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10941,6 +11085,10 @@ PrefabInstance:
     - target: {fileID: 8605079374208254876, guid: c5499ef68c77640d1b7eac9ca0e410e3, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8941484489957920454, guid: c5499ef68c77640d1b7eac9ca0e410e3, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -11034,6 +11182,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9739506
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &714624244
 GameObject:
   m_ObjectHideFlags: 0
@@ -11104,6 +11254,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8404716
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &716748221
 GameObject:
   m_ObjectHideFlags: 0
@@ -11174,6 +11326,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0490886
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &731891882
 GameObject:
   m_ObjectHideFlags: 0
@@ -11244,6 +11398,8 @@ MonoBehaviour:
   variant: 2
   size: 1.2129381
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &734525953
 GameObject:
   m_ObjectHideFlags: 0
@@ -11314,6 +11470,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3950186
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &737074072
 GameObject:
   m_ObjectHideFlags: 0
@@ -11384,6 +11542,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2735643
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &739794636
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11528,6 +11688,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2401274
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &741609041
 GameObject:
   m_ObjectHideFlags: 0
@@ -11598,6 +11760,8 @@ MonoBehaviour:
   variant: 0
   size: 1.5091509
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &744085706
 GameObject:
   m_ObjectHideFlags: 0
@@ -11668,6 +11832,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9236957
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &745896292
 GameObject:
   m_ObjectHideFlags: 0
@@ -11738,6 +11904,8 @@ MonoBehaviour:
   variant: 1
   size: 1.31447
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &746151099
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11882,6 +12050,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9190095
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &752494868
 GameObject:
   m_ObjectHideFlags: 0
@@ -11952,6 +12122,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1093189
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &760810846
 GameObject:
   m_ObjectHideFlags: 0
@@ -12022,6 +12194,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1112319
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &763266843
 GameObject:
   m_ObjectHideFlags: 0
@@ -12092,6 +12266,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9460258
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &764220172
 GameObject:
   m_ObjectHideFlags: 0
@@ -12162,6 +12338,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3102227
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &765732071
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12294,6 +12472,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3453438
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &776043631
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12438,6 +12618,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1058393
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &777388694
 GameObject:
   m_ObjectHideFlags: 0
@@ -12508,6 +12690,8 @@ MonoBehaviour:
   variant: 3
   size: 0.85146534
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &787019478
 GameObject:
   m_ObjectHideFlags: 0
@@ -12578,6 +12762,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8805863
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &793898777
 GameObject:
   m_ObjectHideFlags: 0
@@ -12648,6 +12834,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1737525
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &801752752
 GameObject:
   m_ObjectHideFlags: 0
@@ -12718,6 +12906,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1514572
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &803346298
 GameObject:
   m_ObjectHideFlags: 0
@@ -12788,6 +12978,8 @@ MonoBehaviour:
   variant: 0
   size: 0.93631953
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &809064732
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12951,6 +13143,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0771141
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &818042941
 GameObject:
   m_ObjectHideFlags: 0
@@ -13021,6 +13215,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9899448
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &818363337
 GameObject:
   m_ObjectHideFlags: 0
@@ -13091,6 +13287,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2373202
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &830804243
 GameObject:
   m_ObjectHideFlags: 0
@@ -13161,6 +13359,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3061568
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &844140606
 GameObject:
   m_ObjectHideFlags: 0
@@ -13262,6 +13462,8 @@ MonoBehaviour:
   variant: 2
   size: 0.7421716
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &853907884
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13406,6 +13608,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1868169
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &865801170
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13550,6 +13754,8 @@ MonoBehaviour:
   variant: 2
   size: 1.4789518
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &877146602
 GameObject:
   m_ObjectHideFlags: 0
@@ -13620,6 +13826,8 @@ MonoBehaviour:
   variant: 2
   size: 0.85243833
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &880087915
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13764,6 +13972,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1136187
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &897606516
 GameObject:
   m_ObjectHideFlags: 0
@@ -13834,6 +14044,8 @@ MonoBehaviour:
   variant: 0
   size: 0.7439659
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &902013668
 GameObject:
   m_ObjectHideFlags: 0
@@ -13904,6 +14116,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3251691
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &902191336
 GameObject:
   m_ObjectHideFlags: 0
@@ -13974,6 +14188,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9642369
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &904466405
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14048,83 +14264,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6487869272394319126, guid: 987b9687118d8412db854cc896c69407, type: 3}
   m_PrefabInstance: {fileID: 904466405}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &907358043
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 907358047}
-  - component: {fileID: 907358046}
-  - component: {fileID: 907358045}
-  - component: {fileID: 907358044}
-  m_Layer: 0
-  m_Name: Conduit 6
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &907358044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 907358043}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &907358045
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 907358043}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &907358046
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 907358043}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &907358047
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 907358043}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7933533, z: -0, w: -0.6087614}
-  m_LocalPosition: {x: 22.316442, y: 0.08487376, z: -61.68338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &909332561
 GameObject:
   m_ObjectHideFlags: 0
@@ -14195,6 +14334,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0076885
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &912871905
 GameObject:
   m_ObjectHideFlags: 0
@@ -14265,6 +14406,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1017326
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &917257505
 GameObject:
   m_ObjectHideFlags: 0
@@ -14335,6 +14478,8 @@ MonoBehaviour:
   variant: 3
   size: 0.96201605
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &927248057
 GameObject:
   m_ObjectHideFlags: 0
@@ -14405,6 +14550,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2130618
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &927424697
 GameObject:
   m_ObjectHideFlags: 0
@@ -14475,6 +14622,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1854913
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &932072512
 GameObject:
   m_ObjectHideFlags: 0
@@ -14545,6 +14694,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8693653
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &938962196
 GameObject:
   m_ObjectHideFlags: 0
@@ -14615,6 +14766,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1254426
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &948849869
 GameObject:
   m_ObjectHideFlags: 0
@@ -14716,6 +14869,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0570943
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &950780978
 GameObject:
   m_ObjectHideFlags: 0
@@ -14786,6 +14941,8 @@ MonoBehaviour:
   variant: 1
   size: 0.874667
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &955434208
 GameObject:
   m_ObjectHideFlags: 0
@@ -14856,6 +15013,8 @@ MonoBehaviour:
   variant: 3
   size: 0.88545364
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &956584390
 GameObject:
   m_ObjectHideFlags: 0
@@ -14926,6 +15085,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9265634
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &958036063
 GameObject:
   m_ObjectHideFlags: 0
@@ -14996,6 +15157,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8118674
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &963822114
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15140,6 +15303,8 @@ MonoBehaviour:
   variant: 2
   size: 1.382084
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &981490872
 GameObject:
   m_ObjectHideFlags: 0
@@ -15210,6 +15375,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3190467
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &986512007
 GameObject:
   m_ObjectHideFlags: 0
@@ -15280,6 +15447,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8110661
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &992907282
 GameObject:
   m_ObjectHideFlags: 0
@@ -15350,6 +15519,8 @@ MonoBehaviour:
   variant: 0
   size: 1.4331508
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &994447841
 GameObject:
   m_ObjectHideFlags: 0
@@ -15497,6 +15668,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8551411
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1010733197
 GameObject:
   m_ObjectHideFlags: 0
@@ -15567,6 +15740,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9104759
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1012397717
 GameObject:
   m_ObjectHideFlags: 0
@@ -15637,6 +15812,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8716422
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1014405101
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15843,6 +16020,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2020985
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1019100200
 GameObject:
   m_ObjectHideFlags: 0
@@ -15913,6 +16092,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1716579
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1019156273
 GameObject:
   m_ObjectHideFlags: 0
@@ -15983,6 +16164,8 @@ MonoBehaviour:
   variant: 0
   size: 0.82241106
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1022452581
 GameObject:
   m_ObjectHideFlags: 0
@@ -16053,6 +16236,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2094014
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1043005389
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16197,6 +16382,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1737792
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1052464409
 GameObject:
   m_ObjectHideFlags: 0
@@ -16267,6 +16454,8 @@ MonoBehaviour:
   variant: 1
   size: 1.5980189
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1055422849
 GameObject:
   m_ObjectHideFlags: 0
@@ -16337,6 +16526,8 @@ MonoBehaviour:
   variant: 1
   size: 1.4249259
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1058222672
 GameObject:
   m_ObjectHideFlags: 0
@@ -16407,6 +16598,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2224239
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1065568343
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16551,6 +16744,8 @@ MonoBehaviour:
   variant: 2
   size: 1.2926124
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1076390022
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16695,6 +16890,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1588807
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1083257051
 GameObject:
   m_ObjectHideFlags: 0
@@ -16765,6 +16962,8 @@ MonoBehaviour:
   variant: 0
   size: 0.7445596
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1092149692
 GameObject:
   m_ObjectHideFlags: 0
@@ -16835,6 +17034,8 @@ MonoBehaviour:
   variant: 2
   size: 1.2310534
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1095473795
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16979,6 +17180,8 @@ MonoBehaviour:
   variant: 0
   size: 0.82789975
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1107173540
 GameObject:
   m_ObjectHideFlags: 0
@@ -17049,6 +17252,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9196485
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1111874913
 GameObject:
   m_ObjectHideFlags: 0
@@ -17119,6 +17324,8 @@ MonoBehaviour:
   variant: 2
   size: 0.7568228
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1113242446
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17290,6 +17497,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0231056
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1131590182
 GameObject:
   m_ObjectHideFlags: 0
@@ -17360,6 +17569,8 @@ MonoBehaviour:
   variant: 2
   size: 0.980893
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1132803231
 GameObject:
   m_ObjectHideFlags: 0
@@ -17430,6 +17641,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0633968
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1133847842
 GameObject:
   m_ObjectHideFlags: 0
@@ -17500,6 +17713,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9997695
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1140266019
 GameObject:
   m_ObjectHideFlags: 0
@@ -17570,6 +17785,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0205833
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1140479312
 GameObject:
   m_ObjectHideFlags: 0
@@ -17640,6 +17857,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1515156
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1140632055
 GameObject:
   m_ObjectHideFlags: 0
@@ -17710,6 +17929,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1802573
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1142518281
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17928,6 +18149,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3225574
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1172620905
 GameObject:
   m_ObjectHideFlags: 0
@@ -17998,6 +18221,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1777499
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1176050491
 GameObject:
   m_ObjectHideFlags: 0
@@ -18068,6 +18293,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1239703
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1176243712
 GameObject:
   m_ObjectHideFlags: 0
@@ -18138,6 +18365,8 @@ MonoBehaviour:
   variant: 2
   size: 1.094783
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1178547605
 GameObject:
   m_ObjectHideFlags: 0
@@ -18208,6 +18437,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1642936
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1200374425
 GameObject:
   m_ObjectHideFlags: 0
@@ -18278,6 +18509,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1048801
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1201980882
 GameObject:
   m_ObjectHideFlags: 0
@@ -18441,6 +18674,8 @@ MonoBehaviour:
   variant: 3
   size: 1.280668
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1213941542
 GameObject:
   m_ObjectHideFlags: 0
@@ -18511,6 +18746,8 @@ MonoBehaviour:
   variant: 0
   size: 0.99633133
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1220871769
 GameObject:
   m_ObjectHideFlags: 0
@@ -18581,6 +18818,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8915212
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1225876115
 GameObject:
   m_ObjectHideFlags: 0
@@ -18651,6 +18890,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3203957
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1226367214
 GameObject:
   m_ObjectHideFlags: 0
@@ -18721,6 +18962,8 @@ MonoBehaviour:
   variant: 2
   size: 0.85944915
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1227204269
 GameObject:
   m_ObjectHideFlags: 0
@@ -18791,6 +19034,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1379926
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1230810190
 GameObject:
   m_ObjectHideFlags: 0
@@ -18861,6 +19106,8 @@ MonoBehaviour:
   variant: 3
   size: 1.4979854
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1232388835
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19005,6 +19252,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8242785
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1237547334
 GameObject:
   m_ObjectHideFlags: 0
@@ -19075,6 +19324,8 @@ MonoBehaviour:
   variant: 0
   size: 0.91956294
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1240621669
 GameObject:
   m_ObjectHideFlags: 0
@@ -19145,6 +19396,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3404938
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1242394668
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19277,6 +19530,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2455071
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1248408729
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19548,6 +19803,8 @@ MonoBehaviour:
   variant: 3
   size: 0.93058
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1259491359
 GameObject:
   m_ObjectHideFlags: 0
@@ -19618,6 +19875,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1328038
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1263186707
 GameObject:
   m_ObjectHideFlags: 0
@@ -19688,6 +19947,8 @@ MonoBehaviour:
   variant: 2
   size: 1.287242
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1265135879
 GameObject:
   m_ObjectHideFlags: 0
@@ -19758,6 +20019,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8046452
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1270337002
 GameObject:
   m_ObjectHideFlags: 0
@@ -19828,6 +20091,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2555608
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1270681216
 GameObject:
   m_ObjectHideFlags: 0
@@ -19898,44 +20163,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1356496
   sign: 
---- !u!1 &1272380440
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1272380441}
-  m_Layer: 0
-  m_Name: Shield Conduits
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1272380441
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1272380440}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1579633054}
-  - {fileID: 32603981}
-  - {fileID: 1946388855}
-  - {fileID: 1925912765}
-  - {fileID: 1727304722}
-  - {fileID: 907358047}
-  - {fileID: 1686797107}
-  m_Father: {fileID: 435268435}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1279136512
 GameObject:
   m_ObjectHideFlags: 0
@@ -20006,6 +20235,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0018932
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1279668472
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20150,6 +20381,8 @@ MonoBehaviour:
   variant: 2
   size: 1.4760001
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1280930311
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20355,6 +20588,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0548819
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1285750463
 GameObject:
   m_ObjectHideFlags: 0
@@ -20425,6 +20660,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9851012
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1289069980
 GameObject:
   m_ObjectHideFlags: 0
@@ -20495,6 +20732,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1195041
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1289273942
 GameObject:
   m_ObjectHideFlags: 0
@@ -20565,6 +20804,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8796098
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1289522899
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21159,6 +21400,8 @@ MonoBehaviour:
   variant: 2
   size: 0.88261616
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1302434294
 GameObject:
   m_ObjectHideFlags: 0
@@ -21229,6 +21472,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3074361
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1308716279
 GameObject:
   m_ObjectHideFlags: 0
@@ -21299,6 +21544,8 @@ MonoBehaviour:
   variant: 0
   size: 1.5575277
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1321962598
 GameObject:
   m_ObjectHideFlags: 0
@@ -21369,6 +21616,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1248037
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1322008581
 GameObject:
   m_ObjectHideFlags: 0
@@ -21439,6 +21688,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8157293
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1324276166
 GameObject:
   m_ObjectHideFlags: 0
@@ -21509,6 +21760,8 @@ MonoBehaviour:
   variant: 0
   size: 1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1334319212
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21653,6 +21906,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1488827
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1345122082
 GameObject:
   m_ObjectHideFlags: 0
@@ -21723,6 +21978,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1770796
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1356766679
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21867,6 +22124,8 @@ MonoBehaviour:
   variant: 1
   size: 0.9554146
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1374909510
 GameObject:
   m_ObjectHideFlags: 0
@@ -21937,6 +22196,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1579189
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1382377521
 GameObject:
   m_ObjectHideFlags: 0
@@ -22007,6 +22268,8 @@ MonoBehaviour:
   variant: 3
   size: 0.87969613
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1383502229
 GameObject:
   m_ObjectHideFlags: 0
@@ -22077,6 +22340,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1771578
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1386297312
 GameObject:
   m_ObjectHideFlags: 0
@@ -22147,6 +22412,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1293672
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1392096475
 GameObject:
   m_ObjectHideFlags: 0
@@ -22217,6 +22484,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1642108
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1393758567
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22361,6 +22630,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0853229
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1404633980
 GameObject:
   m_ObjectHideFlags: 0
@@ -22431,6 +22702,8 @@ MonoBehaviour:
   variant: 3
   size: 0.80338687
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1406620613
 GameObject:
   m_ObjectHideFlags: 0
@@ -22501,6 +22774,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3092903
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1407175114
 GameObject:
   m_ObjectHideFlags: 0
@@ -22571,6 +22846,8 @@ MonoBehaviour:
   variant: 2
   size: 0.87938434
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1411713996
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22715,6 +22992,8 @@ MonoBehaviour:
   variant: 3
   size: 1.5101085
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1420193312
 GameObject:
   m_ObjectHideFlags: 0
@@ -22752,6 +23031,89 @@ MonoBehaviour:
   shieldAt:
   - 0.66
   - 0.33
+  tempo:
+  - 1
+  - 1.1
+  - 1.2
+  shieldedTempo: 0.7
+  reactorMultiplier: 1.5
+  windupScale: 1.8
+  cooldownScale: 1.8
+  attackGap: 3
+  walkSpeed: 5
+  preferredRange: 16
+  turnRate: 90
+  laserWindup: 1.3
+  laserTime: 2.2
+  laserRange: 34
+  laserHalfAngle: 50
+  laserCooldown: 6
+  laserDamage: 10
+  laserTick: 0.15
+  laserWidth: 2.6
+  scorch:
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    smoke: 0.4
+    fierceness: 0.5
+    damage: 6
+    interval: 0.5
+    duration: 4
+    mask:
+      serializedVersion: 2
+      m_Bits: 4294967295
+  chargeWindup: 1
+  chargeSpeed: 26
+  chargeMaxLength: 42
+  chargeWidth: 9
+  chargeCooldown: 7
+  chargeDamage: 35
+  chargeShove: 9
+  fireTrail:
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    smoke: 0.5
+    fierceness: 0.7
+    damage: 8
+    interval: 0.5
+    duration: 12
+    mask:
+      serializedVersion: 2
+      m_Bits: 4294967295
+  stompWindup: 0.8
+  stompRadius: 12.5
+  stompDamage: 32
+  stompShove: 7
+  stompCooldown: 4
+  barrageVolleys: 2
+  barrageMissiles: 6
+  barrageSpread: 9
+  barrageRadius: 3.6
+  barrageDamage: 22
+  barrageWarning: 1.3
+  barrageCooldown: 10
+  craterFire:
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    smoke: 0.6
+    fierceness: 0.6
+    damage: 6
+    interval: 0.5
+    duration: 6
+    mask:
+      serializedVersion: 2
+      m_Bits: 4294967295
+  waveWindup: 1
+  waveSpeed: 13
+  waveReach: 48
+  waveDamage: 28
+  waveCooldown: 12
+  magnetTime: 2.2
+  magnetPull: 4.8
+  magnetRange: 45
+  magnetCooldown: 14
+  slamRadius: 12.5
+  slamDamage: 36
+  repairVolleyEvery: 12
+  repairVolleyMissiles: 4
+  comboStagger: 3
 --- !u!195 &1420193314
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -22875,6 +23237,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1796867
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1436252151
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23081,6 +23445,8 @@ MonoBehaviour:
   variant: 3
   size: 0.952776
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1444155461
 GameObject:
   m_ObjectHideFlags: 0
@@ -23151,6 +23517,8 @@ MonoBehaviour:
   variant: 0
   size: 1.242039
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1450465767
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23295,6 +23663,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1013215
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1453064469
 GameObject:
   m_ObjectHideFlags: 0
@@ -23365,6 +23735,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1856445
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1453477017
 GameObject:
   m_ObjectHideFlags: 0
@@ -23435,6 +23807,8 @@ MonoBehaviour:
   variant: 3
   size: 0.97995746
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1460982418
 GameObject:
   m_ObjectHideFlags: 0
@@ -23505,6 +23879,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9866785
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1468882720
 GameObject:
   m_ObjectHideFlags: 0
@@ -23575,6 +23951,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0440782
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1471145619
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23793,6 +24171,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9322979
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1493224821
 GameObject:
   m_ObjectHideFlags: 0
@@ -23863,6 +24243,8 @@ MonoBehaviour:
   variant: 0
   size: 1.291369
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1493992063
 GameObject:
   m_ObjectHideFlags: 0
@@ -23933,6 +24315,8 @@ MonoBehaviour:
   variant: 0
   size: 0.81974566
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1494540436
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24060,6 +24444,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8791529
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1498442648
 GameObject:
   m_ObjectHideFlags: 0
@@ -24130,6 +24516,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0997549
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1499259429
 GameObject:
   m_ObjectHideFlags: 0
@@ -24200,6 +24588,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8619133
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1499620566
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24344,6 +24734,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9765878
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1502681673
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24488,6 +24880,8 @@ MonoBehaviour:
   variant: 3
   size: 0.997232
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1505399222
 GameObject:
   m_ObjectHideFlags: 0
@@ -24558,6 +24952,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2927749
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1505797674
 GameObject:
   m_ObjectHideFlags: 0
@@ -24628,6 +25024,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3613515
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1506462869
 GameObject:
   m_ObjectHideFlags: 0
@@ -24698,6 +25096,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9478759
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1506861830
 GameObject:
   m_ObjectHideFlags: 0
@@ -25304,6 +25704,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3321928
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1521338638
 GameObject:
   m_ObjectHideFlags: 0
@@ -25374,6 +25776,8 @@ MonoBehaviour:
   variant: 0
   size: 0.846913
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1522950270
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -25518,6 +25922,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0072548
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1530677562
 GameObject:
   m_ObjectHideFlags: 0
@@ -25588,6 +25994,8 @@ MonoBehaviour:
   variant: 1
   size: 0.86181545
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1537916232
 GameObject:
   m_ObjectHideFlags: 0
@@ -25658,6 +26066,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8794548
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1540855391
 GameObject:
   m_ObjectHideFlags: 0
@@ -25728,6 +26138,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3091283
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1541022712
 GameObject:
   m_ObjectHideFlags: 0
@@ -25798,6 +26210,8 @@ MonoBehaviour:
   variant: 1
   size: 0.87921786
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1544191495
 GameObject:
   m_ObjectHideFlags: 0
@@ -25868,6 +26282,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1132232
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1548515969
 GameObject:
   m_ObjectHideFlags: 0
@@ -25938,6 +26354,8 @@ MonoBehaviour:
   variant: 3
   size: 0.87349266
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1550674888
 GameObject:
   m_ObjectHideFlags: 0
@@ -26008,6 +26426,8 @@ MonoBehaviour:
   variant: 2
   size: 1.5694556
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1551442569
 GameObject:
   m_ObjectHideFlags: 0
@@ -26078,6 +26498,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9936399
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1552069053
 GameObject:
   m_ObjectHideFlags: 0
@@ -26148,6 +26570,8 @@ MonoBehaviour:
   variant: 3
   size: 1.171788
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1552152049
 GameObject:
   m_ObjectHideFlags: 0
@@ -26271,6 +26695,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9477903
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1573298611
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -26489,83 +26915,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3335824
   sign: 
---- !u!1 &1579633050
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1579633054}
-  - component: {fileID: 1579633053}
-  - component: {fileID: 1579633052}
-  - component: {fileID: 1579633051}
-  m_Layer: 0
-  m_Name: Conduit 1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1579633051
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1579633050}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &1579633052
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1579633050}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &1579633053
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1579633050}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &1579633054
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1579633050}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 33.362457, y: 0.2818348, z: -10.76737}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1595645657
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -26710,6 +27061,8 @@ MonoBehaviour:
   variant: 0
   size: 1.5672956
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1598615504
 GameObject:
   m_ObjectHideFlags: 0
@@ -26780,6 +27133,8 @@ MonoBehaviour:
   variant: 2
   size: 1.5744376
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1607511342
 GameObject:
   m_ObjectHideFlags: 0
@@ -26850,6 +27205,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0260134
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1610080815
 GameObject:
   m_ObjectHideFlags: 0
@@ -26920,6 +27277,8 @@ MonoBehaviour:
   variant: 1
   size: 0.95208734
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1617669953
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27064,6 +27423,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1972467
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1621521878
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27208,6 +27569,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0836422
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1638405074
 GameObject:
   m_ObjectHideFlags: 0
@@ -27278,6 +27641,8 @@ MonoBehaviour:
   variant: 1
   size: 1.252147
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1639127386
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27422,6 +27787,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0863935
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1655337946
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27566,6 +27933,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2452413
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1667233718
 GameObject:
   m_ObjectHideFlags: 0
@@ -27636,6 +28005,8 @@ MonoBehaviour:
   variant: 3
   size: 1.3086219
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1669097612
 GameObject:
   m_ObjectHideFlags: 0
@@ -27706,6 +28077,8 @@ MonoBehaviour:
   variant: 0
   size: 1.58928
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1675063408
 GameObject:
   m_ObjectHideFlags: 0
@@ -27776,6 +28149,8 @@ MonoBehaviour:
   variant: 0
   size: 1.4087564
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1675792904
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27920,6 +28295,8 @@ MonoBehaviour:
   variant: 3
   size: 0.7415462
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1681021778
 GameObject:
   m_ObjectHideFlags: 0
@@ -27990,6 +28367,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9543622
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1685257777
 GameObject:
   m_ObjectHideFlags: 0
@@ -28060,83 +28439,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1463984
   sign: 
---- !u!1 &1686797103
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1686797107}
-  - component: {fileID: 1686797106}
-  - component: {fileID: 1686797105}
-  - component: {fileID: 1686797104}
-  m_Layer: 0
-  m_Name: Conduit 7
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1686797104
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686797103}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &1686797105
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686797103}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &1686797106
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686797103}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &1686797107
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686797103}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.4539906, z: -0, w: -0.8910065}
-  m_LocalPosition: {x: 41.194447, y: 0.17939861, z: -38.433468}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1691141926
 GameObject:
   m_ObjectHideFlags: 0
@@ -28207,6 +28511,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2695951
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1695300713
 GameObject:
   m_ObjectHideFlags: 0
@@ -28277,6 +28583,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0373741
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1699025693
 GameObject:
   m_ObjectHideFlags: 0
@@ -28347,6 +28655,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8798396
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1700962014
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -28491,6 +28801,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2707791
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1713015439
 GameObject:
   m_ObjectHideFlags: 0
@@ -28561,6 +28873,8 @@ MonoBehaviour:
   variant: 2
   size: 1.2706358
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1716739269
 GameObject:
   m_ObjectHideFlags: 0
@@ -28631,6 +28945,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3200992
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1721144457
 GameObject:
   m_ObjectHideFlags: 0
@@ -28701,6 +29017,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1169673
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1726749619
 GameObject:
   m_ObjectHideFlags: 0
@@ -28771,83 +29089,8 @@ MonoBehaviour:
   variant: 1
   size: 0.8215951
   sign: 
---- !u!1 &1727304718
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1727304722}
-  - component: {fileID: 1727304721}
-  - component: {fileID: 1727304720}
-  - component: {fileID: 1727304719}
-  m_Layer: 0
-  m_Name: Conduit 5
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1727304719
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1727304718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &1727304720
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1727304718}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &1727304721
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1727304718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &1727304722
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1727304718}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.9781476, z: -0, w: -0.20791163}
-  m_LocalPosition: {x: -6.852725, y: 0.13107875, z: -59.009445}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1731597571
 GameObject:
   m_ObjectHideFlags: 0
@@ -28918,6 +29161,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0514838
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1736578218
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29136,6 +29381,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0876667
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1755134757
 GameObject:
   m_ObjectHideFlags: 0
@@ -29206,6 +29453,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0529139
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1761051897
 GameObject:
   m_ObjectHideFlags: 0
@@ -29276,6 +29525,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2290149
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1768622583
 GameObject:
   m_ObjectHideFlags: 0
@@ -29346,6 +29597,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0148048
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1771408730
 GameObject:
   m_ObjectHideFlags: 0
@@ -29416,6 +29669,8 @@ MonoBehaviour:
   variant: 0
   size: 0.74128103
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1773260681
 GameObject:
   m_ObjectHideFlags: 0
@@ -29486,6 +29741,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9586762
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1774151141
 GameObject:
   m_ObjectHideFlags: 0
@@ -29556,6 +29813,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2352118
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1776248148
 GameObject:
   m_ObjectHideFlags: 0
@@ -29626,6 +29885,8 @@ MonoBehaviour:
   variant: 0
   size: 1.295352
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1780052485
 GameObject:
   m_ObjectHideFlags: 0
@@ -29696,6 +29957,8 @@ MonoBehaviour:
   variant: 1
   size: 1.5535473
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1780493640
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29840,6 +30103,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1770989
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1785539448
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -29984,6 +30249,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0688403
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1786409819
 GameObject:
   m_ObjectHideFlags: 0
@@ -30054,6 +30321,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2340438
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1786993957
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30198,6 +30467,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0927054
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1795359808
 GameObject:
   m_ObjectHideFlags: 0
@@ -30268,6 +30539,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9625679
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1801834214
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30594,6 +30867,8 @@ MonoBehaviour:
   variant: 1
   size: 1.0540235
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1823328325
 GameObject:
   m_ObjectHideFlags: 0
@@ -30664,6 +30939,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3130237
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1831869951
 GameObject:
   m_ObjectHideFlags: 0
@@ -30734,6 +31011,8 @@ MonoBehaviour:
   variant: 0
   size: 1.123516
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1834701835
 GameObject:
   m_ObjectHideFlags: 0
@@ -30804,6 +31083,8 @@ MonoBehaviour:
   variant: 1
   size: 1.3890233
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1836977013
 GameObject:
   m_ObjectHideFlags: 0
@@ -30874,6 +31155,8 @@ MonoBehaviour:
   variant: 3
   size: 0.983351
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1839323027
 GameObject:
   m_ObjectHideFlags: 0
@@ -30944,6 +31227,8 @@ MonoBehaviour:
   variant: 1
   size: 0.7090066
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1839445368
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31088,6 +31373,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1110436
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1843746943
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31232,6 +31519,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1608987
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1854766255
 GameObject:
   m_ObjectHideFlags: 0
@@ -31302,6 +31591,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0585568
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1856509207
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31446,6 +31737,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1863945303
 GameObject:
   m_ObjectHideFlags: 0
@@ -31516,6 +31809,8 @@ MonoBehaviour:
   variant: 2
   size: 1.1257882
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1865179091
 GameObject:
   m_ObjectHideFlags: 0
@@ -31586,6 +31881,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8381332
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1865540085
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31730,6 +32027,8 @@ MonoBehaviour:
   variant: 2
   size: 0.86798143
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1877807503
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31874,6 +32173,8 @@ MonoBehaviour:
   variant: 0
   size: 1.331592
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1879969308
 GameObject:
   m_ObjectHideFlags: 0
@@ -31944,6 +32245,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9993154
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1881710239
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32088,6 +32391,8 @@ MonoBehaviour:
   variant: 1
   size: 1.178909
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1888092432
 GameObject:
   m_ObjectHideFlags: 0
@@ -32158,6 +32463,8 @@ MonoBehaviour:
   variant: 1
   size: 1.1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1891768634
 GameObject:
   m_ObjectHideFlags: 0
@@ -32228,6 +32535,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2951945
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1893149270
 GameObject:
   m_ObjectHideFlags: 0
@@ -32298,6 +32607,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8519865
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1901034074
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32442,6 +32753,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8740956
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1903918890
 GameObject:
   m_ObjectHideFlags: 0
@@ -32512,6 +32825,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1080363
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1905828223
 GameObject:
   m_ObjectHideFlags: 0
@@ -32582,6 +32897,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9598427
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1909143282
 GameObject:
   m_ObjectHideFlags: 0
@@ -32652,6 +32969,8 @@ MonoBehaviour:
   variant: 2
   size: 0.85426944
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1910404605
 GameObject:
   m_ObjectHideFlags: 0
@@ -32722,6 +33041,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2619653
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1915073414
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -32866,83 +33187,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2540188
   sign: 
---- !u!1 &1925912761
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1925912765}
-  - component: {fileID: 1925912764}
-  - component: {fileID: 1925912763}
-  - component: {fileID: 1925912762}
-  m_Layer: 0
-  m_Name: Conduit 4
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1925912762
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1925912761}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &1925912763
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1925912761}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &1925912764
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1925912761}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &1925912765
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1925912761}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.9723699, z: -0, w: 0.23344542}
-  m_LocalPosition: {x: -25.68919, y: 0.17010376, z: -36.82914}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1926288900
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -33087,6 +33333,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3431978
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1932029856
 GameObject:
   m_ObjectHideFlags: 0
@@ -33157,6 +33405,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2754545
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1939135060
 GameObject:
   m_ObjectHideFlags: 0
@@ -33227,6 +33477,8 @@ MonoBehaviour:
   variant: 3
   size: 1.2720392
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1944122661
 GameObject:
   m_ObjectHideFlags: 0
@@ -33297,6 +33549,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9767903
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1944526762
 GameObject:
   m_ObjectHideFlags: 0
@@ -33367,83 +33621,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0012394
   sign: 
---- !u!1 &1946388851
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1946388855}
-  - component: {fileID: 1946388854}
-  - component: {fileID: 1946388853}
-  - component: {fileID: 1946388852}
-  m_Layer: 0
-  m_Name: Conduit 3
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1946388852
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946388851}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2bb0e755d0004c0a814eeb1ab2ac0fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Finale.ShieldConduit
-  toughness: 70
---- !u!114 &1946388853
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946388851}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cb414223f909f4f79a8658c5fa884aca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Scanner.QuestSignalSource
-  signalType: 0
-  signalStrengthMultiplier: 1
---- !u!114 &1946388854
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946388851}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1af0f1d27e774297b8beb763d2317c41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Combat.Health
-  maxHealth: 100
-  died:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!4 &1946388855
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1946388851}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7771459, z: -0, w: 0.62932044}
-  m_LocalPosition: {x: -18.422039, y: 0.15322278, z: -7.853302}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1272380441}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1949660079
 GameObject:
   m_ObjectHideFlags: 0
@@ -33514,6 +33693,8 @@ MonoBehaviour:
   variant: 1
   size: 0.86979836
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1950192287
 GameObject:
   m_ObjectHideFlags: 0
@@ -33584,6 +33765,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1805971
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1952485828
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -33728,6 +33911,8 @@ MonoBehaviour:
   variant: 2
   size: 0.84536177
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1960682832
 GameObject:
   m_ObjectHideFlags: 0
@@ -33798,6 +33983,8 @@ MonoBehaviour:
   variant: 2
   size: 0.8146383
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1961401736
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34082,6 +34269,8 @@ MonoBehaviour:
   variant: 3
   size: 0.9347163
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1987537435
 GameObject:
   m_ObjectHideFlags: 0
@@ -34152,6 +34341,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0321673
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &1991171594
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34296,6 +34487,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3255874
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1996318725
 GameObject:
   m_ObjectHideFlags: 0
@@ -34366,6 +34559,8 @@ MonoBehaviour:
   variant: 0
   size: 1.2074964
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1997801272
 GameObject:
   m_ObjectHideFlags: 0
@@ -34436,6 +34631,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0162979
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &1999774691
 GameObject:
   m_ObjectHideFlags: 0
@@ -34506,6 +34703,8 @@ MonoBehaviour:
   variant: 1
   size: 1.2772149
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2005424319
 GameObject:
   m_ObjectHideFlags: 0
@@ -34576,6 +34775,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0854559
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2007500678
 GameObject:
   m_ObjectHideFlags: 0
@@ -34646,6 +34847,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0595583
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2015438161
 GameObject:
   m_ObjectHideFlags: 0
@@ -34716,6 +34919,8 @@ MonoBehaviour:
   variant: 2
   size: 0.9357857
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2023682197
 GameObject:
   m_ObjectHideFlags: 0
@@ -34786,6 +34991,8 @@ MonoBehaviour:
   variant: 0
   size: 0.94763887
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2023984701
 GameObject:
   m_ObjectHideFlags: 0
@@ -34856,6 +35063,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0946208
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2034722641
 GameObject:
   m_ObjectHideFlags: 0
@@ -34926,6 +35135,8 @@ MonoBehaviour:
   variant: 3
   size: 1.1505314
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2037428866
 GameObject:
   m_ObjectHideFlags: 0
@@ -34996,6 +35207,8 @@ MonoBehaviour:
   variant: 0
   size: 0.8949813
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2040042998
 GameObject:
   m_ObjectHideFlags: 0
@@ -35066,6 +35279,8 @@ MonoBehaviour:
   variant: 2
   size: 0.7811574
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2042228259
 GameObject:
   m_ObjectHideFlags: 0
@@ -35136,6 +35351,8 @@ MonoBehaviour:
   variant: 0
   size: 1.1154029
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2047403930
 GameObject:
   m_ObjectHideFlags: 0
@@ -35316,6 +35533,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9520423
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2060088741
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35460,6 +35679,8 @@ MonoBehaviour:
   variant: 3
   size: 1.4941621
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2072345608
 GameObject:
   m_ObjectHideFlags: 0
@@ -35530,6 +35751,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0906025
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2074318295
 GameObject:
   m_ObjectHideFlags: 0
@@ -35600,6 +35823,8 @@ MonoBehaviour:
   variant: 0
   size: 0.9222115
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2075098430
 GameObject:
   m_ObjectHideFlags: 0
@@ -35670,6 +35895,8 @@ MonoBehaviour:
   variant: 2
   size: 1.3211749
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2075125142
 GameObject:
   m_ObjectHideFlags: 0
@@ -35740,6 +35967,8 @@ MonoBehaviour:
   variant: 1
   size: 1.188377
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2084089656
 GameObject:
   m_ObjectHideFlags: 0
@@ -35810,6 +36039,8 @@ MonoBehaviour:
   variant: 3
   size: 0.900736
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2084654365
 GameObject:
   m_ObjectHideFlags: 0
@@ -35880,6 +36111,8 @@ MonoBehaviour:
   variant: 3
   size: 1
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2094087080
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -36024,6 +36257,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0918995
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2098522954
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -36168,6 +36403,8 @@ MonoBehaviour:
   variant: 2
   size: 0.96145207
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2104942927
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -36522,6 +36759,8 @@ MonoBehaviour:
   variant: 0
   size: 1.0178652
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2119152238
 GameObject:
   m_ObjectHideFlags: 0
@@ -36592,6 +36831,8 @@ MonoBehaviour:
   variant: 0
   size: 1.3008934
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2120692477
 GameObject:
   m_ObjectHideFlags: 0
@@ -36662,6 +36903,8 @@ MonoBehaviour:
   variant: 3
   size: 1.0191865
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2123387490
 GameObject:
   m_ObjectHideFlags: 0
@@ -36732,6 +36975,8 @@ MonoBehaviour:
   variant: 1
   size: 0.7626344
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1 &2123919474
 GameObject:
   m_ObjectHideFlags: 0
@@ -36802,6 +37047,8 @@ MonoBehaviour:
   variant: 3
   size: 0.8071803
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2125404056
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -36946,6 +37193,8 @@ MonoBehaviour:
   variant: 2
   size: 1.4715564
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2135370636
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -37090,6 +37339,8 @@ MonoBehaviour:
   variant: 2
   size: 1.0624082
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1001 &2143561930
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -37234,6 +37485,8 @@ MonoBehaviour:
   variant: 3
   size: 1.196122
   sign: 
+  blenderModel: {fileID: 0}
+  blenderMaterials: []
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

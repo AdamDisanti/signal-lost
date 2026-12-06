@@ -20,11 +20,13 @@ namespace SignalLost.Finale
     /// <item><b>Repair stages (11-10):</b> when the shield goes up the mech kneels to repair itself, immune, and sends
     /// in two robot copies of earlier bosses (<see cref="FinaleRobots"/>): Burn-Bot and Witch-Bot, then Mecha-Worm and
     /// Mecha-Buzzard, at half health and hitting the player at 70%. The next phase starts once both are beaten and
-    /// the conduits are broken.</item>
-    /// <item><b>Phase 1 task (built):</b> the shield draws power from three conduits hidden in the scrap around the arena.
-    /// They show on the scanner; break them all and the shield fails.</item>
-    /// <item><b>Phase 2 task (PLACEHOLDER):</b> the planned "carry coolant cells to the vents" isn't built, so it reuses
-    /// the conduits (a second set of four) to keep the fight playable end to end.</item>
+    /// the shield's task is done (12-06: the conduits are gone; one raid-style task per shield):</item>
+    /// <item><b>First shield, motes (<see cref="MoteTask"/>):</b> Charged robots in the horde drop motes; carry them
+    /// (they fade one every 10 s) to the bank at the mech's feet and dunk 15.</item>
+    /// <item><b>Second shield, the light beam (<see cref="BeamTask"/>):</b> a Prism-Bot's kill makes the player a
+    /// Lightbearer for 30 s, who can turn the three mirror pylons to carry the sun lens's beam into the shield.</item>
+    /// <item><b>The overload (a hard wipe):</b> each shield gives <see cref="wipeSeconds"/> s. When it runs out the
+    /// reactor overloads, the player dies, and the phase restarts through the usual retry.</item>
     /// <item><b>Phase 3:</b> the planned "ground the mech on the launch clamps" and the Reactor Core finale aren't built;
     /// phase 3 just fights to zero.</item>
     /// <item><b>The end (PLACEHOLDER):</b> the meltdown, the escape run and the launch aren't built; a message says so.</item>
@@ -44,11 +46,11 @@ namespace SignalLost.Finale
         public static readonly List<Add> Adds = new List<Add>();
 
         [SerializeField] private CavendishMech mech;
-        [Tooltip("The phase 1 task: conduits that feed the shield.")]
-        [SerializeField] private ShieldConduit[] conduits = new ShieldConduit[0];
-        [Tooltip("PLACEHOLDER for the phase 2 task (coolant cells): a second set of conduits.")]
-        [SerializeField] private ShieldConduit[] phaseTwoConduits = new ShieldConduit[0];
         [SerializeField] private CombatZone arena;
+        [Tooltip("Seconds each shield gives before the reactor overloads and wipes the player (Adam, 12-06: about 2:30).")]
+        [SerializeField, Min(20f)] private float wipeSeconds = 150f;
+        [Tooltip("Most Charged robots (first shield) or Prism-Bots (second) alive at once.")]
+        [SerializeField, Min(1)] private int maxCarriers = 3;
         [Tooltip("The fight starts when the player is this close to the arena's middle.")]
         [SerializeField, Min(5f)] private float triggerRadius = 34f;
         [Tooltip("The horde: creatures Cavendish rebuilt as robots, sent in all fight (any enemy prefab; swap in each island's own as they're built).")]
@@ -67,8 +69,8 @@ namespace SignalLost.Finale
         [SerializeField, Range(0.2f, 1.5f)] private float robotHealth = 0.5f;
         [Tooltip("How hard the robot mini-bosses hit the player, as a share of the original's damage.")]
         [SerializeField, Range(0.1f, 1.5f)] private float robotDamage = 0.7f;
-        [Tooltip("How hard the mech hits the player (its weapons, missiles, fire), as a share of its listed damage (Adam, 12-05: 30% less).")]
-        [SerializeField, Range(0.1f, 1.5f)] private float mechDamage = 0.7f;
+        [Tooltip("How hard the mech hits the player (its weapons, missiles, fire), as a share of its listed damage (Adam, 12-05: 30% less; 12-06: harder again, 15% less).")]
+        [SerializeField, Range(0.1f, 1.5f)] private float mechDamage = 0.85f;
         [Tooltip("Eugene first, then his cousins: who answers the call-in.")]
         [SerializeField] private GameObject[] crewPrefabs = new GameObject[0];
 
@@ -99,12 +101,26 @@ namespace SignalLost.Finale
         };
 
         public State Current { get; private set; } = State.Waiting;
+        /// <summary>True while a final fight is running (the knuckles' life steal is halved in boss fights).</summary>
+        public static bool Fighting => running != null && running.Current == State.Fighting;
+        private static FinaleEncounter running;
         public CavendishMech Mech => mech;
         public GameObject[] CrewPrefabs => crewPrefabs;
         public CrewCallIn Crew { get; private set; }
-        public int ConduitsLeft { get; private set; }
-        public int ConduitsTotal { get; private set; }
         public int Retries { get; private set; }
+        /// <summary>The first shield's mote task while it runs.</summary>
+        public MoteTask Motes { get; private set; }
+        /// <summary>The second shield's light-beam task while it runs.</summary>
+        public BeamTask Beam { get; private set; }
+        /// <summary>Seconds until the reactor overloads (while a shield is up), or -1.</summary>
+        public float WipeLeft => wipeAt > 0f ? Mathf.Max(0f, wipeAt - Time.time) : -1f;
+        public float WipeSeconds => wipeSeconds;
+        public bool TaskDone => (Motes != null && Motes.Done) || (Beam != null && Beam.Done);
+        /// <summary>The current shield task's progress for the HUD ("" when none).</summary>
+        public string TaskText =>
+            Motes != null ? $"MOTES {Motes.Banked} / {MoteTask.Needed}" + (Motes.Carried > 0 ? $" (CARRYING {Motes.Carried})" : "")
+            : Beam != null ? (Beam.Done ? "BEAM: SHIELD BROKEN" : Beam.OnShield ? "BEAM ON THE SHIELD!" : $"BEAM: {Beam.Reached} / 3 MIRRORS")
+            : "";
         /// <summary>The robot mini-bosses sent in so far (alive or not).</summary>
         public IReadOnlyList<FinaleRobots.Robot> Robots => robots;
         /// <summary>Seconds of fighting so far (the horde grows with it).</summary>
@@ -116,7 +132,7 @@ namespace SignalLost.Finale
         public int HordeCap => Mathf.Min(hordeMaxCap, hordeCap + 3 * (mech.Phase - 1) + Mathf.FloorToInt(FightTime / 60f * 2f) + (mech.Shielded ? 4 : 0));
 
         private PlayerLife player;
-        private ShieldConduit[] task = new ShieldConduit[0];
+        private float wipeAt = -1f;
         private Coroutine adds;
         private int retryLine;
         private float fightStart;
@@ -124,10 +140,15 @@ namespace SignalLost.Finale
         private readonly List<FinaleRobots.Robot> repairRobots = new List<FinaleRobots.Robot>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Adds.Clear();
+        private static void ResetStatics()
+        {
+            Adds.Clear();
+            running = null;
+        }
 
         private void Start()
         {
+            running = this;
             player = FindAnyObjectByType<PlayerLife>();
             if (player != null)
             {
@@ -139,8 +160,6 @@ namespace SignalLost.Finale
             mech.ShieldRaised += OnShieldRaised;
             mech.PhaseStarted += OnPhaseStarted;
             mech.Beaten += OnBeaten;
-            foreach (ShieldConduit c in conduits) c.Broken += OnConduitBroken;
-            foreach (ShieldConduit c in phaseTwoConduits) c.Broken += OnConduitBroken;
             FinaleHud.Ensure(this);
             if (arena != null) mech.SetArena(transform.position, arena.Radius - 4f);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", "Cavendish is waiting at the wreck.");
@@ -148,6 +167,7 @@ namespace SignalLost.Finale
 
         private void OnDestroy()
         {
+            if (running == this) running = null;
             if (player != null)
             {
                 player.Health.DamageModifier = null;
@@ -168,6 +188,13 @@ namespace SignalLost.Finale
             // The robot mini-bosses' own top-of-screen bars stay hidden; the finale HUD lists them.
             foreach (FinaleRobots.Robot robot in robots)
                 if (robot.MiniBoss != null) MiniBossHud.Unregister(robot.MiniBoss);
+            if (Current != State.Fighting) return;
+            if (mech.Shielded && (Motes != null || Beam != null))
+            {
+                if (TaskDone) TryEndRepair();
+                // The overload: the clock runs while the player is up.
+                if (wipeAt > 0f && player != null && !player.IsRespawning && !player.Health.IsDead && Time.time >= wipeAt) Overload();
+            }
         }
 
         // ---------- Intro ----------
@@ -223,24 +250,64 @@ namespace SignalLost.Finale
         private void OnShieldRaised(int phase)
         {
             Say(ShieldLines[Mathf.Clamp(phase - 1, 0, ShieldLines.Length - 1)], 3.5f);
-            task = phase == 1 ? conduits : phaseTwoConduits;
-            ConduitsTotal = 0;
-            foreach (ShieldConduit c in task)
-                if (c != null && !c.IsBroken) { c.SetLive(true); ConduitsTotal++; }
-            ConduitsLeft = ConduitsTotal;
-            UpdateTaskText();
+            EndTasks();
+            if (phase == 1)
+            {
+                // The bank at the mech's feet, on the side facing the arena.
+                Vector3 toArena = transform.position - mech.transform.position;
+                toArena.y = 0f;
+                Vector3 front = toArena.sqrMagnitude > 1f ? toArena.normalized : mech.transform.forward;
+                Vector3 want = mech.transform.position + front * 9f;
+                Vector3 at = SpawnSafety.TryPlace(want, 4f, out Vector3 safe) ? safe : want;
+                Motes = MoteTask.Begin(player != null ? player.transform : null, at);
+            }
+            else
+            {
+                float radius = arena != null ? arena.Radius - 6f : 34f;
+                Beam = BeamTask.Begin(transform.position, radius, mech.transform.position, () => mech.transform.position + Vector3.up * 7f);
+            }
+            wipeAt = Time.time + wipeSeconds;
             repairRobots.Clear();
             SendRobots(phase == 1 ? FinaleRobots.FirstShield : FinaleRobots.SecondShield);
+            // A couple of carriers straight away, so the task can start at once.
+            for (int i = 0; i < 2; i++) SpawnAdd(true);
             UpdateTaskText();
             TryEndRepair();
         }
 
-        // The repair is over once both robots are beaten and the conduits are broken.
+        // The repair is over once both robots are beaten and the task is done.
         private void TryEndRepair()
         {
-            if (!mech.Shielded || ConduitsLeft > 0 || RobotsLeft > 0) return;
+            if (!mech.Shielded || !TaskDone || RobotsLeft > 0) return;
             Say("Cavendish: No, no, NO! My repairs!", 2.5f);
+            EndTasks();
             mech.BreakShield();
+        }
+
+        private void EndTasks()
+        {
+            if (Motes != null) Destroy(Motes.gameObject);
+            if (Beam != null) Destroy(Beam.gameObject);
+            Motes = null;
+            Beam = null;
+            wipeAt = -1f;
+            Lightbearer.Clear();
+        }
+
+        // Out of time: the reactor overloads and wipes the player; the phase restarts through the retry.
+        private void Overload()
+        {
+            wipeAt = -1f;
+            Vector3 reactor = mech.Rig.Reactor.position;
+            ParticleBurst.Explosion(reactor, 8f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, reactor, Vector3.up, 200, 0.3f, 30f);
+            CameraShake.Add(1f);
+            SignalLost.Audio.Sfx.PlayAt("car_explode", reactor, 1f, 0.5f, 300f);
+            SignalLost.Audio.Sfx.PlayAt("laser_blast", reactor, 1f, 0.4f, 300f);
+            MiniBossHud.Message("REACTOR OVERLOAD!", new Color(1f, 0.35f, 0.2f), 4f, "Finish the task and beat the robots before the timer runs out.");
+            Say("Cavendish: Too slow, mechanic! Reactor at FULL!", 3f);
+            player.Health.Invulnerable = false;
+            player.Health.TakeDamage(player.Health.Max * 50f, mech.gameObject);
         }
 
         private bool FromMech(GameObject source) => source != null && mech != null && source.transform.IsChildOf(mech.transform);
@@ -282,22 +349,14 @@ namespace SignalLost.Finale
             }
         }
 
-        private void OnConduitBroken(ShieldConduit conduit)
-        {
-            if (System.Array.IndexOf(task, conduit) < 0) return;
-            ConduitsLeft = 0;
-            foreach (ShieldConduit c in task)
-                if (c != null && c.Live) ConduitsLeft++;
-            UpdateTaskText();
-            TryEndRepair();
-        }
-
         private void UpdateTaskText()
         {
-            string placeholder = task == phaseTwoConduits ? "  [PLACEHOLDER: the coolant-cell task isn't built yet]" : "";
             string names = string.Join(" and ", repairRobots.ConvertAll(r => r.Name));
-            GameplayOverlay.Instance.SetQuest("Repairs!", $"Cavendish is repairing his mech and can't be hurt. Beat {names} ({RobotsTotal - RobotsLeft} / {RobotsTotal}), " +
-                $"and find the power conduits with the scanner (Q) and break them ({ConduitsTotal - ConduitsLeft} / {ConduitsTotal}).{placeholder}");
+            string robotsPart = $"Beat {names} ({RobotsTotal - RobotsLeft} / {RobotsTotal})";
+            string task = Motes != null
+                ? $"and dunk {MoteTask.Needed} motes at the bank at its feet: Charged (gold) robots drop them, and carried motes fade, one every {MoteTask.DecaySeconds:0} s"
+                : $"and carry the sun lens's beam into the shield: destroy a Prism-Bot (violet) to become a Lightbearer for {Lightbearer.Seconds:0} s, then turn the three mirror pylons ({SignalLost.Core.KeyBindings.Hint("interact")})";
+            GameplayOverlay.Instance.SetQuest("Repairs!", $"Cavendish is repairing his mech and can't be hurt. {robotsPart}, {task}, before the reactor overloads.");
         }
 
         // Robot creatures all fight long: the gap between spawns shrinks and the cap on how many are alive grows with
@@ -311,15 +370,23 @@ namespace SignalLost.Finale
                 bool shielded = mech.Shielded;
                 float gap = Mathf.Max(hordeFastest, hordeInterval - minutes * 0.5f - (phase - 1) - (shielded ? 1f : 0f));
                 int batch = Mathf.Clamp(1 + Mathf.FloorToInt(minutes / 2f) + (shielded ? 1 : 0), 1, 4);
-                for (int i = 0; i < batch && Adds.Count < HordeCap; i++) SpawnAdd();
+                for (int i = 0; i < batch && Adds.Count < HordeCap; i++) SpawnAdd(false);
                 yield return new WaitForSeconds(gap);
             }
         }
 
-        private void SpawnAdd()
+        private void SpawnAdd(bool carrier)
         {
             if (addPrefabs.Length == 0 || player == null) return;
-            GameObject prefab = PickAdd();
+            // While a shield task runs, some of the horde carry its motes or prisms.
+            TaskCarrier.Kind? carries = null;
+            if (Motes != null || Beam != null)
+            {
+                TaskCarrier.Kind kind = Motes != null ? TaskCarrier.Kind.Charged : TaskCarrier.Kind.Prism;
+                int alive = LiveCarriers(kind);
+                if (alive < maxCarriers && (carrier || alive == 0 || Random.value < (kind == TaskCarrier.Kind.Charged ? 0.45f : 0.3f))) carries = kind;
+            }
+            GameObject prefab = carries != null ? PickFodder() : PickAdd();
             if (prefab == null) return;
             Vector3 centre = transform.position;
             Vector3 fromCentre = player.transform.position - centre;
@@ -333,6 +400,7 @@ namespace SignalLost.Finale
             GameObject spawned = Instantiate(prefab, point, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : Vector3.forward));
             spawned.name = "Robo " + prefab.name;
             spawned.AddComponent<Robotify>().addParts = spawned.GetComponentInChildren<Renderer>() != null;
+            if (carries != null) TaskCarrier.Make(spawned, carries.Value);
             if (arena != null)
                 foreach (ITerritorial enemy in spawned.GetComponentsInChildren<ITerritorial>()) enemy.Territory.Zone = arena;
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, point, Vector3.up, 30, 0.6f, 5f);
@@ -357,6 +425,23 @@ namespace SignalLost.Finale
         }
 
         private static bool IsTick(GameObject go) => go.GetComponentInChildren<SparkTick>(true) != null;
+
+        // Carriers are always brawlable fodder, never Spark Ticks.
+        private GameObject PickFodder()
+        {
+            var fodder = new List<GameObject>();
+            foreach (GameObject prefab in addPrefabs)
+                if (prefab != null && !IsTick(prefab)) fodder.Add(prefab);
+            return fodder.Count > 0 ? fodder[Random.Range(0, fodder.Count)] : PickAdd();
+        }
+
+        private static int LiveCarriers(TaskCarrier.Kind kind)
+        {
+            int count = 0;
+            foreach (Add add in Adds)
+                if (add.Go != null && add.Health != null && !add.Health.IsDead && add.Go.TryGetComponent(out TaskCarrier c) && c.What == kind) count++;
+            return count;
+        }
 
         /// <summary>How many Spark Ticks are in the arena now (for tests).</summary>
         public static int LiveTicks()
@@ -390,10 +475,7 @@ namespace SignalLost.Finale
                 if (robot.Go != null) Destroy(robot.Go);
             robots.Clear();
             repairRobots.Clear();
-            foreach (ShieldConduit c in conduits) c.ResetConduit();
-            foreach (ShieldConduit c in phaseTwoConduits) c.ResetConduit();
-            // Conduits of finished phases stay broken.
-            if (retryPhase >= 2) foreach (ShieldConduit c in conduits) c.SetLive(false);
+            EndTasks();
             mech.ResetToPhase(retryPhase);
             Say(RetryLines[retryLine++ % RetryLines.Length], 3f);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", $"Back to phase {retryPhase}. Catch your breath; the fight resumes in a moment.");
@@ -420,6 +502,7 @@ namespace SignalLost.Finale
             foreach (FinaleRobots.Robot robot in robots)
                 if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, gameObject);
             Crew.Enabled = false;
+            EndTasks();
             StageProgress.RecoverMainPart("Reactor Core");
             StageProgress.ClearStage(StageProgress.Finale, null);
             Say("Cavendish: No... my ship... my beautiful ship...", 4f);

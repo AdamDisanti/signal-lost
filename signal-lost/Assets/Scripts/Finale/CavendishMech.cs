@@ -61,7 +61,7 @@ namespace SignalLost.Finale
         [Tooltip("Every attack's cooldown lasts this much longer, so it attacks less often.")]
         [SerializeField, Range(1f, 3f)] private float cooldownScale = 1.8f;
         [Tooltip("The breather after every attack (seconds at phase 1's tempo) before it can start another.")]
-        [SerializeField, Min(0f)] private float attackGap = 4.5f;
+        [SerializeField, Min(0f)] private float attackGap = 3f; // (12-06: 4.5 s made it too easy)
 
         [Header("Movement")]
         [SerializeField, Min(0.5f)] private float walkSpeed = 5f;
@@ -147,7 +147,6 @@ namespace SignalLost.Finale
         private float arenaRadius = 40f;
         private bool settingHealth;
         private int lastBodyHitFrame = -1;
-        private int climbSide = 1;
         private Vector3 hipsRest;
 
         // Pose targets, eased toward each frame.
@@ -165,6 +164,7 @@ namespace SignalLost.Finale
             Health = GetComponent<Health>();
             agent = GetComponent<NavMeshAgent>();
             agent.updateRotation = false;
+            agent.avoidancePriority = 0; // the horde walks round it; it is never shoved aside (12-06)
             agent.speed = walkSpeed;
             Transform visual = transform.Find("Visual");
             if (visual == null)
@@ -471,40 +471,30 @@ namespace SignalLost.Finale
         public bool CanBeClimbed => Health != null && !Health.IsDead && !Health.Invulnerable && !Shielded
                                     && (Current == State.Fighting || Current == State.Staggered);
         public Vector3 ClimbCentre => Rig.Chest.position + Vector3.up * 3.5f;
+        public bool IsMiniBoss => false;
+        /// <summary>The next shield threshold: a combo never takes it past one (the shield must go up).</summary>
+        public float PhaseFloor => BossClimbs.FloorFromMarks(Health, shieldAt);
 
-        private const int ClimbSteps = 6;
+        private readonly List<Renderer> climbRenderers = new List<Renderer>();
 
         /// <summary>
-        /// Up the front of the mech: a shin, its thigh, the pelvis, the abs, the reactor doors, and onto the collar,
-        /// face to face with Cavendish in the canopy. The points ride the joints, so they follow its struggling.
+        /// Round and up the mech (12-06: the player hops front, side, back, side as they punch): from the shins to the
+        /// collar, face to face with Cavendish in the canopy. Measured from its pose each frame, so it follows its struggling.
         /// </summary>
-        public void ClimbPoint(float t, out Vector3 feet, out Vector3 outward)
+        public void ClimbPoint(float t, Vector3 side, out Vector3 feet, out Vector3 outward)
         {
-            float at = Mathf.Clamp01(t) * (ClimbSteps - 1);
-            int i = Mathf.Min((int)at, ClimbSteps - 2);
-            feet = Vector3.Lerp(ClimbAnchor(i), ClimbAnchor(i + 1), Mathf.SmoothStep(0f, 1f, at - i));
-            outward = Flat3(Rig.Chest.forward);
-            outward = outward.sqrMagnitude > 0.01f ? outward.normalized : transform.forward;
-        }
-
-        private Vector3 ClimbAnchor(int i)
-        {
-            bool right = climbSide > 0;
-            switch (i)
-            {
-                case 0: return (right ? Rig.KneeR : Rig.KneeL).TransformPoint(new Vector3(0f, -2.4f, 2.6f));
-                case 1: return (right ? Rig.LegR : Rig.LegL).TransformPoint(new Vector3(0f, -2.6f, 2.4f));
-                case 2: return Rig.Hips.TransformPoint(new Vector3(climbSide * 1f, -0.6f, 2.9f));
-                case 3: return Rig.Chest.TransformPoint(new Vector3(0f, 1f, 2.5f));
-                case 4: return Rig.Chest.TransformPoint(new Vector3(0f, 2.4f, 3.4f));
-                default: return Rig.Chest.TransformPoint(new Vector3(0f, 5.3f, 2.7f));
-            }
+            if (climbRenderers.Count == 0)
+                foreach (Renderer r in GetComponentsInChildren<Renderer>())
+                    if (r is MeshRenderer && (shield == null || !r.transform.IsChildOf(shield))) climbRenderers.Add(r);
+            Bounds bounds = BossClimbs.Measure(transform, climbRenderers);
+            // Not on top of the canopy: the climb ends at the collar.
+            float collar = Rig.Chest.TransformPoint(new Vector3(0f, 5.3f, 0f)).y + 1.6f;
+            if (bounds.max.y > collar) bounds.SetMinMax(bounds.min, new Vector3(bounds.max.x, collar, bounds.max.z));
+            BossClimbs.Surface(transform, bounds, t, side, out feet, out outward);
         }
 
         public void ComboStarted()
         {
-            // Up whichever leg is nearer.
-            climbSide = player != null && Vector3.Dot(player.transform.position - transform.position, transform.right) < 0f ? -1 : 1;
             Climbed = true;
             if (Current == State.Fighting) StopAttack(); // (a stagger runs on: it ends by itself)
             Halt();
@@ -549,6 +539,7 @@ namespace SignalLost.Finale
             {
                 // Repairing: it stays put, and only now and then sends a light volley.
                 Halt();
+                if (agent.enabled && agent.isOnNavMesh) agent.velocity = Vector3.zero;
                 if (attack == null && Time.time >= nextRepairVolley)
                 {
                     nextRepairVolley = Time.time + repairVolleyEvery;

@@ -8,18 +8,21 @@ using UnityEngine.Rendering;
 namespace SignalLost.Melee
 {
     /// <summary>
-    /// The knuckles' boss combo (Adam, 12-05; docs/melee-rage.md):
+    /// The knuckles' boss combo (Adam, 12-05, reworked 12-06; docs/melee-rage.md):
     /// <list type="number">
-    /// <item>At <see cref="RageNeeded"/>+ rage stacks (75%+), the magnet pull (right click) aimed at a climbable boss
-    /// (<see cref="IBossClimb"/>, the Wasteland mech) pulls the player onto it instead of the usual pull.</item>
-    /// <item>The player stays magnetized to it. Each left click punches it and climbs higher, harder each time. Stop
-    /// punching for <see cref="grace"/> s and the grip goes: the player falls off and keeps their rage.</item>
-    /// <item>After <see cref="PunchesNeeded"/> punches, holding left and right click together slams: big damage, the boss
-    /// staggers, all rage is spent, and the player is thrown clear and lands in a ground slam.</item>
+    /// <item>With Knuckles III and <see cref="RageNeeded"/>+ rage stacks (75%+), the magnet pull (right click) aimed at
+    /// any boss or mini-boss (<see cref="IBossClimb"/>) within <see cref="startRange"/> m pulls the player onto it.</item>
+    /// <item>Right click is the grip: hold it the whole way up. Each left click punches and hops the player round the
+    /// boss (front, side, back, side) and higher. Let go of right click, or stop punching for <see cref="grace"/> s, and
+    /// the player falls off, keeping their rage.</item>
+    /// <item>After <see cref="PunchesNeeded"/> punches, holding left click too slams: the boss staggers, all rage is
+    /// spent, and the player is thrown clear and lands in a ground slam (whose kills give no rage).</item>
     /// </list>
-    /// The player can't be hurt from the pull until they land. <see cref="BossComboHud"/> prompts every step. Needs
-    /// Knuckles II (the magnet pull). Added with the rest of melee by <see cref="MeleeLoadout"/>; input comes from
-    /// <see cref="PlayerFists"/>, which also throws the punches.
+    /// Damage is a share of the boss's health whatever the knuckles or rage (8% of a stage boss's, 12% of a
+    /// mini-boss's), two fifths in the punches and the rest in the slam, and never past the end of its current phase.
+    /// The player can't be hurt from the pull until they land. On the boss the view goes third person
+    /// (<see cref="BossComboView"/>). <see cref="BossComboHud"/> prompts every step. Added with the rest of melee by
+    /// <see cref="MeleeLoadout"/>; input comes from <see cref="PlayerFists"/>, which also throws the punches.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(200)] // after the boss animates (its LateUpdate), so the player sits on this frame's pose
@@ -31,16 +34,23 @@ namespace SignalLost.Melee
         [SerializeField, Range(1, RageMeter.MaxStacks)] private int rageNeeded = 8;
         [Tooltip("Punches from the bottom of the climb to the top, before the slam.")]
         [SerializeField, Min(1)] private int punchesNeeded = 10;
-        [Tooltip("How far away the boss can be when the magnet pull starts the combo.")]
-        [SerializeField, Min(5f)] private float startRange = 45f;
+        [Tooltip("How far from the boss's surface the player can be when the magnet pull starts the combo (Adam, 12-06: 45 m felt like a teleport).")]
+        [SerializeField, Min(3f)] private float startRange = 12f;
+        [Tooltip("Knuckle tier the combo unlocks at.")]
+        [SerializeField, Range(1, 3)] private int tierNeeded = 3;
         [Tooltip("Degrees off the crosshair the boss's middle may be when the pull misses its body.")]
         [SerializeField, Min(1f)] private float aimCone = 9f;
         [SerializeField, Min(0.1f)] private float pullTime = 0.55f;
-        [Tooltip("Each punch's damage before the knuckles' and rage's multipliers; every punch after the first adds this share.")]
-        [SerializeField, Min(0f)] private float punchDamage = 12f;
+        [Tooltip("A whole combo's damage as a share of a stage boss's maximum health (no knuckle or rage bonus).")]
+        [SerializeField, Range(0.01f, 0.5f)] private float bossShare = 0.08f;
+        [Tooltip("A whole combo's damage as a share of a mini-boss's maximum health.")]
+        [SerializeField, Range(0.01f, 0.5f)] private float miniBossShare = 0.12f;
+        [Tooltip("How much of the combo's damage the punches deal between them (the slam deals the rest).")]
+        [SerializeField, Range(0f, 0.9f)] private float punchesShare = 0.4f;
+        [Tooltip("Every punch after the first is this much harder than the one before.")]
         [SerializeField, Min(0f)] private float punchRamp = 0.08f;
-        [Tooltip("The finishing slam's damage before the knuckles' and rage's multipliers.")]
-        [SerializeField, Min(0f)] private float slamDamage = 150f;
+        [Tooltip("Degrees round the boss each punch hops the player (90: front, side, back, other side).")]
+        [SerializeField] private float hopAngle = 90f;
         [Tooltip("Seconds without a punch before the player loses their grip.")]
         [SerializeField, Min(0.3f)] private float grace = 1.8f;
         [Tooltip("Seconds the slam waits to be held before the player loses their grip.")]
@@ -60,6 +70,18 @@ namespace SignalLost.Melee
         /// <summary>Share of the time left before the grip goes (1 just punched).</summary>
         public float GripLeft => Current == Step.Climbing ? Mathf.Clamp01(1f - (Time.time - lastPunch) / grace)
             : Current == Step.SlamReady ? Mathf.Clamp01(1f - (Time.time - lastPunch) / slamGrace) : 0f;
+        /// <summary>The whole combo's damage, set when it starts (a share of the boss's health, capped at its phase).</summary>
+        public float Budget { get; private set; }
+        /// <summary>How far round the boss the player has hopped (degrees from where they started), eased.</summary>
+        public float Around => climbShown * punchesNeeded * hopAngle;
+        /// <summary>Climb progress shown (0-1), eased toward the punches landed.</summary>
+        public float ClimbShown => climbShown;
+        /// <summary>Where on the boss the player started: a flat direction in the boss's own space.</summary>
+        public Vector3 StartSide => startSide;
+        public float StartRange => startRange;
+        public int TierNeeded => tierNeeded;
+        /// <summary>For automated tests (no mouse): the grip counts as held.</summary>
+        public bool AssumeGrip { get; set; }
         /// <summary>How far through holding both buttons for the slam (0-1).</summary>
         public float SlamCharge { get; private set; }
         /// <summary>When the last combo ended, how (true: slammed), and the damage it did.</summary>
@@ -76,6 +98,8 @@ namespace SignalLost.Melee
         private Vector3 pullFrom;
         private float stepStarted, lastPunch, climbShown, releasedAt, comboDamage;
         private bool queued, madeInvulnerable, invulnerableBefore;
+        private Vector3 startSide = Vector3.forward;
+        private float punchUnit;
         private LineRenderer beam;
 
         // ---------- Setup ----------
@@ -96,6 +120,7 @@ namespace SignalLost.Melee
         {
             Instance = this;
             BossComboHud.Ensure();
+            if (GetComponent<BossComboView>() == null) gameObject.AddComponent<BossComboView>();
         }
 
         private void OnDisable()
@@ -108,7 +133,7 @@ namespace SignalLost.Melee
         // ---------- Starting ----------
 
         /// <summary>Whether a combo could start now if a boss were in the crosshair (the knuckles and the rage).</summary>
-        public bool Ready => Current == Step.None && fists != null && fists.KnuckleTier >= 2 && rage != null && rage.Stacks >= rageNeeded;
+        public bool Ready => Current == Step.None && fists != null && fists.KnuckleTier >= tierNeeded && rage != null && rage.Stacks >= rageNeeded;
 
         /// <summary>
         /// The magnet pull asks first: if a climbable boss is in the crosshair and the player has the rage, the combo
@@ -131,6 +156,18 @@ namespace SignalLost.Melee
             Target = boss;
             Punches = 0;
             comboDamage = 0f;
+            // The combo's damage: a share of the boss's health, never past the end of this phase.
+            Health body = boss.Body;
+            float share = boss.IsMiniBoss ? miniBossShare : bossShare;
+            Budget = body != null ? Mathf.Min(share * body.Max, Mathf.Max(0f, body.Current - boss.PhaseFloor)) : 0f;
+            float ramp = 0f;
+            for (int i = 0; i < punchesNeeded; i++) ramp += 1f + punchRamp * i;
+            punchUnit = Budget * punchesShare / Mathf.Max(1f, ramp);
+            Transform root = (boss as Component)?.transform;
+            Vector3 side = transform.position - boss.ClimbCentre;
+            side.y = 0f;
+            if (side.sqrMagnitude < 0.01f) side = -transform.forward;
+            startSide = root != null ? root.InverseTransformDirection(side.normalized) : side.normalized;
             climbShown = 0f;
             SlamCharge = 0f;
             queued = false;
@@ -142,7 +179,7 @@ namespace SignalLost.Melee
             rage?.KeepUp();
             boss.ComboStarted();
             beam = BeamLine();
-            boss.ClimbPoint(0f, out Vector3 feet, out Vector3 outward);
+            ClimbPoint(0f, out Vector3 feet, out Vector3 outward);
             Face(outward);
             Sfx.PlayAt("chain_swish", transform.position, 0.9f, 0.6f, 25f);
             Sfx.PlayAt("hex_zap", transform.position, 0.8f, 0.7f, 25f);
@@ -156,7 +193,7 @@ namespace SignalLost.Melee
         private IBossClimb Aimed()
         {
             Vector3 from = eye.position, forward = eye.forward;
-            RaycastHit[] hits = Physics.RaycastAll(from, forward, startRange, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit[] hits = Physics.RaycastAll(from, forward, startRange + 2f, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
             {
@@ -171,7 +208,7 @@ namespace SignalLost.Melee
             {
                 if (!boss.CanBeClimbed) continue;
                 Vector3 to = boss.ClimbCentre - from;
-                if (to.magnitude > startRange) continue;
+                if (!InRange(boss)) continue;
                 float angle = Vector3.Angle(forward, to);
                 if (angle >= bestAngle) continue;
                 bestAngle = angle;
@@ -180,11 +217,43 @@ namespace SignalLost.Melee
             return best;
         }
 
+        /// <summary>
+        /// Whether the player is close enough to start a combo on <paramref name="boss"/>: within <see cref="startRange"/>
+        /// of the near side of its body (big bosses are measured from their surface, not their middle).
+        /// </summary>
+        public bool InRange(IBossClimb boss)
+        {
+            if (boss == null) return false;
+            Vector3 side = transform.position - boss.ClimbCentre;
+            side.y = 0f;
+            boss.ClimbPoint(0.3f, side, out Vector3 feet, out _);
+            Vector3 gap = feet - transform.position;
+            gap.y *= 0.5f; // height matters less: a flier overhead is still in reach
+            return gap.magnitude <= startRange;
+        }
+
+        /// <summary>The climb point at progress <paramref name="t"/>, hopping round the boss as the punches land.</summary>
+        private void ClimbPoint(float t, out Vector3 feet, out Vector3 outward)
+        {
+            Transform root = (Target as Component)?.transform;
+            Vector3 side = root != null ? root.TransformDirection(startSide) : startSide;
+            side.y = 0f;
+            side = Quaternion.AngleAxis(t * punchesNeeded * hopAngle, Vector3.up) * (side.sqrMagnitude > 0.001f ? side.normalized : Vector3.forward);
+            Target.ClimbPoint(t, side, out feet, out outward);
+        }
+
         // ---------- Input (from PlayerFists while holding) ----------
 
         /// <summary>Takes this frame's buttons while the player is on the boss.</summary>
         public void Drive(bool attackPressed, bool attackHeld, bool pullHeld)
         {
+            // Right click is the grip (Adam, 12-06): let go of it before the slam and the player falls off.
+            pullHeld |= AssumeGrip;
+            if ((Current == Step.Climbing || Current == Step.SlamReady) && !pullHeld)
+            {
+                LetGo(false, Vector3.zero);
+                return;
+            }
             if (Current == Step.Climbing && attackPressed)
             {
                 if (fists.IsBusy) queued = true;
@@ -203,8 +272,7 @@ namespace SignalLost.Melee
             if (Current != Step.Climbing || Target == null) return;
             Punches++;
             lastPunch = Time.time;
-            float damage = punchDamage * fists.DamageMultiplier * (1f + punchRamp * (Punches - 1));
-            Hit(damage, Punches == punchesNeeded);
+            Hit(punchUnit * (1f + punchRamp * (Punches - 1)), Punches == punchesNeeded);
             Target.ComboHit(Punches, punchesNeeded);
             if (Punches < punchesNeeded) return;
             Current = Step.SlamReady;
@@ -227,7 +295,7 @@ namespace SignalLost.Melee
                 return;
             }
             rage?.KeepUp();
-            Target.ClimbPoint(0f, out Vector3 start, out Vector3 outward);
+            ClimbPoint(0f, out Vector3 start, out Vector3 outward);
             switch (Current)
             {
                 case Step.Pulling:
@@ -252,9 +320,10 @@ namespace SignalLost.Melee
                 case Step.SlamReady:
                 {
                     float want = Punches / (float)punchesNeeded;
-                    climbShown = Mathf.MoveTowards(climbShown, want, Time.deltaTime * 2.2f);
-                    Target.ClimbPoint(climbShown, out Vector3 feet, out _);
+                    climbShown = Mathf.MoveTowards(climbShown, want, Time.deltaTime * 0.55f); // a visible hop to the next point
+                    ClimbPoint(climbShown, out Vector3 feet, out Vector3 facing);
                     Place(feet);
+                    Face(facing);
                     if (queued && !fists.IsBusy && Current == Step.Climbing)
                     {
                         queued = false;
@@ -284,17 +353,17 @@ namespace SignalLost.Melee
         private Vector3 Contact()
         {
             if (Target == null) return eye.position + eye.forward;
-            Target.ClimbPoint(climbShown, out Vector3 feet, out Vector3 outward);
-            return feet + Vector3.up * 1.45f - outward * 0.85f;
+            ClimbPoint(climbShown, out Vector3 feet, out Vector3 outward);
+            return feet + Vector3.up * 1.1f - outward * 0.5f;
         }
 
         private void Hit(float damage, bool heavy)
         {
             Vector3 point = Contact();
-            Target.ClimbPoint(climbShown, out _, out Vector3 outward);
+            ClimbPoint(climbShown, out _, out Vector3 outward);
             bool damaged;
             float before = Target.Body.Current;
-            using (RageMeter.As(RageMeter.KillKind.Melee)) damaged = Target.Body.TakeDamage(damage, gameObject);
+            using (RageMeter.As(RageMeter.KillKind.Melee)) damaged = Target.Body.TakeExactDamage(damage, gameObject);
             comboDamage += Mathf.Max(0f, before - Target.Body.Current);
             HitFeedback.Melee(point, outward, damaged ? HitFeedback.Result.Damaged : HitFeedback.Result.NoDamage, heavy, GaussFx.Energy);
             GaussFx.Pop(point, outward, heavy ? 1.3f : 0.7f, heavy ? 18 : 9);
@@ -309,9 +378,11 @@ namespace SignalLost.Melee
         private void Slam()
         {
             Vector3 point = Contact();
-            Target.ClimbPoint(climbShown, out Vector3 feet, out Vector3 outward);
+            ClimbPoint(climbShown, out Vector3 feet, out Vector3 outward);
             float before = Target.Body.Current;
-            using (RageMeter.As(RageMeter.KillKind.Melee)) Target.Body.TakeDamage(slamDamage * fists.DamageMultiplier, gameObject);
+            // The rest of the budget (a hair over, so a combo sized to the phase's end does end it).
+            float slam = Mathf.Max(0f, Budget - comboDamage) + 0.01f;
+            using (RageMeter.As(RageMeter.KillKind.Melee)) Target.Body.TakeExactDamage(slam, gameObject);
             comboDamage += Mathf.Max(0f, before - Target.Body.Current);
             Target.ComboSlammed();
 
@@ -337,7 +408,7 @@ namespace SignalLost.Melee
         {
             IBossClimb boss = Target;
             Vector3 outward = Vector3.zero;
-            if (boss != null && !(boss is Component c && c == null)) boss.ClimbPoint(climbShown, out _, out outward);
+            if (boss != null && !(boss is Component c && c == null)) ClimbPoint(climbShown, out _, out outward);
             if (beam != null) Destroy(beam.gameObject);
             beam = null;
             if (!finished)
@@ -370,7 +441,8 @@ namespace SignalLost.Melee
             if (landed && slamOnLanding)
             {
                 slamOnLanding = false;
-                fists.ComboLanding(Mathf.Max(0f, fallFrom - transform.position.y));
+                // The landing's kills give no rage: the combo just spent it (Adam, 12-06: it used to refill straight away).
+                using (RageMeter.NoGain()) fists.ComboLanding(Mathf.Max(0f, fallFrom - transform.position.y));
             }
             if ((landed && Time.time - releasedAt > 0.5f) || Time.time - releasedAt > 6f) EndFall();
         }

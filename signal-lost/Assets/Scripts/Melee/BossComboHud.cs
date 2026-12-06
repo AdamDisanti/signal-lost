@@ -10,9 +10,9 @@ namespace SignalLost.Melee
     /// <summary>
     /// The boss combo's prompts (<see cref="BossCombo"/>), under the crosshair, in the game's UI style:
     /// <list type="bullet">
-    /// <item>near a climbable boss with the knuckles' magnet pull: how much rage it takes, then "BOSS COMBO READY" and the
+    /// <item>near a boss with Knuckles III: how much rage it takes, then "BOSS COMBO READY", how close to get and the
     /// key to pull onto it;</item>
-    /// <item>on the boss: the punch count, the key to punch and a bar running down to when the grip goes;</item>
+    /// <item>on the boss: the punch count, hold the grip and press to punch, and a bar running down to when the grip goes;</item>
     /// <item>at the top: hold both buttons to slam, with a bar filling as they're held;</item>
     /// <item>after: the damage the combo did, or that the grip went.</item>
     /// </list>
@@ -25,6 +25,7 @@ namespace SignalLost.Melee
         private static BossComboHud instance;
 
         private CanvasGroup group;
+        private RectTransform placed;
         private Image panel, barBack, bar;
         private TextMeshProUGUI title, line;
         private float shown;
@@ -46,6 +47,7 @@ namespace SignalLost.Melee
             var root = (RectTransform)transform;
             panel = UiTheme.Panel("Combo", root, UiTheme.PanelColor, new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.9f), 0.8f);
             RectTransform p = UiTheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(560f, 104f));
+            placed = p;
             group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             title = UiTheme.Label("Title", p, 34f, RageHud.Gauss, TextAlignmentOptions.Center, FontStyles.Bold);
@@ -73,6 +75,9 @@ namespace SignalLost.Melee
             BossCombo combo = BossCombo.Instance;
             bool show = combo != null && !UiMenus.FullScreenOpen && !UiMenus.AnyOpen && Fill(combo);
             shown = Mathf.MoveTowards(shown, show ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            // Under the crosshair in first person; up out of the way of the climb in the third-person view.
+            var view = combo != null ? combo.GetComponent<BossComboView>() : null;
+            placed.anchoredPosition = new Vector2(0f, view != null && view.Showing ? 330f : -70f);
             group.alpha = shown;
         }
 
@@ -88,7 +93,7 @@ namespace SignalLost.Melee
                     return true;
                 case BossCombo.Step.Climbing:
                     Set($"BOSS COMBO  {combo.Punches} / {combo.PunchesNeeded}",
-                        $"<b>{punch}</b> punch to climb higher!", RageHud.Gauss, combo.GripLeft,
+                        $"Hold <b>{magnet}</b> to grip, <b>{punch}</b> to punch higher!", RageHud.Gauss, combo.GripLeft,
                         combo.GripLeft > 0.35f ? RageHud.Gauss : UiTheme.Warning);
                     return true;
                 case BossCombo.Step.SlamReady:
@@ -102,7 +107,7 @@ namespace SignalLost.Melee
             if (since < 2.2f)
             {
                 if (combo.LastFinished) Set("COMBO SLAM!", $"{combo.LastDamage:0} damage", UiTheme.Accent, 0f, UiTheme.Accent);
-                else Set("LOST YOUR GRIP", "Keep punching to stay on", UiTheme.Warning, 0f, UiTheme.Warning);
+                else Set("LOST YOUR GRIP", $"Keep holding <b>{magnet}</b> and keep punching to stay on", UiTheme.Warning, 0f, UiTheme.Warning);
                 return true;
             }
             if (combo.Current != BossCombo.Step.None) return false;
@@ -110,20 +115,21 @@ namespace SignalLost.Melee
             // Near a boss you could climb: what it takes, or that it's ready.
             PlayerFists fists = combo.GetComponent<PlayerFists>();
             RageMeter rage = combo.GetComponent<RageMeter>();
-            if (fists == null || fists.KnuckleTier < 2 || rage == null) return false;
+            if (fists == null || fists.KnuckleTier < combo.TierNeeded || rage == null) return false;
             IBossClimb boss = BossClimbs.Nearest(combo.transform.position, PromptRange);
             if (boss == null || !boss.CanBeClimbed) return false;
             if (rage.Stacks >= combo.RageNeeded)
             {
                 var gear = combo.GetComponent<PlayerGear>();
                 bool fistsOut = gear == null || gear.InHand == PlayerGear.Held.Fists;
-                string how = fistsOut ? $"Aim at {boss.ClimbName}: <b>{magnet}</b> magnet pull"
-                    : $"<b>{KeyBindings.Hint("swap")}</b> fists, then <b>{magnet}</b> at {boss.ClimbName}";
+                string how = !fistsOut ? $"<b>{KeyBindings.Hint("swap")}</b> fists, then hold <b>{magnet}</b> at {boss.ClimbName}"
+                    : combo.InRange(boss) ? $"Aim at {boss.ClimbName}: hold <b>{magnet}</b> magnet pull"
+                    : $"Get within {combo.StartRange:0} m of {boss.ClimbName}";
                 Set("BOSS COMBO READY", how, Color.Lerp(RageHud.Gauss, Color.white, pulse * 0.5f), 1f, RageHud.Gauss);
                 return true;
             }
             if (rage.Stacks == 0) return false;
-            Set($"RAGE {rage.Stacks} / {combo.RageNeeded}", "Fight the robots to build rage for a boss combo",
+            Set($"RAGE {rage.Stacks} / {combo.RageNeeded}", "Defeat enemies to build rage for a boss combo",
                 new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.8f), rage.Stacks / (float)combo.RageNeeded,
                 new Color(0.45f, 0.55f, 0.7f));
             return true;
