@@ -117,6 +117,7 @@ namespace SignalLost.Enemies.Desert
         [SerializeField] private Transform plume;
         [SerializeField] private Renderer[] nozzleRenderers = new Renderer[0];
         [SerializeField] private Material sparkMaterial;
+        [Tooltip("Unused since 12-05: the engine's smoke is voxel smoke (ParticleBurst). Kept so the builder's check still passes.")]
         [SerializeField] private Material smokeMaterial;
 
         private State state = State.Stalk;
@@ -504,7 +505,9 @@ namespace SignalLost.Enemies.Desert
                 nextPuff = Time.time + 0.12f;
                 Vector3 nozzle = thruster != null ? thruster.position : transform.position + Vector3.up;
                 if (sparkMaterial != null) ImpactFlash.Spawn(sparkMaterial, nozzle + Random.insideUnitSphere * 0.4f, 0.3f, 0.1f);
-                if (smokeMaterial != null) ImpactFlash.Spawn(smokeMaterial, nozzle + Vector3.up * 0.5f + Random.insideUnitSphere * 0.3f, 0.8f, 0.5f);
+                // Voxel smoke, like all the game's smoke (12-05), in the old smoke flash's grey.
+                ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, nozzle + Vector3.up * 0.5f + Random.insideUnitSphere * 0.3f, Vector3.up, 2, 0.8f, 1.2f, 30f,
+                    new Color(0.26f, 0.25f, 0.24f, 0.8f));
             }
         }
 

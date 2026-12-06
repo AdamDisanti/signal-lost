@@ -399,25 +399,24 @@ namespace SignalLost.Effects
 
         private void BuildSmoke(float r, float h, float rise, Vector3 offset, bool trailing)
         {
-            float puff = Mathf.Clamp(r * 1.4f + 0.4f, 0.4f, 3f);
-            ParticleSystem smokeSystem = NewSystem("Smoke", EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke), 90, 0,
+            // Voxel smoke (12-05): unrotated blocks that pop in, swell as they rise and shrink away. A cube fills its whole
+            // size, so the blocks are smaller than the soft puffs they replaced.
+            float puff = Mathf.Clamp(r * 1.4f + 0.4f, 0.4f, 3f) * 0.65f;
+            ParticleSystem smokeSystem = NewSystem("Smoke", EffectMaterials.PlainVoxelSmoke(), 90, 0,
                 Mathf.Clamp((3f + 7f * r) * smokeAmount * 2f, 1f, 30f), puff);
             smokeSystem.transform.localPosition = offset;
             var main = smokeSystem.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(trailing ? 0.2f : rise * 0.25f, trailing ? 0.6f : rise * 0.45f);
             main.startSize = new ParticleSystem.MinMaxCurve(puff * 0.8f, puff * 1.2f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = smokeColor;
+            main.startRotation = 0f;
+            main.startColor = EffectMaterials.VoxelSmokeColour(smokeColor);
             main.gravityModifier = -0.04f; // keeps drifting up
             UpCone(smokeSystem, r * 0.6f, 10f);
-            SizeOverLife(smokeSystem, new Keyframe(0f, 0.5f), new Keyframe(1f, 1.9f));
-            ColorOverLife(smokeSystem, Fade(0.15f, 1f));
-            var spin = smokeSystem.rotationOverLifetime;
-            spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            SizeOverLife(smokeSystem, EffectMaterials.VoxelSmokeSize(1.8f).keys);
+            ColorOverLife(smokeSystem, EffectMaterials.VoxelSmokeAge());
             Noise(smokeSystem, 0.35f, 0.6f, 0.4f);
-            SetupRenderer(smokeSystem, ParticleSystemRenderMode.Billboard, 0).sortMode = ParticleSystemSortMode.OldestInFront;
+            EffectMaterials.MakeVoxelSmoke(SetupRenderer(smokeSystem, ParticleSystemRenderMode.Mesh, 0));
             longestLife = Mathf.Max(longestLife, 2.8f);
         }
 

@@ -40,6 +40,27 @@ Cindermaw's smoke clouds are blocky voxel smoke. `SmokeCloud` (in `BossFx.cs`) e
 - **Settings:** `Tint`, `Under-glow` colour and strength, `Face Shading`.
 - **Size:** the blocks are a fifth to two fifths of the cloud's radius. In the kart fight Cindermaw's clouds are three times their duel size (smokescreens about 16 m across in radius), so they show across the field.
 
+### Voxel smoke everywhere (12-05)
+
+Lawson: "update all smoke effects in the game to also be in the voxel style". All smoke now uses the same cube particles and shader. `EffectMaterials` holds the shared pieces:
+
+- `MakeVoxelSmoke(renderer)` turns a particle renderer into world-aligned cubes, sorted by distance, with no shadows.
+- `VoxelSmokeSize`, `VoxelSmokeAge` and `VoxelSmokeColour` give the size and colour over life, and lift a soft-smoke colour to a block colour. Solid faces read much darker than soft puffs, so dark greys are lifted towards a mid grey and made mostly opaque.
+- `PlainVoxelSmoke()` is the material without the under-glow, for ordinary smoke. Only Cindermaw's clouds over the lava keep the warm glow. Without this, the bottom faces showed as orange stripes in the meadow.
+
+Where it is used:
+
+| Smoke | Where | Change |
+| --- | --- | --- |
+| Fire smoke | `FireEffect` (and so `FireZone`, burning oil, fires on enemies) | Smoke column is cube particles |
+| Burst smoke | `ParticleBurst.Kind.Smoke` (and explosions) | Cube particles, about 30 % more and smaller |
+| Meadow fires and the wreck plume | `Campfire`, `ElectricalFire`, `SmokePlume` prefabs | Converted in place by **Signal Lost > Tutorial > Voxelize Meadow Smoke** (`MeadowAssetBuilder.VoxelizeSmoke`); they use `TutorialMeadow/Effects/VoxelSmokePlain.mat` |
+| Jug Possum's trail | `JugPossum.cs` | The trail renderer is now a stream of blocks left behind as it runs |
+| Burnout's exhaust | `Burnout.cs` | Burst smoke from the nozzle instead of a soft flash (its `smokeMaterial` field is no longer used) |
+| Title screen | `MainMenuScreen.cs` | The drifting puffs are square blocks on an 8 px grid |
+
+Sand, dust, mist, steam and water spray are not smoke and stay soft.
+
 ## See also
 
 - [Desert revamp](desert-revamp.md): where they are used and how they were checked.

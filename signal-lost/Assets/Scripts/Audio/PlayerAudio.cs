@@ -216,8 +216,8 @@ namespace SignalLost.Audio
                 if (blast) lastFullShot = -99f;
                 Sfx.PlayAt(blast ? "laser_blast" : "bolt_impact", where, blast ? 0.95f : 0.65f, Random.Range(0.95f, 1.05f), blast ? 70f : 35f);
             }
-            foreach (LaserBolt bolt in FindObjectsByType<LaserBolt>())
-                bolts[bolt] = bolt.transform.position;
+            IReadOnlyList<LaserBolt> live = LaserBolt.Live;
+            for (int i = 0; i < live.Count; i++) bolts[live[i]] = live[i].transform.position;
         }
 
         // ---------- Footsteps, jumping, landing ----------

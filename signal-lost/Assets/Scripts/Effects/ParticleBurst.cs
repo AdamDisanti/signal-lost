@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 namespace SignalLost.Effects
 {
     /// <summary>
-    /// One-shot particle bursts built in code, for hits and attacks: a spray of sand, a puff of smoke, a shower of
+    /// One-shot particle bursts built in code, for hits and attacks: a spray of sand, a puff of voxel smoke, a shower of
     /// sparks, a fireball, falling water droplets and drifting water mist. Uses the same textures and materials as
     /// <see cref="FireEffect"/>.
     ///
@@ -32,6 +32,15 @@ namespace SignalLost.Effects
             float cone = Mathf.Clamp(spread, 0f, 89f);
             Vector2 lifetime = Lifetime(kind);
             Color tint = color ?? DefaultColor(kind);
+            // Smoke is voxel blocks (12-05): solid-ish cubes, unrotated so they line up, a little smaller than the soft
+            // puffs they replace (a cube fills its whole size) and a few more of them.
+            bool voxel = kind == Kind.Smoke;
+            if (voxel)
+            {
+                tint = EffectMaterials.VoxelSmokeColour(tint);
+                size *= 0.75f;
+                count = Mathf.CeilToInt(count * 1.3f);
+            }
             var emit = new ParticleSystem.EmitParams();
             count = Mathf.Max(1, count);
             for (int i = 0; i < count; i++)
@@ -56,7 +65,7 @@ namespace SignalLost.Effects
                 emit.velocity = heading * Random.Range(speed * 0.55f, speed);
                 emit.startSize = Random.Range(size * 0.6f, size);
                 emit.startLifetime = Random.Range(lifetime.x, lifetime.y);
-                emit.rotation = Random.Range(0f, 360f);
+                emit.rotation = voxel ? 0f : Random.Range(0f, 360f);
                 emit.startColor = tint;
                 system.Emit(emit, 1);
             }
@@ -150,10 +159,11 @@ namespace SignalLost.Effects
                     renderer.sortingOrder = 0;
                     break;
                 case Kind.Smoke:
-                    renderer.sharedMaterial = EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke);
+                    // Voxel smoke: blocks that pop in, swell as they rise and shrink away (12-05).
+                    EffectMaterials.MakeVoxelSmoke(renderer);
                     main.gravityModifier = -0.08f;
-                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2f));
-                    colorOverLife.color = Fade(0.1f, 0.4f);
+                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelSmokeSize(1.6f));
+                    colorOverLife.color = EffectMaterials.VoxelSmokeAge();
                     Drag(system, 2.5f);
                     renderer.sortingOrder = 0;
                     break;

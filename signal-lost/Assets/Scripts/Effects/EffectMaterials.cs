@@ -43,6 +43,74 @@ namespace SignalLost.Effects
             return AlphaBlended(Look.Smoke);
         }
 
+        private static Material plainVoxelSmoke;
+
+        /// <summary>Under-glow strength of <see cref="PlainVoxelSmoke"/>: none; ordinary smoke has no lava under it (the warm faces read as orange stripes).</summary>
+        public const float PlainUnderGlow = 0f;
+
+        /// <summary>
+        /// The Voxel Smoke material without the under-glow, for ordinary smoke (fires, bursts, wrecks). The full warm
+        /// glow of <see cref="VoxelSmoke"/> is for Cindermaw's clouds over the lava.
+        /// </summary>
+        public static Material PlainVoxelSmoke()
+        {
+            if (plainVoxelSmoke != null) return plainVoxelSmoke;
+            Material source = VoxelSmoke();
+            if (!source.HasProperty("_UnderGlowStrength")) return plainVoxelSmoke = source;
+            plainVoxelSmoke = new Material(source) { name = "Voxel Smoke (plain)", hideFlags = HideFlags.DontSave };
+            plainVoxelSmoke.SetFloat("_UnderGlowStrength", PlainUnderGlow);
+            return plainVoxelSmoke;
+        }
+
+        private static Mesh voxelCube;
+
+        /// <summary>The cube every voxel smoke particle is drawn with (Unity's built-in one, so builds keep it).</summary>
+        public static Mesh VoxelCube => voxelCube != null ? voxelCube : voxelCube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+
+        /// <summary>
+        /// Turns a particle renderer into voxel smoke (12-05; Lawson: "update all smoke effects in the game to also be in
+        /// the voxel style"): world-aligned cubes on the Voxel Smoke material, sorted by distance, no shadows. Pair it with
+        /// <see cref="VoxelSmokeSize"/>, <see cref="VoxelSmokeAge"/> and <see cref="VoxelSmokeColour"/>, and start the
+        /// particles unrotated, so the blocks line up like voxels.
+        /// </summary>
+        public static ParticleSystemRenderer MakeVoxelSmoke(ParticleSystemRenderer renderer, Material material = null)
+        {
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = VoxelCube;
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.sharedMaterial = material != null ? material : PlainVoxelSmoke();
+            renderer.sortMode = ParticleSystemSortMode.Distance;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return renderer;
+        }
+
+        /// <summary>Size over a voxel smoke block's life: it pops in, swells as it rises, then shrinks away to nothing
+        /// (blocks dwindle rather than fade).</summary>
+        public static AnimationCurve VoxelSmokeSize(float swell = 1.35f) => new AnimationCurve(
+            new Keyframe(0f, 0.3f), new Keyframe(0.12f, 1f), new Keyframe(0.6f, swell), new Keyframe(0.85f, swell * 0.7f), new Keyframe(1f, 0f));
+
+        /// <summary>Colour over a voxel smoke block's life: darkest when fresh, paling as it ages; it stays solid.</summary>
+        public static Gradient VoxelSmokeAge()
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(new Color(0.75f, 0.72f, 0.7f), 0f), new GradientColorKey(Color.white, 0.5f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            return gradient;
+        }
+
+        /// <summary>
+        /// A smoke colour made for soft sprites, made for blocks: lifted towards a mid grey (solid faces read much darker
+        /// than soft puffs, so the old dark greys came out nearly black) and most of the way to opaque.
+        /// </summary>
+        public static Color VoxelSmokeColour(Color soft)
+        {
+            Color grey = Color.Lerp(soft, new Color(0.62f, 0.6f, 0.58f), 0.6f);
+            return new Color(grey.r, grey.g, grey.b, Mathf.Lerp(soft.a, 1f, 0.75f));
+        }
+
         public static Texture2D Texture(Look look)
         {
             switch (look)
