@@ -24,3 +24,12 @@ Back to [Home](../Home.md). The player and the gameplay systems shared by every 
 
 - [Fire effect](../fire-effect.md): the reusable particle fire and the sand, smoke and spark bursts.
 - [Sound effects](../sound-effects.md): the self-starting audio system.
+- [Liquid effects](../liquid-effects.md): the molten lava and fluid puddle shaders, and the voxel smoke used for every smoke in the game.
+
+## Cutscenes
+
+- [Cutscenes](../cutscenes.md): the reusable drone-footage cutscene system, and the tutorial crash, the boss intro and the ending built with it.
+
+## Performance
+
+- [Performance](../performance.md): the optimisation pass (HUD garbage, VSync, scene searches) and how to measure frame times.

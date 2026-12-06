@@ -19,6 +19,17 @@ Ask testers to send back `tutorial-times.csv` after finishing the demo. It holds
 
 The build script (`Editor/DemoBuild.cs`) also sets the product name ("Signal Lost"), version (0.1.0-demo), app id (com.signallost.demo) and a resizable full-screen window.
 
+## The full game, for team playtests (12-06)
+
+**Signal Lost > Build** also has a full-game build:
+
+| Menu item | Output (in `signal-lost/Builds/`) | Batch method |
+| --- | --- | --- |
+| **Mac Full Game (playtest)** | `MacFull/Signal Lost Playtest.app` and `SignalLostPlaytest-Mac.zip` | `SignalLost.Editor.DemoBuild.MacFullGameBatch` |
+| **Windows Full Game (playtest, .exe)** | `WindowsFull/Signal Lost Playtest.exe` and `SignalLostPlaytest-Windows.zip` | `SignalLost.Editor.DemoBuild.WindowsFullGameBatch` |
+
+It holds the title screen and every island in story order: the tutorial meadow, the Crystal Caves, the Mudlands, the Desert Dunes and the Wasteland. The version is `0.2.0-playtest`. The boats sail between the islands, and the testing tools stay in the build. Both builds need the same Unity modules as the demo. How the team uses the build is in [playtest](playtest.md).
+
 ## Mac: Apple silicon or universal
 
 Mac builds are universal (Apple silicon and Intel) when Burst's `llvm-lipo` tool can run. On this machine's Unity install it shipped without its executable bit, so builds are **Apple silicon only** (the Console says so). To get universal builds, run once:
