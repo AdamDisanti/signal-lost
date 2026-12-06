@@ -500,8 +500,16 @@ namespace SignalLost.Story
             Signal(cavendish, false);
             // The boat at the south-west dock sails to the next island, the Crystal Caves, from now on (islands 11-07; final order 12-05).
             SignalLost.Progression.StageProgress.ClearStage(SignalLost.Progression.StageProgress.Tutorial, SignalLost.Progression.StageProgress.CrystalCaves);
+            float time = Timer.Finish(); // the playtest time is still saved (tutorial-times.csv)
+            // 12-06: the "Thanks for playing" card only ends the two-scene demo build. In the full game (and in the
+            // editor, where every island is in Build Settings) the story carries on by boat to the Crystal Caves.
+            if (Application.CanStreamedLevelBeLoaded(SignalLost.Progression.StageProgress.CrystalCaves))
+            {
+                GameplayOverlay.Instance.SetQuest("Set Sail", "Chief Toad defeated! Take the boat at the dock past camp to the Crystal Caves.", true);
+                return;
+            }
             GameplayOverlay.Instance.SetQuest(ToadTitle, "Chief Toad defeated. Thanks for playing the demo! The boat at the dock past camp can take you to the next island.", true);
-            DemoEndCard.Show(Timer.Finish(), Timer.Deaths);
+            DemoEndCard.Show(time, Timer.Deaths);
         }
 
         private void OnRespawned()

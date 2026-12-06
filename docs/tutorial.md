@@ -156,3 +156,7 @@ These are recorded in [design](design.md#tutorial-overhaul-meeting-notes-10-22-2
 
 - The opening is first-person only. Cavendish slides and bobs because he has no rig.
 - Balance of the Chief Toad in the tutorial (750 HP plus frogs) needs play-testing.
+
+## The end card: demo build only (12-06)
+
+After Cavendish's wrap-up, the "Thanks for playing" card only shows when the Crystal Caves scene isn't in the build: that is the two-scene demo build. In the editor and the full game, the quest becomes "Set Sail" and points to the boat to the Crystal Caves. The completion time is saved to `tutorial-times.csv` either way. `TutorialStorySmoke` checks whichever case applies.
