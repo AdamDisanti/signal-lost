@@ -549,6 +549,57 @@ Each job ends with a report to Cavendish. He pays scrap, and Eugene restocks if 
   - **Pictures:** the flood from above and low, the smoke, the sump oil, a spilled fuel pool and the worm's lava lake.
   - **Not played by hand:** whether the slalom feels fair at speed, and how the smoke reads mid-fight.
 
+### Fry-Up du Jour reworked, 12-06
+
+Lawson asked for the following changes:
+- No bacon: "have them only cook the egg".
+- An egg that is "not fully solid", with "a level of elasticity".
+- No egg falling out of the pan "without going over the top".
+- A longer cook.
+- A cooked level that is "more obvious".
+- An easier pan, so that losing the egg is not the main challenge.
+
+What changed (`CookingStation`, `FoodItem`, the new `EggJelly`):
+- **One egg.** It is one of Briarwing's, so it is 1.45 times the size of a hen's egg (about 19 cm across), cracked into the middle of the pan. The bacon is gone: no 1 key and no reminder. E serves at any time. The cactus bacon models stay in the project, unused.
+- **Soft.** The egg's physics is still one thin slab, which stays stable in a tilting pan. Its meshes flex on springs driven by how the egg is pushed:
+  - the white sloshes behind when the pan moves under it, and the yolk sways like jelly;
+  - a landing squashes it flat and sends a ripple across the white;
+  - it flops as it turns over in a toss.
+  
+  A raw egg is loose and slow to settle. It stiffens as it cooks.
+- **Only over the rim.** The pan's colliders now follow the model:
+  - a round floor;
+  - 24 overlapping panels up the curve to the lip;
+  - an invisible guard a little above the lip.
+  
+  The old pan had a square floor and a ring of 16 walls leaning inwards, with gaps between them along the floor where the egg slipped out.
+- **Longer.**
+
+  | | Before | Now |
+  |---|---|---|
+  | A side sets after | about 7 s | about 20 s |
+  | Perfect for | - | about 7 s after setting |
+  | Then | - | browns for about 7 s, then burns |
+  | Serves itself at | 90 s | 150 s |
+
+  Cavendish calls "flip it" the first time the down side sets while the top is still raw.
+- **Obvious doneness:**
+  - Each side now shades smoothly with its heat: glassy grey, clouding white (top) or golden (underside), browning, then black. Before, it jumped between three colours.
+  - Two bars sit above the control strip, one per side ("Bottom" and "Yolk side"). Each has a raw part shaded from grey to set, a green PERFECT band, an amber browning band and a red burnt band.
+  - A white needle on each bar marks the side's heat. It pulses on the side in the pan, which is also flagged with a triangle.
+  - Each bar names its side's state: Raw, Setting, PERFECT, Browning or BURNT.
+  - The egg's four shapes (Raw, Half, Done, Burnt) still change as before.
+- **Easier pan:**
+  - The mouse tilts the pan by 0.035 degrees per pixel (was 0.09), up to 24 degrees (was 38).
+  - The pan eases towards where the mouse puts it, and turns at up to 90 degrees a second (was 200).
+  - The egg grips a little more (friction 0.12 to 0.16, was 0.06 to 0.08).
+  - Flipping is now **Space** or the left mouse button, not a flick of the mouse, so a quick hand no longer throws the egg.
+- **Score** out of ten from both sides:
+  - Each side scores 1 if it is set and perfect.
+  - It scores up to 0.5 while still raw, falls to 0.4 as it browns and drops to 0.1 once burnt.
+  - A dropped egg scores 1 (the floor).
+- **Not checked:** playing it by hand, and so whether the softness reads well at the cooking camera's distance and whether 20 s a side feels right. Results of the Play Mode smoke are under "Checked" in [design.md](design.md#desert-boss-rework-12-06).
+
 ## Open questions for Lawson
 
 - **Desert upgrades:** which 3-4 upgrades Eugene sells in the desert, one per act (deferred on 11-23).

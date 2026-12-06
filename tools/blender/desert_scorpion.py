@@ -39,12 +39,14 @@ def build():
     b.material("Basalt", srgb(70, 60, 58), rough=0.85)
     b.material("Shard", srgb(150, 104, 70), rough=0.7)
     # The cracks: in Unity this becomes the flowing-oil shader; here it glows so the previews show the veins.
-    b.material("Oil", srgb(18, 14, 14), rough=0.08, metal=0.2, emit=srgb(255, 140, 40), strength=1.2)
+    b.material("Oil", srgb(18, 14, 14), rough=0.08, metal=0.2, emit=srgb(60, 220, 255), strength=1.2)
     b.material("Obsidian", srgb(22, 18, 26), rough=0.15)
     b.material("Tank", srgb(214, 210, 200), rough=0.45, metal=0.5)
     b.material("Stripe", srgb(234, 110, 30), rough=0.5, metal=0.3)
     b.material("Eye", srgb(255, 180, 60), emit=srgb(255, 170, 50), strength=4.0)
     b.material("Drip", srgb(30, 20, 14), rough=0.05, emit=srgb(255, 140, 40), strength=0.6)
+    # Neon conductors (12-06): electric cyan in the previews; Unity drives the colour by phase.
+    b.material("Neon", srgb(120, 250, 255), rough=0.3, emit=srgb(80, 240, 255), strength=6.0)
 
     # ------------------------------------------------------------ skeleton
     b.bone("Root", (0, 0, 0))
@@ -137,6 +139,25 @@ def build():
     b.spike("Sting", sting_base, (sting_tip - sting_base).normalized(), (sting_tip - sting_base).length * 1.05, 0.28,
             "Obsidian", n=6, segments=2, bend=tuple(tip_dir * 0.35), bone="Stinger")
     b.blob("StingDrip", sting_tip, (0.07, 0.07, 0.12), "Drip", subdiv=1, bone="Stinger")
+    # The storm forge (12-06): neon conductor spines along the back and tail, a coil ring round the stinger bulb, and
+    # arc prongs on each pincer (the "Neon" material; Unity tints it by phase).
+    for i, y in enumerate([-1.6, -1.05, -0.5, 0.05]):
+        b.spike("Conductor%d" % i, (0, y, 2.25), (0, 0.15, 1), 0.85 - 0.1 * (i % 2), 0.07, "Neon", n=4,
+                chain=body_chain, blend=0.5)
+    for i in range(1, TAIL_SEGMENTS, 2):
+        p, q = TAIL_PTS[i], TAIL_PTS[i + 1]
+        d = (q - p).normalized()
+        top = d.cross(X).normalized()
+        if top.z < 0:
+            top = -top
+        b.spike("TailConductor%d" % i, p.lerp(q, 0.3) + top * radii[i] * 0.9, top - d * 0.2, 0.35, 0.05, "Neon", n=4,
+                bone="Tail%d" % (i + 1))
+    for k in range(3):
+        c = end + tip_dir * (0.15 + 0.25 * k)
+        w = 1.36 - 0.12 * k
+        across = tuple(tip_dir.cross(X).normalized())
+        b.loft("StingCoil%d" % k, [(tuple(c - tip_dir * 0.05), w, w, X, across), (tuple(c + tip_dir * 0.05), w, w, X, across)],
+               X, Z, 12, 2.0, "Neon", bone="Stinger")
 
     # ------------------------------------------------------------ pincers
     for side, s in (("L", 1), ("R", -1)):
@@ -382,6 +403,89 @@ def animate(b):
     keys += [(66, M({"Pivot": (0, -720, 0)}, tail(LOW, 0))), (86, {"Pivot": (0, -720, 0)})]
     b.clip("InfernoSpin", keys, events={"hit_start": 16, "hit_end": 60})
 
+    # ---- the storm forge (12-06): lightning moves for every phase (docs/desert-boss-rework.md)
+    # Arc slam: rears right up on its back legs, claws spread high and crackling, then hammers both pincers down.
+    rear = M({"Root@": (0, 0.9, 0.3), "Pivot": (-30, 0, 0), "Body": (-8, 0, 0), "MandL": (0, 34, 0), "MandR": (0, -34, 0)},
+             sym({"ArmL": (-38, 30, 40), "ForeL": (-50, 10, 14), "ClawL": (-36, 0, 0), "FingerL": (0, 46, 0),
+                  "Leg1AL": (0, 0, 30), "Leg2AL": (0, 0, 22)}), tail(COCKED, 0, wave=4, phase=0))
+    slam = M({"Root@": (0, -0.4, 0.9), "Pivot": (16, 0, 0), "Body": (8, 0, 0)},
+             sym({"ArmL": (34, -16, -16), "ForeL": (30, -6, 0), "ClawL": (24, 0, 0), "FingerL": (0, -4, 0),
+                  "Leg1AL": (0, 0, -12)}), tail(COCKED, 0))
+    b.clip("ArcSlam", [(0, {}), (14, rear), (22, M(rear, {"Pivot": (-34, 0, 0), "Root@": (0, 1.05, 0.2)})),
+                       (26, M(rear, {"FingerL": (0, 20, 0), "FingerR": (0, -20, 0)})), (30, slam),
+                       (34, M(slam, {"Root@": (0, -0.5, 1.0)})), (44, slam), (64, {})],
+           events={"charge": 14, "slam": 30, "free": 48})
+
+    # Static lance: braces low, the tail coils and pulls back, the stinger shivers as it charges, then it thrusts its
+    # whole body forward and the stinger snaps level to fire.
+    brace = M({"Root@": (0, -0.25, -0.3), "Pivot": (-4, 0, 0)}, sym({"ArmL": (10, 30, -8), "ForeL": (14, 20, 0),
+                                                                     "Leg1AL": (0, 0, -10), "Leg2AL": (0, 0, -10)}))
+    aim = M(brace, tail(profile(70, 175, 0.7, tip=170)))
+    keys = [(0, {}), (12, M(brace, tail(COCKED)))]
+    for k, f in enumerate(range(16, 41, 4)):
+        keys.append((f, M(aim, {"Stinger": (-8 + 6 * (k % 2), 3 * (1 if k % 2 else -1), 0)},
+                          {"Root@": (0, -0.25 - 0.02 * k, -0.3 - 0.03 * k)})))
+    fire = M({"Root@": (0, -0.15, 0.7), "Pivot": (8, 0, 0)}, sym({"ArmL": (6, 40, -6), "ForeL": (8, 24, 0)}),
+             tail(profile(82, 178, 0.6, tip=176)), {"Stinger": (10, 0, 0)})
+    keys += [(44, fire), (50, M(fire, {"Stinger": (16, 0, 0)})), (58, fire), (76, {})]
+    b.clip("StaticLance", keys, events={"charge": 16, "fire": 44, "free": 60})
+
+    # Conduit: lifts the tail high, then plunges the stinger into the ground ahead and holds it there, juddering as the
+    # current pours out; tears it free at the end.
+    plunge = M({"Pivot": (20, 0, 0), "Body": (8, 0, 0), "Root@": (0, -0.3, 0.5)}, tail(STAB),
+               sym({"ArmL": (20, 30, -20), "ForeL": (20, 10, 0), "FingerL": (0, 40, 0)}))
+    keys = [(0, {}), (14, M(cock, {"Root@": (0, 0.25, -0.4)})), (18, M(cock, {"Stinger": (-18, 0, 0)})), (22, plunge)]
+    for k, f in enumerate(range(26, 67, 5)):
+        keys.append((f, M(plunge, {"Root@": (0.03 * (1 if k % 2 else -1), -0.3, 0.5), "Body": (8 + 2 * (k % 2), 0, 2 * (1 if k % 2 else -1)),
+                                   "MandL": (0, 20 + 12 * (k % 2), 0), "MandR": (0, -20 - 12 * (k % 2), 0)})))
+    keys += [(72, M(plunge, {"Pivot": (10, 0, 0), "Stinger": (-20, 0, 0)})), (78, cock), (96, {})]
+    b.clip("Conduit", keys, events={"plunge": 22, "pulse": [32, 44, 56], "release": 70})
+
+    # Thunder charge: digs its claws in and lowers its head like a bull, legs scraping, then lunges (the code drives the
+    # run; the Run clip plays while it charges). ChargeSkid: digs in to stop, sliding, claws thrown out.
+    lower = M({"Root@": (0, -0.35, 0), "Pivot": (12, 0, 0), "Body": (6, 0, 0)},
+              sym({"ArmL": (16, -24, -12), "ForeL": (10, -20, 0), "ClawL": (6, 0, 0), "FingerL": (0, 30, 0)}),
+              tail(COCKED, 0))
+    keys = [(0, {}), (10, lower)]
+    for k, f in enumerate((14, 20, 26, 32)):
+        g = gait(math.pi * k, 10, 22)
+        keys.append((f, M(lower, {kk: v for kk, v in g.items() if kk.startswith("Leg1") or kk.startswith("Leg2")},
+                          {"Root@": (0, -0.35, -0.1 * (k % 2))})))
+    keys += [(38, M(lower, {"Root@": (0, -0.4, 0.4)}))]
+    b.clip("ChargeWind", keys, events={"go": 38})
+    skid = M({"Root@": (0, -0.2, -0.5), "Pivot": (-14, 16, 8), "Body": (-6, 0, 0)},
+             sym({"ArmL": (20, 50, -10), "ForeL": (20, 20, 0), "FingerL": (0, 40, 0), "Leg1AL": (0, 20, -14),
+                  "Leg2AL": (0, 20, -14)}), tail(LOW, -40, wave=6, phase=1))
+    b.clip("ChargeSkid", [(0, M(lower, {"Root@": (0, -0.4, 0.5)})), (6, skid), (16, M(skid, {"Pivot": (-8, 22, 4)})),
+                          (30, M(skid, {"Pivot": (-4, 10, 2)})), (46, {})], events={"free": 30})
+
+    # Storm call: claws wide, it rears and raises the tail straight up as a lightning rod; the stinger whips to aim
+    # each wave (three strikes), the whole body flinching as each lands.
+    call = M({"Root@": (0, 0.6, 0), "Pivot": (-20, 0, 0)}, sym({"ArmL": (-30, 50, 40), "ForeL": (-40, 20, 10),
+                                                                 "FingerL": (0, 46, 0)}), tail(UP))
+    keys = [(0, {}), (16, call), (22, M(call, {"Stinger": (-36, 0, 0)}))]
+    for k, f in enumerate((30, 48, 66)):
+        keys += [(f - 4, M(call, tail(UP, 14 * (1 if k % 2 else -1)), {"Stinger": (-36, 0, 0)})),
+                 (f, M(call, {"Root@": (0, 0.45, 0), "Pivot": (-14, 0, 0), "Stinger": (-10, 0, 0)},
+                       {"MandL": (0, 36, 0), "MandR": (0, -36, 0)}))]
+    keys += [(74, call), (92, {})]
+    b.clip("StormCall", keys, events={"raise": 16, "strike": [30, 48, 66], "free": 76})
+
+    # Overcharge: hunkers flat, claws and legs spread on the ground, the whole body shuddering harder and harder as it
+    # pours current into the floor, then a final convulsion.
+    flat = M({"Root@": (0, -0.55, 0), "Pivot": (6, 0, 0)},
+             sym({"ArmL": (26, 40, -24), "ForeL": (24, 10, 0), "ClawL": (16, 0, 0), "FingerL": (0, 40, 0)}),
+             sym({"Leg%dAL" % i: (0, 0, -18) for i in range(1, 5)}), tail(LOW, 0))
+    keys = [(0, {}), (14, flat)]
+    for k, f in enumerate(range(18, 59, 3)):
+        a = 0.6 + 0.12 * k
+        sgn = 1 if k % 2 else -1
+        keys.append((f, M(flat, {"Root@": (0.02 * a * sgn, -0.55 + 0.02 * a, 0), "Pivot": (6 + a * sgn, a * sgn, a * sgn),
+                                 "MandL": (0, 20 + 8 * a, 0), "MandR": (0, -20 - 8 * a, 0)},
+                          tail(LOW, 6 * sgn, wave=a, phase=k))))
+    keys += [(62, M(flat, {"Root@": (0, -0.1, 0), "Pivot": (-12, 0, 0)}, tail(COCKED))), (84, {})]
+    b.clip("Overcharge", keys, events={"charge": 14, "shock": 60, "free": 66})
+
     hit = M({"Root@": (0, 0.1, -0.5), "Pivot": (-10, 8, 6), "Body": (-6, 0, 0), "MandL": (0, 30, 0), "MandR": (0, -30, 0)},
             sym({"ArmL": (-10, 20, 20), "FingerL": (0, 30, 0)}), tail(REST, 20, wave=6, phase=1))
     b.clip("Stagger", [(0, {}), (6, hit), (24, M(hit, {"Pivot": (-4, 4, 2)})), (42, {})])
@@ -413,4 +517,10 @@ def shots(b, folder):
         ("scorp_leap", "LeapCrush", 24, side, (0, 0, 2.5)),
         ("scorp_spin", "InfernoSpin", 32, (-8.0, -14.0, 10.0), look),
         ("scorp_burrow", "BurrowOut", 12, cam, look),
+        ("scorp_arcslam", "ArcSlam", 22, side, (0, 0, 3.0)),
+        ("scorp_lance", "StaticLance", 44, side, (0, 0, 2.5)),
+        ("scorp_conduit", "Conduit", 40, cam, look),
+        ("scorp_charge", "ChargeWind", 30, cam, look),
+        ("scorp_storm", "StormCall", 26, side, (0, 1, 4.0)),
+        ("scorp_overcharge", "Overcharge", 50, cam, look),
     ])

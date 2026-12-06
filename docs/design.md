@@ -1069,3 +1069,104 @@ Lawson: "update all smoke effects in the game to also be in the voxel style". De
   - **Lighter greys:** dark smoke colours are lifted towards mid grey, because solid blocks read nearly black otherwise. The wreck plume is still the darkest smoke.
   - **Burnout's `smokeMaterial`** is no longer used. The field stays so the builder and prefab don't break.
   - **The title screen** puffs are flat squares, not 3D cubes.
+
+## Propeller hat (12-06)
+
+Lawson: "add a propeller hat item that lets the player, when it isnt on cooldown, fly into the air and traverse around with control over their height and direction". Flight is meant to last a set time, then glide the player down and go on cooldown. The hat should be visible and spin while in use. Every player has it for now; it will become an upgrade the player buys later. Details are in [propeller hat](propeller-hat.md).
+
+- **Design document:** the hat isn't in it. Like the Moon Shoes, it's treated as gear at the lead's request.
+- **Ambiguities, and my calls (to confirm):**
+  - **Keys:** H takes off (rebindable). Space climbs and C sinks, which are the Jump and Crouch keys, as in cheat flight. Pressing H again in flight starts the glide early. There is no gamepad button yet.
+  - **Direction** follows where the player faces, not where the camera pitches. Looking up doesn't climb. Shift flies 35% faster.
+  - **Numbers** (Lawson's second pass, 12-06: 10 s of flight and a 40 s cooldown, less vertical control, a hard height limit): 10 s of flight, 40 s cooldown counted from landing, 7 m/s flying, 2.5 m/s climbing that takes about 0.6 s to get going (it was 5 m/s, almost at once), a 2 m lift-off and a 2.2 m/s glide sink.
+  - **The height limit is 12 m above where that flight took off**, a hard ceiling the player is held under, reached after about 5 s of climbing. It is not a fixed world height, so the hat climbs the same amount from a cliff top as from a beach. The climb eases off over the last 1.5 m.
+  - **The cooldown starts when the player lands**, not when the glide starts.
+  - **Fall damage:** the game has none. The glide sinks at a steady speed anyway, so it would stay safe if fall damage is added.
+  - **Interruptions:** a car, a cutscene, death or cheat mode ends the flight and starts the cooldown. A respawn or stage reset makes the hat ready again. Being stunned in the air doesn't end the flight, but the player hovers until the stun wears off.
+  - **First person:** the hat is head-sized and sits on the head round the camera. Its cap only casts a shadow, so it never blocks the view; the propeller above it shows when looking up.
+  - **The mechanic figures** (the pockets menu's Gear figure and the voyage cutscene body, the only places the player's body is seen) wear the propeller hat **whenever the player owns it**, not only in flight. It replaces the cap, or the bush hat and goggles on islands that have one; the two are never shown together. With the testing flag on, that means always.
+  - **HUD icon:** a pixel-art drawing of the modelled hat, rendered from the Blender model in four frames whose propeller turns as the real one spins.
+  - **Owned everywhere for testing:** the static flag `PropellerHat.OwnedForTesting` is on. The HUD panel shows in every scene with the shared player, the tutorial included.
+  - **Purchase:** the hat isn't in the shop yet. Which shop sells it, its cost, and whether it has tiers are still open.
+
+## Player body and the hat drag (12-06)
+
+Lawson: a chin strap that holds the hat on; Blender animations of the player being dragged around by the hat, limp in flight; the whole player rendered in the world (until now only the arms were), with new animations; and the shadow showing him being dragged while flying. Also: "all modeling should be done in blender", and check the body against the gear-menu model. Details are in [player body](player-body.md).
+
+- **Ambiguities, and my calls (to confirm):**
+  - **The look** copies the gear-menu mechanic exactly. The Blender script uses the menu's own shapes and numbers, rather than a new design.
+  - **First person** shows only the body's shadow. The camera is inside the head, and the existing first-person arms stay as they are. `PlayerBody.ThirdPerson` is the switch for a future third-person camera.
+  - **The hat is always worn while owned**, in the world as in the menu (not only in flight). The old first-person hat on the camera is gone.
+  - **Limp, dragged by the hat:** the body hangs from a pivot inside the hat. It dangles and sways when hovering, trails behind the hat when flying along, and turns to follow the direction of flight. On top of the clips it swings with speeding up and slowing down.
+  - **Hidden when the controller is off** (cars, cutscenes, the voyage), as the first-person view is.
+  - **Hands:** the body's hands are curled as on the menu figure and don't hold the player's tools. Tools still show only in first person.
+  - **The menu and voyage figures** are still built in code. They look the same as the new model, but they don't use it yet.
+
+### Third person while flying (12-06)
+
+Lawson: "make the player go into a third person view mode while flying with the hat".
+
+- **My calls (to confirm):**
+  - **Placement:** 3.6 m behind and 0.5 m above the eyes. It orbits with the look direction, so looking down shows the body from above. It eases out and back in over 0.45 s.
+  - **Third person for the whole flight, glide included.** It goes back to first person on landing. It snaps back at once if the controller is turned off (cars, cutscenes, the voyage).
+  - **Aiming stays in the eyes.** Only the drawn view moves, so the interaction ray, the tools and the steering behave as in first person. The eye line runs parallel to the view's centre, 0.5 m below it, so anything aimed at the centre of the screen is a little off for near targets.
+  - **Tools are hidden in flight**, and the arms go back to the body's own clips (limp under the hat).
+
+### The body's arms replace the first-person hands (12-06)
+
+Lawson: "i want to entirely get rid of the hands only view system and just use the rigged model to do things", with Blender clips for every arm action. See [player body](player-body.md#first-person-arms).
+
+- **My calls (to confirm):**
+  - **The clips copy the old hands.** Every pose was recorded from the old hand code (rest, the run swing, the laser hold, charge, jab, bash, slam, the smash, the laser carried at a sprint, the scanner, the fist guard and punches, the magnet pull, the swig and the chug) into `art/player-body/arm_poses.json`. Blender solves each arm to reach those poses, so the timing and shapes are the tuned ones.
+  - **The arms stretch in first person.** The body's arms are short (0.44 m to the wrist), and the old hands reached up to 0.82 m from the shoulder. The first-person clips stretch the upper arm and forearm 1.9 times and shrink the glove to the old hands' size. Close up, the stretched sleeve looks thick, especially in the cross punch.
+  - **The arms are moved to the camera.** In first person each arm is placed as if its eye point (the shoulder less `FirstPersonController.RightShoulder`) were the camera. So it ignores the body's bob and crouch under it, as the old hands did. Its shadow comes from where it is drawn, not from the body's shoulder.
+  - **The tools follow the hand,** not the other way round. The laser's procedural sway and full-charge shake are gone; the hand pose comes from the clip.
+  - **Gloves keep one fixed curl.** There are no finger bones; the knuckle dusters fit to hidden finger joints curled into a fist.
+- **Ambiguity:** the old hands were tinted per island from `Outfits`. The body's arms take the outfit colours the same way, so the glove and sleeve colours may differ slightly from the old hands' fixed tan and orange on Crash Meadow.
+
+#### Second pass (12-06)
+
+Lawson tried going back to the old hands (the rework was reverted and backed up to `C:\Users\Lawson\signal-lost-backups\arms-rework-2026-12-06\`), then chose the rework after all, with two fixes: "the players arms look like they are disconnected if they look at their shadow", and running, the knuckles and running with the knuckles "need to look closer to the pre change counterparts".
+
+- **My calls (to confirm):**
+  - **The shadow comes from a copy of the arms.** In first person the drawn arms sit at the camera (0.25 m above where the clips were made for) and are stretched, so they no longer cast a shadow. A copy of the Arms mesh on its own arm bones stays on the body's shoulders and casts it. It reaches, at the body's own arm length, the way the drawn hands reach (`PlayerBody.shadowReach`, 1/1.9). In third person the copy is off and the real arms cast their shadow again.
+  - **The forearm is held like the old sleeve.** For the rest, run, guard and fist clips, the forearm now runs straight back out of the glove along the old sleeve's line, as long as the old sleeve (0.64 m), and the upper arm stretches or shrinks to meet the shoulder off-screen. Before, a two-bone solve bent the wrist away from the sleeve. The laser, scanner and flask clips keep the two-bone solve.
+  - **The run eases in and out** as the old hands did (4 per second in, 7 out, smoothstepped), blended over the rest or guard clip instead of switching clips in 0.08 s. Running with the laser uses the laser's own run ease.
+  - **The guard breathes and pumps with the run.** The old 6 mm breathing bob is its own loop (`GuardR`, `GuardL`), and the guard swings about the shoulder with the run (`GuardRunR`, `GuardRunL`, made from the run clips' own swing).
+  - **The pound and the finisher move both fists**, as the old hands did (`FistPoundL`, `FistFinisherL`, recorded from `PlayerFists.GetPose`).
+
+### Desert boss rework (12-06)
+
+Lawson asked for Pitchclaw and Briarwing to match the Cindermaw flood, with fights before each boss, busier arenas and neon looks, and for the fry-up to become an egg-only, longer, easier minigame with a soft egg. The goals and arenas are in [desert boss rework](desert-boss-rework.md).
+
+- **Ambiguity, "lighting capabilities":** Lawson wrote "in all phases it makes use of it lighting capabilities". Before, Pitchclaw lit its oil only with the phase-2 spark scrape. I read it as both: lightning (neon arcs from its pincers and stinger) that lights its oil on fire, in every phase.
+- **Ambiguity, "more sensitive" pan:** Lawson wants the pan "more sensitive so that the players main challenge is not losing the egg due to the pans high sensitivity". I read it as the pan being easier to control: smaller tilt per mouse movement, a lower maximum tilt and smoother motion, so the challenge is the cooking. Flipping needs a deliberate flick (or Space).
+- **My calls (to confirm):**
+  - **One egg.** "only cook the egg": the bacon is gone and so are the three small eggs; the pan holds one big wyvern egg (the nest eggs are Briarwing's). Score is out of 10 from how well each side is done.
+  - **A readout after all.** The 12-01 call was no meters, only colours. Lawson now wants "the cooked level of the egg be more obvious", so there is a doneness bar per side on screen (raw, done band, burnt) with the stage named, on top of stronger colours.
+  - **The egg is soft.** It is a jelly made of points held to its shape, firm when cooked and wobbly when raw, drawn by bending the egg model. It is held in the pan's real bowl shape, so it can only leave over the rim.
+  - **Pre-boss fights** are wave gauntlets at each arena (three waves each), plus a wave for each leak sealed in Act 3. The boss is held back (circling or underground) until they are cleared.
+  - **Lightning rods** in Pitchclaw's arena let the player turn its lightning back on it.
+
+#### Corrections and checks (12-06, later the same day)
+
+Two lines above were written before the build settled. They are corrected here rather than edited:
+
+- **Flipping is Space or the left mouse button only.** There is no flick gesture. The pan's tilt is eased and capped (0.035° per pixel, 24° at most, 90° a second), so a fast mouse can't throw the egg out by accident.
+- **The egg is not a point jelly.** Its physics is one thin rigid slab (0.12 kg). The softness is drawn: `EggJelly` bends the egg's meshes on springs driven by how its speed changes. The white sloshes behind the pan, the yolk sways, and a landing squashes it and sends a ripple out. It is loose raw and stiffens as it cooks. Keeping it in is done by the pan's colliders, rebuilt with no gaps: a disc floor, 24 sloped wall panels and 24 guards above the lip. The egg can only leave over the rim.
+- **Checked (Unity 6000.6.2f1, batch, in a copy of the project):**
+  - Compile: 0 errors.
+  - `DesertDuelBossBuilder.BuildAll`: passes.
+  - `tools/unity/BossRework1206Smoke.cs`:
+    - Briarwing: held, it circles at 15 m and can't be hurt; released, it dives in and lands in 6.8 s. All 11 moves end in every phase with the boss grounded and its agent on.
+    - Pitchclaw: all 18 moves end in every phase.
+    - Conduit and Overcharge end at once in the bare test arena because they need the Storm Forge's oil and rods. They only run in the real arena.
+  - `DesertDunesBuilder.InstallStory`: validates, including one Briar Garden (8 hedge and 8 bloom spots) and one Storm Forge (2 rods). `LightningRod` was moved to its own file so Unity can attach it.
+  - `tools/unity/DesertAct2Smoke.cs`: passes through Act 2. Its fry-up checks:
+    - The egg lands raw and soft.
+    - Tilted to the limit both ways, it slides 9 cm and stays in.
+    - It flips on a toss.
+    - Perfect on both sides scores 10/10, and a burnt side shows the Burnt shape.
+    - The Briarwing gauntlet is skipped by the test, then the boss dies.
+- **Generated assets are not in the project yet.** The boss prefabs, materials, kit meshes, `DesertEnvironment.prefab` and `DesertDunes.unity` were built in a copy. To make them in the editor, run **Signal Lost > Desert Bosses > Build Briarwing, Cindermaw and Pitchclaw**, then **Install Desert Story**.
+- **Not checked:** Act 3 in the real scene (Pitchclaw's gauntlet, the leak skirmishes, the Storm Forge with the boss: no smoke covers Act 3), how either fight feels with a player, the gauntlet waves' difficulty, the Storm Forge's rods and the Briar Garden's hedges under a real fight, and frame rate with all the neon trails and lights. These need a hand play-through.

@@ -133,7 +133,7 @@ namespace SignalLost.Story
         private WakeUpSequence wake;
         private FirstPersonController movement;
         private CharacterController body;
-        private FirstPersonHands hands;
+        private PlayerArms hands;
         private Transform view;
         private float eyes;
         private bool skipped;
@@ -152,7 +152,7 @@ namespace SignalLost.Story
             wake = player.GetComponent<WakeUpSequence>();
             movement = player.GetComponent<FirstPersonController>();
             body = player.GetComponent<CharacterController>();
-            hands = player.GetComponent<FirstPersonHands>();
+            hands = player.GetComponent<PlayerArms>();
             view = player.GetComponentInChildren<Camera>(true).transform;
         }
 
@@ -710,8 +710,7 @@ namespace SignalLost.Story
         private void ShowHands(bool show)
         {
             if (hands == null) return;
-            if (hands.RightHand != null) hands.RightHand.gameObject.SetActive(show);
-            if (hands.LeftHand != null) hands.LeftHand.gameObject.SetActive(show);
+            hands.Show(show);
         }
 
         private void Say(DialogueUi ui, string speaker, string line)

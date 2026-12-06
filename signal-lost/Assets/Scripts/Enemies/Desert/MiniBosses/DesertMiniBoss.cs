@@ -185,8 +185,37 @@ namespace SignalLost.Enemies.Desert
             Engage();
         }
 
+        /// <summary>
+        /// Story hook (12-06, the boss gauntlets in docs/desert-boss-rework.md): while held the boss won't engage and
+        /// can't be hurt; it waits (or circles overhead, see <see cref="UpdateHeld"/>) while the player fights its waves.
+        /// </summary>
+        public bool Held
+        {
+            get => held;
+            set
+            {
+                if (held == value) return;
+                held = value;
+                Health.Invulnerable = value;
+                if (value && Engaged) ResetBoss();
+                OnHeldChanged(value);
+            }
+        }
+
+        private bool held;
+
+        /// <summary>Every frame while held, instead of patrolling (Briarwing circles high over its arena).</summary>
+        protected virtual void UpdateHeld(float dt) => UpdatePatrol(dt);
+        protected virtual void OnHeldChanged(bool isHeld) { }
+
         protected sealed override void Tick(float dt)
         {
+            if (held)
+            {
+                UpdateHeld(dt);
+                AnimateBoss(dt);
+                return;
+            }
             if (!Engaged)
             {
                 UpdatePatrol(dt);
@@ -220,6 +249,7 @@ namespace SignalLost.Enemies.Desert
                 applyingBonus = false;
                 if (IsDead || Health.IsDead) return;
             }
+            if (held) return;
             if (!Engaged) Engage();
             if (HasPhaseTwo && Phase == 1 && Health.Normalized <= phaseTwoAt) BeginPhaseTwo();
             OnBossHit(amount, source, away);

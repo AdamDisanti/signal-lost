@@ -725,41 +725,48 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
         stove.BeginForTests();
         yield return new WaitForSeconds(2.5f);
         Require(stove.Items.Count == CookingStation.Eggs && stove.Items.All(f => f.FoodKind == FoodItem.Kind.Egg && f.OnPan && !f.Dropped),
-            $"expected {CookingStation.Eggs} eggs resting in the pan: {stove.Items.Count}, on the pan {stove.Items.Count(f => f.OnPan)}");
-        Require(stove.Items.All(f => f.Current == FoodItem.Stage.Raw && Shown(f) == "Raw"), "fresh eggs should show their Raw shape");
-        Note($"{CookingStation.Eggs} eggs landed in the pan, raw");
-        // Tilt: the food slides.
-        Vector3[] before = stove.Items.Select(f => f.transform.position).ToArray();
-        stove.TiltForTests(0f, 25f);
-        yield return new WaitForSeconds(0.8f);
-        float slid = stove.Items.Select((f, i) => Vector3.Distance(Flat(f.transform.position), Flat(before[i]))).Average();
+            $"expected {CookingStation.Eggs} egg resting in the pan: {stove.Items.Count}, on the pan {stove.Items.Count(f => f.OnPan)}");
+        FoodItem egg = stove.Items[0];
+        Require(egg.Current == FoodItem.Stage.Raw && Shown(egg) == "Raw", "a fresh egg should show its Raw shape");
+        Require(egg.GetComponent<EggJelly>() != null, "the egg has no soft body (EggJelly)");
+        Note("the egg landed in the pan, raw and soft");
+        // Tilt: the egg slides, and stays in (12-06: it may only leave over the rim).
+        Vector3 before = egg.transform.position;
+        stove.TiltForTests(0f, 24f);
+        yield return new WaitForSeconds(1f);
+        float slid = Vector3.Distance(Flat(egg.transform.position), Flat(before));
+        stove.TiltForTests(0f, -24f);
+        yield return new WaitForSeconds(1.2f);
+        stove.TiltForTests(24f, 0f);
+        yield return new WaitForSeconds(1.2f);
         stove.TiltForTests(0f, 0f);
         yield return new WaitForSeconds(1.2f);
-        Require(slid > 0.02f, $"tilting the pan didn't move the food ({slid:0.000} m)");
-        Require(stove.Items.All(f => !f.Dropped), "an egg fell out on a gentle tilt");
-        Note($"tilted: the eggs slid {slid * 100f:0} cm");
-        // The undersides cook: each egg turns Half (its own shape), its underside colour done.
-        float until = Time.time + 12f;
-        while (Time.time < until && !stove.Items.All(f => f.Current == FoodItem.Stage.Half)) yield return null;
-        Require(stove.Items.All(f => f.Current == FoodItem.Stage.Half && f.StageOf(0) == FoodItem.SideStage.Done && f.StageOf(1) == FoodItem.SideStage.Raw && Shown(f) == "Half"),
-            "the eggs' undersides didn't cook to Half: " + string.Join(", ", stove.Items.Select(f => f.Current + "/" + Shown(f))));
-        Note("undersides done: every egg switched to its Half shape");
+        Require(slid > 0.02f, $"tilting the pan didn't move the egg ({slid:0.000} m)");
+        Require(!egg.Dropped && egg.OnPan, "the egg fell out on a full tilt (it should only leave over the rim)");
+        Note($"tilted to the limit both ways: the egg slid {slid * 100f:0} cm and stayed in");
+        // The underside cooks: about 20 s to set (12-06: a longer cook). Not done at 12 s, done by 24 s.
+        yield return new WaitForSeconds(6f);
+        Require(egg.StageOf(0) == FoodItem.SideStage.Raw, $"the underside set too fast ({egg.Sides[0]:0.00} after ~12 s)");
+        float until = Time.time + 16f;
+        while (Time.time < until && egg.Current != FoodItem.Stage.Half) yield return null;
+        Require(egg.Current == FoodItem.Stage.Half && egg.StageOf(0) == FoodItem.SideStage.Done && egg.StageOf(1) == FoodItem.SideStage.Raw && Shown(egg) == "Half",
+            $"the egg's underside didn't cook to Half: {egg.Current}/{Shown(egg)} ({egg.Sides[0]:0.00})");
+        Note($"underside set: Half shape, '{egg.Describe(0)}'");
         stove.Toss();
         yield return new WaitForSeconds(1.8f);
-        int flipped = stove.Items.Count(f => !f.Dropped && f.DownSide() == 1);
-        Note($"tossed: {flipped} of {CookingStation.Eggs} eggs came down turned over, {stove.Dropped} dropped");
-        Require(flipped >= 2, "a toss should turn the eggs over");
-        Require(stove.AddBacon() && !stove.AddBacon(), "the bacon should go in once");
-        Require(stove.CanServe, "with the bacon in it should be servable");
-        yield return new WaitForSeconds(9f);
-        Require(stove.Items.Any(f => f.Current == FoodItem.Stage.Done && Shown(f) == "Done"), "no egg reached its Done shape after flipping");
-        // A burnt side: black, and the whole piece takes the Burnt shape.
-        FoodItem victim = stove.Items.First(f => f.FoodKind == FoodItem.Kind.Bacon);
-        victim.SetSideForTests(0, FoodItem.BurntAt + 0.1f);
-        Require(victim.Current == FoodItem.Stage.Burnt && Shown(victim) == "Burnt" && victim.StageOf(0) == FoodItem.SideStage.Burnt, "a burnt side didn't show as Burnt");
-        Note("a burnt side turned the rasher to its Burnt shape");
+        Note($"tossed: the egg came down {(egg.DownSide() == 1 ? "turned over" : "the same way up")}, {stove.Dropped} dropped");
+        Require(!egg.Dropped && egg.DownSide() == 1, "a toss should turn the egg over and keep it in the pan");
+        egg.SetSideForTests(1, FoodItem.DoneAt + 0.1f);
+        Require(egg.Current == FoodItem.Stage.Done && Shown(egg) == "Done" && egg.Describe(1) == "PERFECT", "an egg set on both sides should show Done and PERFECT");
+        int perfect = stove.Score();
+        Require(perfect >= 9, $"a perfect egg should score 9 or 10, not {perfect}");
+        // A burnt side: black, and the egg takes the Burnt shape.
+        egg.SetSideForTests(0, FoodItem.BurntAt + 0.1f);
+        Require(egg.Current == FoodItem.Stage.Burnt && Shown(egg) == "Burnt" && egg.StageOf(0) == FoodItem.SideStage.Burnt, "a burnt side didn't show as Burnt");
+        Note($"perfect scored {perfect}; a burnt side turned the egg to its Burnt shape (now {stove.Score()})");
+        egg.SetSideForTests(0, FoodItem.DoneAt + 0.2f);
         yield return Snap("act1_fryup", stove.PanBody.position - Flat(stove.PanBody.transform.forward).normalized * 0.62f + Vector3.up * 0.62f, stove.PanBody.position);
-        string state = string.Join(", ", stove.Items.Select(f => f.FoodKind + ":" + f.Current));
+        string state = string.Join(", ", stove.Items.Select(f => f.FoodKind + ":" + f.Current + " " + f.Describe(0) + "/" + f.Describe(1)));
         stove.Finish();
         yield return null;
         Require(story.Current == DesertStory.Stage.Breakfast, "serving didn't move the story to breakfast: " + story.Current);
@@ -928,6 +935,15 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
     private IEnumerator Kill(DesertMiniBoss boss)
     {
         Require(boss != null, "no boss to kill");
+        // 12-06: a boss behind a gauntlet is held (invulnerable) until its waves are cleared.
+        foreach (BossGauntlet gauntlet in FindObjectsByType<BossGauntlet>())
+            if (gauntlet.Boss == boss && !gauntlet.Cleared)
+            {
+                gauntlet.ClearForTests();
+                Note(boss.name + " gauntlet skipped");
+            }
+        for (int i = 0; i < 40 && boss.Held; i++) yield return new WaitForSeconds(0.25f);
+        Require(!boss.Held, boss.name + " is still held after its gauntlet");
         var health = boss.GetComponent<Health>();
         for (int i = 0; i < 160 && !health.IsDead; i++)
         {

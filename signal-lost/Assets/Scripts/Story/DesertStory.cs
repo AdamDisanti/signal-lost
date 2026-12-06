@@ -67,6 +67,8 @@ namespace SignalLost.Story
             [TextArea] public string huntObjective = "";
             [Tooltip("The objective during the fight.")]
             [TextArea] public string fightObjective = "";
+            [Tooltip("12-06: the waves to clear before the boss comes (docs/desert-boss-rework.md). Optional.")]
+            public BossGauntlet gauntlet;
         }
 
         [Header("Cast")]
@@ -257,6 +259,12 @@ namespace SignalLost.Story
             foreach (QuestTask egg in eggs) if (egg != null) egg.Done += OnEggTaken;
             if (stove != null) stove.Cooked += OnCooked;
             if (snatch != null) snatch.Landed += OnSnatchLanded;
+            foreach (Job item in jobs)
+                if (item.gauntlet != null)
+                {
+                    item.gauntlet.Released += OnGauntletReleased;
+                    item.gauntlet.Changed += OnGauntletChanged;
+                }
             if (tryout != null)
             {
                 tryout.Finished += OnTryoutFinished;
@@ -298,6 +306,12 @@ namespace SignalLost.Story
             foreach (QuestTask egg in eggs) if (egg != null) egg.Done -= OnEggTaken;
             if (stove != null) stove.Cooked -= OnCooked;
             if (snatch != null) snatch.Landed -= OnSnatchLanded;
+            foreach (Job item in jobs)
+                if (item.gauntlet != null)
+                {
+                    item.gauntlet.Released -= OnGauntletReleased;
+                    item.gauntlet.Changed -= OnGauntletChanged;
+                }
             if (tryout != null)
             {
                 tryout.Finished -= OnTryoutFinished;
@@ -520,7 +534,7 @@ namespace SignalLost.Story
                 stove.Ready = true;
                 Signal(stove, true);
             }
-            Quest("Fry-Up du Jour", "Cook Cavendish's fry-up at the camp fire: cook the eggs on both sides (flick the pan to flip them), add the bacon, then serve.");
+            Quest("Fry-Up du Jour", "Cook Cavendish's fry-up at the camp fire: one huge egg, golden on both sides. Space flips it; watch the doneness bars, then serve (E).");
         }
 
         private void OnCooked(int score)
@@ -974,6 +988,7 @@ namespace SignalLost.Story
                 {
                     // Briarwing: brought down for real, so its defeat runs the usual way (trophy, part, loot).
                     DesertMiniBoss boss = CurrentJob.boss;
+                    if (CurrentJob.gauntlet != null && !CurrentJob.gauntlet.Cleared) CurrentJob.gauntlet.ClearForTests();
                     if (!boss.gameObject.activeSelf) boss.gameObject.SetActive(true);
                     yield return new WaitForSeconds(1f); // let it wake up properly first
                     var health = boss.GetComponent<SignalLost.Combat.Health>();
@@ -1149,15 +1164,31 @@ namespace SignalLost.Story
         {
             if (stage != Stage.Tasks || Array.IndexOf(jobs[job].tasks, task) < 0) return;
             if (!string.IsNullOrEmpty(task.DoneMessage)) MiniBossHud.Message(task.DoneMessage, new Color(1f, 0.9f, 0.6f), 2.5f);
+            // 12-06: each leak sealed draws a few fodder (the gauntlet's skirmish), before the waves proper.
+            if (jobs[job].gauntlet != null) jobs[job].gauntlet.Skirmish(task.transform.position);
             if (TasksDone < jobs[job].tasks.Length) { UpdateTasks(); return; }
             EnterHunt(true);
         }
 
-        // The boss turns up once its task is done (in a puff of sand, if anyone is watching).
+        // The boss turns up once its task is done (in a puff of sand, if anyone is watching). 12-06: if its job has a
+        // gauntlet, the waves come first and the boss is held back until they're cleared (OnGauntletReleased).
         private void EnterHunt(bool appear)
         {
             Job current = jobs[job];
             SetStage(Stage.Hunt);
+            if (current.gauntlet != null && !current.gauntlet.Cleared)
+            {
+                gauntletAppear = appear;
+                current.gauntlet.Arm();
+                if (!current.gauntlet.Cleared)
+                {
+                    Signal(current.boss, false);
+                    Signal(current.gauntlet, true);
+                    Quest(current.title, current.gauntlet.Objective);
+                    return;
+                }
+            }
+            Signal(current.gauntlet, false);
             if (appear && current.boss != null)
             {
                 current.boss.gameObject.SetActive(true);
@@ -1168,6 +1199,21 @@ namespace SignalLost.Story
             }
             Signal(current.boss, true);
             Quest(current.title, current.huntObjective);
+        }
+
+        private bool gauntletAppear;
+
+        private void OnGauntletReleased(BossGauntlet gauntlet)
+        {
+            Job current = CurrentJob;
+            if (stage != Stage.Hunt || current == null || current.gauntlet != gauntlet) return;
+            EnterHunt(gauntletAppear && gauntlet.HidesBoss);
+        }
+
+        private void OnGauntletChanged(BossGauntlet gauntlet)
+        {
+            Job current = CurrentJob;
+            if (stage == Stage.Hunt && current != null && current.gauntlet == gauntlet && !gauntlet.Cleared) Quest(current.title, gauntlet.Objective);
         }
 
         private void EnterFight()
@@ -1444,6 +1490,9 @@ namespace SignalLost.Story
                     if (stage == Stage.Tryout && tryoutScore > 0) { DialogueUi.Instance.CloseAll(); BeginMainEvent(); }
                     break;
                 case Stage.MainEvent: if (waves != null) waves.CompleteForTests(); break;
+                case Stage.Hunt when CurrentJob != null && CurrentJob.gauntlet != null && !CurrentJob.gauntlet.Cleared:
+                    CurrentJob.gauntlet.ClearForTests();
+                    break;
                 case Stage.Loot:
                     trophyPlaced = true;
                     OnTrophyHome();

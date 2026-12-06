@@ -123,7 +123,7 @@ namespace SignalLost.Editor
                 var interactor = Add<PlayerInteractor>(player);
                 Set(interactor, "inputActions", input);
                 Set(interactor, "view", view);
-                Set(Add<FirstPersonHands>(player), "flaskModel", Load<GameObject>(FlaskModel));
+                Set(Add<PlayerArms>(player), "flaskModel", Load<GameObject>(FlaskModel));
                 Set(Add<WakeUpSequence>(player), "cameraPivot", view.transform);
                 Add<PlayerUpgrades>(player);
 

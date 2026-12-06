@@ -322,6 +322,161 @@
    ]
   },
   {
+   "name": "ArcSlam",
+   "length": 2.1333,
+   "loop": false,
+   "events": [
+    {
+     "name": "charge",
+     "times": [
+      0.4667
+     ]
+    },
+    {
+     "name": "free",
+     "times": [
+      1.6
+     ]
+    },
+    {
+     "name": "slam",
+     "times": [
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StaticLance",
+   "length": 2.5333,
+   "loop": false,
+   "events": [
+    {
+     "name": "charge",
+     "times": [
+      0.5333
+     ]
+    },
+    {
+     "name": "fire",
+     "times": [
+      1.4667
+     ]
+    },
+    {
+     "name": "free",
+     "times": [
+      2.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Conduit",
+   "length": 3.2,
+   "loop": false,
+   "events": [
+    {
+     "name": "plunge",
+     "times": [
+      0.7333
+     ]
+    },
+    {
+     "name": "pulse",
+     "times": [
+      1.0667,
+      1.4667,
+      1.8667
+     ]
+    },
+    {
+     "name": "release",
+     "times": [
+      2.3333
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ChargeWind",
+   "length": 1.2667,
+   "loop": false,
+   "events": [
+    {
+     "name": "go",
+     "times": [
+      1.2667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ChargeSkid",
+   "length": 1.5333,
+   "loop": false,
+   "events": [
+    {
+     "name": "free",
+     "times": [
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StormCall",
+   "length": 3.0667,
+   "loop": false,
+   "events": [
+    {
+     "name": "free",
+     "times": [
+      2.5333
+     ]
+    },
+    {
+     "name": "raise",
+     "times": [
+      0.5333
+     ]
+    },
+    {
+     "name": "strike",
+     "times": [
+      1.0,
+      1.6,
+      2.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Overcharge",
+   "length": 2.8,
+   "loop": false,
+   "events": [
+    {
+     "name": "charge",
+     "times": [
+      0.4667
+     ]
+    },
+    {
+     "name": "free",
+     "times": [
+      2.2
+     ]
+    },
+    {
+     "name": "shock",
+     "times": [
+      2.0
+     ]
+    }
+   ]
+  },
+  {
    "name": "Stagger",
    "length": 1.4,
    "loop": false,
@@ -412,9 +567,9 @@
     0.0044
    ],
    "emission": [
-    1.0,
-    0.2623,
-    0.0212
+    0.0452,
+    0.7157,
+    1.0
    ],
    "emissionStrength": 1.2,
    "metallic": 0.2,
@@ -504,6 +659,23 @@
    "emissionStrength": 0.6,
    "metallic": 0.0,
    "smoothness": 0.95
+  },
+  {
+   "name": "PitchclawNeon",
+   "key": "Neon",
+   "color": [
+    0.1878,
+    0.956,
+    1.0
+   ],
+   "emission": [
+    0.0802,
+    0.8714,
+    1.0
+   ],
+   "emissionStrength": 6.0,
+   "metallic": 0.0,
+   "smoothness": 0.7
   }
  ]
 }

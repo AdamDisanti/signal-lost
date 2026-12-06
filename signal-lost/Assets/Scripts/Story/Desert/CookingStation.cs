@@ -14,36 +14,36 @@ namespace SignalLost.Story
 {
     /// <summary>
     /// "Fry-Up du Jour" (docs/desert-revamp.md, Act 1): Cavendish's breakfast, cooked in a physics pan over the camp fire,
-    /// after Lawson's reference video. Simplified 11-28 (Lawson: "overly complex with too many different elements"):
-    /// three eggs and two rashers of cactus bacon, no meters.
+    /// after Lawson's reference video. Simplified 11-28, and 12-06 to one big egg (Lawson: no bacon, "only cook the egg";
+    /// a longer cook with an obvious doneness; a pan that is easier to hold, so the challenge is the cooking, not keeping
+    /// the egg in; and it may only leave the pan over the rim).
     /// <list type="bullet">
-    /// <item><b>Tilt</b>: the mouse tilts the pan, and the food slides and rolls. Let go and it settles level.</item>
-    /// <item><b>Toss</b>: a sharp upward flick of the mouse tosses what's in the pan; it comes down turned over.</item>
-    /// <item><b>Bacon</b>: 1 drops the bacon in, whenever you like.</item>
-    /// <item><b>Serve</b>: E, once the bacon is in.</item>
+    /// <item><b>Tilt</b>: the mouse tilts the pan, gently, and the egg slides. Let go and it settles level.</item>
+    /// <item><b>Flip</b>: Space (or the left mouse button) tosses the egg; it comes down turned over.</item>
+    /// <item><b>Serve</b>: E, whenever you like. It serves itself after <see cref="servesItselfAfter"/> seconds.</item>
     /// </list>
-    /// The side on the pan cooks. Each piece shows its own stage (<see cref="FoodItem"/>): its sides by colour, the whole
-    /// by its shape. A piece scores a point done on both sides, half a point on one, none raw, burnt or dropped in the
-    /// fire; out of ten. The story arms it (<see cref="Ready"/>) and listens for <see cref="Cooked"/>.
+    /// The side on the pan cooks, about 20 s to set (<see cref="FoodItem"/>): the egg shades as it cooks, and two bars on
+    /// the HUD show each side's doneness against the perfect band. Scored out of ten from both sides' doneness; dropped
+    /// in the fire, it scores 1. The story arms it (<see cref="Ready"/>) and listens for <see cref="Cooked"/>.
     /// </summary>
     public sealed class CookingStation : MonoBehaviour, IInteractable
     {
         public enum Phase { Idle, Cooking, Done }
 
-        public const int Eggs = 3, Rashers = 2;
+        public const int Eggs = 1;
+        /// <summary>The egg is one of Briarwing's: half as big again as a hen's fried egg.</summary>
+        public const float EggScale = 1.45f;
 
         [Tooltip("The pan, at rest over the fire: its handle points along -Z, toward the cook.")]
         [SerializeField] private Transform pan;
         [Tooltip("Hidden food to copy, each with a child model per stage (Raw, Half, Done, Burnt).")]
-        [SerializeField] private GameObject eggTemplate, baconTemplate;
-        [SerializeField, Min(10f)] private float servesItselfAfter = 90f;
+        [SerializeField] private GameObject eggTemplate;
+        [SerializeField, Min(10f)] private float servesItselfAfter = 150f;
         [Tooltip("Degrees of tilt per pixel of mouse movement.")]
-        [SerializeField] private float tiltPerPixel = 0.09f;
-        [SerializeField] private float maxTilt = 38f;
-        [Tooltip("An upward mouse speed (pixels a second) past this tosses.")]
-        [SerializeField] private float flickSpeed = 2200f;
+        [SerializeField] private float tiltPerPixel = 0.035f;
+        [SerializeField] private float maxTilt = 24f;
         [Tooltip("The fastest the pan turns, degrees a second.")]
-        [SerializeField] private float maxTurnSpeed = 200f;
+        [SerializeField] private float maxTurnSpeed = 90f;
 
         public bool Ready { get; set; }
         public bool Cooking => phase != Phase.Idle;
@@ -53,7 +53,6 @@ namespace SignalLost.Story
         public int LastScore { get; private set; }
         public IReadOnlyList<FoodItem> Items => items;
         public int Dropped { get; private set; }
-        public bool BaconIn { get; private set; }
         public Rigidbody PanBody => panBody;
 
         public string Prompt => Ready && !Cooking ? "Cook the fry-up" : "";
@@ -65,8 +64,8 @@ namespace SignalLost.Story
         private Collider floor;
         private Vector3 panRest;
         private Quaternion panRestRot;
-        private float pitch, roll, tossTimer, clock;
-        private bool serveNow, remindedBacon;
+        private float pitch, roll, tossTimer, clock, aimPitch, aimRoll;
+        private bool serveNow, remindedFlip;
         private Behaviour[] frozen = Array.Empty<Behaviour>();
         private Transform eyes;
         private Vector3 eyesLocalPos;
@@ -82,7 +81,7 @@ namespace SignalLost.Story
         private float feedbackUntil;
         private Color feedbackColour = Color.white;
 
-        public bool CanServe => phase == Phase.Cooking && BaconIn;
+        public bool CanServe => phase == Phase.Cooking;
 
         public bool Interact(PlayerInteractor who)
         {
@@ -100,35 +99,78 @@ namespace SignalLost.Story
             standCollider = GetComponents<Collider>();
         }
 
-        // A kinematic body for the pan: a flat floor and a ring of walls a little taller than the lip, so a good toss stays
-        // in. Non-stick: food slides at a gentle tilt (PhysX patch friction holds small light pieces at ~0.3).
+        // A kinematic body for the pan, shaped like the model (tools/blender/desert_fryup.py): a round floor 0.21 m in radius,
+        // a ring of panels following the curve up to the lip (0.29 m out, 7 cm up) and an invisible guard a little above
+        // the lip, so a good toss stays in. Every piece overlaps its neighbours and the floor (12-06: the old square floor
+        // left gaps under a ring of walls that leaned in, and eggs slipped out through them): the egg can only leave over
+        // the top. Non-stick, but not glassy: the egg slides at a fair tilt, not at a twitch.
         private void BuildPanPhysics()
         {
             if (!pan.TryGetComponent(out panBody)) panBody = pan.gameObject.AddComponent<Rigidbody>();
             panBody.isKinematic = true;
             panBody.interpolation = RigidbodyInterpolation.Interpolate;
             panBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            var surface = new PhysicsMaterial("Pan") { dynamicFriction = 0.06f, staticFriction = 0.08f, bounciness = 0.05f,
+            var surface = new PhysicsMaterial("Pan") { dynamicFriction = 0.12f, staticFriction = 0.16f, bounciness = 0.02f,
                 frictionCombine = PhysicsMaterialCombine.Minimum, bounceCombine = PhysicsMaterialCombine.Minimum };
-            var floorBox = new GameObject("Pan Floor").AddComponent<BoxCollider>();
-            floorBox.transform.SetParent(pan, false);
-            floorBox.transform.localPosition = new Vector3(0f, -0.02f, 0f);
-            floorBox.size = new Vector3(0.48f, 0.04f, 0.48f);
-            floorBox.sharedMaterial = surface;
-            floor = floorBox;
-            const int walls = 16;
-            for (int i = 0; i < walls; i++)
+            var floorObject = new GameObject("Pan Floor");
+            floorObject.transform.SetParent(pan, false);
+            var disc = floorObject.AddComponent<MeshCollider>();
+            disc.sharedMesh = Disc(0.215f, 0.04f, 24);
+            disc.convex = true;
+            disc.sharedMaterial = surface;
+            floor = disc;
+            const int segments = 24;
+            // The curve: from under the floor's edge (r 0.19) up to the lip (r 0.295, 7.5 cm up), about 39 degrees.
+            Vector2 low = new Vector2(0.19f, -0.012f), high = new Vector2(0.295f, 0.075f);
+            float slope = Mathf.Atan2(high.y - low.y, high.x - low.x) * Mathf.Rad2Deg, length = Vector2.Distance(low, high);
+            Vector2 mid = (low + high) * 0.5f;
+            for (int i = 0; i < segments; i++)
             {
-                float a = 360f * i / walls;
+                Quaternion yaw = Quaternion.Euler(0f, 360f * i / segments, 0f);
                 var wall = new GameObject("Pan Wall").AddComponent<BoxCollider>();
                 wall.transform.SetParent(pan, false);
-                wall.transform.localRotation = Quaternion.Euler(0f, a, 0f) * Quaternion.Euler(-28f, 0f, 0f);
-                wall.transform.localPosition = Quaternion.Euler(0f, a, 0f) * new Vector3(0f, 0.06f, 0.27f);
-                wall.size = new Vector3(0.12f, 0.16f, 0.03f);
+                wall.transform.localRotation = yaw * Quaternion.Euler(-slope, 0f, 0f);
+                // Sunk half its thickness below the curve, so its top face is the pan's surface.
+                wall.transform.localPosition = yaw * new Vector3(0f, mid.y, mid.x) + wall.transform.localRotation * new Vector3(0f, -0.012f, 0f);
+                wall.size = new Vector3(0.095f, 0.024f, length + 0.02f);
                 wall.sharedMaterial = surface;
+                var guard = new GameObject("Pan Guard").AddComponent<BoxCollider>();
+                guard.transform.SetParent(pan, false);
+                guard.transform.localRotation = yaw * Quaternion.Euler(10f, 0f, 0f);
+                guard.transform.localPosition = yaw * new Vector3(0f, 0.095f, 0.305f);
+                guard.size = new Vector3(0.095f, 0.065f, 0.024f);
+                guard.sharedMaterial = surface;
             }
-            foodSurface = new PhysicsMaterial("Food") { dynamicFriction = 0.06f, staticFriction = 0.08f, bounciness = 0.05f,
+            foodSurface = new PhysicsMaterial("Egg") { dynamicFriction = 0.12f, staticFriction = 0.16f, bounciness = 0f,
                 frictionCombine = PhysicsMaterialCombine.Minimum, bounceCombine = PhysicsMaterialCombine.Minimum };
+        }
+
+        // A flat many-sided prism, its top face at y = 0: the pan's round floor.
+        private static Mesh Disc(float radius, float thickness, int sides)
+        {
+            var vertices = new Vector3[sides * 2];
+            var triangles = new List<int>();
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                var p = new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius);
+                vertices[i] = p;
+                vertices[i + sides] = p + Vector3.down * thickness;
+            }
+            for (int i = 1; i < sides - 1; i++)
+            {
+                triangles.AddRange(new[] { 0, i + 1, i });
+                triangles.AddRange(new[] { sides, sides + i, sides + i + 1 });
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int j = (i + 1) % sides;
+                triangles.AddRange(new[] { i, j, sides + j, i, sides + j, sides + i });
+            }
+            var mesh = new Mesh { name = "Pan Floor", vertices = vertices, triangles = triangles.ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Tests: cooks without anyone at the controls, scoring <paramref name="score"/>.</summary>
@@ -145,12 +187,9 @@ namespace SignalLost.Story
         {
             Begin(who);
             Freeze(true);
-            DialogueUi.Instance.Subtitle("Cavendish", "Three eggs. Cook both sides: flick the pan up to flip them. Bacon whenever you like.", 5f);
-            for (int i = 0; i < Eggs; i++)
-            {
-                yield return new WaitForSeconds(0.6f);
-                CrackEgg(i);
-            }
+            DialogueUi.Instance.Subtitle("Cavendish", "One egg, but what an egg. Cook it both sides: Space to flip. Golden, not black!", 5f);
+            yield return new WaitForSeconds(0.6f);
+            CrackEgg(0);
             while (phase == Phase.Cooking)
             {
                 Tick(Time.deltaTime);
@@ -170,8 +209,8 @@ namespace SignalLost.Story
             phase = Phase.Cooking;
             clock = 0f;
             Dropped = 0;
-            BaconIn = serveNow = remindedBacon = false;
-            pitch = roll = tossTimer = 0f;
+            serveNow = remindedFlip = false;
+            pitch = roll = aimPitch = aimRoll = tossTimer = 0f;
             foreach (FoodItem f in items) if (f != null) Destroy(f.gameObject);
             items.Clear();
             foreach (Collider c in standCollider) c.enabled = false; // the stand's use box would get in the food's way
@@ -184,11 +223,12 @@ namespace SignalLost.Story
         private void Tick(float dt)
         {
             clock += dt;
-            if (!BaconIn && !remindedBacon && clock > 15f)
-            {
-                remindedBacon = true;
-                DialogueUi.Instance.Subtitle("Cavendish", "Don't forget the bacon! Press 1.", 3f);
-            }
+            foreach (FoodItem f in items)
+                if (f != null && !f.Dropped && !remindedFlip && f.Sides[f.DownSide()] >= FoodItem.DoneAt && f.Sides[1 - f.DownSide()] < FoodItem.DoneAt * 0.5f)
+                {
+                    remindedFlip = true;
+                    DialogueUi.Instance.Subtitle("Cavendish", "That side's set! Flip it before it browns. Space!", 3f);
+                }
             int sizzling = 0;
             foreach (FoodItem f in items)
             {
@@ -196,7 +236,7 @@ namespace SignalLost.Story
                 f.Cook(dt);
                 if (f.OnPan) sizzling++;
             }
-            if (sizzle != null) sizzle.Level = Mathf.Clamp01(sizzling / 4f);
+            if (sizzle != null) sizzle.Level = Mathf.Clamp01(sizzling * 0.8f);
             CheckDropped();
         }
 
@@ -256,23 +296,10 @@ namespace SignalLost.Story
             }
         }
 
-        /// <summary>Drops the two rashers in (once).</summary>
-        public bool AddBacon()
-        {
-            if (phase != Phase.Cooking || BaconIn) return false;
-            BaconIn = true;
-            Drop(baconTemplate, FoodItem.Kind.Bacon, new Vector3(-0.08f, 0f, -0.1f), 25f);
-            Drop(baconTemplate, FoodItem.Kind.Bacon, new Vector3(0.09f, 0f, -0.06f), -15f);
-            Sfx.Play("mud_splat", 0.5f, 1.3f);
-            Say("Bacon in!", Good);
-            return true;
-        }
-
         private void CrackEgg(int i)
         {
-            Vector2 spot = new Vector2(Mathf.Cos(i * 2.1f + 0.4f), Mathf.Sin(i * 2.1f + 0.4f)) * 0.11f;
-            Drop(eggTemplate, FoodItem.Kind.Egg, new Vector3(spot.x, 0f, spot.y), Random.Range(0f, 360f));
-            Sfx.Play("mud_splat", 0.5f, 1.6f);
+            Drop(eggTemplate, FoodItem.Kind.Egg, Vector3.zero, Random.Range(0f, 360f));
+            Sfx.Play("mud_splat", 0.6f, 1.4f);
         }
 
         private void Drop(GameObject template, FoodItem.Kind kind, Vector3 local, float yaw)
@@ -281,17 +308,19 @@ namespace SignalLost.Story
             Vector3 at = pan.TransformPoint(local + Vector3.up * 0.09f);
             GameObject piece = Instantiate(template, at, pan.rotation * Quaternion.Euler(0f, yaw, 0f), transform);
             piece.name = template.name;
+            piece.transform.localScale = Vector3.Scale(template.transform.localScale, Vector3.one * EggScale);
             piece.SetActive(true);
             var body = piece.AddComponent<Rigidbody>();
-            body.mass = kind == FoodItem.Kind.Egg ? 0.06f : 0.05f;
-            body.linearDamping = 0.2f;
-            body.angularDamping = 0.6f;
+            body.mass = 0.12f;
+            body.linearDamping = 0.35f;
+            body.angularDamping = 0.8f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.sleepThreshold = 0f; // a slowly tilting pan doesn't wake sleeping food: keep these few pieces awake
             var box = piece.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 0.008f, 0f);
-            box.size = kind == FoodItem.Kind.Egg ? new Vector3(0.13f, 0.016f, 0.13f) : new Vector3(0.19f, 0.016f, 0.044f);
+            // In the piece's own (scaled) space: a slab about 19 cm across and 3 cm thick.
+            box.center = new Vector3(0f, 0.01f, 0f);
+            box.size = new Vector3(0.13f, 0.02f, 0.13f);
             box.sharedMaterial = foodSurface;
             var food = piece.AddComponent<FoodItem>();
             food.Init(kind, pan, floor);
@@ -306,35 +335,30 @@ namespace SignalLost.Story
             Keyboard k = Keyboard.current;
             Vector2 delta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);
-            if (delta.y / dt > flickSpeed && tossTimer <= 0f) Toss();
-            else
-            {
-                pitch = Mathf.Clamp(pitch - delta.y * tiltPerPixel, -maxTilt, maxTilt);
-                roll = Mathf.Clamp(roll - delta.x * tiltPerPixel, -maxTilt, maxTilt);
-            }
-            // Let go and the pan drifts back level.
-            float settle = 1f - Mathf.Exp(-1.6f * dt);
-            pitch = Mathf.Lerp(pitch, 0f, settle);
-            roll = Mathf.Lerp(roll, 0f, settle);
-            if (k != null)
-            {
-                if (k.digit1Key.wasPressedThisFrame) AddBacon();
-                if (k.eKey.wasPressedThisFrame)
-                {
-                    if (CanServe) serveNow = true;
-                    else Say("Bacon first! Press 1.", Bad);
-                }
-            }
+            // 12-06 (Lawson: the pan was too twitchy): a third of the old tilt per pixel, a smaller limit, and the pan
+            // eases toward where the mouse puts it rather than snapping. Flipping is a key, not a flick, so a quick move
+            // of the mouse no longer throws the egg.
+            aimPitch = Mathf.Clamp(aimPitch - delta.y * tiltPerPixel, -maxTilt, maxTilt);
+            aimRoll = Mathf.Clamp(aimRoll - delta.x * tiltPerPixel, -maxTilt, maxTilt);
+            float settle = 1f - Mathf.Exp(-1.2f * dt); // let go and it drifts back level
+            aimPitch = Mathf.Lerp(aimPitch, 0f, settle);
+            aimRoll = Mathf.Lerp(aimRoll, 0f, settle);
+            float ease = 1f - Mathf.Exp(-8f * dt);
+            pitch = Mathf.Lerp(pitch, aimPitch, ease);
+            roll = Mathf.Lerp(roll, aimRoll, ease);
+            bool flip = (k != null && k.spaceKey.wasPressedThisFrame) || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+            if (flip && tossTimer <= 0f) Toss();
+            if (k != null && k.eKey.wasPressedThisFrame && CanServe) serveNow = true;
         }
 
         /// <summary>Tilts the pan by degrees (tests drive it this way).</summary>
         public void TiltForTests(float pitchDegrees, float rollDegrees)
         {
-            pitch = Mathf.Clamp(pitchDegrees, -maxTilt, maxTilt);
-            roll = Mathf.Clamp(rollDegrees, -maxTilt, maxTilt);
+            pitch = aimPitch = Mathf.Clamp(pitchDegrees, -maxTilt, maxTilt);
+            roll = aimRoll = Mathf.Clamp(rollDegrees, -maxTilt, maxTilt);
         }
 
-        /// <summary>Tests: starts a cook with no one at the pan (nobody frozen) and cracks the eggs in.</summary>
+        /// <summary>Tests: starts a cook with no one at the pan (nobody frozen) and cracks the egg in.</summary>
         public void BeginForTests()
         {
             Begin(null);
@@ -351,10 +375,10 @@ namespace SignalLost.Story
             }
         }
 
-        /// <summary>A flick of the wrist: everything resting in the pan goes up, turning over toward the cook.</summary>
+        /// <summary>A flick of the wrist: the egg, if it's resting in the pan, goes up, turning over toward the cook.</summary>
         public void Toss()
         {
-            tossTimer = 0.45f;
+            tossTimer = 0.7f;
             Sfx.Play("chain_swish", 0.5f, 1.4f);
             foreach (FoodItem f in items)
             {
@@ -371,7 +395,7 @@ namespace SignalLost.Story
             if (panBody == null || phase != Phase.Cooking) return;
             tossTimer = Mathf.Max(0f, tossTimer - Time.fixedDeltaTime);
             // The toss's little jump: up and back in 0.2 s.
-            float hop = tossTimer > 0.25f ? Mathf.Sin((0.45f - tossTimer) / 0.2f * Mathf.PI) * 0.05f : 0f;
+            float hop = tossTimer > 0.5f ? Mathf.Sin((0.7f - tossTimer) / 0.2f * Mathf.PI) * 0.05f : 0f;
             // The wrist turns the pan quickly but not instantly: a snap of the floor would fling the food.
             Quaternion tilt = Quaternion.RotateTowards(panBody.rotation, panRestRot * Quaternion.Euler(pitch, 0f, roll), maxTurnSpeed * Time.fixedDeltaTime);
             panBody.MovePosition(panRest + Vector3.up * hop);
@@ -391,18 +415,18 @@ namespace SignalLost.Story
                     ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, f.transform.position, Vector3.up, 12, 0.2f, 1.5f, 40f);
                     Sfx.Play("electric_sizzle", 0.5f, 0.9f);
                     Say("Into the fire!", Bad);
-                    DialogueUi.Instance.Subtitle("Cavendish", f.FoodKind == FoodItem.Kind.Egg ? "Not the EGG!" : "The fire's eating better than I am.", 2.5f);
+                    DialogueUi.Instance.Subtitle("Cavendish", "Not the EGG! That was the only one!", 2.5f);
                     f.gameObject.SetActive(false);
                 }
             }
         }
 
-        /// <summary>Out of ten: a point a piece done on both sides, half a point on one (never below 1).</summary>
+        /// <summary>Out of ten, from how well each side is done (<see cref="FoodItem.Quality"/>); never below 1.</summary>
         public int Score()
         {
             float points = 0f;
             foreach (FoodItem f in items) if (f != null) points += f.Points;
-            return Mathf.Clamp(Mathf.RoundToInt(10f * points / (Eggs + Rashers)), 1, 10);
+            return Mathf.Clamp(Mathf.RoundToInt(10f * points / Eggs), 1, 10);
         }
 
         // ---------------------------------------------------------------- the view
@@ -445,7 +469,7 @@ namespace SignalLost.Story
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;
 
-        private static readonly Color Good = new Color(0.6f, 1f, 0.6f), Bad = new Color(1f, 0.5f, 0.45f);
+        private static readonly Color Bad = new Color(1f, 0.5f, 0.45f);
 
         private void Say(string text, Color colour)
         {
@@ -456,7 +480,9 @@ namespace SignalLost.Story
 
         private GUIStyle line, big;
 
-        // Just the controls along the bottom: the food itself shows how it's doing.
+        // The controls along the bottom, and above them a doneness bar for each side of the egg (12-06, Lawson: "the cooked
+        // level of the egg be more obvious"): raw grey to set, a green PERFECT band, browning amber, burnt red, a marker
+        // at the side's heat, the side in the pan flagged as cooking, and a word for each.
         private void OnGUI()
         {
             if (phase != Phase.Cooking) return;
@@ -473,15 +499,61 @@ namespace SignalLost.Story
             GUI.color = new Color(0.12f, 0.08f, 0.05f, 0.75f);
             GUI.DrawTexture(strip, Texture2D.whiteTexture);
             GUI.color = before;
-            string bacon = BaconIn ? "" : "   <b>1</b> add the bacon";
-            string serve = CanServe ? "   <b>E</b> serve" : "";
-            GUI.Label(strip, $"<b>Mouse</b> tilt the pan   <b>Flick up</b> toss and flip{bacon}{serve}", line);
+            int left = Mathf.Max(0, Mathf.CeilToInt(servesItselfAfter - clock));
+            GUI.Label(strip, $"<b>Mouse</b> tilt the pan   <b>Space</b> flip the egg   <b>E</b> serve   ({left / 60}:{left % 60:00} left)", line);
+            FoodItem egg = items.Count > 0 ? items[0] : null;
+            if (egg != null && !egg.Dropped)
+            {
+                int down = egg.DownSide();
+                DonenessBar(egg, 0, down == 0, new Rect(strip.x + 40f * s, strip.y - 150f * s, strip.width - 80f * s, 40f * s), s);
+                DonenessBar(egg, 1, down == 1, new Rect(strip.x + 40f * s, strip.y - 95f * s, strip.width - 80f * s, 40f * s), s);
+            }
             if (Time.time < feedbackUntil)
             {
                 GUI.color = feedbackColour;
-                GUI.Label(new Rect(strip.x, strip.y - 50f * s, strip.width, 44f * s), feedback, big);
+                GUI.Label(new Rect(strip.x, strip.y - 205f * s, strip.width, 44f * s), feedback, big);
                 GUI.color = before;
             }
+        }
+
+        private const float BarMax = 2f;
+        private static readonly Color PerfectBand = new Color(0.35f, 0.95f, 0.4f), BrownBand = new Color(0.95f, 0.6f, 0.2f), BurntBand = new Color(0.85f, 0.18f, 0.12f);
+        private GUIStyle barLabel;
+
+        private void DonenessBar(FoodItem egg, int side, bool cooking, Rect r, float s)
+        {
+            if (barLabel == null) barLabel = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, richText = true, fontStyle = FontStyle.Bold };
+            barLabel.fontSize = Mathf.RoundToInt(19 * s);
+            Color before = GUI.color;
+            var label = new Rect(r.x, r.y, 230f * s, r.height);
+            var bar = new Rect(r.x + 235f * s, r.y + r.height * 0.2f, r.width - 235f * s, r.height * 0.6f);
+            GUI.color = new Color(0.12f, 0.08f, 0.05f, 0.8f);
+            GUI.DrawTexture(new Rect(r.x - 8f * s, r.y, r.width + 16f * s, r.height), Texture2D.whiteTexture);
+            // The bands: raw (shading to set), perfect, browning, burnt.
+            float X(float heat) => bar.x + bar.width * Mathf.Clamp01(heat / BarMax);
+            const int steps = 12;
+            for (int i = 0; i < steps; i++)
+            {
+                float a = FoodItem.DoneAt * i / steps, b = FoodItem.DoneAt * (i + 1) / steps;
+                GUI.color = FoodItem.ColourAt(side, (a + b) * 0.5f) * 0.85f;
+                GUI.DrawTexture(new Rect(X(a), bar.y, X(b) - X(a) + 1f, bar.height), Texture2D.whiteTexture);
+            }
+            GUI.color = PerfectBand;
+            GUI.DrawTexture(new Rect(X(FoodItem.DoneAt), bar.y, X(FoodItem.PerfectUntil) - X(FoodItem.DoneAt), bar.height), Texture2D.whiteTexture);
+            GUI.color = BrownBand;
+            GUI.DrawTexture(new Rect(X(FoodItem.PerfectUntil), bar.y, X(FoodItem.BurntAt) - X(FoodItem.PerfectUntil), bar.height), Texture2D.whiteTexture);
+            GUI.color = BurntBand;
+            GUI.DrawTexture(new Rect(X(FoodItem.BurntAt), bar.y, X(BarMax) - X(FoodItem.BurntAt), bar.height), Texture2D.whiteTexture);
+            // The marker: a white needle at the side's heat, pulsing while that side is in the pan.
+            float heat = egg.Sides[side];
+            float pulse = cooking ? 0.75f + 0.25f * Mathf.Sin(Time.time * 8f) : 0.6f;
+            GUI.color = new Color(1f, 1f, 1f, pulse);
+            GUI.DrawTexture(new Rect(X(heat) - 3f * s, r.y + 2f * s, 6f * s, r.height - 4f * s), Texture2D.whiteTexture);
+            string state = egg.Describe(side);
+            string hex = state == "PERFECT" ? "#7CFF83" : state == "Browning" ? "#FFB347" : state == "BURNT" ? "#FF5A45" : "#E8E2D6";
+            string name = side == 0 ? "Bottom" : "Yolk side";
+            GUI.color = before;
+            GUI.Label(label, $"{(cooking ? "<color=#FFB347>▼</color> " : "   ")}{name}: <color={hex}>{state}</color>", barLabel);
         }
     }
 }

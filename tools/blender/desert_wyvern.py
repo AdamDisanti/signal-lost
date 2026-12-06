@@ -20,6 +20,9 @@ def build():
     b.material("Maw", srgb(70, 22, 26), rough=0.8)
     b.material("Eye", srgb(140, 255, 100), emit=srgb(140, 255, 100), strength=4.0)
     b.material("Glow", srgb(120, 255, 90), emit=srgb(120, 255, 90), strength=3.0)
+    # Neon bioluminescence (12-06): veins along the wing fingers, glow bulbs down the spine and in the tail club.
+    # Unity tints it by phase (green, then magenta).
+    b.material("Neon", srgb(120, 255, 140), rough=0.3, emit=srgb(90, 255, 120), strength=6.0)
 
     # ------------------------------------------------------------ skeleton
     b.bone("Root", (0, 0, 0))
@@ -59,6 +62,7 @@ def build():
               taper=0.7, chain=["Hips", "Spine", "Chest"])
         b.spike("BackThorn%d" % i, (0, y, zt + 0.05), (0, 0.55, 1), 0.9 + 0.35 * (i % 2) + 0.15 * (3 - abs(i - 3)), 0.17,
                 "Thorn", bend=(0, 0.35, 0), chain=["Hips", "Spine", "Chest"])
+        b.blob("SpineBulb%d" % i, (0, y - 0.3, zt + 0.12), (0.12, 0.12, 0.1), "Neon", chain=["Hips", "Spine", "Chest"])
         for s in (1, -1):
             b.spike("FlankThorn%d%d" % (i, s), (0.62 * s, y + 0.1, zt - 0.45), (0.9 * s, 0.35, 0.6), 0.45, 0.09, "Thorn",
                     chain=["Hips", "Spine", "Chest"])
@@ -122,6 +126,7 @@ def build():
                     "Thorn", chain=tchain)
     for k, d in enumerate([(0, 1, 0.2), (0.8, 0.6, 0.5), (-0.8, 0.6, 0.5), (0.7, 0.7, -0.4), (-0.7, 0.7, -0.4), (0, 0.5, 1)]):
         b.spike("TailClub%d" % k, (0, 7.45, 1.32), d, 0.9 if k == 0 else 0.6, 0.11, "Thorn", bone="Tail5")
+    b.blob("TailClubGlow", (0, 7.45, 1.32), (0.26, 0.3, 0.26), "Neon", bone="Tail5")
 
     # ------------------------------------------------------------ legs and wings, each side
     for side, s in (("L", 1), ("R", -1)):
@@ -149,6 +154,8 @@ def build():
         for f, tip in enumerate(tips):
             name = "Finger%d%s" % (f + 1, side)
             b.path(name, [wr + Vector((0, 0, 0.15)), tip], [0.11, 0.035], "Hide", n=5, bone=name)
+            # a neon vein along the finger's top edge
+            b.path(name + "Vein", [wr + Vector((0, 0, 0.24)), tip + Vector((0, 0, 0.05))], [0.045, 0.02], "Neon", n=4, bone=name)
             for k in (0.35, 0.65):
                 p = wr.lerp(tip, k)
                 b.spike("FingerThorn%d%s%d" % (f, side, int(k * 10)), p, (0.4 * s, 0.6, 0.6), 0.35, 0.05, "Thorn", bone=name)
@@ -536,6 +543,64 @@ def animate(b):
     b.clip("Impact", [(0, stuck), (20, dict(stuck, Root=(30, 0, 4))), (36, dict(stuck, Root=(30, 0, -4))), (56, pull_free),
                       (72, {})], events={"hit": 0, "free": 58})
 
+    # ---- The bloom wyvern (12-06): five new moves (docs/desert-boss-rework.md).
+    # Briar call: rears, wings high, then drives both wing-knuckles into the ground and roars down at it, neck low;
+    # the briar walls rise as it holds there, shuddering.
+    call_up = dict(up)
+    call_up.update({"Jaw": (-30, 0, 0), "Root@": (0, 1.1, 0.2)})
+    call_down = dict(down)
+    call_down.update(sym({"WingArmL": (36, -14, 20), "WingForeL": (36, 0, 10), "WingHandL": (30, 0, 0),
+                          "Finger2L": (0, 30, 0), "Finger3L": (0, 40, 0)}))
+    call_down.update({"Neck1": (30, 0, 0), "Neck2": (18, 0, 0), "Neck3": (-14, 0, 0), "Head": (-24, 0, 0), "Jaw": (-44, 0, 0)})
+    keys = [(0, {}), (14, call_up), (22, dict(call_up, **{"Root@": (0, 1.25, 0.1)})), (27, call_down)]
+    for k, f in enumerate(range(31, 56, 4)):
+        keys.append((f, dict(call_down, Head=(-24 + 4 * (k % 2), 4 * (1 if k % 2 else -1), 0),
+                             Chest=(10 + 2 * (k % 2), 0, 2 * (1 if k % 2 else -1)))))
+    keys += [(74, {})]
+    b.clip("BriarCall", keys, events={"slam": 27, "roar": 30, "grow": 34, "free": 58})
+
+    # Gust: rises into a hover, rears back and hammers the air forward with three huge, slow, forward-swept beats.
+    gust_body = dict(hover_body, Pivot=(-34, 0, 0), Neck1=(40, 0, 0), Head=(-6, 0, 0), Jaw=(-20, 0, 0))
+    gust, near = beats(26, 9 / 26, body=lambda t: dict(gust_body), top=56.0, bottom=-30.0, sweep=58.0, fold=0.5, bob=0.25,
+                       back=-30.0)
+    keys = blend({}, dict(crouch, **wing_pose(46, 0, 0.4)), 0, 10)
+    for k in range(3):
+        keys += [(12 + k * 26 + f, p) for f, p in gust if f > 0 or k == 0]
+    keys += blend(gust[0][1], {}, 12 + 3 * 26, 12 + 3 * 26 + 20)[1:]
+    b.clip("Gust", keys, events={"launch": 10, "gust": [14, 40, 66], "downstroke": [12, 38, 64], "flap": [13, 39, 65],
+                                 "land": 90})
+
+    # Spore spit: the throat swells (neck pulled in), then three pumps of the head, each spitting a pod.
+    swell = {"Root@": (0, 0.2, -0.2), "Chest": (-10, 0, 0), "Neck1": (-24, 0, 0), "Neck2": (-10, 0, 0), "Neck3": (20, 0, 0),
+             "Head": (-14, 0, 0), "Jaw": (-6, 0, 0)}
+    swell.update(sym({"WingArmL": (-14, 10, 30), "WingForeL": (-10, 0, 20), "Finger2L": (0, 20, 0)}))
+    keys = [(0, {}), (14, swell)]
+    for k, (f, yaw) in enumerate(((22, -16), (36, 0), (50, 16))):
+        spit = dict(swell, Neck1=(16, yaw * 0.5, 0), Neck2=(10, yaw * 0.5, 0), Neck3=(-4, 0, 0), Head=(-26, 0, 0),
+                    Jaw=(-48, 0, 0), Chest=(8, 0, 0))
+        keys += [(f - 5, dict(swell, Neck1=(-28, yaw * 0.5, 0))), (f, spit), (f + 4, dict(spit, Jaw=(-20, 0, 0)))]
+    keys += [(74, {})]
+    b.clip("Spit", keys, events={"spit": [22, 36, 50]})
+
+    # Tail spear: turns its back on the target, coils the tail up over its hips like a scorpion, then spears it straight
+    # back at them, holds (stuck a beat) and turns back round.
+    back_turn = {"Root": (0, 165, 0), "Neck1": (0, -30, 0), "Neck2": (0, -24, 0), "Head": (0, -20, 0)}
+    coil_up = dict(back_turn, **{"Tail1": (28, 0, 0), "Tail2": (30, 0, 0), "Tail3": (34, 0, 0), "Tail4": (30, 0, 0),
+                                 "Tail5": (24, 0, 0), "Hips": (-8, 0, 0), "Root@": (0, 0.1, -0.3)})
+    spear = dict(back_turn, **{"Tail1": (6, 0, 0), "Tail2": (-2, 0, 0), "Tail3": (-2, 0, 0), "Tail4": (0, 0, 0),
+                               "Tail5": (-4, 0, 0), "Hips": (10, 0, 0), "Chest": (8, 0, 0), "Root@": (0, -0.1, 1.3)})
+    b.clip("TailSpear", [(0, {}), (12, dict(back_turn, **{"Tail1": (8, 0, 0)})), (20, coil_up),
+                         (26, dict(coil_up, Tail3=(40, 0, 0), Tail4=(36, 0, 0))), (30, spear),
+                         (36, dict(spear, Tail5=(-2, 4, 0))), (44, dict(spear, Tail5=(-2, -4, 0))), (52, coil_up), (72, {})],
+           events={"turn": 12, "hit": 30, "free": 50})
+
+    # Strafe: flying low and fast, head down and jaw wide, wings set back half-swept (loops while it makes its pass).
+    strafe_w = wing_pose(6, -28, 0.35, -4, 4)
+    strafe_w2 = wing_pose(2, -24, 0.3, -2, 9)
+    strafe_more = {"Neck1": (36, 0, 0), "Neck2": (14, 0, 0), "Head": (6, 0, 0), "Jaw": (-40, 0, 0)}
+    b.clip("Strafe", [(0, fly(strafe_w, 0, 6, -4, strafe_more)), (12, fly(strafe_w2, -0.08, 8, -6, dict(strafe_more, Jaw=(-28, 0, 0)))),
+                      (24, fly(strafe_w, 0, 6, -4, strafe_more))], loop=True)
+
     # Stagger: rocks back, head thrown aside. Death: crumples onto its side, wing over itself.
     hit = {"Root@": (0, 0, -0.5), "Hips": (-8, 0, 6), "Chest": (-14, 10, 8), "Neck1": (-20, 24, 0), "Head": (-10, 20, 10),
            "Jaw": (-25, 0, 0)}
@@ -570,6 +635,11 @@ def shots(b, folder):
         ("wyvern_spin", "SpinDive", 7, (14.0, -8.0, 5.0), (0, 0, 2.6)),
         ("wyvern_impact", "Impact", 10, (14.0, -8.0, 5.0), (0, 0, 2.0)),
         ("wyvern_death", "Death", 60, (-11.0, -14.0, 6.0), (0, 0, 1.6)),
+        ("wyvern_briarcall", "BriarCall", 34, (-11.0, -14.0, 6.0), (0, 0, 2.6)),
+        ("wyvern_gust", "Gust", 20, (-11.0, -14.0, 6.0), (0, 0, 3.6)),
+        ("wyvern_spit", "Spit", 22, (14.0, -6.0, 5.0), (0, -1, 3.6)),
+        ("wyvern_tailspear", "TailSpear", 30, (14.0, -6.0, 6.0), (0, 0, 2.6)),
+        ("wyvern_strafe", "Strafe", 0, (-11.0, -14.0, 9.0), (0, 0, 3.2)),
     ])
 
 
