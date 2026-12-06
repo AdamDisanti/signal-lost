@@ -1,0 +1,320 @@
+{
+ "character": "Kong",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "Kong_Black",
+   "key": "Black",
+   "color": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_BoneDark",
+   "key": "BoneDark",
+   "color": [
+    0.66,
+    0.58,
+    0.46
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_ChestSkin",
+   "key": "ChestSkin",
+   "color": [
+    0.42,
+    0.34,
+    0.45
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Chrome",
+   "key": "Chrome",
+   "color": [
+    0.78,
+    0.8,
+    0.83
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_DarkMetal",
+   "key": "DarkMetal",
+   "color": [
+    0.2,
+    0.21,
+    0.23
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Eye",
+   "key": "Eye",
+   "color": [
+    0.07,
+    0.05,
+    0.08
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Fur",
+   "key": "Fur",
+   "color": [
+    0.31,
+    0.22,
+    0.38
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_FurDark",
+   "key": "FurDark",
+   "color": [
+    0.2,
+    0.14,
+    0.25
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_HandSkin",
+   "key": "HandSkin",
+   "color": [
+    0.26,
+    0.2,
+    0.29
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Ivory",
+   "key": "Ivory",
+   "color": [
+    0.9,
+    0.85,
+    0.72
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_KartRed",
+   "key": "KartRed",
+   "color": [
+    0.6,
+    0.22,
+    0.14
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Leather",
+   "key": "Leather",
+   "color": [
+    0.36,
+    0.24,
+    0.15
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Lens",
+   "key": "Lens",
+   "color": [
+    0.5,
+    0.95,
+    0.85
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Metal",
+   "key": "Metal",
+   "color": [
+    0.55,
+    0.57,
+    0.6
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_MotorBlue",
+   "key": "MotorBlue",
+   "color": [
+    0.25,
+    0.6,
+    0.9
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_MotorGlow",
+   "key": "MotorGlow",
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "glow": 1.5
+  },
+  {
+   "name": "Kong_MouthDark",
+   "key": "MouthDark",
+   "color": [
+    0.17,
+    0.06,
+    0.15
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Nail",
+   "key": "Nail",
+   "color": [
+    0.86,
+    0.8,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Nostril",
+   "key": "Nostril",
+   "color": [
+    0.16,
+    0.07,
+    0.18
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_RageSkin",
+   "key": "RageSkin",
+   "color": [
+    0.9,
+    0.42,
+    0.62
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Skin",
+   "key": "Skin",
+   "color": [
+    0.6,
+    0.53,
+    0.6
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_Snarl",
+   "key": "Snarl",
+   "color": [
+    0.5,
+    0.14,
+    0.3
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Kong_SpineGlow",
+   "key": "SpineGlow",
+   "color": [
+    0.78,
+    0.45,
+    1.0
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "Kong_White",
+   "key": "White",
+   "color": [
+    0.95,
+    0.94,
+    0.9
+   ],
+   "glow": 0
+  }
+ ],
+ "meshes": [
+  {
+   "key": "kong3_hips",
+   "triangles": 94
+  },
+  {
+   "key": "kong3_torso",
+   "triangles": 158
+  },
+  {
+   "key": "kong3_motor",
+   "triangles": 100
+  },
+  {
+   "key": "kong3_head",
+   "triangles": 468
+  },
+  {
+   "key": "kong3_head_rage",
+   "triangles": 492
+  },
+  {
+   "key": "kong3_helmet",
+   "triangles": 148
+  },
+  {
+   "key": "kong4_eye",
+   "triangles": 20
+  },
+  {
+   "key": "kong3_brow",
+   "triangles": 20
+  },
+  {
+   "key": "kong3_mouth",
+   "triangles": 20
+  },
+  {
+   "key": "kong3_upper",
+   "triangles": 76
+  },
+  {
+   "key": "kong3_fore",
+   "triangles": 84
+  },
+  {
+   "key": "kong3_hand_l",
+   "triangles": 124
+  },
+  {
+   "key": "kong3_hand_r",
+   "triangles": 124
+  },
+  {
+   "key": "kong3_thigh",
+   "triangles": 60
+  },
+  {
+   "key": "kong3_shin",
+   "triangles": 44
+  },
+  {
+   "key": "kong3_foot_l",
+   "triangles": 118
+  },
+  {
+   "key": "kong3_foot_r",
+   "triangles": 118
+  },
+  {
+   "key": "kong3_spine",
+   "triangles": 60
+  }
+ ]
+}

@@ -74,7 +74,9 @@ namespace SignalLost.Core
             // Testing tools (11-08).
             new Binding { Id = "cheat", Label = "Testing tool: cheat mode", Action = null, Default = "<Keyboard>/end", Gamepad = "-" },
             new Binding { Id = "stage_next", Label = "Testing tool: next stage", Action = null, Default = "<Keyboard>/rightArrow", Gamepad = "-" },
-            new Binding { Id = "stage_previous", Label = "Testing tool: previous stage", Action = null, Default = "<Keyboard>/leftArrow", Gamepad = "-" }
+            new Binding { Id = "stage_previous", Label = "Testing tool: previous stage", Action = null, Default = "<Keyboard>/leftArrow", Gamepad = "-" },
+            // 12-05: the desert's Act 1 skipped; stood at Cavendish's camp as Act 2 starts.
+            new Binding { Id = "cheat_act2", Label = "Testing tool: skip to desert Act 2 (Cavendish's camp)", Action = null, Default = "<Keyboard>/rightBracket", Gamepad = "-" }
         };
 
         /// <summary>Raised after any binding changes (rebind, reset, import).</summary>
@@ -96,18 +98,37 @@ namespace SignalLost.Core
         public static string Display(string id)
         {
             EnsureLoaded();
+            if (displays.TryGetValue(id, out string shown)) return shown;
             Binding binding = Find(id);
-            return binding == null ? "?" : DisplayPath(binding.Path);
+            return displays[id] = binding == null ? "?" : DisplayPath(binding.Path);
         }
 
         /// <summary>"[E]": the bound key in brackets, for button hints.</summary>
-        public static string Hint(string id) => "[" + Display(id) + "]";
+        public static string Hint(string id)
+        {
+            EnsureLoaded();
+            if (hints.TryGetValue(id, out string hint)) return hint;
+            return hints[id] = "[" + Display(id) + "]";
+        }
+
+        /// <summary>
+        /// Goes up by one whenever a binding changes, so on-screen text built from <see cref="Hint"/> can tell when
+        /// to rebuild instead of rebuilding every frame.
+        /// </summary>
+        public static int Version { get; private set; }
+
+        // Hints are read by the HUD every frame; turning a path into a name allocates a lot (the 12-06 optimisation
+        // pass found ~550 KB a frame), so the answers are kept until the bindings change.
+        private static readonly Dictionary<string, string> displays = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> hints = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> pathNames = new Dictionary<string, string>();
 
         public static string DisplayPath(string path)
         {
             if (string.IsNullOrEmpty(path)) return "-";
+            if (pathNames.TryGetValue(path, out string known)) return known;
             string text = InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
-            return text switch
+            return pathNames[path] = text switch
             {
                 "Left Button" => "Left Click",
                 "Right Button" => "Right Click",
@@ -276,6 +297,9 @@ namespace SignalLost.Core
             foreach (InputActionAsset asset in registered) ApplyTo(asset);
             foreach (InputAction action in menuKeys.Values) action.Dispose();
             menuKeys.Clear();
+            displays.Clear();
+            hints.Clear();
+            Version++;
             Store();
             Changed?.Invoke();
         }
@@ -320,6 +344,10 @@ namespace SignalLost.Core
             menuKeys.Clear();
             registered.Clear();
             overrides.Clear();
+            displays.Clear();
+            hints.Clear();
+            pathNames.Clear();
+            Version = 0;
             loaded = false;
             Changed = null;
         }

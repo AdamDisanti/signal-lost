@@ -44,7 +44,7 @@ namespace SignalLost.Mudlands
             Hair = new Color(0.72f, 0.71f, 0.69f), Robe = new Color(0.27f, 0.15f, 0.35f), RobeDark = new Color(0.18f, 0.1f, 0.24f),
             Lining = new Color(0.45f, 0.18f, 0.3f), Shawl = new Color(0.38f, 0.47f, 0.3f), ShawlDark = new Color(0.27f, 0.34f, 0.21f),
             HatColor = new Color(0.16f, 0.1f, 0.2f), HatUnder = new Color(0.24f, 0.15f, 0.29f), Band = new Color(0.38f, 0.56f, 0.32f),
-            Gold = new Color(0.86f, 0.72f, 0.32f), Leather = new Color(0.38f, 0.25f, 0.15f), LeatherDark = new Color(0.28f, 0.18f, 0.11f),
+            Gold = new Color(0.86f, 0.72f, 0.32f), Leather = new Color(0.38f, 0.25f, 0.15f),
             StripeA = new Color(0.33f, 0.18f, 0.42f), StripeB = new Color(0.1f, 0.08f, 0.11f), Claw = new Color(0.84f, 0.78f, 0.62f),
             Straw = new Color(0.8f, 0.68f, 0.38f), StrawDark = new Color(0.62f, 0.5f, 0.26f), Twine = new Color(0.55f, 0.16f, 0.13f),
             Copper = new Color(0.72f, 0.42f, 0.22f), Handle = new Color(0.4f, 0.29f, 0.19f), Wart = new Color(0.56f, 0.52f, 0.36f),
@@ -52,7 +52,9 @@ namespace SignalLost.Mudlands
             Hex = new Color(0.45f, 1f, 0.35f), Sleepy = new Color(0.85f, 0.8f, 1f), Arcane = new Color(0.6f, 0.4f, 1f, 0.7f);
 
         // ---------- Rig sizes (metres, her own frame: +Z forward, feet at y = 0) ----------
-        private const float UpperArm = 0.38f, Forearm = 0.38f, Thigh = 0.26f, Shin = 0.26f, Ankle = 0.085f, StandHip = 0.6f;
+        // 12-06 sloth pass: very long arms (0.5 + 0.52, were 0.38 + 0.38) and stubby legs (0.18 + 0.18, were 0.26 + 0.26), so
+        // she stands 14 cm lower (StandHip 0.46, was 0.6).
+        private const float UpperArm = 0.5f, Forearm = 0.52f, Thigh = 0.18f, Shin = 0.18f, Ankle = 0.085f, StandHip = 0.46f;
         private static readonly Vector3 SpineAt = new Vector3(0f, 0.04f, 0f), NeckAt = new Vector3(0f, 0.78f, 0.06f),
             ShoulderAt = new Vector3(0.31f, 0.58f, -0.02f), HipJointAt = new Vector3(0.15f, -0.03f, 0f),
             HeadCentre = new Vector3(0f, 0.2f, 0.02f), BroomRest = new Vector3(0f, 0.6f, 0f), WandGrip = new Vector3(0f, -0.075f, 0.035f);
@@ -169,8 +171,13 @@ namespace SignalLost.Mudlands
         // Model
         // =====================================================================================================
 
+        /// <summary>The whole boss is this much bigger (12-05 b3, Silt's way: model, broom, hitbox by the root's scale; her
+        /// body offsets in the cauldron climb, the walk probes and the clones times this).</summary>
+        private const float Size = 1.4f;
+
         protected override void BuildModel(Transform visual)
         {
+            transform.localScale = Vector3.one * Size; // 12-05 b3: the whole boss 1.4x, like Silt
             broom = BuildBroom(visual);
             body = MudArt.Pivot(visual, "Body", new Vector3(0f, StandHip, 0f));
             MudArt.Part(body, "Hips", Vector3.zero, Quaternion.identity, "witch2_hips", HipsMesh);
@@ -378,16 +385,15 @@ namespace SignalLost.Mudlands
         {
             Vector3 c = HeadCentre;
             MudArt.Part(head, "Face", Vector3.zero, Quaternion.identity, "witch2_head", HeadMesh);
-            (Transform l, Transform r) = MudArt.Eyes(head, c + new Vector3(0f, 0.03f, 0.255f), 0.09f, 0.032f, MudPalette.Black, MudPalette.Black, "witch2");
-            foreach (Transform eye in new[] { l, r })
-                MudArt.Part(eye, "Glint", new Vector3(0.012f, 0.013f, 0.026f), Quaternion.identity, "witch2_glint", k => k.Ball(Vector3.zero, 0.011f, MudPalette.White, 0, 1.5f));
+            // 12-05 b3: small dark bead eyes under her heavy lids (were black eyeballs with glints)
+            (Transform l, Transform r) = MudArt.BeadEyes(head, c + new Vector3(0f, 0.03f, 0.255f), 0.09f, new Vector3(0.03f, 0.027f, 0.024f), MudPalette.Black, "witch3_eye");
             Transform lids = MudArt.Part(head, "Lids", c + new Vector3(0f, 0.05f, 0.262f), Quaternion.identity, "witch2_lids", k =>
             {
                 k.Ball(new Vector3(-0.09f, 0f, 0f), new Vector3(0.05f, 0.018f, 0.02f), Quaternion.identity, Patch, 0);
                 k.Ball(new Vector3(0.09f, 0f, 0f), new Vector3(0.05f, 0.018f, 0.02f), Quaternion.identity, Patch, 0);
             });
-            Transform browL = BossFace.Brow(head, "witch2_brow", c + new Vector3(-0.1f, 0.115f, 0.24f), -1f, new Vector3(0.1f, 0.032f, 0.04f), Hair, -6f);
-            Transform browR = BossFace.Brow(head, "witch2_brow", c + new Vector3(0.1f, 0.115f, 0.24f), 1f, new Vector3(0.1f, 0.032f, 0.04f), Hair, -6f);
+            Transform browL = BossFace.Brow(head, "witch2_brow", c + new Vector3(-0.1f, 0.115f, 0.232f), -1f, new Vector3(0.1f, 0.032f, 0.04f), Hair, -6f);
+            Transform browR = BossFace.Brow(head, "witch2_brow", c + new Vector3(0.1f, 0.115f, 0.232f), 1f, new Vector3(0.1f, 0.032f, 0.04f), Hair, -6f);
             Transform mouth = BossFace.Mouth(head, "witch2_mouth", c + new Vector3(0f, -0.13f, 0.265f), 0.11f, 0.045f, new Color(0.5f, 0.42f, 0.34f), false, Quaternion.Euler(-20f, 0f, 0f));
             MudArt.Part(mouth, "Tooth", new Vector3(0.024f, 0.014f, 0.014f), Quaternion.Euler(180f, 0f, 0f), "witch2_tooth",
                 k => k.Cone(Vector3.zero, Quaternion.identity, 0.011f, 0.03f, 5, MudPalette.Cream)); // one snaggle tooth
@@ -396,7 +402,7 @@ namespace SignalLost.Mudlands
                 BrowL = browL, BrowR = browR, EyeL = l, EyeR = r, Lids = lids, Mouth = mouth,
                 BrowTravel = 0.02f, Idle = Mood.Sleepy, Fight = Mood.Smug,
             };
-            MudArt.Part(head, "Spectacles", c + new Vector3(0f, -0.012f, 0.318f), Quaternion.identity, "witch2_specs", SpectaclesMesh);
+            // (12-05 b3: no spectacles: a creature now, her hat is the one thing she wears)
             hat = MudArt.Part(head, "Witch Hat", c + new Vector3(0f, 0.2f, -0.02f), Quaternion.Euler(-10f, 0f, 8f), "witch2_hat", HatMesh);
             hatMid = MudArt.Pivot(hat, "Hat Mid", new Vector3(0f, 0.3f, 0f), Quaternion.Euler(-14f, 0f, 0f));
             MudArt.Part(hatMid, "Crown", Vector3.zero, Quaternion.identity, "witch2_hat_mid", HatMidMesh);
@@ -429,34 +435,9 @@ namespace SignalLost.Mudlands
             k.Loft(new[] { c + new Vector3(0f, -0.09f, 0.14f), c + new Vector3(0f, -0.105f, 0.22f), c + new Vector3(0f, -0.115f, 0.26f) },
                 new[] { new Vector2(0.26f, 0.16f), new Vector2(0.22f, 0.13f), new Vector2(0.13f, 0.08f) }, Vector3.up, 8, Mask, 2.2f);
             k.Ball(c + new Vector3(0f, -0.05f, 0.3f), new Vector3(0.06f, 0.045f, 0.04f), Quaternion.identity, MudPalette.Black, 0); // nose
-            // Grey granny hair: wisps poking out under the hat at the sides and back, and a little bun.
-            for (int i = 0; i < 5; i++)
-            {
-                float a = Mathf.Lerp(150f, 390f, i / 4f) * Mathf.Deg2Rad;
-                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                k.Cone(c + dir * 0.24f + Vector3.up * 0.06f, Quaternion.FromToRotation(Vector3.up, (dir * 0.9f + Vector3.down * 0.6f).normalized), 0.065f, 0.17f, 3, Hair);
-            }
-            k.Ball(c + new Vector3(0f, 0.04f, -0.29f), 0.085f, Hair, 0); // the bun
             k.Ball(c + new Vector3(0.1f, -0.07f, 0.255f), 0.022f, Wart, 0); // a wart, of course
             foreach (float x in new[] { -0.03f, 0.03f }) // chin whiskers
                 k.Cone(c + new Vector3(x, -0.2f, 0.2f), Quaternion.Euler(160f, 0f, x * 300f), 0.02f, 0.08f, 3, Hair);
-        }
-
-        // Round reading glasses, perched low on her nose (she peers over them).
-        private static void SpectaclesMesh(MeshKit k)
-        {
-            const float r = 0.047f, wire = 0.007f;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                var centre = new Vector3(0.088f * side, 0f, 0f);
-                for (int i = 0; i < 6; i++)
-                {
-                    float a0 = i * Mathf.PI * 2f / 6f, a1 = (i + 1) * Mathf.PI * 2f / 6f;
-                    k.Rod(centre + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0f) * r, centre + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0f) * r, wire, 3, Gold);
-                }
-                k.Rod(new Vector3((0.088f + r) * side, 0.01f, -0.005f), new Vector3(0.25f * side, 0.04f, -0.2f), wire, 3, Gold);
-            }
-            k.Rod(new Vector3(-0.041f, 0.012f, 0f), new Vector3(0.041f, 0.012f, 0f), wire, 3, Gold);
         }
 
         private static void HatMesh(MeshKit k)
@@ -668,7 +649,7 @@ namespace SignalLost.Mudlands
             // she was standing up through the pot while the lanterns went out.
             AttachBroom();
             broom.gameObject.SetActive(false);
-            transform.SetPositionAndRotation(home + Vector3.down * 2.4f, facing);
+            transform.SetPositionAndRotation(home + Vector3.down * 2.4f * Size, facing);
             HoldWandInTeeth(true);
             Face?.Show(Mood.Sleepy, 14f);
             cine.Cut(home + toPlayer * 16f + Vector3.up * 4f, home + Vector3.up * 2f);
@@ -708,8 +689,8 @@ namespace SignalLost.Mudlands
             // Then two big claws come up out of the brew and hook over the handle: she hangs off it like any sloth off
             // a branch, wand in her teeth, and yawns.
             cine.LookAt(head, Vector3.zero);
-            float hangY = bar.y - 2.02f, pullY = bar.y - 1.32f, seatY = bar.y - BroomRest.y;
-            yield return Climb(cine, bar, facing, home.y - 2.4f, hangY, 1.3f, 0.03f, k => HangPose(broom.localPosition, broom.localRotation, Time.time, 0f));
+            float hangY = bar.y - 2.02f * Size, pullY = bar.y - 1.32f * Size, seatY = bar.y - BroomRest.y * Size;
+            yield return Climb(cine, bar, facing, home.y - 2.4f * Size, hangY, 1.3f, 0.03f, k => HangPose(broom.localPosition, broom.localRotation, Time.time, 0f));
             Face?.Show(Mood.Sleepy, 3f);
             Say("*yaaawn*", Sleepy, 1.6f, 4f, 2.2f);
             yield return Climb(cine, bar, facing, hangY, hangY, 1.1f, 0.05f, k => HangPose(broom.localPosition, broom.localRotation, Time.time, 0f));
@@ -1096,6 +1077,7 @@ namespace SignalLost.Mudlands
                     continue;
                 }
                 Transform copy = Instantiate(Visual.gameObject, spot, Quaternion.identity).transform;
+                copy.localScale = Visual.lossyScale; // her size (12-05 b3: the boss is scaled at its root)
                 copy.name = "Witch Clone";
                 foreach (MonoBehaviour behaviour in copy.GetComponentsInChildren<MonoBehaviour>()) Destroy(behaviour);
                 foreach (Collider collider in copy.GetComponentsInChildren<Collider>()) Destroy(collider);
@@ -1259,7 +1241,7 @@ namespace SignalLost.Mudlands
             fallTime += dt;
             fallVelocity += Physics.gravity * dt;
             Vector3 step = fallVelocity * dt;
-            if (SolidCast(transform.position + Vector3.up * 0.6f, 0.4f, step, out RaycastHit hit))
+            if (SolidCast(transform.position + Vector3.up * 0.6f * Size, 0.4f * Size, step, out RaycastHit hit))
             {
                 transform.position += step.normalized * Mathf.Max(0f, hit.distance - 0.02f);
                 if (hit.normal.y > 0.55f)
@@ -1356,7 +1338,7 @@ namespace SignalLost.Mudlands
             if (broomMode == BroomMode.Tumble) { Halt(); return; } // it's still spinning: wait and see where it ends up
             Vector3 goal = broomMode == BroomMode.Hover ? FloorAt(broom.position) : broomSpot;
             float distance = Flat(goal - transform.position);
-            if (broomMode == BroomMode.Hover && distance < 0.95f) { StartMount(); return; }
+            if (broomMode == BroomMode.Hover && distance < 0.95f * Size) { StartMount(); return; }
             if (!AgentReady) { CallBroom(); return; }
             Chase(goal, WalkSpeed); // as fast as a sloth goes
             if (distance < walkBest - 0.25f)
@@ -1453,7 +1435,7 @@ namespace SignalLost.Mudlands
             if (broom.parent != null)
             {
                 broom.SetParent(null, true);
-                broom.localScale = Vector3.one;
+                broom.localScale = Vector3.one * Size;
             }
             broomVelocity = velocity;
             broomSpin = RandomSpin(dead ? 200f : 450f);
@@ -1651,7 +1633,7 @@ namespace SignalLost.Mudlands
             if (Flat(spot - centre) < 3f) return false;                     // the cauldron
             if (Physics.Raycast(spot + Vector3.up * 0.3f, Vector3.up, out RaycastHit over, 6f, ~0, QueryTriggerInteraction.Ignore) && Solid(over.collider))
                 return false;                                               // under something
-            int count = Physics.OverlapSphereNonAlloc(spot + Vector3.up * 1.1f, 0.75f, Overlaps, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.OverlapSphereNonAlloc(spot + Vector3.up * 1.1f * Size, 0.75f * Size, Overlaps, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++) if (Solid(Overlaps[i])) return false; // hard up against a wall, a trunk or a post
             return true;
         }
@@ -1903,7 +1885,8 @@ namespace SignalLost.Mudlands
         private void StepJiggles(float dt)
         {
             dt = Mathf.Min(dt, 1f / 30f);
-            foreach (Jiggle jiggle in jiggles) jiggle.Step(dt);
+            float floor = FloorAt(transform.position).y + 0.05f; // 12-05 b3: her hanging fur lies on the ground, not in it
+            foreach (Jiggle jiggle in jiggles) { jiggle.Floor = floor; jiggle.Step(dt); }
         }
 
         // ---------- Riding ----------
@@ -1976,7 +1959,7 @@ namespace SignalLost.Mudlands
             Vector3 up = Vector3.Slerp(r * new Vector3(0.15f, 1f, 0.35f).normalized, r * new Vector3(0.1f, 0.75f, -0.66f).normalized, wind);
             Vector3 dir = Vector3.Slerp(Vector3.Slerp(r * new Vector3(0.15f, 0.45f, 1f).normalized, up, raise), aim, strike);
             p.HandRRot = WandAim(dir);
-            p.Spine = Quaternion.Euler(32f - 12f * wind + 16f * strike, -14f * wind + 10f * strike, 0f);
+            p.Spine = Quaternion.Euler(32f - 12f * wind + 16f * strike, -6f * wind + 10f * strike, 0f); // 12-05 b3: twists less (-6, was -14): her broom arm stays out of her chest
         }
 
         // Spores: a rummage in the belt pouch, then an underarm toss.
@@ -2040,7 +2023,7 @@ namespace SignalLost.Mudlands
             p.HandLRot = r * Grip(new Vector3(-0.3f, 1f, 0.1f), Vector3.forward);
             p.HandRRot = WandAim(r * new Vector3(0.3f, 1f, 0.15f).normalized);
             p.Spine = Quaternion.Euler(10f, 0f, 0f);
-            p.Head = Quaternion.Euler(-30f + Mathf.Sin(Time.time * 20f) * 6f, 0f, 0f);
+            p.Head = Quaternion.Euler(-22f + Mathf.Sin(Time.time * 20f) * 6f, 0f, 0f); // 12-05 b3: was -30: her head clears her hump
         }
 
         // Out of the fight: nodding off on the broom, and catching herself.
@@ -2078,10 +2061,12 @@ namespace SignalLost.Mudlands
             {
                 Hip = new Vector3(0f, StandHip - 0.015f + breathe * 0.006f, -0.02f),
                 HipRot = Quaternion.identity,
-                Spine = Quaternion.Euler(24f + breathe * 1.5f, 0f, 0f),
-                Head = Quaternion.Euler(-20f, 0f, 0f),
-                HandL = new Vector3(-0.38f, 0.52f, 0.22f),
-                HandR = new Vector3(0.38f, 0.52f, 0.22f),
+                // 12-06 sloth pass: more hunched (spine 30, head -26; were 24, -20), the long arms hanging low (b3: (-0.44, 0.52,
+                // 0.22) and (0.46, 0.55, 0.24))
+                Spine = Quaternion.Euler(30f + breathe * 1.5f, 0f, 0f),
+                Head = Quaternion.Euler(-26f, 0f, 0f),
+                HandL = new Vector3(-0.5f, 0.3f, 0.26f),
+                HandR = new Vector3(0.52f, 0.32f, 0.28f),
                 HandLRot = Grip(new Vector3(-0.1f, -1f, 0.3f), new Vector3(0.6f, 0f, 0.4f)),
                 HandRRot = WandAim(new Vector3(0.1f, -0.65f, 1f).normalized),
                 FootL = new Vector3(-0.17f, Ankle, 0.03f),
@@ -2110,8 +2095,9 @@ namespace SignalLost.Mudlands
             p.HipRot = Quaternion.Euler(0f, 12f * s * w, -9f * c * w);
             p.Spine = Quaternion.Euler(32f + 4f * Mathf.Abs(c) * w, -16f * s * w, 8f * c * w);
             p.Head = Quaternion.Euler(-28f + 7f * Mathf.Abs(Mathf.Sin(walkPhase - 0.6f)) * w, 9f * s * w, -6f * c * w);
-            p.HandL = new Vector3(-0.36f - 0.04f * Mathf.Max(0f, -s) * w, 0.56f + 0.2f * Mathf.Max(0f, -s) * w, 0.22f - 0.32f * s * w);
-            p.HandR = new Vector3(0.36f + 0.04f * Mathf.Max(0f, s) * w, 0.56f + 0.2f * Mathf.Max(0f, s) * w, 0.22f + 0.32f * s * w);
+            // 12-06 sloth pass: the long arms swinging low (x 0.54, y 0.34; b3 0.5, 0.56; was x 0.36)
+            p.HandL = new Vector3(-0.54f - 0.04f * Mathf.Max(0f, -s) * w, 0.34f + 0.2f * Mathf.Max(0f, -s) * w, 0.22f - 0.32f * s * w);
+            p.HandR = new Vector3(0.54f + 0.04f * Mathf.Max(0f, s) * w, 0.34f + 0.2f * Mathf.Max(0f, s) * w, 0.22f + 0.32f * s * w);
             p.HandLRot = Grip(new Vector3(0f, -1f, 0.4f + 0.4f * Mathf.Max(0f, -s)), Vector3.forward);
             p.HandRRot = WandAim(new Vector3(0.1f, -0.55f + 0.3f * Mathf.Max(0f, s) * w, 1f).normalized);
             return p;
@@ -2143,12 +2129,12 @@ namespace SignalLost.Mudlands
             float breathe = Mathf.Sin(t * 2.2f);
             float twitch = Mathf.Sin(t * 3.1f) > 0.95f ? Mathf.Sin(t * 40f) * 0.03f : 0f;
             Pose p = StandPose(t);
-            p.Hip = new Vector3(0f, 0.33f, 0f);
+            p.Hip = new Vector3(0f, 0.45f, 0f); // 12-05 b3: 12 cm higher (was 0.33): her fur is a solid bell now
             p.HipRot = Quaternion.Euler(-82f, 0f, 0f);
             p.Spine = Quaternion.Euler(-4f + breathe * 2f, 0f, 0f);
             p.Head = Quaternion.Euler(-8f, 0f, Mathf.Sin(t * 1.1f) * 25f);
-            p.HandL = new Vector3(-0.82f, 0.12f, -0.42f);
-            p.HandR = new Vector3(0.8f, 0.12f, -0.5f);
+            p.HandL = new Vector3(-0.82f, 0.24f, -0.42f); // 12-05 b3: y 0.24, was 0.12 (the claws were in the ground)
+            p.HandR = new Vector3(0.8f, 0.24f, -0.5f);
             p.HandLRot = Grip(new Vector3(-1f, 0f, 0.2f), Vector3.up);
             p.HandRRot = WandAim(new Vector3(1f, -0.1f, -0.3f).normalized);
             p.FootL = new Vector3(-0.3f, 0.12f, 0.42f);
@@ -2161,12 +2147,12 @@ namespace SignalLost.Mudlands
         private static Pose SitPose(float t)
         {
             Pose p = StandPose(t);
-            p.Hip = new Vector3(0f, 0.24f, -0.12f);
-            p.HipRot = Quaternion.Euler(-28f, 0f, 0f);
+            p.Hip = new Vector3(0f, 0.42f, -0.12f); // 12-05 b3: sitting up on her shaggy rump (were 0.24 and -28)
+            p.HipRot = Quaternion.Euler(-6f, 0f, 0f);
             p.Spine = Quaternion.Euler(24f, 0f, 0f);
             p.Head = Quaternion.Euler(-6f, 0f, Mathf.Sin(t * 3f) * 8f);
-            p.HandL = new Vector3(-0.4f, 0.13f, -0.32f);
-            p.HandR = new Vector3(0.4f, 0.13f, -0.32f);
+            p.HandL = new Vector3(-0.52f, 0.3f, -0.2f); // 12-05 b3: were (+-0.4, 0.13, -0.32)
+            p.HandR = new Vector3(0.52f, 0.3f, -0.2f);
             p.HandLRot = Grip(new Vector3(0f, -1f, -0.3f), Vector3.back);
             p.HandRRot = WandAim(new Vector3(0.3f, -0.4f, 1f).normalized);
             p.FootL = new Vector3(-0.2f, Ankle, 0.42f);
@@ -2179,10 +2165,10 @@ namespace SignalLost.Mudlands
         private static Pose CrouchPose(float t)
         {
             Pose p = StandPose(t);
-            p.Hip = new Vector3(0f, 0.42f, 0.1f);
+            p.Hip = new Vector3(0f, 0.5f, 0.1f); // 12-06: 0.5 (stubby legs); b3 0.52, was 0.42
             p.HipRot = Quaternion.Euler(30f, 0f, 0f);
             p.Spine = Quaternion.Euler(18f, 0f, 0f);
-            p.Head = Quaternion.Euler(-38f, 0f, 0f);
+            p.Head = Quaternion.Euler(-24f, 0f, 0f); // 12-06: -24 (her rounder chest); b3 -30, was -38
             p.HandL = new Vector3(-0.26f, 0.42f, 0.42f);
             p.HandR = new Vector3(0.26f, 0.42f, 0.42f);
             p.HandLRot = Grip(new Vector3(0f, -1f, 0.2f), Vector3.back);
@@ -2428,8 +2414,9 @@ namespace SignalLost.Mudlands
             Limb(legL, kneeL, footL, Thigh, Shin, p.FootL, p.FootLRot, knees + p.HipRot * Vector3.left * 0.2f);
             Limb(legR, kneeR, footR, Thigh, Shin, p.FootR, p.FootRRot, knees + p.HipRot * Vector3.right * 0.2f);
             Quaternion chest = p.HipRot * p.Spine;
-            Limb(armL, elbowL, handL, UpperArm, Forearm, p.HandL, p.HandLRot, chest * new Vector3(-0.8f, -0.3f, -0.55f));
-            Limb(armR, elbowR, handR, UpperArm, Forearm, p.HandR, p.HandRRot, chest * new Vector3(0.8f, -0.3f, -0.55f));
+            // 12-05 b3: the elbows bend out to the sides (pole was (0.8, -0.3, -0.55)), clear of her body
+            Limb(armL, elbowL, handL, UpperArm, Forearm, p.HandL, p.HandLRot, chest * new Vector3(-1.6f, 0.2f, -0.4f));
+            Limb(armR, elbowR, handR, UpperArm, Forearm, p.HandR, p.HandRRot, chest * new Vector3(1.6f, 0.2f, -0.4f));
             if (!poseBroom) return;
             broom.localPosition = p.Broom;
             broom.localRotation = p.BroomRot;
@@ -2444,7 +2431,7 @@ namespace SignalLost.Mudlands
             neck += spineTurn * NeckAt;
             Vector3 local = Quaternion.Inverse(spineTurn) * (Visual.InverseTransformPoint(point.Value) - neck);
             float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -55f, 55f);
-            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -45f, 35f);
+            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -35f, 35f); // 12-05 b3: up to -35 (was -45)
             lookAngles = Vector2.Lerp(lookAngles, new Vector2(pitch, yaw), 1f - Mathf.Exp(-8f * lastDt));
             return Quaternion.Euler(lookAngles.x, lookAngles.y, 0f);
         }
@@ -2480,6 +2467,8 @@ namespace SignalLost.Mudlands
             private readonly float stiffness, damping, gravity;
             private Vector3 point, velocity;
             private bool ready;
+            /// <summary>The ground's height (world y): the tip never goes below it.</summary>
+            public float Floor = float.NegativeInfinity;
 
             public Jiggle(Transform joint, Vector3 tip, float stiffness, float damping, float gravity)
             {
@@ -2509,6 +2498,13 @@ namespace SignalLost.Mudlands
                 Vector3 to = point - pivot;
                 if (to.sqrMagnitude < 1e-8f || length < 1e-5f) return;
                 point = pivot + to.normalized * length;
+                if (point.y < Floor) // 12-05 b3: the tip slides along the ground instead of through it
+                {
+                    point.y = Floor;
+                    if (velocity.y < 0f) velocity.y = 0f;
+                    Vector3 lifted = point - pivot;
+                    if (lifted.sqrMagnitude > 1e-8f) point = pivot + lifted.normalized * length;
+                }
                 joint.rotation = Quaternion.FromToRotation(want - pivot, point - pivot) * joint.rotation;
             }
         }

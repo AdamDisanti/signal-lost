@@ -156,6 +156,33 @@ namespace SignalLost.Enemies.Desert
             BuildRoute();
             MiniBossHud.Ensure();
             OnBossStarted();
+            if (arrival.HasValue) Arrive();
+        }
+
+        private Vector3? arrival;
+
+        /// <summary>
+        /// Story hook (desert revamp, Act 2): the boss makes an entrance from <paramref name="point"/> (Cindermaw out of the
+        /// Speedway's tunnel). Its home and arena stay where they are; it appears there, faces home and engages at once.
+        /// Call it right after activating the boss; it waits for its first frame if needed.
+        /// </summary>
+        public void ArriveFrom(Vector3 point)
+        {
+            arrival = point;
+            if (Started) Arrive();
+        }
+
+        private void Arrive()
+        {
+            Vector3 point = arrival.Value;
+            arrival = null;
+            if (UnityEngine.AI.NavMesh.SamplePosition(point, out UnityEngine.AI.NavMeshHit hit, 4f, UnityEngine.AI.NavMesh.AllAreas)) point = hit.position;
+            if (AgentReady) Agent.Warp(point);
+            else transform.position = point;
+            Vector3 look = Home - point;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+            Engage();
         }
 
         protected sealed override void Tick(float dt)
@@ -397,6 +424,17 @@ namespace SignalLost.Enemies.Desert
             if (IsDead || !Engaged) return;
             ResetBoss();
             MiniBossHud.Message($"{displayName} reset (you died).", new Color(1f, 0.6f, 0.5f), 3f);
+        }
+
+        /// <summary>
+        /// Resets the fight as if the player had died (12-02: a wrecked go-kart in the Speedway's kart fight), with a
+        /// message saying why. Does nothing if it isn't fighting.
+        /// </summary>
+        public void ResetFight(string why)
+        {
+            if (IsDead || !Engaged) return;
+            ResetBoss();
+            MiniBossHud.Message($"{displayName} reset ({why}).", new Color(1f, 0.6f, 0.5f), 3f);
         }
 
         /// <summary>Back to full health, phase 1, at home, not engaged; its fodder is cleared.</summary>

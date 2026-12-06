@@ -1,0 +1,224 @@
+{
+ "character": "Silt",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "Silt_Black",
+   "key": "Black",
+   "color": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Claw",
+   "key": "Claw",
+   "color": [
+    0.86,
+    0.8,
+    0.68
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Cream",
+   "key": "Cream",
+   "color": [
+    0.9,
+    0.82,
+    0.66
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_EarthGlow",
+   "key": "EarthGlow",
+   "color": [
+    1.0,
+    0.62,
+    0.25
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "Silt_Fur",
+   "key": "Fur",
+   "color": [
+    0.42,
+    0.28,
+    0.18
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_GyroBlue",
+   "key": "GyroBlue",
+   "color": [
+    0.25,
+    0.6,
+    0.9
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_GyroGlow",
+   "key": "GyroGlow",
+   "color": [
+    0.3,
+    0.9,
+    1.0
+   ],
+   "glow": 1.5
+  },
+  {
+   "name": "Silt_Metal",
+   "key": "Metal",
+   "color": [
+    0.55,
+    0.57,
+    0.6
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_MouthDark",
+   "key": "MouthDark",
+   "color": [
+    0.22,
+    0.05,
+    0.06
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Mud",
+   "key": "Mud",
+   "color": [
+    0.33,
+    0.24,
+    0.16
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Robe",
+   "key": "Robe",
+   "color": [
+    0.27,
+    0.52,
+    0.28
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Stone",
+   "key": "Stone",
+   "color": [
+    0.45,
+    0.48,
+    0.47
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_Tea",
+   "key": "Tea",
+   "color": [
+    0.5,
+    0.35,
+    0.15
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Silt_White",
+   "key": "White",
+   "color": [
+    0.96,
+    0.96,
+    0.94
+   ],
+   "glow": 0
+  }
+ ],
+ "meshes": [
+  {
+   "key": "otter_body",
+   "triangles": 358
+  },
+  {
+   "key": "otter_head",
+   "triangles": 270
+  },
+  {
+   "key": "otter_ties",
+   "triangles": 60
+  },
+  {
+   "key": "otter_brow",
+   "triangles": 20
+  },
+  {
+   "key": "otter_mouth",
+   "triangles": 20
+  },
+  {
+   "key": "otter_arm",
+   "triangles": 162
+  },
+  {
+   "key": "otter_leg",
+   "triangles": 58
+  },
+  {
+   "key": "otter_foot",
+   "triangles": 40
+  },
+  {
+   "key": "otter_tail",
+   "triangles": 72
+  },
+  {
+   "key": "otter_gyro",
+   "triangles": 96
+  },
+  {
+   "key": "otter_boulder",
+   "triangles": 80
+  },
+  {
+   "key": "otter_column",
+   "triangles": 24
+  },
+  {
+   "key": "otter_cup",
+   "triangles": 56
+  },
+  {
+   "key": "otter_mudball",
+   "triangles": 40
+  },
+  {
+   "key": "otter_rubble",
+   "triangles": 20
+  },
+  {
+   "key": "otter_pillar",
+   "triangles": 48
+  },
+  {
+   "key": "earth_wall",
+   "triangles": 48
+  },
+  {
+   "key": "rock_crack",
+   "triangles": 24
+  },
+  {
+   "key": "rock_spike",
+   "triangles": 14
+  }
+ ]
+}

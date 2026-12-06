@@ -928,3 +928,144 @@ Adam's request: a reusable cutscene system, a drone-footage boss intro, a third-
   - The real credits.
   - Music for the scenes.
   - Whether the execute branch should change anything later (it doesn't now: both branches rebuild and fly home).
+
+## Desert revamp, Act 2: the Speedway (11-23)
+
+Lawson: "now that thats done im ready to move onto act 2 of the desert missions". Built from the approved chain in [the desert revamp](desert-revamp.md#act-2-the-speedway-cindermaw); its progress section lists what was built and checked.
+
+- **Decisions (Lawson, 11-23):**
+  - **The tyre change:** a W/A/S/D key per nut, a 1 s slip for a wrong key and a 40 s limit, graded out of ten.
+  - **The car:** allowed on the track for the waves. Cindermaw's fight is on foot.
+  - **Rewards:** scrap per report for Acts 1 and 2. The desert upgrades are deferred to their own task.
+- **My calls:** Mo gives the Main Event straight after the tryout (no trek back to Cavendish between them), Mo stands at the start gate, the Pit Pass and the Track Champion card are key items, a tunnel was added in the berm's north gap for Cindermaw's entrance, and the wave make-up. All the desert scenery models were made readable, since the runtime NavMesh builder could not use them.
+
+## Desert revamp: the fry-up and the two-stage tryout (11-28)
+
+Lawson, after playing Acts 1 and 2: the cooking mini-game was "overly basic" and the tyre change "very forgiving", and the kart model "non sensical". Rebuilt from his reference video and photos; [the desert revamp](desert-revamp.md) has the details, what was built and what was checked.
+
+- **Decisions (Lawson, 11-28):**
+  - **Pan control:** the mouse tilts it, a flick tosses, right click lifts it off the heat.
+  - **The dish:** an alien fry-up (four eggs flipped once each, plus bacon, sausages and salt when Cavendish calls).
+  - **The kart:** built in first person from parts on the floor, in order.
+  - **The wrench stage:** a star pattern, a torque meter and a tighter clock.
+- **Models (Blender):** a new go-kart in parts; an engine laid out like a Honda GX200, with no badge or name; the impact wrench; and the fry-up. The old hover-kart is gone.
+
+## Desert revamp: tryout lockout fix and a simpler fry-up (12-01)
+
+Lawson, after another play-test: failing the tyre game left the player unable to look or use anything, and the fry-up had "too many different elements"; he wanted "color/shape variants of the food" showing each side's stage and the whole piece's, rather than meters. Details are in [the desert revamp](desert-revamp.md).
+
+- **The lockout:** the tryout restored a cursor state it had saved after the controller had already freed the cursor. It no longer touches the cursor.
+- **The fry-up:** cut to three eggs and two rashers, tilt, flick, add the bacon with 1, and serve with E. Sausages, salt, timed calls and lifting the pan are gone.
+- **No meters:** each side shows its stage by colour (raw, done, burnt), and the whole piece changes shape (Raw, Half, Done, Burnt; Blender models).
+
+## Desert revamp: no star pattern on the wheel nuts (12-02)
+
+Lawson: "the star pattern requirement is inconsistent and hard to understand remove it and have the user do them in any order they chose". The Pit Crew Tryout's wheel nuts now go on in any order. The torque gauge, the W/A/S/D keys and the time limits are unchanged. See [the desert revamp](desert-revamp.md).
+
+## Desert revamp: the armed go-kart and the circuit (12-02)
+
+Lawson: the built kart becomes a vehicle with a laser turret (a rapid "machine gun" fire and a strong charge shot); the Main Event and Cindermaw are fought from it; the track becomes "a real circuit"; afterwards the damaged kart is sold by Eugene and, once bought, can be driven in the desert and on the later islands. This replaces the 11-23 decision that Cindermaw's fight is on foot. Details are in [the desert revamp](desert-revamp.md).
+
+- **Decisions (Lawson, 12-02):** a chase camera with a mouse-aimed turret; the kart has its own armour, and a wreck resets the wave or fight while the kart is rebuilt; a pricey shop item that carries over to later islands; a real circuit.
+- **Shared code touched:** `MiningLaser.EnergyMaterial` (a getter), `DesertFodder.SpeedMultiplier` (default 1) and `DesertMiniBoss.ResetFight`. The Mesa Pass site moved to the circuit's infield.
+
+## Desert revamp: kart fixes after play-test (12-02)
+
+Lawson: models clipped into the floor by the pit and the grandstand; Spark Ticks couldn't be shaken off the kart; the charge shot gave no visual cue; the guns didn't visibly follow the aim. Details are in [the desert revamp](desert-revamp.md).
+
+- **Fixed:**
+  - Level pads under the pit, grandstand and tunnel, with buttes kept clear of them.
+  - In the kart, Space jolts clinging ticks off and every charge shot zaps them off (`SparkTick.ShakeOffAll`).
+  - A glow on the muzzle grows while charging and flashes at full.
+  - The turret turns fully, and bolts leave along the barrels.
+- **Shared code touched:** `SparkTick.ShakeOffAll` (new), and the Spark Tick hint in `FodderStatusOverlay` now names the kart's controls.
+
+## Desert revamp: kill count, track features and Cindermaw's entrance (12-05)
+
+Lawson: a `]` cheat to Cavendish's camp at the start of Act 2; fix the finish line's clipping; enemies too far apart and too few, so make it a kill count with new kinds after so many kills, not waves; structural variety on the track; and when Cindermaw spawns, fire, lava over the track and a spawning cutscene. New models made in Blender through the MCP. Details are in [the desert revamp](desert-revamp.md).
+
+- **Built:**
+  - The Main Event is kill 80, in four tiers, with packs close ahead of the kart.
+  - The track has a jump, a kicker, whoops, a tyre-wall chicane, three boost pads, an arch and a gantry.
+  - Cindermaw has a letterboxed entrance. Lava spreads down the track, the fires catch and the sky goes red. Lava burns the kart, and it all cools when he's beaten.
+- **The `]` cheat** (`cheat_act2`): during Act 1 it skips the act and leaves you at Cavendish's camp as Act 2 starts. Lawson confirmed "Cavendish" meant the camp.
+- **Shared code touched:**
+  - `BossEntrance` (Mudlands) now restores the camera and controller to how it found them, rather than always switching them back on, so it can play from inside the kart.
+  - A new key binding, `cheat_act2`.
+
+## Desert revamp: circuit fixes, infield paths and shield pickups (12-05)
+
+Lawson, after playing the circuit: the tunnel looked like a random structure; paths through the centre wanted; lines in the road; boost pads clipping and not working; crowds making the kart sink or bounce; shield pickups that respawn. Details are in [the desert revamp](desert-revamp.md).
+
+- **Built:**
+  - The tunnel is set into a hill as Cindermaw's lair.
+  - Two infield paths cross in an X, and count as track.
+  - The skid marks are flat in the road.
+  - Features sit on the highest ground under them.
+  - Boost pads work both ways.
+  - Small enemies pass through the kart (rams still hurt them), and its climb speed is capped.
+  - Four respawning shield pickups (+140 armour, 20 s).
+- **My calls (to confirm):** small enemies passing through the kart's body rather than pushing it; +140 armour and a 20 s respawn; four pickups.
+
+## Desert revamp: Act 2's space rework (12-05)
+
+Lawson: replace the lava with a proper fluid puddle; redesign the track with natural rock and sci-fi ruins and remove all go-kart theming; replace the kart with a light floating alien craft; replace Marshal Mo with a space character who fought Cindermaw, lost, and whose wrecked vehicle the player salvages and repairs; keep the minigames and the kill count. Lawson chose an alien bounty hunter and a timed, graded repair. Details are in [the desert revamp](desert-revamp.md).
+
+- **Built:**
+  - Vrenn, a lizard-like bounty hunter with his arm in a sling.
+  - His Skimmer, a hover craft with four lift pods.
+  - A new Salvage stage: eight parts thrown round the crash site, each on the scanner.
+  - The circuit redesigned as the Causeway Ruins: a raised causeway, a sunken gully, rock and ruin features, and a ruined gate with glyph crystals.
+  - A molten lava shader on domed puddles that crusts over when Cindermaw dies.
+  - The tunnel as a stone portal.
+- **Ambiguities, and my calls (to confirm):**
+  - **Vrenn's look and name**, and that he's injured (sling) so the player has to do the work.
+  - **Eight parts thrown 5–17 m** from the hull, salvage untimed.
+  - **No Pit Pass:** the repair leads straight to the kill count.
+  - **Hover height 0.75 m.**
+  - **Code names kept:** the scripts and the `mos_gokart` save id keep their go-kart names; only the text shown to players changed.
+  - **Reference pictures** were used as a mood only (light, two-hull, pod-lifted); the design is original.
+
+## Desert revamp: the Causeway Ruins without a road (12-05)
+
+Lawson: fix the z-fighting on the Skimmer and the floating pads and rocks; remove the "track" entirely and use normal environmental structures; make the Skimmer bigger; replace the oil and debris under the wreck with a proper fluid puddle; the techy ramps look weird. Details are in [the desert revamp](desert-revamp.md).
+
+- **Built:** no road surface, parapets or path meshes (the ground is still flattened along the route, with a wandering edge); natural rock features (boost shelves with glowing cracks, a sandstone table, stone ripples, a tilted slab); features fitted to the ground slope and scenery dropped onto the ground; the Skimmer 1.4× bigger; the z-fighting fixed; a coolant pool on a new fluid shader under the wreck.
+- **Ambiguities, and my calls (to confirm):**
+  - **Skimmer scale 1.4×**, with its hover height and handling scaled to match.
+  - **The route stays flattened** so it drives as before; only its edge and the surface dressing changed.
+  - **Coolant is teal**, glowing faintly, so it reads as alien fluid and not oil.
+  - **The blue salvage tarp is kept** because the salvage puts parts on it.
+- **Lawson liked the lava and the oil/coolant puddle effects:** use `Signal Lost/Molten Lava` for lava and `Signal Lost/Fluid Puddle` for oil, coolant and other spills elsewhere. See [liquid effects](liquid-effects.md).
+
+## Desert revamp: liquids, the lava flood and voxel smoke (12-05)
+
+Lawson: put the newer oil effect on the scorpion and the new lava under the worm fight; cover Cindermaw's area in lava so there are more dangerous places than safe ones; make Cindermaw's smoke voxel-style and far larger. Details are in [the desert revamp](desert-revamp.md) and [liquid effects](liquid-effects.md).
+
+- **Ambiguities, and my calls (to confirm):**
+  - **"Oil effects on the scorpion"** taken as its spilled fuel pools and the oil pools in its arena. The glowing oil cracks on its body stay on the Flowing Oil shader, which lights them by phase.
+  - **The flood** covers more than half of the track and its banks (56 % measured, most of it on the open track), with one weaving safe line about 7 m wide. On the jump, ripples, kicker, boosters, chicane and shield pickups the track stays dry, but their banks burn. More lava is easy to add if it still feels too safe.
+  - **Smoke size:** three times the duel size in the kart fight, blocks 3–7 m.
+
+## Optimisation pass: stutter, freezes and frame rate (12-05)
+
+Lawson: after the desert merge the game stutters, freezes and has an uneven frame rate; optimise the whole game, especially the desert. Details are in [performance](performance.md).
+
+- **Found:** the HUD rebuilt all its text every frame (about 550 KB of garbage a frame, so the garbage collector stalled the game every second or so), and nothing capped the frame rate. Smaller costs were whole-scene searches every frame (laser bolts, enemy signals, particle systems) and the Core Worm rebuilding its body while buried.
+- **Result (CPU, batch mode):** the desert spawn went from a 2.7 ms median frame to 0.5 ms, and its garbage from 550 KB a frame to 0.1 KB. Cindermaw's fight with the full lava flood is 1.1 ms. The other stages are 0.5 to 1.4 ms.
+- **Ambiguities, and my calls (to confirm):**
+  - **VSync is on** for the PC quality level, so the frame rate follows the monitor (for example, 60 or 144). There is no in-game toggle or frame cap option yet.
+  - **The GPU was not measured** (batch mode draws nothing). Shadows (4 cascades, soft, over 5,000 casters in the caves) are the likeliest GPU cost and were left as they are. If stutter remains on a real screen, profile there first.
+  - **The sound director** looks for new particle systems and water surfaces less often after the first 6 seconds. A particle fire or water surface that appears later may take up to about 12 seconds to get its sound. Fire effects and menus are still found within 3 seconds.
+
+## Voxel smoke everywhere (12-05)
+
+Lawson: "update all smoke effects in the game to also be in the voxel style". Details are in [liquid effects](liquid-effects.md#voxel-smoke-everywhere-12-05).
+
+- **Converted:** fire smoke (`FireEffect`, so every fire zone and burning enemy), burst smoke and explosions, the meadow campfire, electrical fire and wreck plume prefabs, the Jug Possum's smoke trail, Burnout's exhaust and the title screen's puffs.
+- **Ambiguities, and my calls (to confirm):**
+  - **Not smoke:** sand, dust, mist, steam and water spray stay soft.
+  - **No orange under-faces:** ordinary smoke has no under-glow. Only Cindermaw's clouds over the lava keep it.
+  - **Lighter greys:** dark smoke colours are lifted towards mid grey, because solid blocks read nearly black otherwise. The wreck plume is still the darkest smoke.
+  - **Burnout's `smokeMaterial`** is no longer used. The field stays so the builder and prefab don't break.
+  - **The title screen** puffs are flat squares, not 3D cubes.

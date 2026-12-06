@@ -23,6 +23,8 @@ namespace SignalLost.Enemies.Desert
 
         /// <summary>How many ticks are clinging to the player right now (for the on-screen hint).</summary>
         public static int LatchedCount => Latched.Count;
+        /// <summary>Clinging to the driver's visor (it can't be shot there).</summary>
+        public bool IsLatched => state == State.Latched;
 
         // Where latched ticks sit on the view, in metres right/up of the screen centre, 0.55 m in front of the camera.
         private static readonly Vector2[] Slots =
@@ -260,6 +262,24 @@ namespace SignalLost.Enemies.Desert
             float wiggle = Mathf.Sin(Time.time * 23f + slot) * 0.01f;
             transform.position = view.position + view.forward * 0.55f + view.right * (s.x + wiggle) + view.up * s.y;
             transform.rotation = Quaternion.LookRotation(-view.forward, view.up) * Quaternion.Euler(-70f, 0f, 0f);
+        }
+
+        /// <summary>
+        /// Throws every clinging tick off at once; returns how many (12-02: in the Speedway's go-kart the player can
+        /// neither swing nor jump, so the kart shakes them off instead, and this must always work).
+        /// </summary>
+        public static int ShakeOffAll()
+        {
+            SparkTick[] clinging = Latched.ToArray();
+            int count = 0;
+            foreach (SparkTick tick in clinging)
+            {
+                if (tick == null || tick.state != State.Latched) continue;
+                tick.ShakeOff();
+                count++;
+            }
+            Latched.RemoveAll(t => t == null || t.state != State.Latched);
+            return count;
         }
 
         /// <summary>Falls off the player and lands dazed beside them.</summary>

@@ -1,0 +1,296 @@
+{
+ "character": "Hoverbikes",
+ "colorSpace": "sRGB",
+ "materials": [
+  {
+   "name": "Hoverbikes_Bark",
+   "key": "Bark",
+   "color": [
+    0.3,
+    0.23,
+    0.34
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_BarkDark",
+   "key": "BarkDark",
+   "color": [
+    0.19,
+    0.15,
+    0.23
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Bone",
+   "key": "Bone",
+   "color": [
+    0.88,
+    0.84,
+    0.72
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_BoneDark",
+   "key": "BoneDark",
+   "color": [
+    0.68,
+    0.62,
+    0.5
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_DarkMetal",
+   "key": "DarkMetal",
+   "color": [
+    0.2,
+    0.21,
+    0.23
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Gourd",
+   "key": "Gourd",
+   "color": [
+    0.62,
+    0.45,
+    0.24
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Hide",
+   "key": "Hide",
+   "color": [
+    0.36,
+    0.24,
+    0.3
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_HideDark",
+   "key": "HideDark",
+   "color": [
+    0.27,
+    0.17,
+    0.22
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Lamp",
+   "key": "Lamp",
+   "color": [
+    1.0,
+    0.93,
+    0.7
+   ],
+   "glow": 1.5
+  },
+  {
+   "name": "Hoverbikes_Leaf",
+   "key": "Leaf",
+   "color": [
+    0.16,
+    0.46,
+    0.44
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Lift",
+   "key": "Lift",
+   "color": [
+    0.3,
+    0.95,
+    0.85
+   ],
+   "glow": 1.2
+  },
+  {
+   "name": "Hoverbikes_Metal",
+   "key": "Metal",
+   "color": [
+    0.55,
+    0.57,
+    0.6
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_NitroRed",
+   "key": "NitroRed",
+   "color": [
+    0.8,
+    0.14,
+    0.12
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Paint",
+   "key": "Paint",
+   "color": [
+    0.27,
+    0.21,
+    0.3
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Paint0",
+   "key": "Paint0",
+   "color": [
+    0.5,
+    0.2,
+    0.17
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Paint1",
+   "key": "Paint1",
+   "color": [
+    0.22,
+    0.3,
+    0.45
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Paint2",
+   "key": "Paint2",
+   "color": [
+    0.58,
+    0.48,
+    0.22
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Paint3",
+   "key": "Paint3",
+   "color": [
+    0.24,
+    0.4,
+    0.28
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_Rubber",
+   "key": "Rubber",
+   "color": [
+    0.11,
+    0.11,
+    0.12
+   ],
+   "glow": 0
+  },
+  {
+   "name": "Hoverbikes_TailRed",
+   "key": "TailRed",
+   "color": [
+    1.0,
+    0.12,
+    0.08
+   ],
+   "glow": 1.5
+  }
+ ],
+ "meshes": [
+  {
+   "key": "clutch3_body",
+   "triangles": 228
+  },
+  {
+   "key": "clutch3_tank",
+   "triangles": 88
+  },
+  {
+   "key": "clutch3_back",
+   "triangles": 88
+  },
+  {
+   "key": "clutch3_landing_gear",
+   "triangles": 216
+  },
+  {
+   "key": "clutch3_rear_fan",
+   "triangles": 80
+  },
+  {
+   "key": "clutch3_front",
+   "triangles": 244
+  },
+  {
+   "key": "clutch3_front_fan",
+   "triangles": 60
+  },
+  {
+   "key": "clutch2_nitro_cap",
+   "triangles": 24
+  },
+  {
+   "key": "mouse_hover_0_0",
+   "triangles": 148
+  },
+  {
+   "key": "mouse_hover_0_1",
+   "triangles": 148
+  },
+  {
+   "key": "mouse_hover_0_2",
+   "triangles": 148
+  },
+  {
+   "key": "mouse_hover_0_3",
+   "triangles": 148
+  },
+  {
+   "key": "mouse_hover_1_0",
+   "triangles": 128
+  },
+  {
+   "key": "mouse_hover_1_1",
+   "triangles": 128
+  },
+  {
+   "key": "mouse_hover_1_2",
+   "triangles": 128
+  },
+  {
+   "key": "mouse_hover_1_3",
+   "triangles": 128
+  },
+  {
+   "key": "mouse_hover_2_0",
+   "triangles": 136
+  },
+  {
+   "key": "mouse_hover_2_1",
+   "triangles": 136
+  },
+  {
+   "key": "mouse_hover_2_2",
+   "triangles": 136
+  },
+  {
+   "key": "mouse_hover_2_3",
+   "triangles": 136
+  },
+  {
+   "key": "mouse_pod",
+   "triangles": 112
+  },
+  {
+   "key": "mouse_pod_fan",
+   "triangles": 60
+  }
+ ]
+}

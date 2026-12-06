@@ -83,8 +83,8 @@ namespace SignalLost.Editor
 
         // ---------- Arena materials ----------
 
-        private enum AM { Hull, Burnt, Scorch, Oil, Rust, Bone, Feather, FeatherTip, Stick, Egg, Rock, RockDark, Sandstone, Checker, CheckerDark,
-            Red, Brass, Girder, CaveRock, CaveFloor, Crystal, Fang, Amber, Sand, RubbleDark, RubbleDust, Debris, DuneShade }
+        private enum AM { Hull, Burnt, Scorch, Char, Oil, Rust, Bone, Feather, FeatherTip, Stick, Egg, Rock, RockDark, Sandstone, Checker, CheckerDark,
+            Red, Brass, Girder, CaveRock, CaveFloor, Crystal, Fang, Amber, Sand, RubbleDark, RubbleDust, Debris, DuneShade, Track }
 
         private static Dictionary<AM, Material> arenaMats;
 
@@ -95,6 +95,7 @@ namespace SignalLost.Editor
                 [AM.Hull] = wreckMats[0],
                 [AM.Burnt] = wreckMats[1],
                 [AM.Scorch] = ArenaMaterial("ArenaScorch", new Color(0.34f, 0.24f, 0.17f), 0.05f),
+                [AM.Char] = ArenaMaterial("CrashChar", new Color(0.11f, 0.09f, 0.08f), 0.05f), // the Skimmer's crash (12-05): darker than the road, or it reads as more track
                 [AM.Oil] = ArenaMaterial("ArenaOil", new Color(0.07f, 0.055f, 0.045f), 0.55f),
                 [AM.Rust] = ArenaMaterial("ArenaRust", new Color(0.55f, 0.27f, 0.13f), 0.25f),
                 [AM.Bone] = mats["Bone"],
@@ -120,6 +121,7 @@ namespace SignalLost.Editor
                 [AM.RubbleDust] = ArenaMaterial("LairRubbleDust", new Color(0.74f, 0.58f, 0.41f), 0.03f),
                 [AM.Debris] = ArenaMaterial("LairDebris", new Color(0.56f, 0.42f, 0.3f), 0.03f),
                 [AM.DuneShade] = mats["Shade"],
+                [AM.Track] = ArenaMaterial("CircuitTrack", new Color(0.45f, 0.34f, 0.25f), 0.05f),
             };
         }
 
@@ -211,7 +213,8 @@ namespace SignalLost.Editor
             var rng = new Random(20261108);
             Transform group = Group("Chop Shop Arenas", root);
             BuildBuzzardRoost(Group("Old Buzzard's Roost", group), Encounters[0].Center, rng, panel, wreckMats);
-            BuildScorchRaceway(Group("Scorch Raceway", group), Encounters[1].Center, rng);
+            // The Causeway Ruins loop (DesertDunesCircuit.cs; the Dustbowl Speedway circuit until 12-05, the walled oval before 12-02).
+            BuildCircuit(Group("Causeway Ruins", group), rng);
             BuildFuelSump(Group("Fuel Sump", group), Encounters[2].Center, rng);
         }
 
@@ -471,6 +474,34 @@ namespace SignalLost.Editor
             return kit;
         }
 
+        // A pool of crude oil (12-05, Lawson: the newer oil effect): a domed puddle mesh squashed flat, laid on the ground
+        // with the Fluid Puddle shader set up as black oil. Radii across (x) and along (z) in metres.
+        private static Renderer OilPuddle(string name, Transform parent, Vector3 at, Quaternion facing, float across, float along, int shape)
+        {
+            return Puddle("DesertLavaPuddle" + "ABC"[Mathf.Abs(shape) % 3], name, parent, new Vector2(at.x, at.z), facing,
+                new Vector3(across, 0.25f, along), CrudeOilMaterial(), 0.02f);
+        }
+
+        private static Material crudeOil;
+
+        private static Material CrudeOilMaterial()
+        {
+            if (crudeOil != null) return crudeOil;
+            string path = MaterialFolder + "/ArenaCrudeOil.mat";
+            Shader shader = Shader.Find(DesertDuelBossBuilder.FluidPuddleShader);
+            if (shader == null) throw new InvalidOperationException("Shader " + DesertDuelBossBuilder.FluidPuddleShader + " missing.");
+            crudeOil = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (crudeOil == null)
+            {
+                crudeOil = new Material(shader) { name = "ArenaCrudeOil" };
+                AssetDatabase.CreateAsset(crudeOil, path);
+            }
+            crudeOil.shader = shader;
+            DesertDuelBossBuilder.CrudeOil(crudeOil);
+            EditorUtility.SetDirty(crudeOil);
+            return crudeOil;
+        }
+
         // A flat disc of radius 1 lying on the sand (scale it): oil pools, burnt patches.
         private static FlatMeshKit<AM> DiscKit(AM material)
         {
@@ -520,10 +551,13 @@ namespace SignalLost.Editor
 
             // Oil pools and drums.
             Transform oil = Group("Oil", parent);
+            // 12-05: the Fluid Puddle shader as crude oil (docs/liquid-effects.md), on the domed puddle meshes laid flat.
             for (int i = 0; i < 14; i++)
-                KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", oil, AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f), -0.04f),
-                    Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), new Vector3(Range(rng, 1.8f, 4f), 1f, Range(rng, 1.4f, 3.2f)));
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Tank Spill", oil, AroundSite(c, tankAngle, 14f, -0.04f), Quaternion.Euler(0f, -tankAngle, 0f), new Vector3(5f, 1f, 3f));
+            {
+                Vector3 p = AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f));
+                OilPuddle("Oil Pool", oil, p, Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Range(rng, 1.8f, 4f), Range(rng, 1.4f, 3.2f), i);
+            }
+            OilPuddle("Tank Spill", oil, AroundSite(c, tankAngle, 14f), Quaternion.Euler(0f, -tankAngle, 0f), 5f, 3f, 0);
             for (int i = 0; i < 6; i++)
             {
                 float a = tankAngle + Range(rng, -40f, 40f);
@@ -1041,8 +1075,8 @@ namespace SignalLost.Editor
 
         private const float LavaDepth = 7f;
 
-        // Under the arena floor: rock walls down to a lake of lava (the flowing-oil shader in lava colours, its pulses
-        // rippling out from the middle), lit from below. When phase 3 drops the floor tiles, they fall into it.
+        // Under the arena floor: rock walls down to a lake of lava (the Molten Lava shader since 12-05), lit from below.
+        // When phase 3 drops the floor tiles, they fall into it.
         private static void BuildLavaPit(Transform parent, Vector3 centre)
         {
             Transform pit = Group("Lava Pit", parent);
@@ -1059,7 +1093,7 @@ namespace SignalLost.Editor
             }
             KitProp("LairPitWall", () => wall, "Pit Wall", pit, centre, Quaternion.identity);
 
-            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running outward for the shader's ripples.
+            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running from 0 in the middle to 1 at the wall.
             float[] rings = { 0f, 3f, 6f, 9f, 12f, 15f, 18f, 21f, 24f, 27f, 30f, 33f, 35.6f };
             const int around = 40;
             var vertices = new List<Vector3>();
@@ -1072,7 +1106,7 @@ namespace SignalLost.Editor
                     float angle = (s + (r > 0f ? 0.5f * ((int)(r / 3f) % 2) : 0f)) * Mathf.PI * 2f / around;
                     float y = -LavaDepth + (r > 0f && r < 35f ? Range(lumps, -0.12f, 0.12f) : 0f);
                     vertices.Add(new Vector3(Mathf.Cos(angle) * r, y, Mathf.Sin(angle) * r));
-                    uvs.Add(new Vector2(r, s / (float)around));
+                    uvs.Add(new Vector2(r < 32f ? r / 32f * 0.8f : 0.8f + (r - 32f) / 3.6f * 0.2f, s / (float)around)); // 0 middle, 1 wall: the rim crust is the last few metres
                 }
             for (int ring = 0; ring < rings.Length - 1; ring++)
                 for (int s = 0; s < around; s++)
@@ -1110,11 +1144,13 @@ namespace SignalLost.Editor
             }
         }
 
+        // 12-05 (Lawson: use the new lava under the worm fight): the Molten Lava shader (docs/liquid-effects.md), the same
+        // look as Cindermaw's pools: churning molten rock, drifting crust plates with glowing cracks, a crusted rim at the wall.
         private static Material LavaMaterial()
         {
             string path = MaterialFolder + "/LairLava.mat";
-            Shader shader = Shader.Find("Signal Lost/Flowing Oil");
-            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Flowing Oil missing.");
+            Shader shader = Shader.Find("Signal Lost/Molten Lava");
+            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Molten Lava missing (Assets/Shaders/MoltenLava.shader).");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -1122,16 +1158,12 @@ namespace SignalLost.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.shader = shader;
-            material.SetColor("_BaseColor", new Color(0.28f, 0.05f, 0.02f));
-            material.SetColor("_SheenColor", new Color(1f, 0.45f, 0.1f));
-            material.SetColor("_GlowColor", new Color(1f, 0.5f, 0.12f));
-            material.SetFloat("_Glow", 1.7f);
-            material.SetFloat("_FlowSpeed", 0.9f);
-            material.SetFloat("_PulseSpacing", 4.5f);
-            material.SetFloat("_PulseSharpness", 3f);
-            material.SetFloat("_Swell", 0.1f);
-            material.SetFloat("_Smoothness", 0.35f);
-            material.SetFloat("_Facets", 0.85f);
+            material.SetFloat("_Heat", 1f);
+            material.SetFloat("_CrustAmount", 0.32f);
+            material.SetFloat("_Glow", 2.2f);
+            material.SetFloat("_Scale", 0.35f); // a lake: larger flows and plates than the puddles
+            material.SetFloat("_FlowSpeed", 0.3f);
+            material.SetFloat("_Swell", 0.08f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -2174,6 +2206,7 @@ namespace SignalLost.Editor
             BuildDesertTrophies();
             BuildLairPrefab();
             BaseCampBuilder.BuildDesert();
+            DesertDuelBossBuilder.RefreshFuelPool(); // Pitchclaw's spilled fuel: the Fluid Puddle oil (12-05)
             AssetDatabase.SaveAssets();
 
             Scene scene = EditorSceneManager.OpenScene(ScenePath);
@@ -2194,12 +2227,11 @@ namespace SignalLost.Editor
             DesertMiniBoss burnout = PlaceBoss(DesertDuelBossBuilder.CindermawPath, "Cindermaw", DesertMiniBossBuilder.Theme.MesaPass, Encounters[1].Center, chopShop);
             DesertMiniBoss sludge = PlaceBoss(DesertDuelBossBuilder.PitchclawPath, "Pitchclaw", DesertMiniBossBuilder.Theme.BuriedHull, Encounters[2].Center, chopShop);
 
-            // The tasks along the way to each. (Act 1's eggs replace Briarwing's feathers: InstallBreakfast below.)
-            var fires = new[] { new Vector2(30f, -100f), new Vector2(48f, -76f), new Vector2(62f, -50f) };
+            // The tasks along the way to each. (Act 1's eggs replace Briarwing's feathers: InstallBreakfast below; Act 2's
+            // tryout and waves replace Cindermaw's fires: InstallSpeedway.)
             var leaks = new List<Vector2>();
             foreach (float angle in SumpLeakAngles(Encounters[2].Center))
                 leaks.Add(Encounters[2].Center + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * SumpLeakRadius);
-            QuestTask[] fireTasks = PlaceTasks(tasks, "Fire", fires, FireTask);
             QuestTask[] leakTasks = PlaceTasks(tasks, "Leak", leaks.ToArray(), LeakTask, false);
 
             // The Core Worm: lurking under the camp's new rack, and its lair under its old sand bowl.
@@ -2263,15 +2295,18 @@ namespace SignalLost.Editor
                 "", "",
                 "Briarwing has you at its Roost, and it wants its eggs back. Defeat it!",
                 "Defeat Briarwing. Dodge through its swipes, shoot its glowing throat while it barrages, and get out of its shadow when it climbs.");
-            Job(jobs.GetArrayElementAtIndex(1), "Burning Rubber", burnout, "burnout_thorns", "the Scorch Raceway in the Mesa Pass, east of camp", fireTasks,
-                "Cindermaw set the dunes alight on its way east. Smother its fires with sand.", "Fires out",
-                "Cindermaw, the ash drake, is tearing round the Scorch Raceway in the Mesa Pass, east of camp. Go and stop it.",
+            // Act 2 (11-23, reworked 12-05): no tasks; the salvage, the repair and the kill count bring Cindermaw out of his
+            // hill (InstallSpeedway).
+            Job(jobs.GetArrayElementAtIndex(1), "Smoke Him Out", burnout, "burnout_thorns", "the Causeway Ruins, east of camp", new QuestTask[0],
+                "", "",
+                "Cindermaw has burst out of his hill. Defeat him on the Causeway Ruins from the Skimmer!",
                 "Defeat Cindermaw. Dodge late when its thruster flares, watch the smoke for the glow, and shoot the thruster.");
             Job(jobs.GetArrayElementAtIndex(2), "Oil and Trouble", sludge, "sludge_stinger", "its fuel sump, north-west of camp", leakTasks,
                 "Seal the three leaking fuel lines round Pitchclaw's sump, north-west of camp. That will bring it out.", "Leaks sealed",
                 "Pitchclaw has crawled out of the sump!",
                 "Defeat Pitchclaw. Get out of its fuel when its claws spark; a charged shot to its fuel tank staggers it.");
             InstallBreakfast(data, story.transform, camp, buzzard);
+            InstallSpeedway(data, story.transform);
             SetObjects(data.FindProperty("rack"), rack);
             data.FindProperty("wormAmbush").objectReferenceValue = exit;
             data.FindProperty("lair").objectReferenceValue = lair;
@@ -2291,7 +2326,7 @@ namespace SignalLost.Editor
         /// <summary>
         /// Act 1's pieces: four nests with Briarwing's eggs (on the lookout rock in the Hoodoos, on the Big Arch's deck over
         /// Rattlesnake Canyon, on the rim of Mirage Springs, and in a dead tree in the Dry Wash), the desert's locals (Doris
-        /// at the springs; Marshal Mo and Old Gus wait for Acts 2 and 3), the frying pan on the camp fire, and the snatch.
+        /// at the springs; Old Gus waits for Act 3), the frying pan on the camp fire, and the snatch.
         /// </summary>
         private static void InstallBreakfast(SerializedObject data, Transform story, IslandCamp camp, DesertMiniBoss briarwing)
         {
@@ -2326,15 +2361,27 @@ namespace SignalLost.Editor
             // The locals.
             Transform locals = Group("Locals", act);
             NpcActor doris = PlaceLocal(DesertNpcBuilder.Doris, locals, OasisCentre + Rotate(Vector2.right, 25f) * (PondRadius + 3.5f), OasisCentre);
-            PlaceLocal(DesertNpcBuilder.Mo, locals, Vector2.Lerp(Encounters[1].Center, SaltCentre, 0.55f), Encounters[1].Center);
+            // (Vrenn sits by his wrecked Skimmer at the Causeway Ruins: InstallSpeedway.)
             Vector2 canyonDir = (Canyon[6] - Canyon[5]).normalized;
             PlaceLocal(DesertNpcBuilder.Gus, locals, Canyon[5] + new Vector2(-canyonDir.y, canyonDir.x) * 4f, Canyon[6]);
 
-            // The frying pan on the camp fire.
+            // The frying pan on the camp fire (11-28: a physics pan, tools/blender/desert_fryup.py), and the food it
+            // cooks, as hidden pieces the cook copies: a fried egg and a rasher of cactus bacon, each with a model per stage
+            // of cooking (Raw, Half, Done, Burnt) that FoodItem switches between.
             var stoveHolder = new GameObject("Cooking Station (camp fire)").transform;
             stoveHolder.SetParent(act, false);
             stoveHolder.position = camp.transform.position;
-            var pan = Scenery("DesertFryingPan", "Frying Pan", stoveHolder, camp.transform.position + Vector3.up * 0.55f, Quaternion.Euler(0f, 30f, 0f), Vector3.one, Collision.None);
+            Transform pan = Prop("DesertFryPan", "Frying Pan", stoveHolder, camp.transform.position + Vector3.up * 0.55f, Quaternion.Euler(0f, 30f, 0f), Collision.None, moves: true);
+            GameObject Template(string model, string name)
+            {
+                var t = new GameObject(name).transform;
+                t.SetParent(stoveHolder, false);
+                t.position = stoveHolder.position + Vector3.up * 0.5f;
+                foreach (string stage in new[] { "Raw", "Half", "Done", "Burnt" })
+                    Prop(model + stage, stage, t, t.position, Quaternion.identity, Collision.None, moves: true).gameObject.SetActive(stage == "Raw");
+                t.gameObject.SetActive(false);
+                return t.gameObject;
+            }
             var box = stoveHolder.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.6f, 0f);
             box.size = new Vector3(1.8f, 1.2f, 1.8f);
@@ -2342,7 +2389,9 @@ namespace SignalLost.Editor
             stoveHolder.gameObject.AddComponent<QuestSignalSource>().enabled = false;
             var stove = stoveHolder.gameObject.AddComponent<CookingStation>();
             var stoveData = new SerializedObject(stove);
-            stoveData.FindProperty("pan").objectReferenceValue = pan.transform;
+            stoveData.FindProperty("pan").objectReferenceValue = pan;
+            stoveData.FindProperty("eggTemplate").objectReferenceValue = Template("DesertFriedEgg", "Fried Egg");
+            stoveData.FindProperty("baconTemplate").objectReferenceValue = Template("DesertCactusBacon", "Cactus Bacon");
             stoveData.ApplyModifiedPropertiesWithoutUndo();
 
             // The snatch: dropped by the nest, across the Roost from the way in.
@@ -2475,25 +2524,6 @@ namespace SignalLost.Editor
                 new Vector3(0f, 0.6f, 0f), new Vector3(1.4f, 1.2f, 1.6f));
         }
 
-        // A patch of burning fuel in a scorched patch, put out with sand (a mound appears).
-        private static QuestTask FireTask(Transform holder)
-        {
-            KitProp("ArenaScorchPatch", () => DiscKit(AM.Scorch), "Scorch", holder, holder.position + Vector3.up * 0.02f, holder.rotation, new Vector3(2.2f, 1f, 1.8f));
-            var fire = new GameObject("Fire");
-            fire.transform.SetParent(holder, false);
-            fire.transform.localPosition = Vector3.up * 0.05f;
-            var effect = fire.AddComponent<FireEffect>();
-            var data = new SerializedObject(effect);
-            data.FindProperty("radius").floatValue = 1.1f;
-            data.FindProperty("height").floatValue = 1.8f;
-            data.FindProperty("smokeAmount").floatValue = 0.7f;
-            data.ApplyModifiedPropertiesWithoutUndo();
-            GameObject mound = KitProp("TaskSandMound", () => Single(LowPolyMesh.Icosphere("m", 0), AM.Sand), "Sand Mound", holder, holder.position,
-                holder.rotation, new Vector3(1.3f, 0.45f, 1.1f), false, false, false);
-            return AddTask(holder.gameObject, "Smother the fire with sand", "Fire out", ParticleBurst.Kind.Sand, new GameObject[0], new[] { mound },
-                new Vector3(0f, 0.7f, 0f), new Vector3(2.2f, 1.4f, 2.2f));
-        }
-
         // The end of a pipe from the tank, spraying fuel into a pool; sealed with a brass clamp.
         private static QuestTask LeakTask(Transform holder)
         {
@@ -2501,7 +2531,7 @@ namespace SignalLost.Editor
             Vector3 toTank = AroundSite(c, SumpTankAngle(c), 14.5f) - holder.position;
             toTank.y = 0f;
             holder.rotation = Quaternion.LookRotation(-toTank.normalized); // facing away from the tank, along the pipe
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", holder, holder.position + Vector3.up * 0.03f, holder.rotation, new Vector3(1.6f, 1f, 2.2f));
+            OilPuddle("Oil Pool", holder, holder.position, holder.rotation, 1.6f, 2.2f, 1);
             KitProp("TaskPipeEnd", () =>
             {
                 var k = new FlatMeshKit<AM>();
@@ -2567,8 +2597,8 @@ namespace SignalLost.Editor
                 EnemyTestBuilder.Require(Trophy.Find(job.FindPropertyRelative("trophyId").stringValue) != null, $"Job {i + 1}: unknown trophy.");
                 EnemyTestBuilder.Require(Trophy.Find(job.FindPropertyRelative("trophyId").stringValue).LoadModel() != null, $"Job {i + 1}: trophy model missing.");
                 SerializedProperty taskList = job.FindPropertyRelative("tasks");
-                // (11-22) Briarwing's job has no tasks: Act 1's eggs, omelet and snatch lead to it.
-                EnemyTestBuilder.Require(taskList.arraySize == (i == 0 ? 0 : 3), $"Job {i + 1}: expected {(i == 0 ? 0 : 3)} tasks.");
+                // (11-22/23) Briarwing's and Cindermaw's jobs have no tasks: Acts 1 and 2 lead to them.
+                EnemyTestBuilder.Require(taskList.arraySize == (i == 2 ? 3 : 0), $"Job {i + 1}: expected {(i == 2 ? 3 : 0)} tasks.");
                 for (int t = 0; t < taskList.arraySize; t++)
                     EnemyTestBuilder.Require(taskList.GetArrayElementAtIndex(t).objectReferenceValue != null, $"Job {i + 1}: task {t + 1} is missing.");
             }
@@ -2580,7 +2610,11 @@ namespace SignalLost.Editor
                     $"Egg {i + 1} is missing or has no quest signal.");
             foreach (string field in new[] { "doris", "stove", "snatch" })
                 EnemyTestBuilder.Require(data.FindProperty(field).objectReferenceValue != null, "The desert story has no " + field + ".");
-            EnemyTestBuilder.Require(Object.FindObjectsByType<NpcActor>().Length == 5, "Expected Cavendish, Eugene, Doris, Marshal Mo and Old Gus.");
+            var stoveData = new SerializedObject(data.FindProperty("stove").objectReferenceValue);
+            foreach (string field in new[] { "pan", "eggTemplate", "baconTemplate" })
+                EnemyTestBuilder.Require(stoveData.FindProperty(field).objectReferenceValue != null, "The cooking station has no " + field + ".");
+            ValidateSpeedway(data);
+            EnemyTestBuilder.Require(Object.FindObjectsByType<NpcActor>().Length == 5, "Expected Cavendish, Eugene, Doris, Vrenn and Old Gus.");
             EnemyTestBuilder.Require(data.FindProperty("rack").arraySize == 4, "Expected the desert's four stands (the Chop Shop's three and the Core Worm's).");
             EnemyTestBuilder.Require(Trophy.Find("core_worm_fang")?.LoadModel() != null, "The Core Worm fang trophy is missing.");
             EnemyTestBuilder.Require(EnemyTestBuilder.Count<Coreworm>() == 1 && EnemyTestBuilder.Count<CorewormArena>() == 1 && EnemyTestBuilder.Count<WormLair>() == 1,

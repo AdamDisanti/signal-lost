@@ -94,7 +94,8 @@ namespace SignalLost.Enemies.Desert
             if (SparkTick.LatchedCount > 0)
             {
                 Label(new Rect(cx - 250f, Screen.height * 0.72f, 500f, 26f),
-                    $"{SparkTick.LatchedCount} SPARK TICK{(SparkTick.LatchedCount > 1 ? "S" : "")} ON YOU!  Swing or jump to shake them off",
+                    $"{SparkTick.LatchedCount} SPARK TICK{(SparkTick.LatchedCount > 1 ? "S" : "")} ON YOU!  " +
+                    (SignalLost.Story.KartVehicle.Driving != null ? "Space to shake them off the kart (a charge shot zaps them too)" : "Swing or jump to shake them off"),
                     small, new Color(1f, 0.75f, 0.35f));
             }
         }

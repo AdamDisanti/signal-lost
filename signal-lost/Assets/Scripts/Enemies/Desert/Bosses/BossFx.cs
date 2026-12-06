@@ -439,9 +439,11 @@ namespace SignalLost.Enemies.Desert
     }
 
     /// <summary>
-    /// A cloud of Cindermaw's thruster smoke (rebuilt 11-10 as real smoke): soft, churning particle smoke that rolls
-    /// out over the ground, hugs it and the walls (the particles collide with the world), and swirls out of the way of
-    /// anything moving through it, the drake charging out or the player running in. While the player is inside, their
+    /// A cloud of Cindermaw's thruster smoke. Rebuilt 11-10 as particle smoke, and 12-05 as voxel smoke (Lawson: "make a
+    /// voxel style smoke effect"): blocks of smoke (cube mesh particles, axis-aligned, lit flat per face by the
+    /// "Signal Lost/Voxel Smoke" shader, glowing warm underneath) that pop in, billow up and grow, then shrink away. It
+    /// rolls out over the ground, piles against walls (the particles collide with the world), and swirls out of the way
+    /// of anything moving through it, the drake charging out or the player running in. While the player is inside, their
     /// view greys out. <see cref="Contains"/> lets the drake hide in one; <see cref="Puff"/> adds smoke to it.
     /// </summary>
     public sealed class SmokeCloud : MonoBehaviour
@@ -488,12 +490,13 @@ namespace SignalLost.Enemies.Desert
             main.duration = 5f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.55f, radius * 1.05f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.2f, 0.19f, 0.18f, 0.9f), new Color(0.3f, 0.28f, 0.26f, 0.85f));
+            // Blocks a fifth to two fifths of the cloud's radius: 1–2 m in a duel cloud, 3–7 m in the kart fight's.
+            main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.2f, radius * 0.42f);
+            main.startRotation = 0f; // axis-aligned, like voxels
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.34f, 0.32f, 0.31f, 0.92f), new Color(0.56f, 0.54f, 0.52f, 0.97f));
             main.gravityModifier = -0.01f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 160;
+            main.maxParticles = Mathf.Clamp(Mathf.RoundToInt(80f + radius * 24f), 160, 600);
             var emission = smoke.emission;
             emission.rateOverTime = 10f + radius * 4f;
             var shape = smoke.shape;
@@ -504,25 +507,25 @@ namespace SignalLost.Enemies.Desert
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
             velocity.x = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.25f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0f, 0.25f + radius * 0.03f);
             velocity.z = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            // Pops in, swells as it rises, then shrinks away to nothing (blocks don't fade, they dwindle).
             var size = smoke.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f), new Keyframe(0.3f, 0.95f), new Keyframe(1f, 1.4f)));
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.2f), new Keyframe(0.08f, 0.85f), new Keyframe(0.6f, 1.15f),
+                new Keyframe(0.85f, 0.8f), new Keyframe(1f, 0f)));
+            // Darkest when fresh from the thruster, paling as it ages.
             var colour = smoke.colorOverLifetime;
             colour.enabled = true;
-            var fade = new Gradient();
-            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.9f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            colour.color = fade;
-            var spin = smoke.rotationOverLifetime;
-            spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            var age = new Gradient();
+            age.SetKeys(new[] { new GradientColorKey(new Color(0.75f, 0.72f, 0.7f), 0f), new GradientColorKey(Color.white, 0.5f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            colour.color = age;
             var noise = smoke.noise;
             noise.enabled = true;
-            noise.strength = 0.5f;
-            noise.frequency = 0.25f;
-            noise.scrollSpeed = 0.2f;
+            noise.strength = 0.35f;
+            noise.frequency = 0.2f;
+            noise.scrollSpeed = 0.15f;
             // It rolls over the ground and piles against walls instead of passing through them.
             var collision = smoke.collision;
             collision.enabled = true;
@@ -531,11 +534,13 @@ namespace SignalLost.Enemies.Desert
             collision.dampen = 0.6f;
             collision.bounce = 0.1f;
             collision.lifetimeLoss = 0f;
-            collision.radiusScale = 0.25f;
+            collision.radiusScale = 0.3f;
             collision.quality = ParticleSystemCollisionQuality.Medium;
             var renderer = GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke);
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.sharedMaterial = EffectMaterials.VoxelSmoke();
             renderer.sortMode = ParticleSystemSortMode.Distance;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;

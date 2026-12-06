@@ -126,6 +126,10 @@ namespace SignalLost.Enemies.Desert
         private Health playerHealth;
         private Transform playerView;
         private readonly List<Vector3> trail = new List<Vector3>();
+        private bool bodyPlaced;
+        private Vector3 placedHead, placedFront, placedBack;
+        private Quaternion placedTurn;
+        private int placedCount;
         private Vector3 heading = Vector3.forward; // flat direction it is actually travelling
         private float currentSpeed;                 // flat speed it is actually travelling at
         private bool movedThisFrame;
@@ -1387,6 +1391,19 @@ namespace SignalLost.Enemies.Desert
         private void PlaceBody()
         {
             if (head == null) return;
+            // 12-06 optimisation pass: rebuilding the body mesh costs ~0.85 ms, so outside its fight it's skipped while
+            // nothing it is built from has moved (the worm lying dormant). The trail only grows at its front, or moves
+            // all at once when it sinks, so its two ends tell whether it changed. In the fight it always rebuilds, as
+            // the veins pulse with time.
+            int count = trail.Count;
+            Vector3 front = count > 0 ? trail[0] : Vector3.zero, back = count > 0 ? trail[count - 1] : Vector3.zero;
+            if (bodyPlaced && !Fighting && head.position == placedHead && head.rotation == placedTurn && count == placedCount && front == placedFront && back == placedBack) return;
+            bodyPlaced = true;
+            placedHead = head.position;
+            placedTurn = head.rotation;
+            placedCount = count;
+            placedFront = front;
+            placedBack = back;
             // The path the body lies along: the head, then everywhere it has been, with nothing skipped (skipping points
             // near the head made the body jump about whenever the trail passed close to it). The body bends the neck
             // out of the back of the skull itself.
