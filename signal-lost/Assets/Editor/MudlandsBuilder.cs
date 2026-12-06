@@ -1025,6 +1025,59 @@ namespace SignalLost.Editor
             return camp;
         }
 
+        /// <summary>
+        /// 12-06: the camp-pitching arrival, as on the Desert and the Caves. An <see cref="SignalLost.World.IslandCamp"/>
+        /// on the base camp: arriving by boat, the camp starts packed away, Cavendish and Eugene ride in with the mechanic,
+        /// walk up from the dock and put it up piece by piece, then sit down on their logs. Loaded any other way it is
+        /// simply there. Their seats are the log tops they already sit on; while pitching they stand beside the fire
+        /// (the other camps' spots). Cavendish keeps his Mudlands pose up on his log (seat drop 0).
+        /// </summary>
+        private static void CampSetUp(Transform camp, NpcActor cavendish, NpcActor merchant, Transform cavendishSeat, Transform merchantSeat)
+        {
+            Transform Stand(string name, Vector3 local)
+            {
+                Vector3 at = camp.TransformPoint(local);
+                var mark = new GameObject(name).transform;
+                mark.SetParent(camp, false);
+                mark.position = GroundAt(new Vector2(at.x, at.z));
+                Vector3 toFire = camp.position - mark.position;
+                toFire.y = 0f;
+                mark.rotation = toFire.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toFire) : Quaternion.identity;
+                return mark;
+            }
+            Transform Child(string name)
+            {
+                foreach (Transform child in camp) if (child.name == name) return child;
+                return null;
+            }
+            Transform otherLog = null;
+            foreach (Transform child in camp)
+                if (child.name.StartsWith("LogSeat")) { otherLog = child; break; }
+
+            // The pieces in the order they go up, as at the caves camp: fire pit, logs, tent, supplies, barrel, the
+            // trophy stands (every set up to the Mudlands), the fire last.
+            var order = new List<Transform> { Child("Fire Pit"), Child("Cavendish's Log"), otherLog, Child("Tent"), Child("Cavendish's Supplies"), Child("Barrel") };
+            var standNames = new HashSet<string> { BaseCampBuilder.StandGroupName(BaseCampBuilder.StandSet.Tutorial) };
+            foreach (var set in BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Mudlands)) standNames.Add(BaseCampBuilder.StandGroupName(set));
+            foreach (Transform child in camp) if (standNames.Contains(child.name)) order.Add(child);
+            order.Add(Child("Campfire"));
+            order.RemoveAll(piece => piece == null);
+
+            var island = new SerializedObject(camp.gameObject.AddComponent<global::SignalLost.World.IslandCamp>());
+            island.FindProperty("cavendish").objectReferenceValue = cavendish;
+            island.FindProperty("merchant").objectReferenceValue = merchant;
+            island.FindProperty("cavendishSeat").objectReferenceValue = cavendishSeat;
+            island.FindProperty("merchantSeat").objectReferenceValue = merchantSeat;
+            island.FindProperty("cavendishStand").objectReferenceValue = Stand("Cavendish Stand", new Vector3(1.9f, 0f, -1.3f));
+            island.FindProperty("merchantStand").objectReferenceValue = Stand("Merchant Stand", new Vector3(2.6f, 0f, -2.6f));
+            island.FindProperty("cavendishSitDrop").floatValue = 0f;
+            SerializedProperty pieces = island.FindProperty("pieces");
+            pieces.arraySize = order.Count;
+            for (int i = 0; i < order.Count; i++) pieces.GetArrayElementAtIndex(i).objectReferenceValue = order[i];
+            island.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"MUDLANDS_CAMP_SETUP pieces={order.Count}: {string.Join(", ", order.Select(p => p.name))}");
+        }
+
         // ---------- Buildings and solid props (before the NavMesh bake) ----------
 
         private static MudProp Prop(World world, MudModels.Kind kind, Vector2 at, float yaw, string name = null, float size = 1f, string sign = "",
@@ -1723,6 +1776,7 @@ namespace SignalLost.Editor
             crab.FindProperty("startFriendly").boolValue = true;
             crab.FindProperty("spawnAfterQuest").boolValue = false;
             crab.ApplyModifiedPropertiesWithoutUndo();
+            CampSetUp(camp, cavendish.GetComponent<NpcActor>(), merchant.GetComponent<NpcActor>(), cavendishSeat, merchantSeat);
 
             // Line 1: the kiosk, the haul road's barricades, the still.
             MudProp kiosk = Prop(world, MudModels.Kind.Kiosk, School + new Vector2(0f, 7f), Yaw(School, Rotwood), "Driving Test Kiosk", sign: "TEST", parent: gameplay);

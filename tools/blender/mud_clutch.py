@@ -301,6 +301,16 @@ def stand_pose(phase=None):
 
 GLASSES_DOWN = V(0, 0.19, 0.37)
 LOOK_PITCH = (-30, 15)   # 12-05 b3: was (-45, 35): his long snout and the back of his skull stay out of his shoulders
+
+
+def look_up(yaw, chest_pitch):
+    """ClutchMcCheddar.LookUpLimit (12-06): the up end of the head's pitch clamp (spine frame). Riding it stays
+    LOOK_PITCH[0] (arms up at the bars); hunched on foot (chest 42 down) it opens to -48 straight ahead, narrowing to
+    -32 by 36 of yaw: the most his skull and snout clear his shoulders (swept 2-degree steps, both sides, stand and
+    ride; the left side is the tighter one)."""
+    on_foot = min(max((chest_pitch - 32) / 10, 0), 1)
+    hunched = -48 + 16 * min(abs(yaw) / 36, 1)
+    return LOOK_PITCH[0] + (hunched - LOOK_PITCH[0]) * on_foot
 FACE_DOWN_HEAD, FACE_DOWN_HIP = (-50, 0, 30), 0.38   # 12-06: hip 0.38 (was 0.34): his longer snout   # 12-05 b3: was (-35, 0, 70), 0.24: his cheek on the ground, not in it
 
 
@@ -356,6 +366,10 @@ def code_poses():
     for yaw, pitch, nm in ((60, LOOK_PITCH[0], "look up L"), (-60, LOOK_PITCH[1], "look down R"),
                            (85, LOOK_PITCH[0], "look up 85"), (-85, LOOK_PITCH[1], "look down 85")):
         P[nm] = dict(ride(), Head=(pitch, yaw, 0))
+    # 12-06: on foot, hunched (hips 16 + spine 26), looking up at a player near him: the wider clamp of look_up()
+    for yaw, nm in ((0, "stand look up"), (-20, "stand look up L20"), (36, "stand look up R36"), (-36, "stand look up L36"),
+                    (60, "stand look up R60"), (-60, "stand look up L60")):
+        P[nm] = dict(stand_pose(), Head=(look_up(yaw, 42), yaw, 0))
     for mood in ("Smug", "Furious", "Shock", "Laugh"):
         P["face " + mood] = dict(ride(), _face=face(mood))
     return P

@@ -2856,7 +2856,7 @@ namespace SignalLost.Mudlands
             body.localPosition = p.Hip;
             body.localRotation = p.HipRot;
             spine.localRotation = p.Spine;
-            head.localRotation = Quaternion.Slerp(p.Head, LookTurn(p.Head), lookWeight);
+            head.localRotation = Quaternion.Slerp(p.Head, LookTurn(p.Head, p.HipRot * p.Spine), lookWeight);
             Vector3 knees = p.HipRot * (Vector3.forward + Vector3.up * 0.25f);
             Limb(legL, kneeL, footL, Thigh, Shin, p.FootL, p.FootLRot, knees + p.HipRot * Vector3.left * 0.55f);
             Limb(legR, kneeR, footR, Thigh, Shin, p.FootR, p.FootRRot, knees + p.HipRot * Vector3.right * 0.55f);
@@ -2866,7 +2866,7 @@ namespace SignalLost.Mudlands
         }
 
         // His head turning toward whoever he's looking at (in the spine's frame), clamped to what a neck can do.
-        private Quaternion LookTurn(Quaternion fallback)
+        private Quaternion LookTurn(Quaternion fallback, Quaternion chest)
         {
             Vector3? point = FaceLookPoint;
             if (point == null || lookWeight <= 0.001f) return fallback;
@@ -2874,9 +2874,22 @@ namespace SignalLost.Mudlands
             neck += spineTurn * NeckAt;
             Vector3 local = Quaternion.Inverse(spineTurn) * (Visual.InverseTransformPoint(point.Value) - neck);
             float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -lookYawLimit, lookYawLimit);
-            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg, -30f, 15f); // 12-05 b3: was -45..35: his snout and skull stay out of his shoulders
+            float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg,
+                LookUpLimit(yaw, chest), 15f); // 12-05 b3: was -45..35: his snout and skull stay out of his shoulders
             lookAngles = Vector2.Lerp(lookAngles, new Vector2(pitch, yaw), 1f - Mathf.Exp(-8f * lastDt));
             return Quaternion.Euler(lookAngles.x, lookAngles.y, 0f);
+        }
+
+        // How far up his head can turn, in the spine's frame (12-06, mud_clutch.py look_up). Riding it stays -30: with
+        // his arms up at the bars his skull and snout clear his shoulders and sleeves only that far. Hunched on foot
+        // (stand and walk: hips 16 + spine 26, so -30 left him looking 12 degrees below level at best) it opens to -48
+        // straight ahead (6 above level), narrowing to -32 by 36 degrees of yaw: as far as his skull clears his shoulders.
+        private static float LookUpLimit(float yaw, Quaternion chest)
+        {
+            float hunch = Mathf.Asin(Mathf.Clamp(-(chest * Vector3.forward).y, -1f, 1f)) * Mathf.Rad2Deg;
+            float onFoot = Mathf.Clamp01((hunch - 32f) / 10f);
+            float hunched = -48f + 16f * Mathf.Min(Mathf.Abs(yaw) / 36f, 1f);
+            return Mathf.Lerp(-30f, hunched, onFoot);
         }
 
         // Two-bone IK: places a limb so its end reaches the target (as near as it can), bending toward the pole.
