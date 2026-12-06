@@ -16,8 +16,8 @@ from mud_kart import torus
 PALETTE = {  # sRGB, as in Hoverbikes.cs / MudPalette / BikerMouse.Paints
     "Bark": ((0.3, 0.23, 0.34), 0), "BarkDark": ((0.19, 0.15, 0.23), 0), "Bone": ((0.88, 0.84, 0.72), 0),
     "BoneDark": ((0.68, 0.62, 0.5), 0), "Leaf": ((0.16, 0.46, 0.44), 0), "LeafLight": ((0.32, 0.66, 0.56), 0),
-    "Gourd": ((0.86, 0.55, 0.22), 0), "GourdRib": ((0.68, 0.38, 0.14), 0), "Rust": ((0.55, 0.29, 0.15), 0),
-    "Lift": ((0.3, 0.95, 0.85), 1.2), "Paint": ((0.3, 0.2, 0.38), 0), "PaintHi": ((0.42, 0.3, 0.5), 0),
+    "Gourd": ((0.62, 0.45, 0.24), 0), "GourdRib": ((0.68, 0.38, 0.14), 0), "Rust": ((0.55, 0.29, 0.15), 0),
+    "Lift": ((0.3, 0.95, 0.85), 1.2), "Paint": ((0.27, 0.21, 0.3), 0), "PaintHi": ((0.42, 0.3, 0.5), 0),
     "Chrome": ((0.82, 0.83, 0.86), 0), "Leather": ((0.1, 0.09, 0.1), 0), "Hide": ((0.36, 0.24, 0.3), 0),
     "HideDark": ((0.27, 0.17, 0.22), 0), "FlameOrange": ((0.9, 0.5, 0.16), 0), "FlameYellow": ((0.92, 0.78, 0.3), 0),
     "FlameRed": ((0.8, 0.3, 0.14), 0), "Lamp": ((1.0, 0.93, 0.7), 1.5), "TailRed": ((1.0, 0.12, 0.08), 1.5),
@@ -25,8 +25,9 @@ PALETTE = {  # sRGB, as in Hoverbikes.cs / MudPalette / BikerMouse.Paints
     "HullStripe": ((0.93, 0.45, 0.12), 0), "Metal": ((0.55, 0.57, 0.6), 0), "DarkMetal": ((0.2, 0.21, 0.23), 0),
     "Rubber": ((0.11, 0.11, 0.12), 0), "Black": ((0.06, 0.06, 0.07), 0), "Glass": ((0.12, 0.3, 0.32), 0),
     "NitroRed": ((0.8, 0.14, 0.12), 0),
-    "Paint0": ((0.75, 0.15, 0.15), 0), "Paint1": ((0.2, 0.35, 0.75), 0), "Paint2": ((0.9, 0.7, 0.15), 0),
-    "Paint3": ((0.2, 0.6, 0.35), 0),
+    # 12-06: the gang paints faded and muddy (were 0.75,0.15,0.15 / 0.2,0.35,0.75 / 0.9,0.7,0.15 / 0.2,0.6,0.35), the gourd duller
+    "Paint0": ((0.5, 0.2, 0.17), 0), "Paint1": ((0.22, 0.3, 0.45), 0), "Paint2": ((0.58, 0.48, 0.22), 0),
+    "Paint3": ((0.24, 0.4, 0.28), 0),
 }
 
 # Hoverbikes.Clutch anchors
@@ -72,64 +73,45 @@ def add_clutch(r, ghost=False, keys=None):
 
 
 def body(p):
-    # the keel: a swamp log tapering to a knob under the cowls
-    p.rod((0, 0.35, -0.52), (0, 0.4, 0.95), 0.13, 6, "Bark", r_end=0.11, label="keel")
-    p.rod((0, 0.4, 0.95), (0, 0.47, 1.42), 0.11, 6, "Bark", r_end=0.06, label="keel nose")
-    # the frame: ship struts from the steering head down to the log and back to the saddle, tail rails over the ring
-    p.rod(STEER_HEAD + V(0, -0.02, -0.04), (0, 0.76, 0.02), 0.055, 5, "Hull", label="top strut")
-    p.rod(STEER_HEAD + V(0, -0.06, -0.03), (0, 0.46, 0.62), 0.05, 5, "Hull", label="down strut")
-    for x in (-0.09, 0.09):
-        p.rod((x, 0.78, -0.2), (x * 1.5, 0.82, -1.42), 0.035, 4, "Hull", label="tail rail")
-    p.rod((0, 0.76, 0.02), (0, 0.44, -0.36), 0.05, 5, "Hull", label="seat post")
-    # the engine: a ship fuel cell on its side with its orange band
-    p.prism((0, 0.58, -0.4), (90, 0, 0), 0.18, 0.18, 0.72, 6, "Hull", label="cell")
-    p.prism((0, 0.58, -0.08), (90, 0, 0), 0.19, 0.19, 0.1, 6, "HullStripe", label="band")
-    # two scrap pipes swept back over the ring to bone-flared ends (the flames come out there)
-    for start, mid, end in (((0.1, 0.6, -0.38), (0.26, 0.55, -0.7), PIPE_LOW), ((0.06, 0.7, -0.38), (0.24, 0.69, -0.75), PIPE_HIGH)):
-        p.rod(start, mid, 0.045, 5, "Metal", label="pipe")
-        p.rod(mid, end, 0.045, 5, "Metal", label="pipe")
-        p.prism(end, (-90, 0, 0), 0.05, 0.085, 0.16, 5, "Bone", label="flare")
+    # 12-06 (Christian: "too complicated or modern"): one chunky swamp log for the keel, one sheet of faded hull plate
+    # strapped over it with hide, a thick branch up to the steering, two big bone tusks, one crude bone exhaust horn
+    # (both pipe ends sit in its mouth, so the backfires still come out there), bone pegs. No struts, cowls, flames,
+    # fins, sheaths or chrome pipes.
+    p.rod((0, 0.38, -0.85), (0, 0.42, 0.95), 0.17, 6, "Bark", r_end=0.14, label="keel")
+    p.rod((0, 0.42, 0.95), (0, 0.48, 1.45), 0.14, 6, "Bark", r_end=0.07, label="keel nose")
+    p.box((0, 0.6, -0.25), (0.42, 0.06, 0.95), "Paint", rot=(-4, 0, 0), label="hull plate")
+    for z in (-0.55, 0.12):
+        p.prism((0, 0.47, z), (0, 0, 90), 0.2, 0.2, 0.06, 6, "HideDark", twist=0.3, label="strap")
+    p.rod((0, 0.45, 0.55), STEER_HEAD + V(0, -0.04, -0.03), 0.085, 5, "Bark", r_end=0.07, label="branch")
     for s in (-1, 1):
-        # a long bone tusk out front in a purple sheath
-        root, mid, tip = V(0.1 * s, 0.42, 0.62), V(0.34 * s, 0.38, 1.6), V(0.3 * s, 0.56, 2.42)
-        p.rod(root, mid, 0.08, 5, "Bone", r_end=0.06, label="tusk")
-        p.rod(mid, tip, 0.06, 5, "Bone", r_end=0.02, label="tusk tip")
-        p.box((0.3 * s, 0.43, 1.35), (0.05, 0.17, 0.55), "Paint", rot=(0, 8 * s, 0), label="sheath")
-        # the nose cowl with one painted flame
-        cowl = look_rot((s, 0.35, 0.15), (0, 1, -0.25))
-        p.box((0.17 * s, 0.66, 0.98), (0.62, 0.34, 0.04), "Paint", rot=cowl, label="cowl")
-        p.box((0.19 * s, 0.64, 0.98), (0.4, 0.08, 0.05), "FlameOrange", rot=cowl @ euler((0, 0, -6 * s)), label="flame")
-        # a leaf fin at the back, swept up and out
-        fin_root, fin_tip = V(0.22 * s, 0.74, -0.9), V(0.74 * s, 1.02, -1.5)
-        leaf(p, (fin_root + fin_tip) * 0.5, look_rot(fin_tip - fin_root, (0.25 * s, 1, 0.15)),
-             (0.17, 0.02, (fin_tip - fin_root).length * 0.5), label="fin")
-        # a peg for his foot
+        root, tip = V(0.12 * s, 0.42, 0.7), V(0.36 * s, 0.56, 2.3)
+        p.rod(root, (root + tip) * 0.5 + V(0.1 * s, -0.08, 0), 0.1, 5, "Bone", r_end=0.08, label="tusk")
+        p.rod((root + tip) * 0.5 + V(0.1 * s, -0.08, 0), tip, 0.08, 5, "Bone", r_end=0.025, label="tusk tip")
         peg = V(PEG.x * s, PEG.y, PEG.z)
-        p.rod((0.08 * s, 0.36, PEG.z - 0.02), peg + V(0.1 * s, 0, 0), 0.032, 4, "Metal", label="peg")
+        p.rod((0.1 * s, 0.38, PEG.z - 0.02), peg + V(0.1 * s, 0, 0), 0.045, 4, "Bone", r_end=0.035, label="peg")
+    mouth = (PIPE_LOW + PIPE_HIGH) * 0.5
+    p.rod((0.12, 0.55, -0.55), mouth + V(0, 0, 0.12), 0.07, 5, "BoneDark", r_end=0.09, label="exhaust horn")
+    p.prism(mouth + V(0, 0, 0.12), (-90, 0, 0), 0.09, 0.12, 0.14, 5, "BoneDark", label="horn mouth")
 
 
 def tank(p):
-    # a teardrop gourd painted purple, one flame each side, the speedo
-    p.ball((0, 1.02, 0.38), (0.19, 0.15, 0.35), "Paint", rot=(-6, 0, 0), label="gourd")
-    p.rod((0, 1.13, 0.72), (0, 1.21, 0.82), 0.035, 4, "Gourd", label="stalk")
-    for s in (-1, 1):
-        p.ball((0.16 * s, 1.02, 0.45), (0.035, 0.05, 0.16), "FlameRed", rot=(-4, 0, 0), subdiv=0, label="flame")
-    p.ball((0, 1.15, 0.25), (0.065, 0.03, 0.065), "Glass", subdiv=0, label="speedo")
-    p.prism((0, 1.13, 0.17), (0, 0, 0), 0.05, 0.05, 0.04, 5, "DarkMetal", label="nitro well")
-    p.ball((0, 1.17, 0.17), (0.035, 0.018, 0.035), "NitroRed", subdiv=0, label="nitro button")
+    # the gourd tank, faded and patched, and the nitro button (a red berry in a bark cup)
+    p.ball((0, 1.02, 0.38), (0.2, 0.16, 0.35), "Gourd", rot=(-6, 0, 0), label="gourd")
+    p.ball((0.08, 1.1, 0.46), (0.1, 0.06, 0.14), "Paint", rot=(-6, 0, 0), subdiv=0, label="patch")
+    p.rod((0, 1.13, 0.72), (0, 1.21, 0.82), 0.04, 4, "Bark", label="stalk")
+    p.prism((0, 1.13, 0.17), (0, 0, 0), 0.055, 0.05, 0.04, 5, "Bark", label="nitro well")
+    p.ball((0, 1.17, 0.17), (0.035, 0.022, 0.035), "NitroRed", subdiv=0, label="nitro button")
 
 
 def back_end(p):
-    # the hide saddle with a pillion hump, the bone sissy bar and its pad, the tail cowl, light and plate
-    p.ball(SEAT + V(0, -0.06, 0), (0.15, 0.08, 0.31), "Hide", label="saddle")
-    p.ball((0, 0.86, -0.66), (0.16, 0.08, 0.17), "HideDark", rot=(-10, 0, 0), subdiv=0, label="pillion")
-    for x in (-0.12, 0.12):
-        p.rod((x, 0.84, -0.8), (x * 0.8, 1.72, -0.98), 0.035, 4, "Bone", r_end=0.025, label="sissy bar")
-    p.rod((-0.11, 1.72, -0.98), (0.11, 1.72, -0.98), 0.03, 4, "Bone", label="cross bone")
-    p.box((0, 1.25, -0.88), (0.24, 0.32, 0.06), "Leather", rot=(-12, 0, 0), label="pad")
-    p.box((0, 0.86, -1.36), (0.32, 0.36, 0.04), "Paint", rot=look_rot((0, 1, -0.35), (0, 0, 1)), label="tail cowl")
-    p.ball(TAIL_LIGHT, (0.08, 0.045, 0.045), "TailRed", subdiv=0, label="tail light")
-    p.box(TAIL_LIGHT + V(0, -0.12, 0.03), (0.2, 0.12, 0.025), "Plate", rot=(-30, 0, 0), label="plate")
+    # the hide saddle and one curved rib of bone for a backrest; the tail light is a red glow bulb lashed to the keel's
+    # end (TailLightAt, for his tail-light trail)
+    p.ball(SEAT + V(0, -0.06, 0), (0.15, 0.08, 0.33), "Hide", label="saddle")
+    p.rod((-0.12, 0.8, -0.72), (-0.1, 1.28, -0.9), 0.05, 4, "Bone", r_end=0.04, label="rib")
+    p.rod((0.12, 0.8, -0.72), (0.1, 1.28, -0.9), 0.05, 4, "Bone", r_end=0.04, label="rib")
+    p.rod((-0.1, 1.28, -0.9), (0.1, 1.28, -0.9), 0.045, 4, "Bone", label="rib top")
+    p.rod((0, 0.42, -1.2), TAIL_LIGHT + V(0, -0.05, 0.06), 0.06, 4, "Bark", label="tail post")
+    p.ball(TAIL_LIGHT, (0.08, 0.06, 0.06), "TailRed", subdiv=0, label="tail light")
 
 
 def landing_gear(p):
@@ -144,7 +126,7 @@ def landing_gear(p):
     p.prism((0, -0.1, 0), (0, 0, 0), 0.12, 0.1, 0.2, 6, "Metal", label="hub")
     for s in (-1, 1):
         foot = V(0.3 * s, 0.08, 0.16)
-        p.rod(foot, V(0.12 * s, 0.5, 0.27), 0.045, 5, "Chrome", label="oleo")
+        p.rod(foot, V(0.12 * s, 0.5, 0.27), 0.06, 5, "Metal", label="oleo")  # 12-06: dull and thick (was chrome)
 
 
 def rear_fan(p):
@@ -155,24 +137,21 @@ def rear_fan(p):
 
 
 def front_end(p):
-    # the triple clamp, two struts down to the bucket-rim front ring with a little skull on its nose, the seed-pod
-    # headlight, the ape-hanger bars (grips at (+-0.5, 0.59, -0.41) here, where his hands go)
+    # 12-06: one thick bark fork down to the bucket-rim front ring, a glowing seed pod for the headlight in a hide cup,
+    # and a bent branch each side for bars (the grips stay at (+-0.5, 0.59, -0.41), where his hands go). No clamp,
+    # skull or chrome.
     pod = FRONT_POD - STEER_HEAD
-    p.box((0, 0.05, 0.02), (0.3, 0.06, 0.14), "HullDark", label="clamp")
-    for x in (-0.11, 0.11):
-        p.rod((x, 0.07, 0.03), pod + V(x * 1.2, FRONT_T + 0.02, -0.04), 0.035, 4, "Hull", label="fork")
+    p.rod((0, 0.08, 0.02), pod + V(0, FRONT_T + 0.02, -0.04), 0.065, 5, "Bark", r_end=0.05, label="fork")
     torus(p, pod, (0, 0, 0), FRONT_R, FRONT_T, "Metal", n=8, m=4, label="front ring")
     p.prism(pod + V(0, -FRONT_T - 0.012, 0), (0, 0, 0), FRONT_R, FRONT_R, 0.012, 8, "Lift", label="lift glow")
-    p.ball(pod + V(0, 0.07, FRONT_R + 0.05), (0.05, 0.045, 0.065), "Bone", subdiv=0, label="skull")
     lamp = V(0, -0.1, 0.26)
-    p.prism(lamp + V(0, 0, -0.07), (90, 0, 0), 0.1, 0.13, 0.08, 6, "Hull", label="lamp cup")
-    p.ball(lamp + V(0, 0, 0.02), (0.11, 0.11, 0.09), "Lamp", subdiv=0, label="lamp")
+    p.prism(lamp + V(0, 0, -0.08), (90, 0, 0), 0.1, 0.13, 0.09, 6, "HideDark", label="lamp cup")
+    p.ball(lamp + V(0, 0, 0.02), (0.1, 0.1, 0.12), "Lamp", subdiv=0, label="seed pod")
     for s in (-1, 1):
-        riser, top, grip = V(0.09 * s, 0.06, 0), V(0.2 * s, 0.6, -0.3), V(0.44 * s, 0.59, -0.41)
-        p.rod(riser, top, 0.03, 4, "Metal", label="bar")
-        p.rod(top, grip, 0.03, 4, "Metal", label="bar")
-        p.rod(grip, grip + V(0.14 * s, -0.01, -0.01), 0.04, 5, "Rubber", label="grip")
-    p.rod((-0.2, 0.6, -0.3), (0.2, 0.6, -0.3), 0.024, 4, "Metal", label="cross bar")
+        root, bend, grip = V(0.05 * s, 0.08, 0), V(0.32 * s, 0.42, -0.24), V(0.46 * s, 0.59, -0.41)
+        p.rod(root, bend, 0.055, 5, "Bark", r_end=0.045, label="branch")
+        p.rod(bend, grip, 0.045, 5, "Bark", r_end=0.04, label="branch")
+        p.rod(grip, grip + V(0.12 * s, -0.01, -0.01), 0.048, 5, "Hide", label="grip wrap")
 
 
 def front_fan(p):
@@ -207,44 +186,33 @@ def add_minis(r, ghost=False, spacing=1.8):
 
 
 def mini(p, kind, paint):
+    # 12-06 (Christian: "too complicated or modern"): one chunky body each, lashed together: a hollow log (longhorn,
+    # with two bone prongs), a turtle shell (skipper) or the big gourd (tub), a muddy painted patch in the gang colour,
+    # a thick branch down to the front ring, a crooked branch for bars, one stout strut back to the rear ring. No
+    # number plate, exhaust, fins, legshield, lamp or bucket fan.
     front = front_z(kind)
-    if kind == 0:  # longhorn: log keel, two bone prongs, a painted gourd tank, tall bars
-        p.rod((0, 0.3, -0.5), (0, 0.34, 0.42), 0.085, 6, "Bark", r_end=0.07, label="keel")
-        p.ball((0, 0.47, 0.12), (0.13, 0.1, 0.2), paint, subdiv=0, label="tank")
+    if kind == 0:  # longhorn: a hollow log with a hide seat pad and two bone prongs
+        p.rod((0, 0.3, -0.55), (0, 0.33, 0.5), 0.13, 6, "Bark", r_end=0.11, label="log")
+        p.ball((0, 0.45, -0.1), (0.12, 0.045, 0.17), "Hide", subdiv=0, label="seat pad")
+        p.box((0.12, 0.33, 0.2), (0.03, 0.12, 0.3), paint, rot=(0, 4, 0), label="paint patch")
         for s in (-1, 1):
-            p.rod((0.05 * s, 0.32, 0.3), (0.16 * s, 0.29, 0.75), 0.04, 4, "Bone", r_end=0.03, label="prong")
-            p.rod((0.16 * s, 0.29, 0.75), (0.14 * s, 0.4, 1.14), 0.03, 4, "Bone", r_end=0.012, label="prong tip")
-        p.rod((0, 0.55, 0.32), (0, POD_H + POD_T, front), 0.028, 4, "Hull", label="fork")
-        p.rod((0, 0.55, 0.3), (0, 0.95, 0.25), 0.026, 4, "Metal", label="stem")
-        p.rod((-0.18, 0.95, 0.25), (0.18, 0.95, 0.25), 0.026, 4, "Metal", label="bars")
-    elif kind == 1:  # skipper: a shell of painted hull plate, a number plate, a leaf fin
-        p.box((0, 0.32, -0.06), (0.18, 0.06, 0.86), "HullDark", rot=(-3, 0, 0), label="keel")
-        for s in (-1, 1):
-            p.box((0.1 * s, 0.43, -0.05), (0.03, 0.2, 0.7), paint, rot=(0, 0, -17 * s), label="side plate")
-        p.box((0, 0.5, 0.1), (0.18, 0.03, 0.45), paint, rot=(-11, 0, 0), label="top plate")
-        p.box((0, 0.62, 0.47), (0.18, 0.16, 0.025), "Hull", rot=(-8, 0, 0), label="number plate")
-        p.box((0, 0.62, 0.487), (0.05, 0.1, 0.01), "Black", rot=(-8, 0, 0), label="number")
-        leaf(p, (0, 0.675, -0.46), look_rot((0, 0.35, -0.32), (1, 0, 0)), (0.11, 0.015, 0.24), label="fin")
-        p.rod((0, 0.5, 0.3), (0, POD_H + POD_T, front), 0.03, 4, "Hull", label="fork")
-        p.rod((0, 0.5, 0.3), (0, 0.75, 0.32), 0.026, 4, "Black", label="stem")
-        p.rod((-0.2, 0.75, 0.32), (0.2, 0.75, 0.32), 0.026, 4, "Black", label="bars")
-    else:  # tub: a round gourd body with a painted band, a leaf legshield and seed-pod lamp, a bucket fan on its back
+            p.rod((0.06 * s, 0.32, 0.4), (0.18 * s, 0.36, 1.05), 0.05, 4, "Bone", r_end=0.02, label="prong")
+        bar_y, bar_z, stem = 0.86, 0.3, (0, 0.38, 0.38)
+    elif kind == 1:  # skipper: a turtle shell, painted, on a bark keel
+        p.rod((0, 0.27, -0.45), (0, 0.27, 0.4), 0.08, 5, "Bark", label="keel")
+        p.ball((0, 0.38, -0.05), (0.24, 0.14, 0.42), paint, label="shell")
+        p.ball((0, 0.47, -0.05), (0.15, 0.06, 0.26), "BarkDark", subdiv=0, label="shell top")
+        bar_y, bar_z, stem = 0.8, 0.3, (0, 0.44, 0.3)
+    else:  # tub: the gourd, a painted band round it
         p.ball((0, 0.42, -0.2), (0.2, 0.18, 0.32), "Gourd", label="gourd")
         p.prism((0, 0.3, -0.2), (0, 0, 0), 0.205, 0.205, 0.06, 8, paint, label="band")
-        p.box((0, 0.24, 0.17), (0.22, 0.05, 0.45), "Bark", label="floorboard")
-        leaf(p, (0, 0.51, 0.445), look_rot((0, 0.54, 0.05), (0, 0.1, 1)), (0.15, 0.015, 0.27), label="legshield")
-        p.ball((0, 0.7, 0.52), (0.045, 0.045, 0.036), "Lamp", subdiv=0, label="lamp")
-        p.rod((-0.18, 0.8, 0.4), (0.18, 0.8, 0.4), 0.026, 4, "Metal", label="bars")
-        p.rod((0, 0.8, 0.4), (0, POD_H + POD_T, front), 0.026, 4, "Metal", label="fork")
-        p.prism((0, 0.45, -0.5), (-90, 0, 0), 0.12, 0.14, 0.16, 8, "Metal", label="bucket")
-        for i in range(3):
-            a = i * 120
-            leaf(p, V(0, 0.45, -0.6) + euler((-90, 0, 0)) @ (euler((0, a, 0)) @ V(0, 0, 0.065)),
-                 euler((-90, 0, 0)) @ euler((0, a, 0)) @ euler((0, 0, 28)), (0.025, 0.008, 0.05), label="fan")
-    # struts down to the back ring, and an exhaust can
-    p.rod((0, 0.32, -0.3), (0.08, POD_H + POD_T, REAR_Z + 0.05), 0.022, 4, "Hull", label="strut")
-    p.rod((0, 0.32, -0.3), (-0.08, POD_H + POD_T, REAR_Z + 0.05), 0.022, 4, "Hull", label="strut")
-    p.rod((0.08, 0.32, -0.45), (0.1, 0.38, -0.7), 0.032, 5, "Metal", label="exhaust")
+        p.rod((0, 0.27, -0.1), (0, 0.27, 0.42), 0.07, 5, "Bark", label="foot log")
+        bar_y, bar_z, stem = 0.88, 0.33, (0, 0.5, 0.1)
+    p.rod(stem, (0.04, bar_y, bar_z), 0.04, 5, "Bark", r_end=0.035, label="stem")
+    p.rod((-0.2, bar_y + 0.03, bar_z - 0.02), (0.04, bar_y, bar_z), 0.035, 4, "Bark", label="bar")
+    p.rod((0.04, bar_y, bar_z), (0.21, bar_y + 0.05, bar_z - 0.03), 0.035, 4, "Bark", label="bar")
+    p.rod((0, 0.32, front - 0.32), (0, POD_H + POD_T, front), 0.045, 5, "Bark", r_end=0.04, label="fork")
+    p.rod((0, 0.3, -0.25), (0, POD_H + POD_T, REAR_Z + 0.05), 0.055, 5, "Bark", r_end=0.045, label="strut")
 
 
 def pod(p):

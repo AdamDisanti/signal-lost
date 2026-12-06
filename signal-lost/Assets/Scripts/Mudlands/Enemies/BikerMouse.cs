@@ -8,10 +8,11 @@ using Random = UnityEngine.Random;
 namespace SignalLost.Mudlands
 {
     /// <summary>
-    /// The stage boss's gang, the Swamp Rats MC: small alien mice (green-furred in three shades, magenta skin, a third
-    /// eye over their shades, antennae with glowing bulbs, a glowing tail tip) on makeshift mini hovers, each one
-    /// different (<see cref="Hoverbikes.Mini"/>: a longhorn, a skipper or a tub; four paints; a black, brown or red
-    /// jacket; no helmet, a hull-plate dome or a bone-spiked one). They float on two little lift rings. They circle you
+    /// The stage boss's gang, the Swamp Rats MC: small hunched alien swamp rats like their president (12-06: mossy fur in
+    /// three shades with a dark back stripe, bead eyes, antennae with glowing bulbs, long clawed hind feet, a thick pink
+    /// tail with a bony tip) on makeshift mini hovers, each one different (<see cref="Hoverbikes.Mini"/>: a longhorn, a
+    /// skipper or a tub; four paints) and each wearing one thing: a bandana in black, brown or red, a hull-plate dome,
+    /// or a dark shell with bone spikes. They float on two little lift rings. They circle you
     /// at speed, then swing in, twirling a chain overhead (0.5 s), and swipe as they pass (8). A heavy hit or the
     /// combo finisher knocks one off its bike: it runs after the bike shaking its fist, and climbs back on. They
     /// swerve away from cars they see coming. 35 HP, fodder level.
@@ -23,11 +24,14 @@ namespace SignalLost.Mudlands
 
         private enum State { Circle, Swing, Pass, Thrown, Run, Mount }
 
-        // Alien mice: three greens of fur, magenta skin, mint glowing bits (like their president).
-        private static readonly Color[] Furs = { new Color(0.47f, 0.62f, 0.42f), new Color(0.4f, 0.6f, 0.58f), new Color(0.6f, 0.65f, 0.36f) };
-        private static readonly Color Pink = new Color(0.84f, 0.4f, 0.8f), PinkDark = new Color(0.58f, 0.24f, 0.6f), Glow = new Color(0.55f, 1f, 0.78f);
+        // Swamp rats: three mossy greens of fur (12-06: darker, so it reads as fur), pink skin, mint glowing bulbs (like
+        // their president). The jacket colours are their bandanas now.
+        private static readonly Color[] Furs = { new Color(0.33f, 0.43f, 0.29f), new Color(0.27f, 0.4f, 0.38f), new Color(0.42f, 0.45f, 0.25f) };
+        private static readonly Color Pink = new Color(0.66f, 0.42f, 0.58f), PinkDark = new Color(0.46f, 0.26f, 0.44f), Glow = new Color(0.55f, 1f, 0.78f),
+            EyeBead = new Color(0.05f, 0.05f, 0.06f);
         private static readonly Color[] Jackets = { new Color(0.12f, 0.12f, 0.13f), new Color(0.42f, 0.26f, 0.16f), new Color(0.6f, 0.13f, 0.12f) };
-        private static readonly Color[] Paints = { new Color(0.75f, 0.15f, 0.15f), new Color(0.2f, 0.35f, 0.75f), new Color(0.9f, 0.7f, 0.15f), new Color(0.2f, 0.6f, 0.35f) };
+        // 12-06: faded, muddy gang paints (the minis were rebuilt simpler in mud_bikes.py: too modern)
+        private static readonly Color[] Paints = { new Color(0.5f, 0.2f, 0.17f), new Color(0.22f, 0.3f, 0.45f), new Color(0.58f, 0.48f, 0.22f), new Color(0.24f, 0.4f, 0.28f) };
 
         [SerializeField, Range(-1, 35)] private int variant = -1;
 
@@ -35,8 +39,16 @@ namespace SignalLost.Mudlands
         private float stateTime, orbitAngle, orbitDirection = 1f, swerveUntil, nextSwing;
         private Vector3 swerve, passTarget;
         private bool swiped;
-        private Transform bike, rider, chainArm, chain, wheelF, wheelB, eyeM; // wheelF/B: the lift fans
+        private Transform bike, rider, chainArm, chain, wheelF, wheelB; // wheelF/B: the lift fans
         private SfxLoop engine;
+
+        // 12-06: rat creatures like their president (tools/blender/mud_mice.py, BikerMice.fbx): fur in the three gang
+        // shades, bead eyes, glowing antenna bulbs, one item each. Moved: the head 2 cm up (0.48 -> 0.5), the chain arm out
+        // past the shoulder (0.14, 0.3, 0.02) -> (0.22, 0.31, 0.03) so the twirl clears the head, the chain to the paw,
+        // the tail into the rump, and the rider 9 cm higher on the tub (its gourd).
+        private static readonly Vector3 ArmAt = new Vector3(0.22f, 0.31f, 0.03f), ChainAt = new Vector3(0.03f, -0.25f, 0.08f);
+        private static readonly float[] SeatLift = { 0f, 0f, 0.09f };
+        private Vector3 riderAt = new Vector3(0f, 0.5f, -0.1f);
 
         protected override void BuildModel(Transform visual)
         {
@@ -51,67 +63,60 @@ namespace SignalLost.Mudlands
             wheelF = MudArt.Part(bike, "Fan F", new Vector3(0f, podY, Hoverbikes.Mini.FrontZ(bikeKind)), Quaternion.identity, "mouse_pod_fan", Hoverbikes.Mini.PodFan);
             wheelB = MudArt.Part(bike, "Fan B", new Vector3(0f, podY, Hoverbikes.Mini.RearZ), Quaternion.Euler(0f, 45f, 0f), "mouse_pod_fan", Hoverbikes.Mini.PodFan);
 
-            rider = MudArt.Pivot(bike, "Rider", new Vector3(0f, 0.5f, -0.1f));
-            Color coat = Jackets[jacket], fur = Furs[furKind];
-            MudArt.Part(rider, "Body", Vector3.zero, Quaternion.identity, "mouse_body_" + jacket, k =>
+            riderAt = new Vector3(0f, 0.5f + SeatLift[bikeKind], -0.1f);
+            rider = MudArt.Pivot(bike, "Rider", riderAt);
+            Color fur = Furs[furKind];
+            // A hunched rat sitting on its haunches, long hind feet out on the bike, the left paw forward on the bars.
+            MudArt.Part(rider, "Body", Vector3.zero, Quaternion.identity, "mouse2_body_" + furKind, k =>
             {
-                k.Ball(new Vector3(0f, 0.2f, 0f), new Vector3(0.16f, 0.2f, 0.14f), Quaternion.identity, coat, 1);
-                k.Ball(new Vector3(0f, 0.05f, 0.05f), new Vector3(0.15f, 0.1f, 0.18f), Quaternion.identity, MudPalette.DarkMetal, 0);
-                k.Box(new Vector3(0f, 0.28f, -0.13f), new Vector3(0.18f, 0.14f, 0.02f), MudPalette.Cream); // the patch
+                k.Ball(new Vector3(0f, 0.16f, -0.03f), new Vector3(0.17f, 0.17f, 0.15f), Quaternion.identity, fur, 1);
+                k.Ball(new Vector3(0f, 0.33f, 0.02f), new Vector3(0.13f, 0.1f, 0.1f), Quaternion.identity, fur, 1);
+                foreach (float s in new[] { -1f, 1f })
+                    k.Ball(new Vector3(0.18f * s, 0.02f, 0.15f), new Vector3(0.04f, 0.02f, 0.1f), Quaternion.identity, Pink, 0);
+                k.Rod(new Vector3(-0.11f, 0.33f, 0.08f), new Vector3(-0.16f, 0.3f, 0.33f), 0.035f, 5, fur);
             });
-            Head = MudArt.Pivot(rider, "Head", new Vector3(0f, 0.48f, 0.05f));
-            MudArt.Part(Head, "Face", Vector3.zero, Quaternion.identity, "mouse_head_" + helmet + "_" + furKind, k =>
+            Head = MudArt.Pivot(rider, "Head", new Vector3(0f, 0.5f, 0.05f));
+            MudArt.Part(Head, "Face", Vector3.zero, Quaternion.identity, "mouse2_head_" + furKind, k =>
             {
-                k.Ball(Vector3.zero, new Vector3(0.14f, 0.13f, 0.14f), Quaternion.identity, fur, 1);
-                k.Cone(new Vector3(0f, -0.02f, 0.08f), Quaternion.Euler(90f, 0f, 0f), 0.08f, 0.14f, 6, fur);
-                k.Ball(new Vector3(0f, -0.02f, 0.23f), 0.03f, Pink, 0);
-                foreach (float x in new[] { -0.13f, 0.13f })
+                k.Ball(Vector3.zero, new Vector3(0.12f, 0.1f, 0.12f), Quaternion.identity, fur, 1);
+                k.Cone(new Vector3(0f, -0.02f, 0.08f), Quaternion.Euler(90f, 0f, 0f), 0.07f, 0.17f, 6, fur);
+                k.Ball(new Vector3(0f, -0.03f, 0.25f), 0.026f, Pink, 0);
+                foreach (float s in new[] { -1f, 1f })
                 {
-                    // Big frilled alien ears, glowing skin inside.
-                    k.Prism(new Vector3(x, 0.13f, -0.02f), Quaternion.Euler(90f, 0f, 0f), 0.11f, 0.11f, 0.02f, 9, fur);
-                    k.Prism(new Vector3(x, 0.13f, -0.005f), Quaternion.Euler(90f, 0f, 0f), 0.075f, 0.075f, 0.02f, 9, Pink, 0.4f);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float a = (20f + i * 50f) * Mathf.Deg2Rad;
-                        k.Ball(new Vector3(x + Mathf.Cos(a) * 0.105f * Mathf.Sign(x), 0.13f + Mathf.Sin(a) * 0.105f, -0.01f), 0.025f, fur, 0);
-                    }
-                    // Antennae with glowing bulbs, and glowing freckles on the snout.
-                    float s = Mathf.Sign(x);
-                    k.Rod(new Vector3(0.04f * s, 0.1f, 0f), new Vector3(0.07f * s, 0.24f, -0.03f), 0.01f, 5, PinkDark);
-                    k.Rod(new Vector3(0.07f * s, 0.24f, -0.03f), new Vector3(0.1f * s, 0.3f, -0.07f), 0.009f, 5, PinkDark);
-                    k.Ball(new Vector3(0.1f * s, 0.31f, -0.08f), 0.025f, Glow, 0, 2.5f);
-                    k.Ball(new Vector3(0.045f * s, 0.0f, 0.17f), 0.01f, Glow, 0, 1.6f);
-                }
-                k.Box(new Vector3(0f, 0.04f, 0.12f), new Vector3(0.2f, 0.04f, 0.03f), MudPalette.Black); // shades
-                if (helmet == 1) // a dome beaten out of hull plate, its orange stripe round it
-                {
-                    k.Ball(new Vector3(0f, 0.04f, -0.01f), new Vector3(0.16f, 0.12f, 0.16f), Quaternion.identity, MudPalette.Hull, 1);
-                    k.Prism(new Vector3(0f, 0.035f, -0.01f), Quaternion.identity, 0.162f, 0.162f, 0.025f, 9, MudPalette.HullStripe);
-                }
-                if (helmet == 2) // a dark shell with a row of bone spikes
-                {
-                    k.Ball(new Vector3(0f, 0.04f, -0.01f), new Vector3(0.16f, 0.12f, 0.16f), Quaternion.identity, Hoverbikes.BarkDark, 1);
-                    for (int i = 0; i < 3; i++) k.Cone(new Vector3(0f, 0.13f, 0.08f - i * 0.08f), Quaternion.identity, 0.025f, 0.08f, 4, Hoverbikes.Bone);
+                    k.Ball(new Vector3(0.095f * s, 0.09f, -0.04f), new Vector3(0.065f, 0.07f, 0.018f), Quaternion.identity, fur, 0);
+                    k.Rod(new Vector3(0.035f * s, 0.1f, 0f), new Vector3(0.08f * s, 0.26f, -0.07f), 0.01f, 4, PinkDark);
+                    k.Ball(new Vector3(0.085f * s, 0.272f, -0.08f), 0.024f, Glow, 0, 1.2f);
                 }
             });
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.07f, 0.1f), 0.05f, 0.02f, MudPalette.Black, MudPalette.Black, "mouse");
+            // Their one thing to wear: a bandana in the gang's colours, a hull-plate dome, or a dark shell with bone spikes.
+            if (helmet == 0)
+                MudArt.Part(Head, "Bandana", Vector3.zero, Quaternion.identity, "mouse2_bandana_" + jacket,
+                    k => k.Ball(new Vector3(0f, 0.1f, -0.01f), new Vector3(0.135f, 0.065f, 0.12f), Quaternion.identity, Jackets[jacket], 1));
+            else
+                MudArt.Part(Head, "Helmet", Vector3.zero, Quaternion.identity, helmet == 1 ? "mouse2_dome" : "mouse2_spikes", k =>
+                {
+                    k.Ball(new Vector3(0f, 0.085f, -0.01f), new Vector3(0.13f, 0.095f, 0.135f), Quaternion.identity, helmet == 1 ? MudPalette.Hull : Hoverbikes.BarkDark, 1);
+                    if (helmet == 1) k.Prism(new Vector3(0f, 0.08f, -0.01f), Quaternion.identity, 0.133f, 0.133f, 0.022f, 9, MudPalette.HullStripe);
+                    else for (int i = 0; i < 3; i++) k.Cone(new Vector3(0f, 0.165f, 0.06f - i * 0.07f), Quaternion.identity, 0.02f, 0.07f, 4, Hoverbikes.Bone);
+                });
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.045f, 0.1f), 0.075f, new Vector3(0.024f, 0.021f, 0.018f), EyeBead, "mouse2_eye");
             EyeL = l;
             EyeR = r;
-            // A third eye above the shades, the alien kind: it looks and blinks with the other two.
-            eyeM = MudArt.Pivot(Head, "Eye M", new Vector3(0f, 0.105f, 0.105f));
-            MudArt.Part(eyeM, "White", Vector3.zero, Quaternion.identity, "mouse_eye3_white", k => k.Ball(Vector3.zero, 0.028f, MudPalette.White, 1));
-            MudArt.Part(eyeM, "Pupil", new Vector3(0f, 0f, 0.02f), Quaternion.identity, "mouse_eye3_pupil",
-                k => k.Ball(Vector3.zero, new Vector3(0.012f, 0.016f, 0.01f), Quaternion.identity, MudPalette.Black, 1));
-            chainArm = MudArt.Pivot(rider, "Chain Arm", new Vector3(0.14f, 0.3f, 0.02f));
-            MudArt.Part(chainArm, "Arm", Vector3.zero, Quaternion.identity, "mouse_arm_" + jacket, k => k.Rod(Vector3.zero, new Vector3(0.05f, -0.2f, 0.12f), 0.035f, 5, coat));
-            chain = MudArt.Part(chainArm, "Chain", new Vector3(0.05f, -0.2f, 0.12f), Quaternion.identity, "mouse_chain", k =>
+            chainArm = MudArt.Pivot(rider, "Chain Arm", ArmAt);
+            MudArt.Part(chainArm, "Arm", Vector3.zero, Quaternion.identity, "mouse2_arm_" + furKind, k =>
+            {
+                k.Ball(Vector3.zero, 0.065f, fur, 0);
+                k.Rod(Vector3.zero, new Vector3(0.03f, -0.21f, 0.07f), 0.036f, 5, fur);
+                k.Ball(new Vector3(0.03f, -0.235f, 0.08f), 0.042f, fur, 0);
+            });
+            chain = MudArt.Part(chainArm, "Chain", ChainAt, Quaternion.identity, "mouse_chain", k =>
             {
                 for (int i = 0; i < 6; i++) k.Prism(new Vector3(0f, -i * 0.07f, 0f), Quaternion.Euler(0f, 0f, i % 2 == 0 ? 0f : 90f), 0.025f, 0.025f, 0.06f, 4, MudPalette.Metal);
             });
-            MudArt.Part(rider, "Tail", new Vector3(0f, 0.05f, -0.15f), Quaternion.identity, "mouse_tail", k =>
+            MudArt.Part(rider, "Tail", new Vector3(0f, 0.06f, -0.17f), Quaternion.identity, "mouse2_tail", k =>
             {
-                k.Tube(new[] { Vector3.zero, new Vector3(0f, 0.05f, -0.25f), new Vector3(0.1f, 0.18f, -0.4f) }, 0.015f, 4, Pink);
-                k.Ball(new Vector3(0.1f, 0.18f, -0.4f), 0.03f, Glow, 0, 2.2f); // glowing tip
+                k.Tube(new[] { Vector3.zero, new Vector3(0f, -0.03f, -0.15f), new Vector3(0.04f, -0.02f, -0.3f), new Vector3(0.14f, 0.12f, -0.5f) }, 0.022f, 4, Pink);
+                k.Cone(new Vector3(0.14f, 0.12f, -0.5f), Quaternion.Euler(-60f, 0f, 0f), 0.016f, 0.05f, 4, Hoverbikes.Bone);
             });
         }
 
@@ -234,14 +239,15 @@ namespace SignalLost.Mudlands
             bool riding = bike.parent == Visual;
             if (wheelF != null && riding) { wheelF.Rotate(0f, spin, 0f, Space.Self); wheelB.Rotate(0f, -spin, 0f, Space.Self); }
             if (riding) bike.localPosition = new Vector3(0f, 0.03f + Mathf.Sin(Time.time * 3.1f + variant) * 0.025f, 0f); // bobbing on its lift
-            if (eyeM != null && EyeL != null) { eyeM.localRotation = EyeL.localRotation; eyeM.localScale = EyeL.localScale; }
             // Leans into turns; pops a wheelie when it speeds off.
             float turn = AgentReady ? Vector3.SignedAngle(transform.forward, Agent.desiredVelocity.Flat(), Vector3.up) : 0f;
             float wheelie = state == State.Pass ? Mathf.Sin(Mathf.Clamp01(stateTime / 0.8f) * Mathf.PI) * 25f : 0f;
             if (bike.parent == Visual)
                 bike.localRotation = Quaternion.Slerp(bike.localRotation, Quaternion.Euler(-wheelie, 0f, Mathf.Clamp(-turn * 0.4f, -25f, 25f)), dt * 8f);
             bool twirl = state == State.Swing;
-            chainArm.localRotation = twirl ? Quaternion.Euler(-160f, Time.time * 900f, 0f) : Quaternion.Euler(state == State.Run ? -150f + Mathf.Sin(Time.time * 20f) * 30f : -10f, 0f, 0f);
+            // 12-06: thrown or climbing back on, the arm is flung forward (at rest -10 the chain went into the ground)
+            float armPitch = state == State.Run ? -150f + Mathf.Sin(Time.time * 20f) * 30f : state == State.Thrown || state == State.Mount ? -75f : -10f;
+            chainArm.localRotation = twirl ? Quaternion.Euler(-160f, Time.time * 900f, 0f) : Quaternion.Euler(armPitch, 0f, 0f);
             if (state == State.Thrown || state == State.Run || state == State.Mount)
             {
                 rider.localPosition = new Vector3(0f, state == State.Run ? Mathf.Abs(Mathf.Sin(Time.time * 18f)) * 0.08f : 0f, 0f);
@@ -253,7 +259,7 @@ namespace SignalLost.Mudlands
                     rider.SetParent(bike, false);
                 }
             }
-            else rider.localPosition = new Vector3(0f, 0.5f, -0.1f);
+            else rider.localPosition = riderAt;
             if (engine != null) engine.Level = state == State.Thrown || state == State.Run ? 0.2f : 1f;
         }
 

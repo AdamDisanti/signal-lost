@@ -13,12 +13,12 @@
    "glow": 0
   },
   {
-   "name": "Hoverbikes_Black",
-   "key": "Black",
+   "name": "Hoverbikes_BarkDark",
+   "key": "BarkDark",
    "color": [
-    0.06,
-    0.06,
-    0.07
+    0.19,
+    0.15,
+    0.23
    ],
    "glow": 0
   },
@@ -33,12 +33,12 @@
    "glow": 0
   },
   {
-   "name": "Hoverbikes_Chrome",
-   "key": "Chrome",
+   "name": "Hoverbikes_BoneDark",
+   "key": "BoneDark",
    "color": [
-    0.82,
-    0.83,
-    0.86
+    0.68,
+    0.62,
+    0.5
    ],
    "glow": 0
   },
@@ -53,42 +53,12 @@
    "glow": 0
   },
   {
-   "name": "Hoverbikes_FlameOrange",
-   "key": "FlameOrange",
-   "color": [
-    0.9,
-    0.5,
-    0.16
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_FlameRed",
-   "key": "FlameRed",
-   "color": [
-    0.8,
-    0.3,
-    0.14
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_Glass",
-   "key": "Glass",
-   "color": [
-    0.12,
-    0.3,
-    0.32
-   ],
-   "glow": 0
-  },
-  {
    "name": "Hoverbikes_Gourd",
    "key": "Gourd",
    "color": [
-    0.86,
-    0.55,
-    0.22
+    0.62,
+    0.45,
+    0.24
    ],
    "glow": 0
   },
@@ -113,36 +83,6 @@
    "glow": 0
   },
   {
-   "name": "Hoverbikes_Hull",
-   "key": "Hull",
-   "color": [
-    0.8,
-    0.79,
-    0.74
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_HullDark",
-   "key": "HullDark",
-   "color": [
-    0.4,
-    0.43,
-    0.47
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_HullStripe",
-   "key": "HullStripe",
-   "color": [
-    0.93,
-    0.45,
-    0.12
-   ],
-   "glow": 0
-  },
-  {
    "name": "Hoverbikes_Lamp",
    "key": "Lamp",
    "color": [
@@ -159,16 +99,6 @@
     0.16,
     0.46,
     0.44
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_Leather",
-   "key": "Leather",
-   "color": [
-    0.1,
-    0.09,
-    0.1
    ],
    "glow": 0
   },
@@ -206,9 +136,9 @@
    "name": "Hoverbikes_Paint",
    "key": "Paint",
    "color": [
-    0.3,
-    0.2,
-    0.38
+    0.27,
+    0.21,
+    0.3
    ],
    "glow": 0
   },
@@ -216,9 +146,9 @@
    "name": "Hoverbikes_Paint0",
    "key": "Paint0",
    "color": [
-    0.75,
-    0.15,
-    0.15
+    0.5,
+    0.2,
+    0.17
    ],
    "glow": 0
   },
@@ -226,9 +156,9 @@
    "name": "Hoverbikes_Paint1",
    "key": "Paint1",
    "color": [
-    0.2,
-    0.35,
-    0.75
+    0.22,
+    0.3,
+    0.45
    ],
    "glow": 0
   },
@@ -236,9 +166,9 @@
    "name": "Hoverbikes_Paint2",
    "key": "Paint2",
    "color": [
-    0.9,
-    0.7,
-    0.15
+    0.58,
+    0.48,
+    0.22
    ],
    "glow": 0
   },
@@ -246,19 +176,9 @@
    "name": "Hoverbikes_Paint3",
    "key": "Paint3",
    "color": [
-    0.2,
-    0.6,
-    0.35
-   ],
-   "glow": 0
-  },
-  {
-   "name": "Hoverbikes_Plate",
-   "key": "Plate",
-   "color": [
-    0.95,
-    0.85,
-    0.2
+    0.24,
+    0.4,
+    0.28
    ],
    "glow": 0
   },
@@ -286,15 +206,15 @@
  "meshes": [
   {
    "key": "clutch3_body",
-   "triangles": 448
+   "triangles": 228
   },
   {
    "key": "clutch3_tank",
-   "triangles": 128
+   "triangles": 88
   },
   {
    "key": "clutch3_back",
-   "triangles": 132
+   "triangles": 88
   },
   {
    "key": "clutch3_landing_gear",
@@ -306,7 +226,7 @@
   },
   {
    "key": "clutch3_front",
-   "triangles": 280
+   "triangles": 244
   },
   {
    "key": "clutch3_front_fan",
@@ -318,51 +238,51 @@
   },
   {
    "key": "mouse_hover_0_0",
-   "triangles": 164
+   "triangles": 148
   },
   {
    "key": "mouse_hover_0_1",
-   "triangles": 164
+   "triangles": 148
   },
   {
    "key": "mouse_hover_0_2",
-   "triangles": 164
+   "triangles": 148
   },
   {
    "key": "mouse_hover_0_3",
-   "triangles": 164
+   "triangles": 148
   },
   {
    "key": "mouse_hover_1_0",
-   "triangles": 168
+   "triangles": 128
   },
   {
    "key": "mouse_hover_1_1",
-   "triangles": 168
+   "triangles": 128
   },
   {
    "key": "mouse_hover_1_2",
-   "triangles": 168
+   "triangles": 128
   },
   {
    "key": "mouse_hover_1_3",
-   "triangles": 168
+   "triangles": 128
   },
   {
    "key": "mouse_hover_2_0",
-   "triangles": 252
+   "triangles": 136
   },
   {
    "key": "mouse_hover_2_1",
-   "triangles": 252
+   "triangles": 136
   },
   {
    "key": "mouse_hover_2_2",
-   "triangles": 252
+   "triangles": 136
   },
   {
    "key": "mouse_hover_2_3",
-   "triangles": 252
+   "triangles": 136
   },
   {
    "key": "mouse_pod",
