@@ -901,3 +901,30 @@ Adam: re-texture the Wasteland's ground in Blender and add rocks and structures 
   - **Placement:** landmarks stay off the story's walking route.
   - **Scene rebuild:** `Wasteland.unity` was rebuilt by the builder. Any hand edits to that scene on other branches will conflict; the builder is the source of truth.
 
+
+## Cutscenes (12-06, overnight)
+
+Adam's request: a reusable cutscene system, a drone-footage boss intro, a third-person ending, and the tutorial's crash opening redone in the same format. Details in [cutscenes](cutscenes.md).
+
+- **Adam's answers:**
+  - The mechanic, Eugene and the cousins rebuild the ship.
+  - The credits are a black screen reading "[insert credits]" for now.
+- **My calls (worth a look in play):**
+  - **Skipping:** hold Space for half a second, which skips to the next choice or the end. A choice can't be skipped.
+  - **The choice:** keys 1 and 2, or a click.
+  - **The raft:** Cavendish escapes on the Wasteland's existing dock boat (`DockBoat`).
+  - **The whale:** a new creature made in Blender. It is a deep sea-blue sky whale, about 42 m long, with a pale belly, glowing spots down its flanks, a barnacled head and huge pectoral fins it flies with. It breaches mouth-first through the raft, swallows it whole, and flies on up.
+  - **The spare lines:** "Well... karma is a beach." / "He had it coming anyway, I guess."
+  - **Execute:** the mining laser's beam, then a puff of ash and a small scorched heap where he stood.
+  - **The timelapse:** three days and nights in 14 s. The scattered mech parts get hauled away, and the burnt ship swaps to the clean model.
+  - **Goodbyes:** played as E on Eugene, then E on the ship (as asked), with the objective in the quest panel.
+  - **The flight:**
+    - The cockpit is a third-person shot of the mechanic aboard, because the ship model has no interior.
+    - Space is a set 2.6 km above the island: stars, a planet sphere and the flying ship.
+  - **The casino:** named **the Lucky Comet**, and shown on a nav-computer screen before the ship flies there.
+  - **After the card:** "Thanks for playing - press any key" returns to the main menu.
+  - **The tutorial opening:** it is now a drone cutscene (orbit of the wreck, Cavendish at the window, hauled out, two drag shots, black). The camp wake-up is unchanged. The old first-person version stays behind the `droneOpening` toggle on `TutorialStory`.
+- **Open:**
+  - The real credits.
+  - Music for the scenes.
+  - Whether the execute branch should change anything later (it doesn't now: both branches rebuild and fly home).

@@ -115,6 +115,8 @@ namespace SignalLost.Finale
         public event Action<int> ShieldRaised;
         public event Action<int> PhaseStarted;
         public event Action Beaten;
+        /// <summary>Cavendish himself (the capybara prefab in the cockpit), for the cutscenes.</summary>
+        public GameObject PilotPrefab => pilotPrefab;
         /// <summary>
         /// The last stand beam is charging (phase 3): the zone's start on the ground, its direction, length and width,
         /// and the seconds until it fires. The encounter shows the slow-motion zoom-out.

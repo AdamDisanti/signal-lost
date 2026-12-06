@@ -30,7 +30,7 @@ namespace SignalLost.Finale
     /// reactor overloads, the player dies, and the phase restarts through the usual retry.</item>
     /// <item><b>Phase 3:</b> the planned "ground the mech on the launch clamps" and the Reactor Core finale aren't built;
     /// phase 3 just fights to zero.</item>
-    /// <item><b>The end (PLACEHOLDER):</b> the meltdown, the escape run and the launch aren't built; a message says so.</item>
+    /// <item><b>The intro and the end (12-06):</b> cutscenes (<see cref="FinaleCutscenes"/>, <see cref="FinaleEnding"/>).</item>
     /// </list>
     /// </summary>
     public sealed class FinaleEncounter : MonoBehaviour
@@ -75,14 +75,6 @@ namespace SignalLost.Finale
         [Tooltip("Eugene first, then his cousins: who answers the call-in.")]
         [SerializeField] private GameObject[] crewPrefabs = new GameObject[0];
 
-        private static readonly string[] IntroLines =
-        {
-            "Cavendish: Ah, mechanic. Right on time. You always were dependable.",
-            "Eugene: Cavendish? Buddy? What... what IS that thing?",
-            "Cavendish: Every part you fetched. Kept SAFE, just as I promised. Now they keep ME safe.",
-            "Cavendish: Did you really think I'd let you fly off and leave me on this rock? Again?",
-            "Eugene: I can't believe this. We shared a log, Cav!"
-        };
         private static readonly string[] ShieldLines =
         {
             "Cavendish: You dented my reactor! Shields up, I need a moment. Burn-Bot, Witch-Bot: keep the mechanic busy!",
@@ -102,6 +94,8 @@ namespace SignalLost.Finale
         };
 
         public State Current { get; private set; } = State.Waiting;
+        /// <summary>The ending, once the mech is down.</summary>
+        public FinaleEnding Ending { get; private set; }
         /// <summary>True while a final fight is running (the knuckles' life steal is halved in boss fights).</summary>
         public static bool Fighting => running != null && running.Current == State.Fighting;
         private static FinaleEncounter running;
@@ -212,15 +206,18 @@ namespace SignalLost.Finale
             // From here on nothing drops scrap: only the shield tasks' motes (Adam, 12-06).
             ScrapPickup.Block(this);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", "...");
-            foreach (string line in IntroLines)
-            {
-                Say(line, 3.4f);
-                yield return new WaitForSeconds(3.4f);
-            }
-            mech.Wake();
-            yield return new WaitForSeconds(2.4f);
+            // Drone footage of the player and Eugene facing Cavendish (12-06: the cutscene system, FinaleCutscenes.Intro).
+            bool woke = false, done = false;
+            introCutscene = FinaleCutscenes.Intro(this, () => { woke = true; mech.Wake(); }).Play(() => done = true);
+            yield return new WaitUntil(() => done);
+            introCutscene = null;
+            if (!woke) mech.Wake();
             BeginFighting();
+            // Eugene sends the cousins in straight away (the usual call-in: they leave after it, and G calls them again).
+            Crew.Call();
         }
+
+        private SignalLost.Cutscenes.CutscenePlayer introCutscene;
 
         private void BeginFighting()
         {
@@ -236,6 +233,7 @@ namespace SignalLost.Finale
         {
             if (Current != State.Waiting && Current != State.Intro) return;
             StopAllCoroutines();
+            if (introCutscene != null) { var cut = introCutscene; introCutscene = null; cut.Stop(); }
             ScrapPickup.Block(this);
             mech.Wake();
             BeginFighting();
@@ -589,8 +587,10 @@ namespace SignalLost.Finale
             StageProgress.RecoverMainPart("Reactor Core");
             StageProgress.ClearStage(StageProgress.Finale, null);
             Say("Cavendish: No... my ship... my beautiful ship...", 4f);
-            GameplayOverlay.Instance.SetQuest("Safe Keeping", "Cavendish's mech is down!  [PLACEHOLDER: the meltdown, the escape run and the launch aren't built yet.]", true);
+            GameplayOverlay.Instance.SetQuest("Safe Keeping", "Cavendish's mech is down!", true);
             MiniBossHud.Message("THE SAFEKEEPER IS DOWN!", new Color(1f, 0.85f, 0.35f), 5f);
+            // The ending (12-06): the fall, Cavendish's fate, the rebuild, goodbyes and the flight to the space casino.
+            Ending = FinaleEnding.Begin(this);
         }
 
         private void OnDrawGizmosSelected()

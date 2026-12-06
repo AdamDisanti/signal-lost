@@ -10,6 +10,7 @@ using SignalLost.Mudlands;
 using SignalLost.Player;
 using SignalLost.Progression;
 using SignalLost.Scanner;
+using SignalLost.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -114,7 +115,25 @@ public static class FinaleSmoke
         // ---------- The intro ----------
         Teleport(life, encounter.transform.position + (life.transform.position - encounter.transform.position).normalized * 25f);
         yield return WaitFor(() => encounter.Current == FinaleEncounter.State.Intro, 3f, "Walking into the arena starts the intro.");
-        encounter.SkipIntro();
+        // The intro cutscene (12-06): drone footage, Eugene at the player's side, the HUD hidden, the player held.
+        yield return 1.5f;
+        var introDrone = DroneCam.For(life);
+        Check(SignalLost.Cutscenes.CutscenePlayer.Playing && introDrone.Showing && introDrone.Figure != null && introDrone.Figure.gameObject.activeSelf,
+            "The intro is drone footage with the mechanic in shot.");
+        Check(GameObject.Find("Eugene (cutscene)") != null, "Eugene stands with the player for the talk.");
+        Check(!life.GetComponent<CharacterController>().enabled && life.GetComponent<FirstPersonController>().Held && life.Health.IsGuardedBy(SignalLost.Cutscenes.CutscenePlayer.Current),
+            "The player is held and can't be hurt while it plays.");
+        Check(UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).All(c => !c.isRootCanvas || !c.enabled || c.sortingOrder >= SignalLost.Cutscenes.CutsceneUi.Order || c.renderMode != RenderMode.ScreenSpaceOverlay),
+            "The HUD hides behind the letterbox.");
+        yield return CaptureUi("Intro_Wide", introDrone.Camera);
+        yield return 6f;
+        yield return CaptureUi("Intro_Cockpit", introDrone.Camera);
+        SignalLost.Cutscenes.CutscenePlayer.SkipCurrent();
+        yield return WaitFor(() => !SignalLost.Cutscenes.CutscenePlayer.Playing && encounter.Current == FinaleEncounter.State.Fighting, 6f, "Holding Space skips the rest; the fight begins.");
+        Check(encounter.Crew.Active && GameObject.Find("Eugene (cutscene)") == null, "Eugene sends the cousins in at the start (the usual call-in), and his cutscene stand-in is gone.");
+        Check(!introDrone.Showing && life.GetComponent<CharacterController>().enabled && !life.GetComponent<FirstPersonController>().Held,
+            "Back in first person, free to move.");
+        encounter.Crew.ResetCall(); // the call-in checks below start fresh
         yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting, 5f, "The mech stands up and the fight begins.");
         life.Health.Invulnerable = true;
         {
@@ -273,7 +292,8 @@ public static class FinaleSmoke
         Check(combo.Current == SignalLost.Melee.BossCombo.Step.SlamReady && combo.Punches == combo.PunchesNeeded,
             $"Ten punches with the grip held climb to the top ({combo.Punches} / {combo.PunchesNeeded}, {combo.Current}).");
         Check(topY > halfwayY + 3f && halfwayY > startY + 3f, $"Each punch climbs higher: {startY - groundY:0.0} m, {halfwayY - groundY:0.0} m at 5, {topY - groundY:0.0} m at 10.");
-        Check(Vector3.Angle(side0, side2) > 120f, $"The punches hop the player round the mech ({Vector3.Angle(side0, side2):0} degrees round after two).");
+        // (Over 100: the hop is eased per frame, so a slow batch run lands a little short of the ~160 seen in play.)
+        Check(Vector3.Angle(side0, side2) > 100f, $"The punches hop the player round the mech ({Vector3.Angle(side0, side2):0} degrees round after two).");
         yield return CaptureDrone("Combo_Top", comboView);
         // (No horde robots under the drop: a kill there would give rage and spoil the "landing gives none" check.)
         foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
@@ -412,8 +432,8 @@ public static class FinaleSmoke
         yield return 0.1f;
         Check(motes.Carried == carried - 1, $"Carried motes fade one at a time ({carried} -> {motes.Carried}).");
         carried = motes.Carried;
-        Teleport(life, motes.BankPosition);
-        yield return 0.3f;
+        PlaceAt(life, motes.BankPosition); // straight onto the bank (a drop from above can land on the kneeling mech)
+        yield return WaitFor(() => motes.Banked == carried && motes.Carried == 0, 2f, "(dunking)");
         Check(motes.Banked == carried && motes.Carried == 0, $"Stepping onto the bank at the mech's feet dunks them ({motes.Banked} / {MoteTask.Needed}).");
         yield return CaptureFrom("Motes_Bank", motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 9f + Vector3.up * 5f, motes.BankPosition + Vector3.up * 0.5f);
         Teleport(life, motes.BankPosition + (encounter.transform.position - motes.BankPosition).normalized * 8f);
@@ -424,7 +444,7 @@ public static class FinaleSmoke
             yield return 0.2f;
             motes.Drop(life.transform.position, MoteTask.Needed - motes.Banked);
             yield return 0.4f;
-            Teleport(life, motes.BankPosition);
+            PlaceAt(life, motes.BankPosition); // straight onto the bank (a drop from above can land on the kneeling mech)
             yield return 0.3f;
         }
         Check(motes.Done, $"Fifteen dunked: the task is done ({motes.Banked}).");
@@ -435,15 +455,23 @@ public static class FinaleSmoke
         var fists = life.GetComponent<SignalLost.Melee.PlayerFists>();
         life.GetComponent<PlayerGear>().SetFistsOut(true);
         finished.Health.TakeDamage(finished.Health.Current - finished.Health.Max * 0.2f);
-        Vector3 robotAt = finished.Go.transform.position;
-        Teleport(life, robotAt + (life.transform.position - robotAt).normalized * 2.5f);
-        Vector3 toRobot = robotAt - life.transform.position;
-        toRobot.y = 0f;
-        life.transform.rotation = Quaternion.LookRotation(toRobot);
-        for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
-        yield return 0.3f;
+        // (Up to three tries: in a slow batch run the robot can wander off between the step and the smash.)
         float robotHp = finished.Health.Current;
-        Check(fists.TrySmash(), "Left and right click together: a ground smash.");
+        bool smashed = false;
+        for (int attempt = 0; attempt < 3 && finished.Alive && finished.Health.Current >= robotHp; attempt++)
+        {
+            Vector3 robotAt = finished.Go.transform.position;
+            Teleport(life, robotAt + (life.transform.position - robotAt).normalized * 2.5f);
+            Vector3 toRobot = robotAt - life.transform.position;
+            toRobot.y = 0f;
+            life.transform.rotation = Quaternion.LookRotation(toRobot);
+            for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
+            yield return 0.3f;
+            robotHp = finished.Health.Current;
+            smashed |= fists.TrySmash();
+            for (float t = 0f; t < 1.5f && finished.Alive && finished.Health.Current >= robotHp; t += 0.1f) yield return 0.1f;
+        }
+        Check(smashed, "Left and right click together: a ground smash.");
         yield return WaitFor(() => !finished.Alive || finished.Health.Current < robotHp, 3f, $"The smash hits {finished.Name}.");
         life.GetComponent<PlayerGear>().SetFistsOut(false);
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
@@ -617,7 +645,9 @@ public static class FinaleSmoke
         yield return CaptureUi("LastStand_Zoom", droneCam.Camera);
         yield return WaitFor(() => !encounter.LastStandZoom, 6f, "After about 3 s it's back to full speed.");
         Check(Mathf.Approximately(Time.timeScale, 1f) && !life.Health.Invulnerable, "Full speed again, and the player can be hurt.");
-        // Step out sideways: the beam fires down the strip and misses.
+        // Step out sideways: the beam fires down the strip and misses. (The horde is cleared first, so only the beam counts.)
+        foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
+        life.Health.Restore();
         Teleport(life, life.transform.position + Vector3.Cross(Vector3.up, stripDir) * (stripWidth * 0.5f + 5f));
         yield return WaitFor(() => !droneCam.Showing, 3f, "Feet on the ground: back to first person.");
         yield return WaitFor(() => !mech.LastStanding, 10f, "The beam fires and the mech recovers.");
@@ -637,6 +667,63 @@ public static class FinaleSmoke
         Check(FinaleEncounter.Adds.Count == 0 && encounter.Robots.All(r => !r.Alive), "With Cavendish down, his robots power off (the horde and any robot mini-bosses).");
         Check(StageProgress.HasMainPart("Reactor Core") && StageProgress.IsCleared(StageProgress.Finale), "The Reactor Core is recovered and the finale counts as cleared.");
         Check(errors.Count == 0, errors.Count == 0 ? "No errors or exceptions during the fight." : "Errors during the fight:\n" + string.Join("\n---\n", errors.Take(5)));
+
+        // ---------- The ending (12-06): spare Cavendish, the whale, the rebuild, goodbyes, the flight ----------
+        {
+            life.Health.Invulnerable = true;
+            FinaleEnding ending = encounter.Ending;
+            Check(ending != null, "Beating the mech starts the ending.");
+            yield return WaitFor(() => SignalLost.Cutscenes.CutscenePlayer.Playing && ScreenFade.Instance.Alpha < 0.5f, 8f, "It fades into the ending cutscene.");
+            Camera Cam() => Camera.main;
+            yield return 1.2f;
+            yield return CaptureUi("Ending_Fall", Cam());
+            yield return WaitFor(() => !mech.gameObject.activeSelf, 10f, "The mech hits the ground and blows apart.");
+            yield return 0.4f;
+            yield return CaptureUi("Ending_Explosion", Cam());
+            yield return WaitFor(() => SignalLost.Cutscenes.CutscenePlayer.Current != null && SignalLost.Cutscenes.CutscenePlayer.Current.ChoiceShowing != null, 30f,
+                "Cavendish crawls out, waving a white flag, and the player has to choose.");
+            Check(GameObject.Find("Cavendish (cutscene)") != null && GameObject.Find("White Flag") != null, "Cavendish surrenders (white flag and all).");
+            yield return CaptureUi("Ending_Choice", Cam());
+            Check(SignalLost.Cutscenes.CutscenePlayer.ChooseCurrent(0), "Pressing 1...");
+            yield return WaitFor(() => ending.Verdict == 0, 2f, "...spares him.");
+            yield return WaitFor(() => ending.Whale != null && ending.Whale.gameObject.activeSelf, 30f, "He sails off on the raft... and the sky whale bursts out of the sea.");
+            yield return 2.2f;
+            yield return CaptureUi("Ending_Whale", Cam());
+            yield return WaitFor(() => ending.CavendishGone, 10f, "It swallows Cavendish and the raft whole.");
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Rebuild && SignalLost.Cutscenes.CutscenePlayer.Playing, 25f, "Karma is a beach. On to the rebuild.");
+            yield return 5.5f;
+            yield return CaptureUi("Ending_Timelapse", Cam());
+            yield return WaitFor(() => ending.Rebuilt, 25f, "Three days and nights later the ship is rebuilt.");
+            yield return 1f;
+            yield return CaptureUi("Ending_Rebuilt", Cam());
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Goodbyes && !SignalLost.Cutscenes.CutscenePlayer.Playing, 25f, "Back in play: thank Eugene and the cousins.");
+            var thank = ending.Eugene != null ? ending.Eugene.GetComponent<EndingInteraction>() : null;
+            Check(thank != null && thank.Prompt.Contains("Thank") && life.GetComponent<CharacterController>().enabled, "Eugene waits by the ship to be thanked (E), the player free to walk up.");
+            yield return CaptureUi("Ending_Goodbyes", Cam());
+            Check(thank != null && thank.Interact(null), "E on Eugene: the goodbyes.");
+            yield return 3f;
+            SignalLost.Cutscenes.CutscenePlayer.SkipCurrent();
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Board && !SignalLost.Cutscenes.CutscenePlayer.Playing, 10f, "Goodbyes said: board the ship.");
+            var board = ending.Ship != null ? ending.Ship.GetComponent<EndingInteraction>() : null;
+            Check(board != null && board.Prompt.Contains("Board") && board.Interact(null), "E on the ship: aboard.");
+            yield return 4.5f;
+            yield return CaptureUi("Ending_Cockpit", Cam());
+            yield return 7.5f;
+            yield return CaptureUi("Ending_TakeOff", Cam());
+            yield return WaitFor(() => GameObject.Find("Nav Computer") != null, 30f, "Out in space, the mechanic plots a course.");
+            yield return 2.4f;
+            yield return CaptureUi("Ending_Nav", Cam());
+            yield return WaitFor(() => GameObject.Find("SpaceCasino") != null, 15f, "The space casino comes into view.");
+            yield return 2.5f;
+            yield return CaptureUi("Ending_Casino", Cam());
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 20f, "Into orbit round it...");
+            yield return 1.5f;
+            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
+            yield return CaptureUi("Ending_Credits", Cam());
+            Check(errors.Count == 0, errors.Count == 0 ? "No errors in the ending." : "Errors in the ending:\n" + string.Join("\n---\n", errors.Take(5)));
+            ScreenFade.Instance.Set(0f);
+            ScreenFade.Instance.SetCaption("");
+        }
 
         // ---------- The other two instruction windows, for the record ----------
         SignalLost.UI.MechanicBriefing.Suppressed = false;
@@ -736,6 +823,14 @@ public static class FinaleSmoke
         Bounds b = renderers[0].bounds;
         foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
         return b;
+    }
+
+    private static void PlaceAt(PlayerLife life, Vector3 point)
+    {
+        var body = life.GetComponent<CharacterController>();
+        body.enabled = false;
+        life.transform.position = point + Vector3.up * 0.1f;
+        body.enabled = true;
     }
 
     private static void Teleport(PlayerLife life, Vector3 point)

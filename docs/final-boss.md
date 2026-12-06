@@ -176,8 +176,8 @@ The difficulty pass went too far, so the shield phases became **repair stages**:
 | The Navigation Computer and Flight Control Module weapons from the plan | The new attacks above stand in, by phase |
 | Phase 2 task (coolant cells) | A second set of four conduits |
 | Phase 3 task (launch clamps) | Phase 3 just fights to zero |
-| Meltdown, escape run, launch, credits | A message says they aren't built |
-| Cutscenes (arrival, reveal, ending) and the approach | Not built. The player starts at the arena edge, and the intro is subtitles only. |
+| Meltdown, escape run | Not built. The ending cutscene replaces them (see below) |
+| Cutscenes | Intro and ending built (12-06, see below). The approach is not built: the player starts at the arena edge. |
 | Each island's own enemies in the horde | Robot versions of the creatures built so far |
 | Island outfits for the wasteland | None (no `StageTheme` yet) |
 
@@ -331,6 +331,21 @@ Adam asked to re-texture the Wasteland's ground in Blender and add rocks and str
   - The rebuilt scene passes FinaleSmoke.
   - `tools/unity/WastelandShots.cs` renders stills of the island in batch mode.
   - Not walked by hand: worth a look for landmarks blocking a route, and for how the textures look in the editor's lighting.
+
+## The intro and the ending (12-06, overnight)
+
+Adam's overnight request: a reusable cutscene system, a drone-footage intro and a third-person ending. The system and the scenes themselves are described in [cutscenes](cutscenes.md).
+
+- **Intro (`FinaleCutscenes.Intro`):** this replaces the subtitle-only intro. The mechanic and a puppet Eugene talk to Cavendish in the mech, and the mech wakes on his last line. When it ends, the fight starts, Eugene sends the cousins in and leaves. His recall works as before. Space skips it, and `FinaleEncounter.SkipIntro` still works for tests.
+- **Ending (`FinaleEnding`):** it starts when the mech is beaten (`FinaleEncounter.OnBeaten`), replacing the "not built" message. The stages, in order:
+  1. The mech falls and blows apart.
+  2. Cavendish surrenders and the player chooses: spare (the raft, then the sky whale) or execute (the laser).
+  3. The rebuild timelapse.
+  4. In play, E on Eugene for the goodbyes, then E on the ship.
+  5. The cockpit, the scotch, take-off, space, the course set for the Lucky Comet casino, an orbit of it.
+  6. "[insert credits]" on black. Any key returns to the main menu.
+- **New art:** a sky whale and the space casino, both made in headless Blender (`tools/blender/ending_props.py`). They are loaded from `Resources/SignalLostModels`.
+- **Tests:** `EndingSmoke` (both branches) and `FinaleSmoke` (the intro).
 
 ## Open questions
 

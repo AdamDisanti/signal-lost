@@ -74,6 +74,25 @@ namespace SignalLost.Player
         public Camera Camera => drone;
         /// <summary>The mechanic's stand-in body while the view is up (null otherwise).</summary>
         public Transform Figure => figureRoot;
+
+        /// <summary>
+        /// Cutscene control of the third-person mechanic (the <see cref="SignalLost.Cutscenes.Cutscene"/> system, 12-06):
+        /// walk in place (the cutscene moves the player), lie back (degrees: 90 is flat on their back), raise the right
+        /// arm (degrees, for a swig or a wave) and both arms (surrender, cheering).
+        /// </summary>
+        public bool FigureWalking { get; set; }
+        public float FigureLean { get; set; }
+        public float FigureArmRaise { get; set; }
+        public float FigureArmsUp { get; set; }
+        /// <summary>The figure's right arm (cutscenes hang props on it: the flask).</summary>
+        public Transform FigureArm => figure != null ? figure.ArmR : null;
+
+        /// <summary>Puts the figure back to plain following.</summary>
+        public void ResetFigurePose()
+        {
+            FigureWalking = false;
+            FigureLean = FigureArmRaise = FigureArmsUp = 0f;
+        }
         /// <summary>The owner of the claim driving the view now, or null.</summary>
         public object Driver => claims.Count > 0 ? claims[claims.Count - 1].Owner : null;
 
@@ -236,6 +255,7 @@ namespace SignalLost.Player
             drone = null;
             figureRoot = null;
             figure = null;
+            ResetFigurePose();
         }
 
         // ---------- Every frame ----------
@@ -346,12 +366,14 @@ namespace SignalLost.Player
         {
             if (figureRoot == null || figure == null) return;
             figureRoot.position = transform.position;
-            figureRoot.rotation = Quaternion.Slerp(figureRoot.rotation, Quaternion.LookRotation(Flat(transform.forward)), 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+            Quaternion facing = Quaternion.LookRotation(Flat(transform.forward)) * Quaternion.Euler(-FigureLean, 0f, 0f);
+            figureRoot.rotation = Quaternion.Slerp(figureRoot.rotation, facing, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
             bool running = movement != null && movement.IsRunning && movement.IsGrounded;
-            float swing = running ? Mathf.Sin(movement.StridePhase * Mathf.PI * 2f) * 35f : 0f;
-            float air = movement != null && !movement.IsGrounded ? 1f : 0f;
-            figure.ArmR.localRotation = restR * Quaternion.Euler(swing - 20f * air, 0f, 0f);
-            figure.ArmL.localRotation = restL * Quaternion.Euler(-swing - 20f * air, 0f, 0f);
+            float swing = running ? Mathf.Sin(movement.StridePhase * Mathf.PI * 2f) * 35f : FigureWalking ? Mathf.Sin(Time.time * 7f) * 30f : 0f;
+            float air = movement != null && !movement.IsGrounded && !movement.Held ? 1f : 0f;
+            float up = FigureArmsUp;
+            figure.ArmR.localRotation = restR * Quaternion.Euler(swing - 20f * air - Mathf.Max(FigureArmRaise, up), 0f, 0f);
+            figure.ArmL.localRotation = restL * Quaternion.Euler(-swing - 20f * air - up, 0f, 0f);
             if (figure.KneeL != null) figure.KneeL.localRotation = restKneeL * Quaternion.Euler(-swing * 0.8f + 25f * air, 0f, 0f);
             if (figure.KneeR != null) figure.KneeR.localRotation = restKneeR * Quaternion.Euler(swing * 0.8f + 25f * air, 0f, 0f);
         }
