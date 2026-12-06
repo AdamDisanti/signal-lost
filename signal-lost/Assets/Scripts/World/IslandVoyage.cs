@@ -440,6 +440,9 @@ namespace SignalLost.World
                 holder.SetParent(root, false);
                 MechanicModel.Figure figure = MechanicModel.BuildFigure(holder, Outfits.Paint, new Vector3(0f, 0f, 8f), new Vector3(0f, 0f, -8f),
                     0.6f, 0.6f, Outfits.Mechanic(StageTheme.Current));
+                // Wears the propeller hat in place of the island's hat once the player owns it (docs/propeller-hat.md).
+                SignalLost.Inventory.PlayerInventory inventory = UnityEngine.Object.FindAnyObjectByType<SignalLost.Inventory.PlayerInventory>();
+                MechanicModel.WearPropellerHat(figure, PropellerHat.OwnedWith(inventory != null ? inventory.Upgrades : null));
                 // (The pockets figure is lit on its own stage; out here in the world it casts and catches shadows.)
                 foreach (Renderer part in holder.GetComponentsInChildren<Renderer>(true))
                 {

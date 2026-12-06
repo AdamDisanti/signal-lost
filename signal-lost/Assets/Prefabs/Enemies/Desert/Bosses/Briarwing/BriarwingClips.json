@@ -355,6 +355,126 @@
    ]
   },
   {
+   "name": "BriarCall",
+   "length": 2.4667,
+   "loop": false,
+   "events": [
+    {
+     "name": "free",
+     "times": [
+      1.9333
+     ]
+    },
+    {
+     "name": "grow",
+     "times": [
+      1.1333
+     ]
+    },
+    {
+     "name": "roar",
+     "times": [
+      1.0
+     ]
+    },
+    {
+     "name": "slam",
+     "times": [
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Gust",
+   "length": 3.6667,
+   "loop": false,
+   "events": [
+    {
+     "name": "downstroke",
+     "times": [
+      0.4,
+      1.2667,
+      2.1333
+     ]
+    },
+    {
+     "name": "flap",
+     "times": [
+      0.4333,
+      1.3,
+      2.1667
+     ]
+    },
+    {
+     "name": "gust",
+     "times": [
+      0.4667,
+      1.3333,
+      2.2
+     ]
+    },
+    {
+     "name": "land",
+     "times": [
+      3.0
+     ]
+    },
+    {
+     "name": "launch",
+     "times": [
+      0.3333
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Spit",
+   "length": 2.4667,
+   "loop": false,
+   "events": [
+    {
+     "name": "spit",
+     "times": [
+      0.7333,
+      1.2,
+      1.6667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TailSpear",
+   "length": 2.4,
+   "loop": false,
+   "events": [
+    {
+     "name": "free",
+     "times": [
+      1.6667
+     ]
+    },
+    {
+     "name": "hit",
+     "times": [
+      1.0
+     ]
+    },
+    {
+     "name": "turn",
+     "times": [
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Strafe",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
    "name": "Stagger",
    "length": 1.3333,
    "loop": false,
@@ -588,6 +708,23 @@
    "emissionStrength": 3.0,
    "metallic": 0.0,
    "smoothness": 0.25
+  },
+  {
+   "name": "BriarwingNeon",
+   "key": "Neon",
+   "color": [
+    0.1878,
+    1.0,
+    0.2623
+   ],
+   "emission": [
+    0.1022,
+    1.0,
+    0.1878
+   ],
+   "emissionStrength": 6.0,
+   "metallic": 0.0,
+   "smoothness": 0.7
   }
  ]
 }

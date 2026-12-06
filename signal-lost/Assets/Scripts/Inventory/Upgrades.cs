@@ -36,6 +36,10 @@ namespace SignalLost.Inventory
         // Crystal Caves: the raised scanner reveals camouflaged enemies (Scanner.IScannerDisruptable).
         public bool DisruptsCamouflage;
 
+        // The propeller hat (docs/propeller-hat.md): owning this upgrade gives the player the hat. Nothing sells it yet;
+        // every player owns it for testing (Player.PropellerHat.OwnedForTesting).
+        public bool PropellerHat;
+
         // Supplies: what one use does.
         public int SoberUp;
         public float Heal;

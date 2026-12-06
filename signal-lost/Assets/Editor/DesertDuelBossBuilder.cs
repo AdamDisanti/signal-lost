@@ -87,11 +87,12 @@ namespace SignalLost.Editor
                 new Hitbox("Head", 0.95f), new Hitbox("Tail2", 0.7f), new Hitbox("Tail4", 0.5f), new Hitbox("ThighL", 0.8f),
                 new Hitbox("ThighR", 0.8f), new Hitbox("WingForeL", 0.5f), new Hitbox("WingForeR", 0.5f),
             });
-            var data = Common(boss, root, model, table, "Briarwing, the Thorn Wyvern", "Wing panels", part, 1300f, 3.4f, 7.5f,
-                new[] { 0.65f, 0.3f }, new[] { "Briar", "Bristling", "Thornstorm" }, new[] { "Neck1", "Neck2", "Neck3", "Head" }, 2.2f);
+            var data = Common(boss, root, model, table, "Briarwing, the Thorn Wyvern", "Wing panels", part, 1900f, 3.4f, 7.5f,
+                new[] { 0.65f, 0.3f }, new[] { "Briar", "Bloom", "Thornstorm" }, new[] { "Neck1", "Neck2", "Neck3", "Head" }, 2.2f);
             data.FindProperty("thornMaterial").objectReferenceValue = mats["BriarwingThorn"];
             data.FindProperty("throat").objectReferenceValue = throat;
-            data.FindProperty("poise").floatValue = 150f;
+            data.FindProperty("poise").floatValue = 170f;
+            data.FindProperty("neonLine").objectReferenceValue = ArcMaterial();
             data.ApplyModifiedPropertiesWithoutUndo();
             return Save(root, BriarwingPath);
         }
@@ -154,7 +155,8 @@ namespace SignalLost.Editor
                 new Hitbox("Tail2", 0.65f), new Hitbox("Tail4", 0.6f), new Hitbox("Tail6", 0.55f), new Hitbox("Tail8", 0.5f),
                 new Hitbox("Tail10", 0.45f), new Hitbox("Tail12", 0.42f), new Hitbox("Stinger", 0.6f),
             });
-            var data = Common(boss, root, model, table, "Pitchclaw, the Oilstone Scorpion", "Fuel tank", part, 1700f, 3.0f, 6.8f,
+            // 12-06: tougher, to stand with Cindermaw (docs/desert-boss-rework.md).
+            var data = Common(boss, root, model, table, "Pitchclaw, the Oilstone Scorpion", "Fuel tank", part, 2100f, 3.0f, 6.8f,
                 new[] { 0.7f, 0.4f, 0.15f }, new[] { "Stone", "Spark", "Cracked", "Pyre" }, new string[0], 2.4f);
             data.FindProperty("oilMaterial").objectReferenceValue = DesertFodderBuilder.Lit("DuelOil", new Color(0.05f, 0.045f, 0.05f), 0.3f, 0.92f);
             data.FindProperty("poolMaterial").objectReferenceValue = OilPoolMaterial(Root + "/Pitchclaw/Materials");
@@ -162,7 +164,8 @@ namespace SignalLost.Editor
             data.FindProperty("sparkMaterial").objectReferenceValue = DesertFodderBuilder.Unlit("BossSpark", new Color(1f, 0.9f, 0.5f));
             data.FindProperty("rockMaterial").objectReferenceValue = DesertFodderBuilder.Lit("DuelRockChip", new Color(0.62f, 0.44f, 0.28f), 0f, 0.1f);
             data.FindProperty("tank").objectReferenceValue = tank;
-            data.FindProperty("poise").floatValue = 190f;
+            data.FindProperty("arcMaterial").objectReferenceValue = ArcMaterial();
+            data.FindProperty("poise").floatValue = 210f;
             SetFire(data, "fire", new Color(1f, 0.8f, 0.6f), 0.8f, 0.8f);
             data.ApplyModifiedPropertiesWithoutUndo();
             return Save(root, PitchclawPath);
@@ -274,6 +277,9 @@ namespace SignalLost.Editor
 
         /// <summary>Brings Pitchclaw's fuel-pool material up to date without rebuilding the boss (the desert story's install calls it).</summary>
         public static void RefreshFuelPool() => OilPoolMaterial(Root + "/Pitchclaw/Materials");
+
+        /// <summary>The crude-oil pool material Pitchclaw pours (the storm forge's flood uses it too).</summary>
+        internal static Material PitchclawPoolMaterial() => OilPoolMaterial(Root + "/Pitchclaw/Materials");
 
         /// <summary>
         /// The ground pools of Pitchclaw's fuel (12-05, Lawson: use the newer oil effect): the Fluid Puddle shader
@@ -434,6 +440,9 @@ namespace SignalLost.Editor
             fire.FindPropertyRelative("smoke").floatValue = smoke;
             fire.FindPropertyRelative("fierceness").floatValue = fierceness;
         }
+
+        /// <summary>The storm forge's lightning (12-06): unlit, tinted per phase at runtime.</summary>
+        internal static Material ArcMaterial() => DesertFodderBuilder.Unlit("BossArc", new Color(0.4f, 0.95f, 1f));
 
         private static Material FxFlame() => DesertFodderBuilder.Unlit("BossFlame", new Color(1f, 0.55f, 0.12f));
 

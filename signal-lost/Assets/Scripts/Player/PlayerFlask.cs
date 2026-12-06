@@ -14,7 +14,7 @@ namespace SignalLost.Player
     /// as much as the last while the player is still drunk; one drink wears off every <see cref="secondsPerStack"/>,
     /// and drinking past <see cref="BlackoutAfterStacks"/> knocks them out (<see cref="PlayerLife.Blackout"/>).
     /// Drunkenness slows and sways movement (<see cref="FirstPersonController.Impairment"/>) and blurs the view
-    /// through the "Drunk Vision" volume. The left-hand animation (<see cref="FirstPersonHands"/>) reads
+    /// through the "Drunk Vision" volume. The left arm (<see cref="PlayerArms"/>) reads
     /// <see cref="DrinkProgress"/>.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(PlayerGear))]

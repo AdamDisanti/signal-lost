@@ -9,7 +9,7 @@ namespace SignalLost.Player
     /// slide (slide cancel) keeps its speed in the air, and landing with C still held slides again, so chaining
     /// slide-jumps is faster than sprinting. Upgrades and rage add speed and jump height (<see cref="SetSpeedBonus"/>,
     /// <see cref="JumpHeightScale"/>), Moon Shoes III a directional double jump, and the knuckles a magnet
-    /// <see cref="Lunge"/> onto enemies.
+    /// <see cref="Lunge"/> onto enemies. The <see cref="PropellerHat"/> (12-06) flies with <see cref="HatFly"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class FirstPersonController : MonoBehaviour
@@ -112,6 +112,31 @@ namespace SignalLost.Player
             momentum = new Vector3(lungeVelocity.x, 0f, lungeVelocity.z) * 0.25f;
             verticalSpeed = Mathf.Min(verticalSpeed, 0f);
         }
+        /// <summary>The propeller hat (added at start-up). While it is <see cref="PropellerHat.Airborne"/> it moves the player.</summary>
+        public PropellerHat Hat { get; private set; }
+        /// <summary>World height (of the player's position) this hat flight can't climb past.</summary>
+        public float HatCeiling => hatCeiling;
+        private float hatCeiling = float.PositiveInfinity;
+
+        /// <summary>The mouse is captured, the window has focus and no menu is open: gameplay keys count.</summary>
+        public bool HasControl => captured && !menuOpen && Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
+
+        /// <summary>Free to take off with the hat: walking normally (not cheat-flying, stunned or lunging).</summary>
+        public bool CanStartHat => enabled && playerMap != null && controller.enabled && !SignalLost.Core.CheatMode.Enabled && !IsStunned && !IsLunging;
+
+        /// <summary>
+        /// The hat starts: out of any slide or crouch, and up at <paramref name="liftOff"/> m/s at least. This flight can
+        /// climb no higher than <paramref name="ceiling"/> metres above where it took off (a hard limit).
+        /// </summary>
+        public void BeginHatFlight(float liftOff, float ceiling)
+        {
+            hatCeiling = transform.position.y + ceiling;
+            sliding = false;
+            if (crouched) TryStand();
+            if (lungeUntil > 0f) EndLunge();
+            verticalSpeed = Mathf.Max(verticalSpeed, liftOff);
+        }
+
         public bool IsCrouched => crouched;
         public bool IsSliding => sliding;
         public bool IsGrounded => controller != null && controller.isGrounded;
@@ -175,12 +200,16 @@ namespace SignalLost.Player
             sliding = false;
             if (crouched) TryStand();
             cameraPivot.localRotation = Quaternion.identity;
+            if (Hat != null) Hat.ResetHat();
         }
 
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
             if (GetComponent<PlayerDodge>() == null) gameObject.AddComponent<PlayerDodge>(); // Left Alt (docs/desert-bosses.md)
+            Hat = TryGetComponent(out PropellerHat hat) ? hat : gameObject.AddComponent<PropellerHat>(); // H (docs/propeller-hat.md)
+            if (!TryGetComponent(out PlayerBody _)) gameObject.AddComponent<PlayerBody>(); // the whole body and its shadow (docs/player-body.md)
+            if (!TryGetComponent(out HatCamera _)) gameObject.AddComponent<HatCamera>(); // third person while the hat flies
             if (inputActions == null || cameraPivot == null)
             {
                 Debug.LogError("FirstPersonController requires input actions and a camera pivot.", this);
@@ -287,6 +316,11 @@ namespace SignalLost.Player
                 controller.enabled = true;
                 verticalSpeed = 0f;
                 momentum = Vector3.zero;
+            }
+            if (Hat != null && Hat.Airborne)
+            {
+                HatFly(canMove);
+                return;
             }
 
             bool grounded = controller.isGrounded;
@@ -412,6 +446,59 @@ namespace SignalLost.Player
             eyeHeight = Mathf.MoveTowards(eyeHeight, standEyeHeight, 6f * Time.deltaTime);
             Vector3 eye = cameraPivot.localPosition;
             cameraPivot.localPosition = new Vector3(eye.x, eyeHeight, eye.z);
+        }
+
+        // Propeller hat flight (docs/propeller-hat.md): the movement keys steer relative to where the player faces, Jump
+        // climbs and Crouch sinks, and with neither held the player hovers. Once the hat is out of puff (gliding) the
+        // player sinks slowly at a steady speed and can still steer; touching the ground ends the glide. There is no
+        // gravity build-up, so nothing lands hard. Collisions stay on.
+        private void HatFly(bool canMove)
+        {
+            float dt = Time.deltaTime;
+            PropellerHat hat = Hat;
+            if (sliding) sliding = false;
+            if (crouched) TryStand();
+            IsRunning = false;
+            airJumped = true; // no Moon Shoes double jump straight out of a flight
+
+            Vector2 axis = canMove ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+            Vector3 wish = transform.right * axis.x + transform.forward * axis.y;
+            float speed = (hat.Powered ? hat.FlySpeed * (canMove && sprint.IsPressed() ? hat.SprintScale : 1f) : hat.GlideSpeed) * MovementScale;
+            momentum = Vector3.MoveTowards(new Vector3(momentum.x, 0f, momentum.z), wish * speed, hat.Acceleration * dt);
+
+            float targetRise;
+            if (hat.Powered)
+            {
+                float rise = canMove ? (jump.IsPressed() ? 1f : 0f) - (crouch.IsPressed() ? 1f : 0f) : 0f;
+                targetRise = rise * hat.ClimbSpeed;
+                // The climb eases off over the last metre and a half below the flight's ceiling, and stops at it.
+                float room = hatCeiling - transform.position.y;
+                if (targetRise > 0f) targetRise *= Mathf.Clamp01(room / 1.5f);
+            }
+            else targetRise = -hat.GlideFallSpeed;
+            verticalSpeed = Mathf.MoveTowards(verticalSpeed, targetRise, hat.VerticalAcceleration * dt);
+            // The lift-off kick slows as it nears the ceiling too, so nothing carries the player through it.
+            if (verticalSpeed > 0f) verticalSpeed = Mathf.Min(verticalSpeed, Mathf.Max(0f, hatCeiling - transform.position.y) * 3f);
+
+            eyeHeight = Mathf.MoveTowards(eyeHeight, standEyeHeight, 6f * dt);
+            Vector3 eye = cameraPivot.localPosition;
+            cameraPivot.localPosition = new Vector3(eye.x, eyeHeight, eye.z);
+            CollisionFlags collisions = controller.Move((momentum + Vector3.up * verticalSpeed) * dt);
+            if ((collisions & CollisionFlags.Above) != 0 && verticalSpeed > 0f) verticalSpeed = 0f;
+            // The hard limit: never above the ceiling, whatever pushed the player there.
+            float over = transform.position.y - hatCeiling;
+            if (over > 0f)
+            {
+                controller.Move(Vector3.down * over);
+                if (verticalSpeed > 0f) verticalSpeed = 0f;
+            }
+            bool touched = (collisions & CollisionFlags.Below) != 0 || controller.isGrounded;
+            if (!hat.Powered && touched)
+            {
+                hat.Land();
+                verticalSpeed = -2f;
+                airJumped = false;
+            }
         }
 
         private void OnGUI()

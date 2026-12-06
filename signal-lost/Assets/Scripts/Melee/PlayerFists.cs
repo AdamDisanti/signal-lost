@@ -27,7 +27,7 @@ namespace SignalLost.Melee
     /// Kills feed <see cref="RageMeter"/>, which makes all of this reach further.
     ///
     /// Added to the player at runtime by <see cref="MeleeLoadout"/> (only in the final boss level and the melee arena) and
-    /// switched on by <see cref="PlayerGear"/> only while the fists are out (like the laser). The hands are posed by <see cref="FirstPersonHands"/> from <see cref="GetPose"/>. Numbers are provisional.
+    /// switched on by <see cref="PlayerGear"/> only while the fists are out (like the laser). The arms are posed by <see cref="SignalLost.Player.PlayerArms"/> from <see cref="ArmMove"/> (arm clips recorded from <see cref="GetPose"/>). Numbers are provisional.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerFists : MonoBehaviour
@@ -657,7 +657,7 @@ namespace SignalLost.Melee
 
         private void FitKnuckles()
         {
-            var hands = GetComponent<FirstPersonHands>();
+            var hands = GetComponent<SignalLost.Player.PlayerArms>();
             if (hands == null || hands.RightHand == null || hands.LeftHand == null) return;
             rightKnuckles = MeleeGearModels.FitKnuckles(hands.RightHand, 1f);
             leftKnuckles = MeleeGearModels.FitKnuckles(hands.LeftHand, -1f);
@@ -721,6 +721,44 @@ namespace SignalLost.Melee
             return busy;
         }
 
+        /// <summary>
+        /// The arm clip a hand plays right now (PlayerArms; the clips were recorded from <see cref="GetPose"/>) and how
+        /// far into it (0-1). False when the hand is at its guard. The clip's time is bent so the clip's hit lands
+        /// exactly when this move's hit does. The pound and the finisher move both fists, as <see cref="GetPose"/> does.
+        /// </summary>
+        public bool ArmMove(float side, out string clip, out float time)
+        {
+            clip = null;
+            time = 0f;
+            bool right = side > 0f;
+            float clipHit = 0.45f;
+            switch (move)
+            {
+                case Move.Punch:
+                    if (comboStep == 0 && !right) clip = "FistJab";
+                    else if (comboStep == 1 && right) clip = "FistCross";
+                    else if (comboStep >= 2 && !right) clip = "FistHook";
+                    break;
+                case Move.Pound: clip = right ? "FistPound" : "FistPoundL"; break;
+                case Move.Finisher: clip = right ? "FistFinisher" : "FistFinisherL"; clipHit = 0.55f; break;
+                case Move.None:
+                    if (pullTarget != null && !right) { clip = "FistMagnet"; return true; }
+                    break;
+            }
+            if (clip == null) return false;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.0001f, length));
+            float[] from = { 0f, hitAt * 0.55f, hitAt, Mathf.Min(1f, hitAt + 0.14f), 1f };
+            float[] to = { 0f, clipHit * 0.55f, clipHit, Mathf.Min(1f, clipHit + 0.14f), 1f };
+            time = 1f;
+            for (int i = 1; i < from.Length; i++)
+            {
+                if (t > from[i]) continue;
+                time = Mathf.Lerp(to[i - 1], to[i], Mathf.InverseLerp(from[i - 1], from[i], t));
+                break;
+            }
+            return true;
+        }
+
         private static Pose Guard(float side) => side > 0f ? new Pose(GuardRight, GuardRightAngles) : new Pose(GuardLeft, GuardLeftAngles);
 
         // The windup and strike poses of the current move for this hand, and whether this hand moves at all.
@@ -761,7 +799,7 @@ namespace SignalLost.Melee
         // Where a hand is now, in the world (the magnet beam starts at the left fist).
         private Vector3 HandPoint(float side)
         {
-            var hands = GetComponent<FirstPersonHands>();
+            var hands = GetComponent<SignalLost.Player.PlayerArms>();
             Transform hand = hands == null ? null : side > 0f ? hands.RightHand : hands.LeftHand;
             return hand != null ? hand.position + eye.forward * 0.06f : eye.position + eye.forward * 0.5f + eye.right * 0.2f * side - eye.up * 0.2f;
         }

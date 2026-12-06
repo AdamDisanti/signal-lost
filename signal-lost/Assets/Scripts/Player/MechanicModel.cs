@@ -7,8 +7,9 @@ namespace SignalLost.Player
     /// <summary>
     /// The mechanic's look, built in code from soft, rounded shapes: a short, round-bellied build with a big head and
     /// pudgy hands, in the usual outfit (orange suit with a cream stripe, belt, teal patch, orange cap with a badge,
-    /// tan work gloves) and the usual face (dark eyes, nose, stubble). Used by <see cref="FirstPersonHands"/> for the
-    /// on-screen hands and by the pockets menu's 3D figure (<c>SignalLost.UI.GearFigure</c>), so the two always match.
+    /// tan work gloves) and the usual face (dark eyes, nose, stubble). Used by the pockets menu's 3D figure
+    /// (<c>SignalLost.UI.GearFigure</c>); the world body (<see cref="PlayerBody"/>) is rebuilt from the same numbers in
+    /// Blender, and its tool grips (<see cref="LaserHold"/>, <see cref="ScannerHold"/>) still place the held tools.
     /// <para>
     /// Every part is a <see cref="Shape"/>: a superquadric that runs from a ball to a rounded box, generated once per
     /// shape and shared. Sizes are full widths in metres, like a scaled cube; children of a part are placed in that
@@ -467,6 +468,52 @@ namespace SignalLost.Player
         {
             public Transform Body, Head, Torso, KneeL, KneeR, ArmL, ArmR, Hip;
             public Hand HandL, HandR;
+            /// <summary>The propeller hat, while <see cref="WearPropellerHat"/> has it on (null otherwise).</summary>
+            public Transform PropellerHat;
+        }
+
+        // Every hat part BuildHead can make: the cap with its peak and badge, or the bush hat with its goggles.
+        private static readonly string[] HatParts = { "Cap", "Peak", "Badge", "Brim", "Crown", "Crown Dent", "Hat Band", "Goggle L", "Goggle R" };
+
+        /// <summary>
+        /// Where the propeller hat sits on the figure (body units): its band just above the eyes, so the cap covers the top
+        /// of the head where the usual cap was, and its scale (the model's cap is 0.25 m across; the head is about 0.53).
+        /// </summary>
+        public static readonly Vector3 PropellerHatAt = new Vector3(0f, 1.425f, 0.0f);
+        public const float PropellerHatScale = 2.2f;
+
+        /// <summary>
+        /// Puts the propeller hat (<see cref="SignalLost.Player.PropellerHat.LoadModel"/>) on the figure in place of its
+        /// own cap or bush hat, which are hidden so the two never stack; <paramref name="wear"/> false takes it off and
+        /// gives the old hat back. Returns the hat (or null when it is off or the model is missing).
+        /// </summary>
+        public static Transform WearPropellerHat(Figure figure, bool wear)
+        {
+            if (figure == null || figure.Body == null) return null;
+            GameObject source = wear ? SignalLost.Player.PropellerHat.LoadModel() : null;
+            bool on = source != null;
+            if (figure.Head != null)
+                foreach (string part in HatParts)
+                {
+                    Transform hat = figure.Head.Find(part);
+                    if (hat != null) hat.gameObject.SetActive(!on);
+                }
+            if (!on)
+            {
+                if (figure.PropellerHat != null) Object.Destroy(figure.PropellerHat.gameObject);
+                figure.PropellerHat = null;
+                return null;
+            }
+            if (figure.PropellerHat != null) return figure.PropellerHat;
+            // Under the body, not the head: the head is scaled unevenly and would squash the hat.
+            Transform model = Object.Instantiate(source, figure.Body, false).transform;
+            model.name = "Propeller Hat";
+            model.localPosition = PropellerHatAt;
+            model.localRotation = Quaternion.identity;
+            model.localScale = Vector3.one * PropellerHatScale;
+            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true)) Object.Destroy(collider);
+            figure.PropellerHat = model;
+            return model;
         }
 
         /// <summary>From the shoulder pivot down to the middle of the palm.</summary>

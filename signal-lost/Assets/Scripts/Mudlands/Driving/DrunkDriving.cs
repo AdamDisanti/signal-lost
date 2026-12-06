@@ -87,7 +87,7 @@ namespace SignalLost.Mudlands
         /// <summary>Whether the current or next ride costs nothing (the boss chase, or a one-off free ride).</summary>
         public bool Free => FreeRides || freeRide;
 
-        // The chug's pose, read by FirstPersonHands: raise 0-1 brings the flask to the mouth, gulps counts swallows.
+        // The chug's pose, read by PlayerArms (the FlaskChug and FlaskGulp arm clips): raise 0-1 brings the flask to the mouth, gulps counts swallows.
         public bool ChugActive => Current == State.Chugging;
         public float ChugRaise { get; private set; }
         public float ChugGulps { get; private set; }

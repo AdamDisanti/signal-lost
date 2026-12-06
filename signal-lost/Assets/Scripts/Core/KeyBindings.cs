@@ -69,6 +69,8 @@ namespace SignalLost.Core
             new Binding { Id = "inventory", Label = "Pockets (inventory)", Action = null, Default = "<Keyboard>/tab", Gamepad = "View" },
             new Binding { Id = "call_crew", Label = "Call Eugene's crew (final boss)", Action = null, Default = "<Keyboard>/g", Gamepad = "-" },
             new Binding { Id = "finisher", Label = "Finisher (knuckles: final boss, melee arena)", Action = null, Default = "<Keyboard>/v", Gamepad = "-" },
+            // 12-06: the propeller hat (docs/propeller-hat.md). Jump climbs and Crouch sinks while it flies.
+            new Binding { Id = "propeller_hat", Label = "Propeller hat: fly (again: glide down)", Action = null, Default = "<Keyboard>/h", Gamepad = "-" },
             // Testing tools (11-08).
             new Binding { Id = "cheat", Label = "Testing tool: cheat mode", Action = null, Default = "<Keyboard>/end", Gamepad = "-" },
             new Binding { Id = "stage_next", Label = "Testing tool: next stage", Action = null, Default = "<Keyboard>/rightArrow", Gamepad = "-" },
