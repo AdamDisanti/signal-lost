@@ -8,17 +8,17 @@ namespace SignalLost.Melee
 {
     /// <summary>
     /// Rage stacks (Adam, 11-10: a reason to clear the adds). Every enemy the player kills adds a stack, a melee kill
-    /// two and a finisher three, up to <see cref="MaxStacks"/>. Each stack makes every hit the player deals harder
+    /// (punches, pounds and smashes) two, up to <see cref="MaxStacks"/>. Each stack makes every hit the player deals harder
     /// (laser, bolts, fists, the car; bosses included) and adds run speed, and the knuckles' chain lightning and
     /// shockwaves reach further and jump more with it. After <see cref="HoldSeconds"/> without a kill the stacks drain
     /// one at a time. Shown by <see cref="RageHud"/>.
     ///
-    /// Added to the player at runtime by <see cref="MeleeLoadout"/> (the final boss level and the melee arena only). Numbers are provisional (not agreed balance).
+    /// Added to every player at runtime by <see cref="MeleeLoadout"/> (from the tutorial on since 12-05). Numbers are provisional (not agreed balance).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RageMeter : MonoBehaviour
     {
-        public enum KillKind { Any, Melee, Finisher }
+        public enum KillKind { Any, Melee }
 
         public const int MaxStacks = 10;
         /// <summary>Extra damage per stack (10 stacks: +60%).</summary>
@@ -54,12 +54,12 @@ namespace SignalLost.Melee
         public event Action<int, int> Changed;
 
         /// <summary>
-        /// Marks the kills dealt inside a using block as melee or finisher kills (Health raises its kill event while the
+        /// Marks the kills dealt inside a using block as melee kills (Health raises its kill event while the
         /// damage is being dealt, so the kind is known when the kill is counted).
         /// </summary>
         public static IDisposable As(KillKind kind) => new Scope(kind);
 
-        /// <summary>True while a punch, pound or finisher is dealing its damage (inside <see cref="As"/>).</summary>
+        /// <summary>True while a punch, pound or smash is dealing its damage (inside <see cref="As"/>).</summary>
         public static bool DealingMelee => context != KillKind.Any;
 
         private readonly struct Scope : IDisposable
@@ -126,7 +126,7 @@ namespace SignalLost.Melee
         private void OnKilled(Health dead, GameObject killer)
         {
             if (killer == null || !killer.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(dead)) return;
-            int gain = context == KillKind.Finisher ? 3 : context == KillKind.Melee ? 2 : 1;
+            int gain = context == KillKind.Melee ? 2 : 1;
             Add(gain);
         }
 

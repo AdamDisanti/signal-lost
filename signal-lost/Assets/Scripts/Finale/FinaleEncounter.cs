@@ -63,6 +63,8 @@ namespace SignalLost.Finale
         [SerializeField, Range(0.2f, 1.5f)] private float robotHealth = 0.5f;
         [Tooltip("How hard the robot mini-bosses hit the player, as a share of the original's damage.")]
         [SerializeField, Range(0.1f, 1.5f)] private float robotDamage = 0.7f;
+        [Tooltip("How hard the mech hits the player (its weapons, missiles, fire), as a share of its listed damage (Adam, 12-05: 30% less).")]
+        [SerializeField, Range(0.1f, 1.5f)] private float mechDamage = 0.7f;
         [Tooltip("Eugene first, then his cousins: who answers the call-in.")]
         [SerializeField] private GameObject[] crewPrefabs = new GameObject[0];
 
@@ -128,7 +130,7 @@ namespace SignalLost.Finale
                 Crew = CrewCallIn.Ensure(player.gameObject, this);
                 player.Health.Died += OnPlayerDied;
                 player.Respawned += OnPlayerRespawned;
-                player.Health.DamageModifier = (amount, source) => FromRobot(source) ? amount * robotDamage : amount;
+                player.Health.DamageModifier = (amount, source) => FromMech(source) ? amount * mechDamage : FromRobot(source) ? amount * robotDamage : amount;
             }
             mech.ShieldRaised += OnShieldRaised;
             mech.PhaseStarted += OnPhaseStarted;
@@ -236,6 +238,8 @@ namespace SignalLost.Finale
             Say("Cavendish: No, no, NO! My repairs!", 2.5f);
             mech.BreakShield();
         }
+
+        private bool FromMech(GameObject source) => source != null && mech != null && source.transform.IsChildOf(mech.transform);
 
         private bool FromRobot(GameObject source)
         {

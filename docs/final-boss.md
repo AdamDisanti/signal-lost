@@ -216,6 +216,16 @@ Checked on a disposable copy of the project in batch mode:
 - The core-systems smoke fails at "Bought Bigger Boom.": its "buy every tier" step predates the Mudlands' key-item upgrades. This was already the case on main.
 - Not yet hand-played in the editor; the numbers are first guesses.
 
+## Taking less damage (12-05)
+
+Adam: "the biggest issue with the boss is that the player takes too much damage right now." Three changes, with the combat refinement ([melee rage](melee-rage.md)):
+
+- **The mech hits 30% softer:** everything it deals the player (weapons, missiles, fire) is scaled by `FinaleEncounter.mechDamage` (0.7), the way the robots already were (`robotDamage`, 0.7). The listed numbers above are before this.
+- **Longer wind-ups:** every attack's wind-up and warning lasts 30% longer (`CavendishMech.windupScale`, 1.3), the rocket barrage's warning and the scrap-magnet slam included. The phases still speed attacks up as before.
+- **Clearer warnings:** the ground warnings' outline is brighter, and over the last 30% of the wind-up the whole area blinks bright (`Telegraph.BlinkFrom`).
+- **Healing in the fight:** the knuckles' life steal (Knuckles III: 6% of melee damage, up to 9% at full rage), and the air slam's dive can't be hurt.
+- The robot mini-bosses can no longer be finished with V (the finisher is gone); the smash hits them like any big enemy.
+
 ## Open questions
 
 - Balance: mech health (6000), the robots' 70% health, the horde's growth, damage, attack timings and the shield thresholds all need playtesting against the 15-minute cap.

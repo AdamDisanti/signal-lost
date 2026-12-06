@@ -787,3 +787,15 @@ Adam: "1. tutorial, 2. caves where player unlocks knuckles, 3. swamp where playe
   - **Rebuilt:** the desert camp, the caves' camp and story (its validation passes), the Mudlands level (no scenery moved; only the camp's stands and the dock changed) and Briarwing.
   - **Play mode** (`StageChainSmoke`): the real voyages, tutorial to Mudlands to desert to caves, then the stage skip to the Wasteland, with each camp's stands as above. The permit carried over: the Dune Mule, the Geode Crawler and the Scrap Runner spawn with the usual colliders and seat.
   - **Not checked:** driving each car by hand, the car in the Core Worm ambush or the Axolotl entrance, and playing the Mudlands right after the tutorial for difficulty.
+
+## Combat refinement (12-05)
+
+Adam's decisions, before more final-boss tweaks. Details in [melee rage](melee-rage.md) and [final boss](final-boss.md#taking-less-damage-12-05).
+
+- **Melee from the start:** every player has bare fists (low damage, rage meter, no tricks). The knuckles' tiers are story rewards: I from Amanda's Knuckle Down quest (the caves, stage 2), II from Clutch (the Mudlands), III from Briarwing (early in the desert), so they are maxed by the desert. The team agreed melee goes in early, so it now touches shared systems (the key binding labels, `PlayerGear`'s docs, the caves' item card).
+- **The finisher is gone, replaced by the smash** (left and right click together): a ground smash from Knuckles I; an air slam from II that hits harder and wider the further it falls, with bigger effects; at III both reach further and set off overcharge marks. The V key binding was removed.
+- **Life steal:** knuckle melee damage heals 4/5/6% by tier, up to ×1.5 with rage.
+- **The mech** deals 30% less damage, its wind-ups last 30% longer, and its warnings are brighter and blink before landing.
+- **My calls:** the two clicks count as together within 0.15 s (a punch from the first click is cancelled into the smash; a right click waits that long before pulling); bare fists can't smash; Knuckles I can't air slam; chain lightning doesn't heal; the robots' damage (70%) is unchanged; the fists still need the laser found first.
+- **Found while testing:** `tools/unity/CrystalCavesStorySmoke.cs` fails on main too ("Expected the homecoming, got FinaleLoot"): it never picks up the Cave Axolotl's gill frond, which the story has also needed since 11-20. Not changed here.
+

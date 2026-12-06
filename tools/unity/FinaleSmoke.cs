@@ -137,6 +137,9 @@ public static class FinaleSmoke
         float hp = life.Health.Current;
         life.Health.TakeDamage(20f, encounter.Robots[0].Go);
         Check(Mathf.Abs(hp - life.Health.Current - 14f) < 0.01f, $"The robots hit the player at 70% (a 20 hit took {hp - life.Health.Current:0.#}).");
+        hp = life.Health.Current;
+        life.Health.TakeDamage(20f, mech.gameObject);
+        Check(Mathf.Abs(hp - life.Health.Current - 14f) < 0.01f, $"The mech hits the player 30% softer (12-05: a 20 hit took {hp - life.Health.Current:0.#}).");
         life.Health.Invulnerable = true;
         life.Health.Restore();
         yield return 4f;
@@ -153,21 +156,21 @@ public static class FinaleSmoke
         foreach (ShieldConduit c in UnityEngine.Object.FindObjectsByType<ShieldConduit>().Where(c => c.Live).ToArray()) c.GetComponent<Health>().TakeDamage(500f, life.gameObject);
         yield return 1f;
         Check(mech.Shielded && mech.Phase == 1, "Breaking the conduits isn't enough while a robot still stands.");
-        // Finish one robot with the knuckles (the end-game loadout has Knuckles III), the other the plain way.
-        FinaleRobots.Robot finished = encounter.Robots.First(r => r.Alive);
+        // Smash one robot with the knuckles (the end-game loadout has Knuckles III), then beat both the plain way.
+        FinaleRobots.Robot finished = encounter.Robots.FirstOrDefault(r => r.Alive && r.Name == "Burn-Bot") ?? encounter.Robots.First(r => r.Alive);
         var fists = life.GetComponent<SignalLost.Melee.PlayerFists>();
         life.GetComponent<PlayerGear>().SetFistsOut(true);
         finished.Health.TakeDamage(finished.Health.Current - finished.Health.Max * 0.2f);
         Vector3 robotAt = finished.Go.transform.position;
-        Teleport(life, robotAt + (life.transform.position - robotAt).normalized * 6f);
+        Teleport(life, robotAt + (life.transform.position - robotAt).normalized * 2.5f);
         Vector3 toRobot = robotAt - life.transform.position;
         toRobot.y = 0f;
         life.transform.rotation = Quaternion.LookRotation(toRobot);
         for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
         yield return 0.3f;
-        Check(fists.CanFinish(finished.Health), $"Below a quarter of its health {finished.Name} can be finished with the knuckles.");
-        typeof(SignalLost.Melee.PlayerFists).GetMethod("TryFinisher", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(fists, null);
-        yield return WaitFor(() => !finished.Alive, 4f, $"V finishes {finished.Name} off.");
+        float robotHp = finished.Health.Current;
+        Check(fists.TrySmash(), "Left and right click together: a ground smash.");
+        yield return WaitFor(() => !finished.Alive || finished.Health.Current < robotHp, 3f, $"The smash hits {finished.Name}.");
         life.GetComponent<PlayerGear>().SetFistsOut(false);
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
         for (float t = 0f; t < 10f && !(mech.Phase == 2 && mech.Current == CavendishMech.State.Fighting); t += 0.1f) yield return 0.1f;

@@ -144,9 +144,11 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
         Require(Vector3.Distance(PlayerSpawnPoint.Current.transform.position, Field<Transform>(story, "campRespawn").position) < 0.1f, "The respawn didn't move to the camp.");
         Note("welcome");
 
-        // Knuckle Down: no fists before the forge; Knuckles I (no Moon Shoes) after; posts break only to punches.
+        // Knuckle Down: bare fists before the forge (every player has them since 12-05); Knuckles I (no Moon Shoes) after;
+        // posts break only to punches.
         var gear = player.GetComponent<PlayerGear>();
-        Require(player.GetComponent<SignalLost.Melee.MeleeLoadout>() == null && !gear.CanUseFists, "The player had fists before the forge.");
+        var bare = player.GetComponent<SignalLost.Melee.MeleeLoadout>();
+        Require(bare != null && bare.KnuckleTier == 0, "Expected bare fists (no knuckles) before the forge.");
         Require(forge.Interact(interactor), "The forge didn't respond to E.");
         Require(!forge.Interact(interactor), "The forge could be used twice.");
         yield return null;

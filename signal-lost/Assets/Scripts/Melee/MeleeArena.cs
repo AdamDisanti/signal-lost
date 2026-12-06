@@ -220,7 +220,7 @@ namespace SignalLost.Melee
             string hex = UiTheme.Hex(GaussFx.Energy);
             help.text =
                 $"<b><color={hex}>MELEE ARENA</color></b>   alive {Alive}/{Cap}   kills {kills}{(paused ? "   <color=#FF6A5A>PAUSED</color>" : "")}\n" +
-                $"<color=#A9B4CC>Q cycle to fists   LMB punch   RMB magnet pull   V finisher   Space twice: double jump</color>\n\n" +
+                $"<color=#A9B4CC>Q cycle to fists   LMB punch   RMB magnet pull   LMB+RMB smash (in the air: air slam)   Space twice: double jump</color>\n\n" +
                 "<b>1</b> Burn-Bot   <b>2</b> Witch-Bot   <b>3</b> Mecha-Buzzard   <b>4</b> Robo-Toad\n" +
                 "<b>5</b> boss dummy (damage per second)\n" +
                 $"<b>6</b> {(paused ? "resume" : "pause")} the horde\n" +

@@ -2,13 +2,22 @@
 
 Adam's request (11-10): make clearing the adds fun and worth it. There are three parts:
 
-- dedicated melee with Doom/Destiny-style finishers and spreading AOE;
+- dedicated melee with spreading AOE (the Doom/Destiny-style finishers of 11-10 became the smash on 12-05);
 - **rage stacks** from kills that make the player stronger (more damage to bosses, more speed);
 - a speed-and-jump item, the **Moon Shoes**.
 
 There is also a test arena to try it all on a crowd of the finale's robot enemies.
 
-**Where it is on:** the final boss level (Wasteland) and the melee test arena (Adam, 11-10), where the playtest loadout adds `MeleeLoadout` with Knuckles III and Moon Shoes III. Since 12-02 the **Crystal Caves** quest *Knuckle Down* also earns **Knuckles I** (no Moon Shoes) as the key item `gauss_knuckles` (see [crystal-caves-flow](crystal-caves-flow.md#knuckle-down-before-job-1-12-02)); `KnuckleUnlock` then adds `MeleeLoadout` at that tier on every later stage of the session (`MudlandsProgress.KnucklesFlag`), and the finale still raises it to III. Nothing is sold in a shop yet. Until the knuckles are earned, Q still just swaps the laser and the scanner.
+**Where it is on (since 12-05, Adam: "melee will start early on in the game"):** everywhere. Every player has bare fists on Q once the laser is found, with the rage meter. The Gaussian Brass Knuckles' tiers are story rewards that carry on to every later stage of the session:
+
+| Tier | Earned | Where in the game |
+| --- | --- | --- |
+| Bare fists | From the start | Crash Meadow (the tutorial) |
+| I | The **Knuckle Down** quest's gauss forge (Amanda, 12-02; [crystal-caves-flow](crystal-caves-flow.md#knuckle-down-before-job-1-12-02)) | The Crystal Caves, stage 2 |
+| II | Beating **Clutch McCheddar** | The Mudlands, stage 3 |
+| III | Beating **Briarwing**, the desert's first boss | The Desert Dunes, stage 4 |
+
+`KnuckleUnlock` adds `MeleeLoadout` to every scene's player and raises its tier from session flags (`MudlandsProgress.KnucklesFlag`, `KnucklesIIFlag`, `KnucklesIIIFlag`); tiers II and III show an item card once the fight is over. The final boss level and the melee arena still hand out Knuckles III and Moon Shoes III through their playtest loadout. The Moon Shoes aren't earned anywhere yet. Nothing is sold in a shop.
 
 All numbers are provisional: they haven't been playtested.
 
@@ -19,7 +28,7 @@ All numbers are provisional: they haven't been playtested.
 | **Q** | Cycles laser → scanner → fists → laser (once the laser is found). Without the scanner, Q swaps laser and fists. |
 | **Left click** | Punch combo: jab, cross, then a heavy hook that shoves and jolts small enemies. |
 | **Right click** | Magnet pull (Knuckles II+). |
-| **V** | Finisher (Knuckles III). Rebindable as "Finisher (knuckles)". No gamepad button yet. |
+| **Left + right click together** | **Smash** (Knuckles I+): a ground smash, or an air slam in mid-air (Knuckles II+). Works on a gamepad too (both attack buttons). |
 | **Space in mid-air** | Double jump (Moon Shoes III), in any hand. |
 
 When the fists are up, both hands come up in a boxer's guard. The guard pumps when you sprint. The melee HUD lays its own panel over the status bar's hand section, saying **FISTS** (or **GAUSS KNUCKLES**). It shows what the knuckles can do now, and the magnet pull's recharge on the bar. The crosshair flashes when a punch lands.
@@ -30,19 +39,21 @@ Brass dusters with a gauss coil on the back of the hand, in the mining laser's s
 
 | Tier | Unlocks | Punches | Speed with fists up |
 | --- | --- | --- | --- |
-| I | **Magnet lunge.** Punching an enemy in your sights up to 9 m away flings you onto it, so you bounce from enemy to enemy. | +35% | +8% |
-| II | **Overcharge marks, chain lightning and the magnet pull.** See below. | +55% | +12% |
-| III | **Finishers.** See below. | +75% | +16% |
+| I | **Magnet lunge** and the **ground smash.** Punching an enemy in your sights up to 9 m away flings you onto it, so you bounce from enemy to enemy. | +35% | +8% |
+| II | **Overcharge marks, chain lightning, the magnet pull** and the **air slam.** See below. | +55% | +12% |
+| III | **Bigger smashes** that throw chain lightning and set off every overcharge mark in reach (the old finisher's payoff). | +75% | +16% |
 
-Both scenes give tier III. The arena's 7 key steps through the tiers.
+With knuckles on, every melee hit also **heals** (see Life steal).
+
+The finale and the arena give tier III. The arena's 7 key steps through the tiers.
 
 **Bare fists** (no knuckles) punch for 9 / 9 / 16, with no tricks.
 
 ### Spreading effects (Adam's wording)
 
 - **Overcharge marks:** knuckle punches put an overcharge mark (a crackling cyan ring) on enemies. It lasts 6 s.
-- **Chain lightning:** melee kills, and punches on marked enemies, throw chain lightning. It jumps to the nearest enemy not hit yet, 3 jumps within 7 m, 14 damage times the knuckles' multiplier, each jump 15% weaker. It briefly jolts small enemies.
-- **Finishers:** they slam a shockwave (45 damage within 5 m, shoving and dazing small enemies), throw chain lightning and set off every overcharge mark nearby. Each mark bursts for 30 within 3.2 m.
+- **Chain lightning:** melee kills, and punches on marked enemies, throw chain lightning (and, at III, every smash). It jumps to the nearest enemy not hit yet, 3 jumps within 7 m, 14 damage times the knuckles' multiplier, each jump 15% weaker. It briefly jolts small enemies.
+- **Smashes (III):** they throw chain lightning and set off every overcharge mark within 1.6 times their radius. Each mark bursts for 30 within 3.2 m. At II, a smash marks every enemy it doesn't kill.
 - **Rage reach:** higher rage gives a bigger radius and more lightning jumps (see Rage).
 
 ### The magnet pull (II)
@@ -56,24 +67,32 @@ The pull has a 2.5 s recharge.
 
 "Small" means up to 200 health and never a mini-boss, boss or the mech.
 
-### Finishers (III)
+### The smash (left and right click together)
 
-- **When:** a small enemy at or below 35% health glows: a spinning white diamond and a flickering ring. "[V] FINISH …" shows under the crosshair when one is in your sights or right next to you.
-- **The move:** V lunges you onto it and both fists slam down. It always kills.
-- **Protection:** you can't be hurt during the finisher.
-- **Robot mini-bosses (11-10):** the final boss's robot copies (Burn-Bot, Witch-Bot, Mecha-Worm, Mecha-Buzzard, and the arena's Robo-Toad) can be finished below a quarter of their health.
-  - V reaches them from up to 11 m, and anywhere roughly ahead, even flying.
-  - The slam is bigger: a 1.5× shockwave, more lightning and an explosion.
-  - They opt in with a `Finishable` component.
-- **Never finished:** Cavendish's mech, and the islands' real bosses and mini-bosses.
+It replaced the V finisher (Adam, 12-05: "they are pretty similar"). The two clicks count as together within 0.15 s; a punch the first click started is cancelled into the smash, and a right click waits that long before pulling. Bare fists can't smash.
+
+| | Ground smash (I+) | Air slam (II+) |
+| --- | --- | --- |
+| **When** | On the ground (or just above it) | In mid-air at least 1.2 m up: a jump, a double jump or off a ledge. You dive straight down. |
+| **Where** | 3.6 m radius, centred 1.4 m ahead | A circle round where you land: 4.5 m radius from a low jump, up to 9 m from 10 m or higher |
+| **Damage at the centre** (half at the edge, times the knuckles' multiplier) | 28 | 38 from the lowest height, up to 110 from 10 m |
+| **Small enemies** | Shoved away and dazed for 1.1 s | Shoved further and dazed for 1.3 to 2.4 s |
+| **Protection** | None | You can't be hurt during the dive |
+| **Recharge** | 2.5 s | 3.5 s after landing |
+| **Show** | A gauss ring, a spark pop, dust and a thud | Three rings, cracks of lightning across the ground, a dust wall, a spark column and, from higher up, an explosion; the camera shakes and the view punches in; the fists stay raised overhead all the way down |
+
+Knuckles III makes both reach 30% further, and rage makes them reach further still. Smash kills count as melee kills for rage (+2). The laser's own jump smash (C in mid-air, Lawson's) is separate and unchanged.
+
+### Life steal
+
+With the knuckles on, a share of the melee damage you deal to enemies heals you: **4% at I, 5% at II, 6% at III**, and **+5% of that per rage stack** (×1.5 at 10 stacks). It counts punches, pounds, smashes and the marks they set off. Chain lightning doesn't count, and bare fists don't heal. (`MeleeLifeSteal`.)
 
 ## Rage
 
 | Rule | Value |
 | --- | --- |
 | Kill (any weapon, the car included) | +1 stack |
-| Melee kill (fists) | +2 |
-| Finisher kill | +3 |
+| Melee kill (fists: punches, pounds, smashes) | +2 |
 | Maximum | 10 stacks |
 | Per stack | +6% damage on **every** hit the player deals (bosses included) and +3% run speed |
 | At 10 stacks | +60% damage, +30% speed; the meter pulses white-hot |
@@ -113,7 +132,7 @@ Both scenes give tier III. The arena's 8 key steps through the tiers.
 
 | Key | Testing tool |
 | --- | --- |
-| 1 / 2 / 3 / 4 | Burn-Bot / Witch-Bot / Mecha-Buzzard / Robo-Toad (the finale's robot mini-bosses at half health; finishable below a quarter) |
+| 1 / 2 / 3 / 4 | Burn-Bot / Witch-Bot / Mecha-Buzzard / Robo-Toad (the finale's robot mini-bosses at half health) |
 | 5 | Boss dummy: 20 000 health, never fights back, shows damage per second, biggest hit and the rage multiplier |
 | 6 | Pause or resume the horde |
 | 7 | Knuckle tier: III → off → I → II → III |
@@ -129,9 +148,10 @@ The panel at the top left lists these.
 
 - `PlayerFists`: the moves, the hand poses and the knuckles on the gloves.
 - `RageMeter` and `RageHud`.
-- `ChainArcs`, `OverchargeMark`, `FinisherGlow` and `GaussFx`: the effects, built from LineRenderers and particles like the laser's.
+- `ChainArcs`, `OverchargeMark` and `GaussFx`: the effects, built from LineRenderers and particles like the laser's.
 - `MeleeTargets`: who counts as an enemy, small or big.
-- `Finishable`: lets a big enemy (the finale's robots) be finished.
+- `MeleeLifeSteal`: the knuckles' healing.
+- `KnuckleUnlock`: bare fists on every player, and the knuckles' tiers from the story (the forge, Clutch, Briarwing).
 - `MeleeGearModels`: the knuckle and shoe models, built in code.
 - `MoonShoesFx`: the double jump's effect.
 - `MeleeLoadout`: switches it all on for the player and holds the knuckle and shoe tiers (added by the two scenes' `FinaleLoadout`).
@@ -157,17 +177,19 @@ The panel at the top left lists these.
 - `PlayerGear`: `Held.Fists` and `AddFists` (the cycle, off unless a scene adds the fists).
 - `FirstPersonHands`: the guard and punch poses (only with the fists up).
 - `MiningLaser.AimOrigin`/`InputActions`, read by the fists.
-- Key bindings: one new line, `finisher` (V).
+- Key bindings: the `finisher` line (V) was removed on 12-05; the attack, charge and swap labels mention the fists.
 
 All of these are additions that do nothing outside the two scenes.
 
-**Checks:** `tools/unity/MeleeSmoke.cs` runs in batch Play mode in the arena. It covers the loadout, Q cycling, each knuckle tier, rage gain, boost, cap and drain, finishers, the double jump, the four robots and the horde.
+**Checks:** `tools/unity/MeleeSmoke.cs` runs in batch Play mode in the arena. It covers the loadout, Q cycling, each knuckle tier, rage gain, boost, cap and drain, the smash (no smash bare, the ground smash, its recharge, no air slam at I, the air slam's height scaling and its protection, marks going off at III), life steal, the double jump, the four robots and the horde. `StageChainSmoke` checks the tier on each island and the Clutch and Briarwing rewards; `FinaleSmoke` smashes a robot.
 
 ## Open questions
 
 - **Balance:** all of the numbers above.
-- **Health from finishers:** should finishers or melee kills give health back, like Doom's glory kills? Not added.
-- **Gamepad:** the finisher has no gamepad button.
+- ~~Health from finishers~~ Settled 12-05: life steal on knuckle damage. ~~Gamepad finisher~~ Gone with the finisher; the smash is both attack buttons.
 - **Story weapons:** the design document calls the laser the sole story weapon and extra weapons a stretch goal. The knuckles are treated as gear for the fists, with Adam's approval.
-- **Jump smash:** should it also work with the fists up? It still needs the laser out.
-- **Rolling it out:** whether, and where, the knuckles and shoes get sold in the rest of the game (shops, the pockets menu, the main HUD).
+- ~~Jump smash with the fists~~ Settled 12-05: the air slam.
+- **Moon Shoes:** not earned anywhere in the story yet (only the finale and the arena give them).
+- **Fists before the laser:** the fists join Q once the laser is found, so the tutorial's first minutes have none. Whether the mechanic should punch from the very start is open.
+- **Rage from the tutorial on:** every player now has the rage meter, so its +6% damage a stack applies to the laser from the start. Watch the early stages' balance.
+- **The pockets menu and the main HUD** still don't list the knuckles' tier (the fists' panel shows it).

@@ -50,6 +50,10 @@ namespace SignalLost.Finale
 
         // Tuned "very hard" (Adam, 11-09: a new player should expect 5+ deaths): it hits hard, its warnings cover big
         // areas, it moves fast, and fire stays on the ground.
+        [Header("Readability (Adam, 12-05: the player was taking too much damage)")]
+        [Tooltip("Every attack's wind-up and warning lasts this much longer, so its telegraph is easier to read and dodge.")]
+        [SerializeField, Range(1f, 2f)] private float windupScale = 1.3f;
+
         [Header("Movement")]
         [SerializeField, Min(0.5f)] private float walkSpeed = 6.5f;
         [SerializeField, Min(4f)] private float preferredRange = 14f;
@@ -583,7 +587,7 @@ namespace SignalLost.Finale
             Quaternion facing = Quaternion.LookRotation(toward.sqrMagnitude > 0.01f ? toward : transform.forward);
             float half = sweepHalfAngle + (Phase - 1) * 10f;
             Telegraph wedge = Paint(Telegraph.Shape.Wedge, origin, facing, new Vector2(sweepRange, half), FinalePalette.FrostWarning);
-            float windup = sweepWindup / Tempo;
+            float windup = sweepWindup * windupScale / Tempo;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 Face(origin + facing * Vector3.forward * 10f, Time.deltaTime, 3f);
@@ -687,7 +691,7 @@ namespace SignalLost.Finale
             if (agent.enabled && NavMesh.Raycast(start, end, out NavMeshHit edge, NavMesh.AllAreas)) end = edge.position;
             length = Flat(end - start);
             Telegraph strip = Paint(Telegraph.Shape.Strip, Ground(start), Quaternion.LookRotation(direction), new Vector2(chargeWidth, length + 2f), FinalePalette.Warning);
-            float windup = chargeWindup / Tempo;
+            float windup = chargeWindup * windupScale / Tempo;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 Face(end, Time.deltaTime, 6f);
@@ -748,7 +752,7 @@ namespace SignalLost.Finale
             AttackName = "Stomp";
             Vector3 centre = Ground(transform.position + transform.forward * 1.5f);
             Telegraph disc = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(stompRadius, 0f), FinalePalette.Warning);
-            float windup = stompWindup / Tempo;
+            float windup = stompWindup * windupScale / Tempo;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 disc.Progress = t / windup;
@@ -787,7 +791,7 @@ namespace SignalLost.Finale
             Transform target = PickTarget(true);
             Vector3 land = ClampArena(Ground(Lead(target, 0.45f)));
             Telegraph ring = Paint(Telegraph.Shape.Disc, land, Quaternion.identity, new Vector2(lungeRadius, 0f), FinalePalette.Warning);
-            float windup = lungeWindup / Tempo;
+            float windup = lungeWindup * windupScale / Tempo;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 if (t < windup * 0.65f)
@@ -854,12 +858,12 @@ namespace SignalLost.Finale
             Transform target = PickTarget(true);
             for (int i = 0; i < repairVolleyMissiles; i++)
             {
-                Vector3 spot = i == 0 ? Lead(target, barrageWarning * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
+                Vector3 spot = i == 0 ? Lead(target, barrageWarning * windupScale * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
                 Transform pod = i % 2 == 0 ? Rig.ShoulderL : Rig.ShoulderR;
-                StartCoroutine(Missile(pod.position + Vector3.up * 1.6f, ClampArena(Ground(spot)), barrageWarning * 1.2f));
+                StartCoroutine(Missile(pod.position + Vector3.up * 1.6f, ClampArena(Ground(spot)), barrageWarning * windupScale * 1.2f));
                 yield return new WaitForSeconds(0.12f);
             }
-            yield return new WaitForSeconds(barrageWarning * 1.2f);
+            yield return new WaitForSeconds(barrageWarning * windupScale * 1.2f);
         }
 
         // Welding sparks and blue-white flashes from the arms working on its own chest.
@@ -887,10 +891,10 @@ namespace SignalLost.Finale
                 crouch = 0.3f;
                 for (int i = 0; i < barrageMissiles; i++)
                 {
-                    Vector3 spot = i == 0 ? Lead(target, barrageWarning * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
+                    Vector3 spot = i == 0 ? Lead(target, barrageWarning * windupScale * 0.6f) : target.position + Flat3(Random.insideUnitSphere) * barrageSpread;
                     spot = ClampArena(Ground(spot));
                     Transform pod = i % 2 == 0 ? Rig.ShoulderL : Rig.ShoulderR;
-                    StartCoroutine(Missile(pod.position + Vector3.up * 1.6f - transform.forward * 0.8f, spot, barrageWarning / Mathf.Lerp(1f, Tempo, 0.5f)));
+                    StartCoroutine(Missile(pod.position + Vector3.up * 1.6f - transform.forward * 0.8f, spot, barrageWarning * windupScale / Mathf.Lerp(1f, Tempo, 0.5f)));
                     ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, pod.position + Vector3.up * 1.5f, Vector3.up, 6, 0.8f, 3f);
                     yield return new WaitForSeconds(0.08f);
                 }
@@ -948,7 +952,7 @@ namespace SignalLost.Finale
             AttackName = "Coolant tidal wave";
             Vector3 centre = Ground(transform.position);
             Telegraph warning = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(6f, 0f), FinalePalette.FrostWarning);
-            float windup = waveWindup / Tempo;
+            float windup = waveWindup * windupScale / Tempo;
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
                 warning.Progress = t / windup;
@@ -1047,11 +1051,12 @@ namespace SignalLost.Finale
             {
                 Vector3 centre = Ground(transform.position + transform.forward * 2f);
                 Telegraph disc = Paint(Telegraph.Shape.Disc, centre, Quaternion.identity, new Vector2(slamRadius, 0f), FinalePalette.Warning);
-                for (float t = 0f; t < 0.55f; t += Time.deltaTime)
+                float slamWindup = 0.55f * windupScale;
+                for (float t = 0f; t < slamWindup; t += Time.deltaTime)
                 {
-                    disc.Progress = t / 0.55f;
+                    disc.Progress = t / slamWindup;
                     crouch = 0.5f;
-                    liftR = t / 0.55f;
+                    liftR = t / slamWindup;
                     yield return null;
                 }
                 Unpaint(disc);
@@ -1077,9 +1082,10 @@ namespace SignalLost.Finale
             Vector3 end = ClampArena(start + direction * napalmLength);
             float length = Flat(end - start);
             Telegraph strip = Paint(Telegraph.Shape.Strip, Ground(start), Quaternion.LookRotation(direction), new Vector2(napalmWidth, length), FinalePalette.Warning);
-            for (float t = 0f; t < 1.3f / Tempo; t += Time.deltaTime)
+            float napalmWindup = 1.3f * windupScale / Tempo;
+            for (float t = 0f; t < napalmWindup; t += Time.deltaTime)
             {
-                strip.Progress = t * Tempo / 1.3f;
+                strip.Progress = t / napalmWindup;
                 Face(end, Time.deltaTime, 6f);
                 crouch = 1f;
                 thrusterHeat = 0.8f;

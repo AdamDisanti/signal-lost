@@ -326,12 +326,12 @@ namespace SignalLost.Story
         {
             if (stage != Stage.Knuckles) return;
             var pockets = PlayerInventory.Current;
-            if (pockets != null && !pockets.HasKeyItem(KeyItems.GaussKnuckles)) pockets.AddKeyItem(KeyItems.GaussKnuckles); // KnuckleUnlock adds the fists
+            if (pockets != null && !pockets.HasKeyItem(KeyItems.GaussKnuckles)) pockets.AddKeyItem(KeyItems.GaussKnuckles); // KnuckleUnlock raises the fists to Knuckles I
             GameplayOverlay.Instance.ShowItemCard("Gaussian Brass Knuckles",
-                "Brass dusters with a gauss coil on the back of the hand.\n" +
+                "Brass dusters with a gauss coil on the back of the hand: your fists hit harder, and every melee hit heals a little.\n" +
                 $"<b>{SignalLost.Core.KeyBindings.Hint("swap")}</b>  cycle laser, scanner and fists.\n" +
-                "<b>Left click</b>  punch: jab, cross, then a heavy hook.\n" +
-                "Punch an enemy in your sights up to 9 m away and the coil flings you onto it.",
+                "Punch an enemy in your sights up to 9 m away and the coil flings you onto it.\n" +
+                $"<b>{SignalLost.Core.KeyBindings.Hint("attack")} + {SignalLost.Core.KeyBindings.Hint("charge")}</b>  ground smash: hits everything around you.",
                 new Color(0.45f, 0.9f, 1f), "NEW GEAR: KNUCKLES");
             foreach (PunchPost post in posts) if (post != null) post.Armed = true;
             UpdatePosts();

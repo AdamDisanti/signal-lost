@@ -27,6 +27,10 @@ namespace SignalLost.Mudlands
         /// keeps them on every later stage of the session, as <see cref="PermitFlag"/> does for the car.
         /// </summary>
         public const string KnucklesFlag = "knuckles";
+        /// <summary>Knuckles II, earned by beating Clutch McCheddar in the Mudlands (Adam, 12-05).</summary>
+        public const string KnucklesIIFlag = "knuckles2";
+        /// <summary>Knuckles III, earned by beating Briarwing early in the Desert Dunes (Adam, 12-05).</summary>
+        public const string KnucklesIIIFlag = "knuckles3";
 
         private static readonly HashSet<string> Flags = new HashSet<string>();
 

@@ -14,7 +14,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Batch Play-mode check of the melee update (docs/melee-rage.md) in the melee arena: the loadout, Q cycling to the
-// fists, punches and each knuckle tier (lunge; marks, chain lightning and the magnet pull; finishers), rage stacks and
+// fists, punches and each knuckle tier (lunge; marks, chain lightning and the magnet pull), the smash (ground smash, air
+// slam by height, marks going off) and the knuckles' life steal, rage stacks and
 // the damage they add, the Moon Shoes' double jump, the robot mini-bosses and the horde. Copy into an Editor folder of a
 // disposable project copy:
 //   Unity -batchmode -projectPath <temp-project> -executeMethod MeleeSmoke.Start -logFile <log>
@@ -224,38 +225,101 @@ public static class MeleeSmoke
         Check(rage.Stacks == RageMeter.MaxStacks - 1, $"With no kills for {RageMeter.HoldSeconds:0} s the stacks start draining ({rage.Stacks}).");
         UnityEngine.Object.Destroy(dummy);
 
-        // ---------- Knuckles III: finishers ----------
+        // ---------- The smash: left and right click together (it replaced the finisher, 12-05) ----------
+        var steal = life.GetComponent<MeleeLifeSteal>();
+        Check(steal != null, "The loadout adds the knuckles' life steal.");
+        bool lastAir = false;
+        float lastHeight = -1f;
+        int lastHurt = -1;
+        fists.Smashed += (air, height, hurt) => { lastAir = air; lastHeight = height; lastHurt = hurt; };
+
+        arena.SetKnuckleLimit(0);
+        yield return 0.3f;
+        Check(!fists.TrySmash(), "Bare fists can't smash.");
+
+        arena.SetKnuckleLimit(1);
+        rage.ResetStacks();
+        yield return 1f;
+        Health s1 = Spawn("HermitCrab", 2.2f, 1.2f);
+        Health s2 = Spawn("HermitCrab", 2.6f, -1.4f);
+        Health s3 = Spawn("HermitCrab", 10f, 0f);
+        yield return 0.3f;
+        Hold(s1, s2, s3);
+        life.Health.Invulnerable = false;
+        life.Health.TakeDamage(60f);
+        life.Health.Invulnerable = true;
+        float hurtHp = life.Health.Current;
+        float h1 = s1.Current, h2 = s2.Current, h3 = s3.Current;
+        Check(fists.TrySmash() && fists.IsSmashing && !fists.IsDiving, "Knuckles I: left and right click together smash the ground.");
+        yield return 0.3f;
+        yield return Capture("GroundSmash");
+        yield return Settle();
+        Check(!lastAir && lastHurt >= 2 && (s1.Current < h1 || s1.IsDead) && (s2.Current < h2 || s2.IsDead) && Near(s3.Current, h3),
+            $"The ground smash hurts everything around the player ({lastHurt} hit) and nothing 10 m off.");
+        Check(life.Health.Current > hurtHp && steal.Healed > 0f,
+            $"Melee damage with the knuckles heals: +{life.Health.Current - hurtHp:0.#} health (rate {steal.Rate:P1} at tier I, {rage.Stacks} rage).");
+        Check(!fists.TrySmash() && fists.SmashCooldownRemaining > 0f, $"It needs {fists.SmashCooldownRemaining:0.0} s to recharge.");
+        SetPrivate(fists, "smashReadyAt", 0f);
+        Lift(4f);
+        yield return 0.05f;
+        Check(!fists.TrySmash(), "Knuckles I has no air slam.");
+        yield return 1.5f;
+        foreach (Health h in new[] { s1, s2, s3 }) Kill(h);
+
+        // Knuckles II: the air slam, harder from higher up, and no damage taken on the way down.
+        arena.SetKnuckleLimit(2);
+        rage.ResetStacks();
+        yield return 0.5f;
+        float[] slamDamage = new float[2];
+        float[] slamHeights = { 2.2f, 9f };
+        for (int k = 0; k < 2; k++)
+        {
+            SetPrivate(fists, "smashReadyAt", 0f);
+            Health dummyTarget = Dummy(2f);
+            yield return 0.2f;
+            float before = dummyTarget.Current;
+            Lift(slamHeights[k]);
+            yield return 0.05f;
+            life.Health.Invulnerable = false;
+            Check(fists.TrySmash() && fists.IsDiving, $"Knuckles II: smashing {slamHeights[k]:0} m up dives into an air slam.");
+            Check(life.Health.Invulnerable, "The player can't be hurt during the dive.");
+            if (k == 1) { yield return 0.15f; yield return Capture("AirSlamDive"); }
+            for (float t = 0f; t < 4f && fists.IsDiving; t += 0.02f) yield return 0.02f;
+            if (k == 1) yield return Capture("AirSlam");
+            yield return Settle();
+            Check(lastAir && lastHeight > slamHeights[k] * 0.7f, $"It lands from {lastHeight:0.0} m.");
+            Check(!life.Health.Invulnerable, "Afterwards the player can be hurt again.");
+            life.Health.Invulnerable = true;
+            slamDamage[k] = before - dummyTarget.Current;
+            OverchargeMark.Consume(dummyTarget);
+            UnityEngine.Object.Destroy(dummyTarget.gameObject);
+            yield return 0.3f;
+        }
+        Check(slamDamage[0] > 0f && slamDamage[1] > slamDamage[0] * 1.5f,
+            $"A slam from higher up hits harder ({slamDamage[0]:0} from {slamHeights[0]:0} m, {slamDamage[1]:0} from {slamHeights[1]:0} m).");
+
+        // Knuckles III: the smash reaches further and sets off every overcharge mark in reach (the finisher's old payoff).
         arena.SetKnuckleLimit(3);
         rage.ResetStacks();
         yield return 0.5f;
-        Health e = Spawn("HermitCrab", 3f);
-        Health f = Spawn("HermitCrab", 5f, 2f);
-        Health g = Spawn("HermitCrab", 5.5f, -2.5f);
+        SetPrivate(fists, "smashReadyAt", 0f);
+        Health e = Spawn("HermitCrab", 2f);
+        Health f = Spawn("HermitCrab", 5.5f, 3f);
+        Health g = Spawn("HermitCrab", 6f, -3.5f);
         yield return 0.3f;
         Hold(e, f, g);
-        Check(!fists.CanFinish(e), "A healthy enemy can't be finished.");
-        e.TakeDamage(e.Max * 0.7f);
         OverchargeMark.Apply(f);
         OverchargeMark.Apply(g);
-        yield return 0.4f;
-        Check(fists.CanFinish(e) && fists.FinisherTarget() == e, "Below 35% health it can be finished, and V would go for it.");
-        Check(e.GetComponent<FinisherGlow>() != null && RageHud.FinisherPrompt.Contains("FINISH"), "It glows, and the finisher prompt shows under the crosshair.");
-        yield return CaptureFrom("FinisherGlow", life.transform.position + Vector3.up * 2.5f - life.transform.forward * 3f, e.transform.position);
-        life.Health.Invulnerable = false;
+        e.TakeDamage(e.Current - 1f); // nearly dead (from nothing, so only the smash can take the kill)
         float hf = f.Current, hg = g.Current;
-        Invoke(fists, "TryFinisher");
-        yield return 0.1f;
-        Check(life.Health.Invulnerable && fists.IsFinishing, "The finisher starts, and the player can't be hurt during it.");
+        Check(fists.TrySmash(), "Knuckles III: ground smash.");
         yield return 0.3f;
-        yield return Capture("Finisher");
+        yield return Capture("SmashMarks");
         yield return Settle();
-        Check(e.IsDead, "The finisher kills its target.");
-        Check(rage.Stacks >= 3, $"A finisher kill gives 3 rage stacks ({rage.Stacks} with the shockwave's).");
         Check(!OverchargeMark.Has(f) && !OverchargeMark.Has(g) && (f.Current < hf || f.IsDead) && (g.Current < hg || g.IsDead),
-            $"The shockwave and the marks going off hurt the enemies around ({hf - f.Current:0}, {hg - g.Current:0}).");
-        Check(!life.Health.Invulnerable && !fists.IsFinishing, "Afterwards the player can be hurt again.");
-        life.Health.Invulnerable = true;
-        foreach (Health h in new[] { f, g }) Kill(h);
+            $"...sets off the overcharge marks around it ({hf - f.Current:0}, {hg - g.Current:0}).");
+        Check(e.IsDead && rage.Stacks >= 2, $"Smash kills count as melee kills ({rage.Stacks} rage).");
+        foreach (Health h in new[] { e, f, g }) Kill(h);
 
         // ---------- Moon Shoes: the directional double jump ----------
         Teleport(arena.transform.position + new Vector3(0f, 0f, -10f));
@@ -285,22 +349,8 @@ public static class MeleeSmoke
         }
         yield return 3f;
         Health witch = arena.Extras.Select(x => x != null ? x.GetComponent<Health>() : null).FirstOrDefault(h => h != null && h.name == "Witch-Bot");
-        Check(witch != null && !witch.IsDead && !fists.CanFinish(witch), "Robot mini-bosses fight, and can't be finished while healthy.");
+        Check(witch != null && !witch.IsDead, "Robot mini-bosses fight.");
         yield return CaptureFrom("Robots", life.transform.position + Vector3.up * 5f - life.transform.forward * 7f, witch.transform.position);
-        witch.TakeDamage(witch.Current - witch.Max * 0.2f);
-        Teleport(witch.transform.position + Flat(life.transform.position - witch.transform.position).normalized * 7f);
-        Face(witch.transform.position);
-        yield return 0.3f;
-        Face(witch.transform.position);
-        Check(fists.CanFinish(witch), $"Below a quarter of its health a robot mini-boss can be finished ({witch.Current:0} / {witch.Max:0}).");
-        Health aimed = fists.FinisherTarget();
-        Check(aimed == witch, $"...from further off than a critter ({Flat(witch.transform.position - life.transform.position).magnitude:0.0} m; V picks {(aimed != null ? aimed.name : "nothing")}).");
-        rage.ResetStacks();
-        Invoke(fists, "TryFinisher");
-        yield return 0.25f;
-        yield return Capture("RobotFinisher");
-        yield return Settle();
-        Check(witch.IsDead && rage.Stacks >= 3, $"V lunges in and finishes it with a bigger slam ({rage.Stacks} rage).");
         arena.ClearArena();
         yield return 0.5f;
 
@@ -403,6 +453,15 @@ public static class MeleeSmoke
         body.enabled = false;
         if (Physics.Raycast(point + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 80f, ~0, QueryTriggerInteraction.Ignore)) point = hit.point;
         life.transform.position = point + Vector3.up * 0.1f;
+        body.enabled = true;
+    }
+
+    // Up into the air above where the player stands (for the air slam).
+    private static void Lift(float metres)
+    {
+        var body = life.GetComponent<CharacterController>();
+        body.enabled = false;
+        life.transform.position += Vector3.up * metres;
         body.enabled = true;
     }
 
