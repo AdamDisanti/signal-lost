@@ -62,6 +62,7 @@ Right click on an enemy in your sights within 20 m:
 
 - **Small enemy:** yanked to you and pounded (30 damage times the multiplier, a mark or lightning).
 - **Big enemy or boss:** pulls you to it instead, then the pound.
+- **The final boss's mech with 8+ rage:** starts the [boss combo](#the-boss-combo-12-05) instead (it reaches 45 m).
 
 The pull has a 2.5 s recharge.
 
@@ -86,6 +87,20 @@ Knuckles III makes both reach 30% further, and rage makes them reach further sti
 ### Life steal
 
 With the knuckles on, a share of the melee damage you deal to enemies heals you: **4% at I, 5% at II, 6% at III**, and **+5% of that per rage stack** (×1.5 at 10 stacks). It counts punches, pounds, smashes and the marks they set off. Chain lightning doesn't count, and bare fists don't heal. (`MeleeLifeSteal`.)
+
+### The boss combo (12-05)
+
+Adam: "when the player tries to combo a boss, they stay magnetized to the boss and can continuously punch it while climbing higher and higher onto the boss doing combo damage." It needs the magnet pull (Knuckles II) and at least **8 of 10 rage**.
+
+1. **Ready:** within 70 m of the mech, a prompt under the crosshair shows "RAGE x / 8", then "BOSS COMBO READY" with the key to press (and to swap to the fists if the laser is out).
+2. **The pull:** aim at the mech (or within 9° of it, up to 45 m) and right click. The magnet carries the player onto its shin ("MAGNET LOCK").
+3. **The climb:** "BOSS COMBO n / 10". Each left click punches and climbs higher: up the shin and thigh, over the hips, the abs and the reactor doors, to the collar under the canopy, face to face with Cavendish. A bar shows the grip. Go 1.8 s without a punch and the player loses their grip and drops off, keeping their rage.
+4. **The slam:** after ten punches, "SLAM! Hold left + right click together". Holding both for 0.35 s (within 3.5 s) detonates a gauss blast on the mech and throws the player off, diving into an air slam on landing.
+5. **After:** "COMBO SLAM! n damage". The slam spends all the rage, so the next combo has to be earned again. The mech kneels, stunned, for 3 s.
+
+- **Damage:** each punch does 12 × the punch multiplier, +8% per punch; the slam does 150 × the multiplier. Rage boosts both like any melee damage. With Knuckles III and full rage, a combo did 877 in testing (15% of the mech).
+- **Safety (Adam's choice):** the player can't be hurt from the pull until they land. The mech stops attacking and claws at its chest while they climb.
+- **Any boss can opt in** through `IBossClimb` (`Scripts/Melee/IBossClimb.cs`): its health, its name, whether it can be climbed now, and where the climb goes. The mech is the only one so far.
 
 ## Rage
 
@@ -155,6 +170,7 @@ The panel at the top left lists these.
 - `MeleeGearModels`: the knuckle and shoe models, built in code.
 - `MoonShoesFx`: the double jump's effect.
 - `MeleeLoadout`: switches it all on for the player and holds the knuckle and shoe tiers (added by the two scenes' `FinaleLoadout`).
+- `BossCombo`, `BossComboHud` and `IBossClimb`: the boss combo and its prompts. `PlayerFists` routes the buttons to it while the player is on a boss; `RageMeter.KeepUp` holds the rage meanwhile; `FirstPersonController.Hold`/`Release` pin the player and let them go with a push.
 - Arena only: `MeleeArena`, `ArenaBossDummy` and `DamageNumbers`.
 
 `MeleeLoadout` adds the fists, rage and the shoe effect at runtime, and only those two scenes add it, so no shared scene or prefab changed.
@@ -181,7 +197,7 @@ The panel at the top left lists these.
 
 All of these are additions that do nothing outside the two scenes.
 
-**Checks:** `tools/unity/MeleeSmoke.cs` runs in batch Play mode in the arena. It covers the loadout, Q cycling, each knuckle tier, rage gain, boost, cap and drain, the smash (no smash bare, the ground smash, its recharge, no air slam at I, the air slam's height scaling and its protection, marks going off at III), life steal, the double jump, the four robots and the horde. `StageChainSmoke` checks the tier on each island and the Clutch and Briarwing rewards; `FinaleSmoke` smashes a robot.
+**Checks:** `tools/unity/MeleeSmoke.cs` runs in batch Play mode in the arena. It covers the loadout, Q cycling, each knuckle tier, rage gain, boost, cap and drain, the smash (no smash bare, the ground smash, its recharge, no air slam at I, the air slam's height scaling and its protection, marks going off at III), life steal, the double jump, the four robots and the horde. `StageChainSmoke` checks the tier on each island and the Clutch and Briarwing rewards; `FinaleSmoke` smashes a robot and runs a whole boss combo on the mech.
 
 ## Open questions
 

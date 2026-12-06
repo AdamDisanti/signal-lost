@@ -9,7 +9,7 @@ namespace SignalLost.Melee
     /// story earns them: I in the Crystal Caves, II from Clutch, III from Briarwing). The final boss level and the melee
     /// test arena raise both tiers to III through their playtest loadout (<see cref="SignalLost.Finale.FinaleLoadout"/>).
     /// It adds the fists to the Q cycle (<see cref="PlayerGear.AddFists"/>), the rage meter, the knuckles' life steal
-    /// (<see cref="MeleeLifeSteal"/>) and the double jump's effect. The knuckles and Moon Shoes aren't sold in any shop,
+    /// (<see cref="MeleeLifeSteal"/>), the boss combo (<see cref="BossCombo"/>) and the double jump's effect. The knuckles and Moon Shoes aren't sold in any shop,
     /// so the tiers' numbers live here instead of in the upgrade catalog. The arena's testing keys change the tiers.
     /// </summary>
     [DisallowMultipleComponent]
@@ -62,6 +62,7 @@ namespace SignalLost.Melee
             if (fists == null) fists = gameObject.AddComponent<PlayerFists>();
             if (GetComponent<RageMeter>() == null) gameObject.AddComponent<RageMeter>();
             if (GetComponent<MeleeLifeSteal>() == null) gameObject.AddComponent<MeleeLifeSteal>();
+            if (GetComponent<BossCombo>() == null) gameObject.AddComponent<BossCombo>();
             if (movement != null && GetComponent<MoonShoesFx>() == null) gameObject.AddComponent<MoonShoesFx>();
             gear.AddFists(fists);
             Apply();

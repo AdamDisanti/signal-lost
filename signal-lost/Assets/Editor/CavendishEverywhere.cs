@@ -237,7 +237,7 @@ namespace SignalLost.Editor
                 {
                     var holder = new GameObject("Mech preview");
                     holder.transform.position = mech.transform.position + Vector3.right * 40f;
-                    MechRig rig = MechModel.Build(holder.transform, prefab);
+                    MechRig rig = MechModel.Build(holder.transform, AssetDatabase.LoadAssetAtPath<GameObject>(CavendishMechImport.ModelPath), prefab);
                     Physics.SyncTransforms();
                     if (rig.Cockpit != null)
                     {

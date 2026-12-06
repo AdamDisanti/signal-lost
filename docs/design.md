@@ -799,3 +799,25 @@ Adam's decisions, before more final-boss tweaks. Details in [melee rage](melee-r
 - **My calls:** the two clicks count as together within 0.15 s (a punch from the first click is cancelled into the smash; a right click waits that long before pulling); bare fists can't smash; Knuckles I can't air slam; chain lightning doesn't heal; the robots' damage (70%) is unchanged; the fists still need the laser found first.
 - **Found while testing:** `tools/unity/CrystalCavesStorySmoke.cs` fails on main too ("Expected the homecoming, got FinaleLoot"): it never picks up the Cave Axolotl's gill frond, which the story has also needed since 11-20. Not changed here.
 
+## Boss overhaul (12-05)
+
+Adam's request after the combat refinement: a new Blender model for Cavendish's mech, a game-wide laser change, a boss combo for melee, more fodder, and an easier boss. Details in [final boss](final-boss.md#the-boss-overhaul-12-05) and [melee rage](melee-rage.md#the-boss-combo-12-05).
+
+- **Adam's answers to the questions before building:**
+  - The climb is safe and the slam spends the rage; 10 punches.
+  - Bolts fly until they hit, and the mech gets full-body hitboxes.
+  - Spark Ticks are rare, with at most 2 alive.
+  - A glass canopy in the head; the chest reactor is the weak point and fires the laser.
+  - Trim to six attacks.
+  - Hard but fair, about 2–3 deaths for a new player.
+  - Commit the combat refinement first, then build this on its own branch.
+- **The model:** about 20.5 m, Pacific Rim meets a Decepticon, made by a Blender script (`tools/blender/cavendish_mech.py`) through the Blender MCP set up for it (telemetry and all asset/AI-generation integrations off, so nothing third-party comes in). Rigid parts on pivots, animated in code like the other bosses.
+- **The laser:** bolts fly until they hit something (1000 m safety cap). Adam: "If this is a problem later, I'll tweak range again." The scanner's and the aim's ranges follow it.
+- **My calls:**
+  - The freezing sweep became the chest laser (the coolant identity stays with the tidal wave), and its ice became short-lived scorch fire.
+  - Phase 3 has no new attack now that the napalm is cut. Instead it gets a third rocket volley and the double wave.
+  - The combo needs Knuckles II (the magnet pull), opens at 45 m, and the mech is stunned for 3 s after the slam.
+  - The horde comes every 3.5 s, up to 10.
+  - The prefab and scenes still store the old 30 m `shotRange`, which is now ignored.
+- **Ambiguity recorded:** the request said "above 75% rage stacks"; with 10 stacks that is read as 8 or more (7.5 rounded up). The HUD says "RAGE x / 8".
+

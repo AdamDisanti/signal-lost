@@ -94,6 +94,13 @@ public static class FinaleSmoke
         encounter.SkipIntro();
         yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting, 5f, "The mech stands up and the fight begins.");
         life.Health.Invulnerable = true;
+        {
+            Transform m = mech.transform;
+            yield return CaptureFrom("Mech_Front", m.position + m.forward * 34f + m.right * 6f + Vector3.up * 5f, m.position + Vector3.up * 10f);
+            yield return CaptureFrom("Mech_Back", m.position - m.forward * 28f + m.right * 14f + Vector3.up * 9f, m.position + Vector3.up * 11f);
+            Vector3 c = mech.Rig.Cockpit.position;
+            yield return CaptureFrom("Mech_Cockpit", c + m.forward * 6f + m.right * 2f + Vector3.up * 1.2f, c + Vector3.up * 0.8f + m.forward * 0.8f);
+        }
 
         // ---------- The scrap magnet (phase 2's, checked first while the arena is still clear) ----------
         Teleport(life, mech.transform.position + mech.transform.forward * 18f);
@@ -110,13 +117,112 @@ public static class FinaleSmoke
 
         // ---------- Phase 1: each attack, aimed at a player standing still ----------
         // (The player can only be hurt while an attack is being measured, so the robots can't end the test early.)
-        foreach (string attack in new[] { "Thruster lunge", "Rocket barrage", "Freezing sweep", "Thruster charge" })
+        foreach (string attack in new[] { "Rocket barrage", "Chest laser", "Thruster charge" })
             yield return Attack(mech, life, attack, view);
-        Check(UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length >= 8,
+        Check(UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length >= 6,
             $"Fire stays on the field ({UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length} patches burning).");
+
+        // ---------- The new mech (12-05): model, pacing, hitboxes ----------
+        Bounds body = RenderBounds(mech.Rig.Hips.parent);
+        Check(body.size.y > 18f && body.size.y < 23f, $"The Blender mech stands {body.size.y:0.0} m tall (the old one was 15.5 m).");
+        Check(mech.Rig.Pilot != null && mech.Rig.Pilot.GetComponentInChildren<Renderer>() != null && mech.Rig.Pilot.position.y > 16f, "Cavendish stands in the canopy in the mech's head.");
+        float[] tempos = Private<float[]>(mech, "tempo");
+        Check(Private<float>(mech, "windupScale") >= 1.7f && Private<float>(mech, "cooldownScale") >= 1.7f && Private<float>(mech, "attackGap") >= 4f && tempos[2] <= 1.25f,
+            $"Hard-but-fair pacing: wind-ups x{Private<float>(mech, "windupScale")}, cooldowns x{Private<float>(mech, "cooldownScale")}, a {Private<float>(mech, "attackGap")} s breather, tempo {string.Join("/", tempos)}.");
+        Check(MiningLaser.MaxShotRange >= 500f, $"Laser bolts fly until they hit something (safety cap {MiningLaser.MaxShotRange:0} m).");
+        Physics.SyncTransforms();
+        var parts = new (string name, Transform on, Vector3 at)[]
+        {
+            ("head", mech.Rig.Cockpit, new Vector3(0f, 1.3f, 0f)), ("left forearm", mech.Rig.ElbowL, new Vector3(0f, -2f, 0f)),
+            ("right forearm", mech.Rig.ElbowR, new Vector3(0f, -2f, 0f)), ("left pauldron", mech.Rig.ShoulderL, new Vector3(-1.4f, 1.2f, 0f)),
+            ("right shoulder pod", mech.Rig.PodR, Vector3.zero), ("left thigh", mech.Rig.LegL, new Vector3(0f, -2f, 0f)),
+            ("right shin", mech.Rig.KneeR, new Vector3(0f, -2f, 0f)), ("reactor", mech.Rig.Reactor, Vector3.zero), ("left foot", mech.Rig.FootL, new Vector3(0f, -0.8f, 1.5f)),
+        };
+        var missed = new List<string>();
+        Vector3 shooter = mech.transform.position + mech.transform.forward * 30f + Vector3.up * 9f;
+        foreach (var part in parts)
+        {
+            Vector3 aim = part.on.TransformPoint(part.at);
+            RaycastHit[] rays = Physics.RaycastAll(shooter, (aim - shooter).normalized, 80f, ~0, QueryTriggerInteraction.Ignore);
+            Array.Sort(rays, (a, b) => a.distance.CompareTo(b.distance));
+            RaycastHit nearest = rays.FirstOrDefault(r => !(r.collider is CharacterController));
+            if (nearest.collider == null || !nearest.collider.transform.IsChildOf(mech.transform) || nearest.collider.GetComponentInParent<Health>() == null) missed.Add(part.name + (nearest.collider != null ? " (hit " + nearest.collider.name + ")" : ""));
+        }
+        Check(missed.Count == 0, missed.Count == 0 ? $"Shots at the head, arms, pauldrons, pods, thighs, shins, feet and reactor all hit the mech ({parts.Length} parts)." : "Shots that miss the mech's hitboxes: " + string.Join(", ", missed));
+
+        // ---------- The boss combo ----------
+        yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
+        var combo = life.GetComponent<SignalLost.Melee.BossCombo>();
+        var rageMeter = life.GetComponent<SignalLost.Melee.RageMeter>();
+        var knuckles = life.GetComponent<SignalLost.Melee.PlayerFists>();
+        Teleport(life, mech.transform.position + mech.transform.forward * 14f);
+        life.GetComponent<PlayerGear>().SetFistsOut(true);
+        rageMeter.ResetStacks();
+        rageMeter.Add(7);
+        yield return 0.3f;
+        Check(!combo.Ready, $"At 7 of 10 rage there's no boss combo yet (it takes {combo.RageNeeded}).");
+        rageMeter.Add(3);
+        Check(combo.Ready, $"With the knuckles (tier {knuckles.KnuckleTier}) and {rageMeter.Stacks} rage, a boss combo is ready.");
+        Vector3 lookAt = mech.ClimbCentre - view.transform.position;
+        life.transform.rotation = Quaternion.LookRotation(new Vector3(lookAt.x, 0f, lookAt.z));
+        for (Transform t = view.transform; t != null && t != life.transform; t = t.parent) t.localRotation = Quaternion.identity;
+        view.transform.rotation = Quaternion.LookRotation(mech.ClimbCentre - view.transform.position);
+        Physics.SyncTransforms();
+        float mechBefore = mech.Health.Current, groundY = life.transform.position.y;
+        life.Health.Invulnerable = false; // as in play
+        bool pulled = combo.TryStart();
+        if (!pulled) pulled = combo.Begin(mech) && false;
+        Check(pulled, "Aiming the magnet pull (right click) at the mech starts the combo.");
+        yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.Climbing, 3f, "The pull carries the player onto the mech.");
+        float startY = life.transform.position.y;
+        Check(mech.Climbed && string.IsNullOrEmpty(mech.AttackName), "The mech stops attacking and struggles while the player is on it.");
+        float safeHp = life.Health.Current;
+        life.Health.TakeDamage(25f, mech.gameObject);
+        Check(Mathf.Approximately(life.Health.Current, safeHp), "The player can't be hurt while climbing.");
+        float halfwayY = startY;
+        for (int i = 0; i < 60 && combo.Current == SignalLost.Melee.BossCombo.Step.Climbing; i++)
+        {
+            combo.Drive(true, false, false);
+            if (combo.Punches == 5) halfwayY = life.transform.position.y;
+            yield return 0.25f;
+        }
+        yield return 0.6f;
+        float topY = life.transform.position.y;
+        Check(combo.Current == SignalLost.Melee.BossCombo.Step.SlamReady && combo.Punches == combo.PunchesNeeded,
+            $"Ten punches climb to the top ({combo.Punches} / {combo.PunchesNeeded}, {combo.Current}).");
+        Check(topY > halfwayY + 3f && halfwayY > startY + 3f, $"Each punch climbs higher: {startY - groundY:0.0} m, {halfwayY - groundY:0.0} m at 5, {topY - groundY:0.0} m at 10.");
+        yield return CaptureFrom("Combo_Top", life.transform.position + mech.transform.right * 9f + mech.transform.forward * 7f + Vector3.up * 1f, life.transform.position + Vector3.up * 1.2f);
+        yield return CaptureFrom("Combo_Climb_Wide", mech.transform.position + mech.transform.right * 26f + mech.transform.forward * 22f + Vector3.up * 6f, mech.transform.position + Vector3.up * 11f);
+        combo.Drive(false, true, true);
+        Check(combo.SlamCharge > 0f, "Holding left and right click together charges the slam.");
+        typeof(SignalLost.Melee.BossCombo).GetMethod("Slam", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(combo, null);
+        Check(!combo.Holding && combo.LastFinished && rageMeter.Stacks == 0, $"The slam ends the combo and spends the rage ({rageMeter.Stacks} left).");
+        Check(mechBefore - mech.Health.Current >= 300f, $"The combo did {mechBefore - mech.Health.Current:0} damage ({combo.LastDamage:0} counted, {(mechBefore - mech.Health.Current) / mech.Health.Max:P0} of the mech).");
+        Check(mech.Current == CavendishMech.State.Staggered && !mech.Climbed, "The slam staggers the mech.");
+        yield return WaitFor(() => combo.Current == SignalLost.Melee.BossCombo.Step.None && life.GetComponent<CharacterController>().isGrounded, 8f, "The player falls off and lands.");
+        Check(!life.Health.Invulnerable, "Once down, the player can be hurt again.");
+        yield return WaitFor(() => mech.Current == CavendishMech.State.Fighting, 6f, "The mech recovers and fights on.");
+        life.Health.Invulnerable = true;
+        life.GetComponent<PlayerGear>().SetFistsOut(false);
 
         // ---------- The horde ----------
         yield return WaitFor(() => FinaleEncounter.Adds.Count >= 2, 16f, "Robot creatures keep spawning during the fight.");
+        var pick = typeof(FinaleEncounter).GetMethod("PickAdd", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var capField = typeof(FinaleEncounter).GetField("maxTicks", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        int CountTicks(int picks)
+        {
+            int n = 0;
+            for (int i = 0; i < picks; i++) if (((GameObject)pick.Invoke(encounter, null)).GetComponentInChildren<SignalLost.Enemies.Desert.SparkTick>(true) != null) n++;
+            return n;
+        }
+        int cap = (int)capField.GetValue(encounter), live = FinaleEncounter.LiveTicks();
+        capField.SetValue(encounter, live);
+        int atCap = CountTicks(200);
+        capField.SetValue(encounter, 1000);
+        int ticks = CountTicks(1200);
+        capField.SetValue(encounter, cap);
+        Check(cap == 2 && atCap == 0 && ticks > 40 && ticks < 170,
+            $"Spark Ticks are rare: {ticks} of 1200 picks ({ticks / 1200f:P0}, aiming for 1 in 12), and none once {cap} are alive ({live} now, {atCap} picked at the cap).");
         Check(FinaleEncounter.Adds.All(a => a.Go.GetComponent<Robotify>() != null), "They are Cavendish's robot versions.");
         int earlyCap = encounter.HordeCap;
         yield return CaptureFrom("Horde", life.transform.position + Vector3.up * 6f - life.transform.forward * 6f, FinaleEncounter.Adds[0].Go.transform.position);
@@ -210,15 +316,15 @@ public static class FinaleSmoke
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
         yield return WaitFor(() => mech.Phase == 3 && mech.Current == CavendishMech.State.Fighting, 8f, "With both beaten and the conduits broken, phase 3 starts.");
 
-        // ---------- Phase 3: the napalm flyover ----------
+        // ---------- Phase 3: the barrage gets an extra volley ----------
         // (The robots are checked; clear them so they can't knock the "standing still" player off the line.)
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Go != null) UnityEngine.Object.Destroy(robot.Go);
         foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
         yield return 0.2f;
         int fires = UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length;
-        yield return Attack(mech, life, "Napalm flyover", view);
+        yield return Attack(mech, life, "Rocket barrage", view);
         int burning = UnityEngine.Object.FindObjectsByType<SignalLost.Enemies.Desert.FireZone>().Length;
-        Check(burning >= fires + 5, $"The flyover carpets a line of fire ({fires} -> {burning} patches; older ones burn out meanwhile).");
+        Check(burning >= fires + 6, $"Three volleys leave burning craters ({fires} -> {burning} patches).");
         var legs = mech.GetComponent<UnityEngine.AI.NavMeshAgent>();
         Check(legs.enabled && legs.isOnNavMesh, "The mech lands back on the NavMesh, free to move.");
 
@@ -277,12 +383,19 @@ public static class FinaleSmoke
         for (float t = 0f; t < 14f && !string.IsNullOrEmpty(mech.AttackName); t += 0.1f)
         {
             if (life.Health.Current < 40f) life.Health.Restore();
-            bool ready = attack == "Coolant tidal wave" ? GameObject.Find("Coolant Wave") != null : t > 0.6f;
-            if (!captured && ready && attack == "Coolant tidal wave") yield return 0.6f; // let it get out across the arena
+            float at = attack == "Chest laser" ? 3.1f : attack == "Rocket barrage" ? 1.5f : attack == "Thruster charge" ? 2.2f : attack == "Coolant tidal wave" ? 1.3f : 0.6f;
+            bool ready = t > at;
             if (!captured && ready)
             {
                 captured = true;
-                yield return CaptureFrom("Attack_" + attack.Replace(" ", ""), mech.transform.position + mech.transform.right * 22f + mech.transform.forward * 10f + Vector3.up * 10f, mech.transform.position + mech.transform.forward * 10f);
+                Transform m = mech.transform;
+                yield return CaptureFrom("Attack_" + attack.Replace(" ", ""), m.position + m.right * 24f + m.forward * 26f + Vector3.up * 9f, m.position + m.forward * 8f + Vector3.up * 9f);
+                if (attack == "Coolant tidal wave")
+                {
+                    for (float w = 0f; w < 4f && GameObject.Find("Coolant Wave") == null; w += 0.1f) yield return 0.1f;
+                    yield return 0.6f;
+                    yield return CaptureFrom("Attack_CoolantWaveRing", m.position + m.right * 22f + m.forward * 10f + Vector3.up * 10f, m.position + m.forward * 10f);
+                }
             }
             yield return 0.1f;
         }
@@ -293,6 +406,17 @@ public static class FinaleSmoke
     }
 
     // ---------- Helpers ----------
+
+    private static T Private<T>(object target, string field) =>
+        (T)target.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(target);
+
+    private static Bounds RenderBounds(Transform root)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+        return b;
+    }
 
     private static void Teleport(PlayerLife life, Vector3 point)
     {

@@ -26,6 +26,8 @@ namespace SignalLost.Melee
     /// II  air slam: smash in mid-air (a jump or a double jump) to dive straight down; the higher you fall from, the wider
     ///     and harder it lands, with a bigger burst. You can't be hurt during the dive;
     /// III both smashes reach further, throw chain lightning and set off every overcharge mark in reach.
+    /// The boss combo (Adam, 12-05; <see cref="BossCombo"/>): at 8+ rage, the magnet pull aimed at a climbable boss pulls
+    /// you onto it; punches climb it and a held smash finishes it.
     /// Kills feed <see cref="RageMeter"/>, which makes all of this reach further; with knuckles, melee damage heals a
     /// little (<see cref="MeleeLifeSteal"/>).
     ///
@@ -80,7 +82,7 @@ namespace SignalLost.Melee
         [SerializeField, Min(0f)] private float markBurstDamage = 30f;
         [SerializeField, Min(0.5f)] private float markBurstReach = 3.2f;
 
-        private enum Move { None, Punch, Pound, Smash, Slam }
+        private enum Move { None, Punch, Pound, Smash, Slam, ClimbPunch }
 
         private InputActionAsset runtimeActions;
         private InputAction attack, pull;
@@ -90,6 +92,7 @@ namespace SignalLost.Melee
         private Health health;
         private RageMeter rage;
         private PlayerGear gear;
+        private BossCombo combo;
 
         private Move move;
         private int comboStep;
@@ -173,6 +176,7 @@ namespace SignalLost.Melee
         private void Start()
         {
             rage = GetComponent<RageMeter>();
+            combo = GetComponent<BossCombo>();
         }
 
         private void OnEnable()
@@ -227,6 +231,17 @@ namespace SignalLost.Melee
             if (pullTarget != null) UpdatePull();
             if (diving) UpdateDive();
 
+            // On a boss in the boss combo: left click punches up it, both buttons held slam (BossCombo does the rest).
+            if (combo != null && combo.Holding)
+            {
+                pullPending = false;
+                combo.Drive(active && attack.WasPressedThisFrame(), active && attackHeld, active && pullHeld);
+                if (move != Move.None) UpdateMove(active);
+                UpdateGlow();
+                EaseKick();
+                return;
+            }
+
             if (!active) pullPending = false;
             else if (pullTarget == null && !IsSmashing)
             {
@@ -256,6 +271,11 @@ namespace SignalLost.Melee
             if (lungeTarget != null) UpdateLunge();
             if (move != Move.None) UpdateMove(active);
             UpdateGlow();
+            EaseKick();
+        }
+
+        private void EaseKick()
+        {
             kick = Vector3.Lerp(kick, Vector3.zero, 1f - Mathf.Exp(-14f * Time.deltaTime));
             fovKick = Mathf.Lerp(fovKick, 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
         }
@@ -303,6 +323,7 @@ namespace SignalLost.Melee
                     case Move.Punch: Punch(comboStep == comboDamage.Length - 1); break;
                     case Move.Pound: Pound(); break;
                     case Move.Smash: GroundSmash(); break;
+                    case Move.ClimbPunch: combo?.LandPunch(); break;
                 }
             }
             if (t < 1f) return;
@@ -465,6 +486,14 @@ namespace SignalLost.Melee
         private void TryPull()
         {
             if (Time.time < pullReadyAt || move != Move.None) return;
+            // With the rage for it, pulling at a climbable boss starts the boss combo instead.
+            if (combo != null && combo.TryStart())
+            {
+                pullReadyAt = Time.time + pullCooldown;
+                AddKick(new Vector3(-2f, 0f, 0f), 1f);
+                fovKick = 10f;
+                return;
+            }
             Health target = MeleeTargets.InSights(eye.position, eye.forward, pullRange, pullCone, transform);
             pullReadyAt = Time.time + (target != null ? pullCooldown : 0.4f);
             Vector3 hand = HandPoint(-1f);
@@ -653,6 +682,28 @@ namespace SignalLost.Melee
             Smashed?.Invoke(true, height, hurt);
         }
 
+        // ---------- The boss combo (BossCombo drives these) ----------
+
+        /// <summary>Throws punch <paramref name="index"/> of the boss combo (jab, cross, jab...); it lands through <see cref="BossCombo.LandPunch"/>.</summary>
+        public void ComboPunch(int index)
+        {
+            comboStep = index % 2;
+            bool last = combo != null && index == combo.PunchesNeeded - 1;
+            Begin(Move.ClimbPunch, last ? 0.32f : 0.22f, 0.42f, null);
+        }
+
+        /// <summary>A boss combo punch or the slam connected: the crosshair flash, the knuckles' glow and a jolt.</summary>
+        public void MarkHit()
+        {
+            LastHitTime = Time.time;
+            glowFlash = 1f;
+            hitStopUntil = Time.time + hitStop;
+            AddKick(new Vector3(1.4f, comboStep % 2 == 0 ? 1.2f : -1.2f, 0f), 1f);
+        }
+
+        /// <summary>The finished boss combo lands: a full-power ground slam, however far it fell.</summary>
+        public void ComboLanding(float height) => AirSlam(Mathf.Max(height, slamFullHeight));
+
         // Knuckles III reaches further, and rage reaches further still.
         private float Reach3() => (KnuckleTier >= 3 ? tierThreeReach : 1f) * (rage != null ? rage.ReachMultiplier : 1f);
 
@@ -798,6 +849,17 @@ namespace SignalLost.Melee
             }
             else if (pullTarget != null && side < 0f)
                 pose = new Pose(new Vector3(0.14f, -0.1f, 0.58f), new Vector3(-10f, 4f, -20f)); // the magnet hand thrust out
+            else if (combo != null && combo.Current == BossCombo.Step.SlamReady)
+            {
+                // Both fists raised for the boss combo's slam, higher as it's held.
+                busy = true;
+                pose = Pose.Lerp(guard, new Pose(new Vector3(0.17f, 0.08f, 0.44f), new Vector3(-48f, -12f, -25f)), Mathf.Max(0.3f, combo.SlamCharge));
+            }
+            else if (combo != null && combo.Current == BossCombo.Step.Pulling && side < 0f)
+            {
+                busy = true;
+                pose = new Pose(new Vector3(0.14f, -0.06f, 0.6f), new Vector3(-16f, 4f, -20f)); // the magnet hand thrust out
+            }
             // A gentle breathing bob, the hands out of step.
             float bob = Mathf.Sin(Time.time * 2.2f + (side > 0f ? 0f : 1.4f)) * 0.006f;
             position = new Vector3(pose.Position.x * side, pose.Position.y + bob, pose.Position.z);
@@ -822,6 +884,10 @@ namespace SignalLost.Melee
                     return (new Pose(new Vector3(0.38f, -0.13f, 0.3f), new Vector3(-10f, -15f, -20f)), new Pose(new Vector3(-0.04f, -0.06f, 0.6f), new Vector3(-6f, -55f, -5f)), !right);
                 case Move.Pound:
                     return (new Pose(new Vector3(0.15f, 0.0f, 0.44f), new Vector3(-35f, -10f, -20f)), new Pose(new Vector3(0.1f, -0.3f, 0.56f), new Vector3(16f, -6f, -10f)), true);
+                case Move.ClimbPunch: // jab and cross, aimed up the boss
+                    return comboStep == 0
+                        ? (new Pose(GuardLeft + new Vector3(0f, 0f, -0.05f), GuardLeftAngles), new Pose(new Vector3(0.07f, -0.02f, 0.7f), new Vector3(-16f, -6f, -12f)), !right)
+                        : (new Pose(GuardRight + new Vector3(0.02f, -0.02f, -0.07f), GuardRightAngles), new Pose(new Vector3(0.05f, -0.03f, 0.72f), new Vector3(-16f, -8f, -15f)), right);
                 case Move.Smash:
                 case Move.Slam:
                     return (new Pose(new Vector3(0.17f, 0.05f, 0.46f), new Vector3(-42f, -12f, -25f)), new Pose(new Vector3(0.09f, -0.33f, 0.58f), new Vector3(20f, -4f, -8f)), true);

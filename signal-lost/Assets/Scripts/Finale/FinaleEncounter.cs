@@ -53,10 +53,14 @@ namespace SignalLost.Finale
         [SerializeField, Min(5f)] private float triggerRadius = 34f;
         [Tooltip("The horde: creatures Cavendish rebuilt as robots, sent in all fight (any enemy prefab; swap in each island's own as they're built).")]
         [SerializeField] private GameObject[] addPrefabs = new GameObject[0];
-        [Tooltip("Seconds between horde spawns at the start, and the shortest it gets.")]
-        [SerializeField, Min(0.5f)] private float hordeInterval = 5.5f, hordeFastest = 1f;
+        [Tooltip("Seconds between horde spawns at the start, and the shortest it gets (Adam, 12-05: more fodder to build rage on).")]
+        [SerializeField, Min(0.5f)] private float hordeInterval = 3.5f, hordeFastest = 1f;
         [Tooltip("Most horde creatures alive at once at the start, and the most ever.")]
-        [SerializeField, Min(1)] private int hordeCap = 6, hordeMaxCap = 26;
+        [SerializeField, Min(1)] private int hordeCap = 10, hordeMaxCap = 26;
+        [Tooltip("Share of horde spawns that may be Spark Ticks, the ones that latch onto your face (Adam, 12-05: fewer of them).")]
+        [SerializeField, Range(0f, 1f)] private float tickShare = 1f / 12f;
+        [Tooltip("Most Spark Ticks alive at once.")]
+        [SerializeField, Min(0)] private int maxTicks = 2;
         [Tooltip("The bosses the robot mini-bosses are copied from.")]
         [SerializeField] private FinaleRobots.Sources robotSources = new FinaleRobots.Sources();
         [Tooltip("Robot mini-bosses' health, as a share of the original's (two come at once).")]
@@ -315,7 +319,7 @@ namespace SignalLost.Finale
         private void SpawnAdd()
         {
             if (addPrefabs.Length == 0 || player == null) return;
-            GameObject prefab = addPrefabs[Random.Range(0, addPrefabs.Length)];
+            GameObject prefab = PickAdd();
             if (prefab == null) return;
             Vector3 centre = transform.position;
             Vector3 fromCentre = player.transform.position - centre;
@@ -334,6 +338,33 @@ namespace SignalLost.Finale
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, point, Vector3.up, 30, 0.6f, 5f);
             SignalLost.Audio.Sfx.PlayAt("warp_in", point + Vector3.up, 0.6f, UnityEngine.Random.Range(0.95f, 1.1f), 40f);
             Adds.Add(new Add { Go = spawned, Health = spawned.GetComponent<Health>() });
+        }
+
+        // Mostly brawlable fodder to build rage on (Adam, 12-05: more fodder, fewer face-latchers). Spark Ticks only now
+        // and then, and never more than a couple at once.
+        private GameObject PickAdd()
+        {
+            var ticks = new List<GameObject>();
+            var fodder = new List<GameObject>();
+            foreach (GameObject prefab in addPrefabs)
+                if (prefab != null) (IsTick(prefab) ? ticks : fodder).Add(prefab);
+            int liveTicks = 0;
+            foreach (Add add in Adds)
+                if (add.Go != null && IsTick(add.Go)) liveTicks++;
+            bool tick = ticks.Count > 0 && liveTicks < maxTicks && (fodder.Count == 0 || Random.value < tickShare);
+            List<GameObject> from = tick ? ticks : fodder;
+            return from.Count > 0 ? from[Random.Range(0, from.Count)] : null;
+        }
+
+        private static bool IsTick(GameObject go) => go.GetComponentInChildren<SparkTick>(true) != null;
+
+        /// <summary>How many Spark Ticks are in the arena now (for tests).</summary>
+        public static int LiveTicks()
+        {
+            int count = 0;
+            foreach (Add add in Adds)
+                if (add.Go != null && add.Health != null && !add.Health.IsDead && IsTick(add.Go)) count++;
+            return count;
         }
 
         // ---------- Retries ----------

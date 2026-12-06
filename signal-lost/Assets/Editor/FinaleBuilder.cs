@@ -570,8 +570,8 @@ namespace SignalLost.Editor
             hp.FindProperty("maxHealth").floatValue = 6000f;
             hp.ApplyModifiedPropertiesWithoutUndo();
             var agent = mech.AddComponent<NavMeshAgent>();
-            agent.radius = 3f;
-            agent.height = 12f;
+            agent.radius = 4f;
+            agent.height = 20f;
             agent.speed = 3.4f;
             agent.acceleration = 8f;
             agent.angularSpeed = 0f;
@@ -579,6 +579,7 @@ namespace SignalLost.Editor
             agent.enabled = false;
             var boss = mech.AddComponent<CavendishMech>();
             var data = new SerializedObject(boss);
+            data.FindProperty("model").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CavendishMechImport.ModelPath);
             data.FindProperty("pilotPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CavendishPath);
             data.ApplyModifiedPropertiesWithoutUndo();
 

@@ -8,7 +8,7 @@ namespace SignalLost.Combat
 {
     /// <summary>
     /// The mining laser's charged shot: a glowing bolt that flies straight, damages the first thing with
-    /// Health it touches, and disappears on any hit or after travelling its range. It moves by sphere-casting
+    /// Health it touches, and disappears on any hit (or, fired into the open, after a very long way). It moves by sphere-casting
     /// each frame instead of using physics, so fast bolts cannot pass through thin walls. Something with an
     /// <see cref="IBoltReflector"/> can bounce it back instead; the bounced bolt can then hit whoever fired it.
     /// A bolt given a blast (<see cref="SetBlast"/>, the full-charge shot) also bursts on impact (<see cref="AreaBlast"/>).
@@ -26,7 +26,11 @@ namespace SignalLost.Combat
         private Transform halo;
         private TrailRenderer glowTrail, coreTrail;
         private Light glow;
-        private float shedDistance;
+        private float shedDistance, travelled;
+
+        // Bolts fly until they hit something (MiningLaser.MaxShotRange). Past this they stop shedding sparks and lose
+        // their light, so long shots into the open don't pile up lights and particles.
+        private const float FullLookDistance = 60f;
 
         private Transform owner;
         private Action<Health> onHit;
@@ -110,9 +114,11 @@ namespace SignalLost.Combat
             previous = next;
             transform.position = next;
 
-            // Shed a spark every so often, drifting off behind the bolt.
+            // Shed a spark every so often, drifting off behind the bolt (close by only).
+            travelled += step;
+            if (travelled > FullLookDistance && glow != null && glow.enabled) glow.enabled = false;
             shedDistance += step;
-            if (shedDistance > 0.6f)
+            if (shedDistance > 0.6f && travelled <= FullLookDistance)
             {
                 shedDistance = 0f;
                 ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, next, -direction, 1, radius * 0.6f, 1.5f, 70f, Color.Lerp(color, Color.white, 0.4f));
@@ -309,6 +315,8 @@ namespace SignalLost.Combat
             damage *= damageMultiplier;
             direction = newDirection.sqrMagnitude > 0.0001f ? newDirection.normalized : -direction;
             remaining = range;
+            travelled = 0f; // a bounced bolt is close to someone again: full looks
+            if (glow != null) glow.enabled = true;
             previous = point;
             transform.SetPositionAndRotation(point, Quaternion.LookRotation(direction));
             ImpactFlash.Spawn(material, point, radius * 3f, 0.08f);
