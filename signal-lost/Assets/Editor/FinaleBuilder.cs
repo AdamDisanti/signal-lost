@@ -30,7 +30,7 @@ namespace SignalLost.Editor
     /// Like the other level builders it replaces the scene: make edits here, not in the scene.
     /// Menu: Signal Lost > Finale > Build Wasteland Arena.
     /// </summary>
-    internal static class FinaleBuilder
+    internal static partial class FinaleBuilder
     {
         public const string ScenePath = "Assets/Scenes/Large Areas/Wasteland.unity";
         private const string Folder = "Assets/Prefabs/Enviornment objects/Wasteland";
@@ -172,6 +172,7 @@ namespace SignalLost.Editor
                 BuildShore(level, clear);
                 BuildRuinedCamp(level, clear);
                 Transform arena = BuildArena(level, ship, random, out List<Vector3> hideSpots);
+                BuildLandmarks(level, clear, new System.Random(20261206));
                 BuildScenery(level, clear, random);
                 Physics.SyncTransforms();
                 BakeNavigation(level);
@@ -278,7 +279,7 @@ namespace SignalLost.Editor
 
         private static GameObject MeshObject(Transform level, string name, MeshKit kit, string meshName)
         {
-            Mesh mesh = SaveMesh(kit.Build(meshName), Folder + "/Meshes/" + meshName + ".asset");
+            Mesh mesh = SaveMesh(WithGroundUvs(kit.Build(meshName)), Folder + "/Meshes/" + meshName + ".asset");
             var go = new GameObject(name);
             go.transform.SetParent(level, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -301,6 +302,7 @@ namespace SignalLost.Editor
             }
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", 0.05f);
+            TextureGround(material, color);
             EditorUtility.SetDirty(material);
             return material;
         }

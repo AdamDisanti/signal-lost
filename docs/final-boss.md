@@ -310,6 +310,28 @@ Adam's requests after reading how the mirrors work. Planned with him first.
   - surviving outside the strip;
   - being wiped inside it, and the retry.
 
+## The Wasteland's ground and landmarks (12-06, overnight)
+
+Adam asked to re-texture the Wasteland's ground in Blender and add rocks and structures for more character. Everything comes from `tools/blender/wasteland_kit.py` (headless Blender; source `art/wasteland/WastelandKit.blend`) and is placed by `Editor/FinaleScenery.cs` when **Build Wasteland Arena** runs.
+
+- **Ground:** the builder's palette and its patchwork of facets stay. Each ground colour now carries a tileable grey detail map from Blender, repeating every 9 m on world-space UVs, so the grain runs on across facets. The colour is lifted by the map's average brightness, so overall tones are unchanged. The maps:
+  - ash: drifts, grit and soot flecks;
+  - cracked earth: dried plates and hairline cracks;
+  - scorch: blackened blotches, streaks and glassy specks;
+  - rock: wavy strata and cracks;
+  - sand and seabed: wind ripples;
+  - dead grass: dry tufts.
+- **Landmarks** (21, all with mesh colliders, baked into the NavMesh):
+  - **Rock:** a spire field on the north side, a sheared mesa to the north-west, a snapped arch to the east, and boulder piles around the island.
+  - **Ruins:** a buckled radio mast with its fallen dish and a burnt-out shack by the old camp, and a blown-in concrete bunker looking out west.
+  - **Pylons and tanks:** a line of three snapped pylons with their cables down to the north-east, and ruptured fuel tanks east of the wreck.
+  - **On the shore:** the bleached ribs of something huge, washed up near the south-east shore.
+- **Kept clear:** the arena, the wreck, the camp, the dock, and the walk from dock to camp to arena to wreck. Each landmark looks for a free, not-too-steep spot near its planned bearing and distance.
+- **Checks:**
+  - The rebuilt scene passes FinaleSmoke.
+  - `tools/unity/WastelandShots.cs` renders stills of the island in batch mode.
+  - Not walked by hand: worth a look for landmarks blocking a route, and for how the textures look in the editor's lighting.
+
 ## Open questions
 
 - Balance: mech health (6000), the robots' 70% health, the horde's growth, damage, attack timings and the shield thresholds all need playtesting against the 15-minute cap.

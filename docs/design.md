@@ -890,3 +890,14 @@ Adam's request: the Sand Worm (and the finale's Mecha-Worm) grabs the player, dr
   - **Stun lock:** it lasts 1.2 s after the player lets go of the combo.
   - **Grab weight:** the grab has the same weight as the other moves in every phase.
   - **Animation:** the Blender rig drives only lift, tilt, jaw and gulp over the code-built body. The worm isn't a skinned mesh, so a full Blender body animation would mean remodelling the boss.
+
+## Wasteland ground and landmarks (12-06, overnight)
+
+Adam: re-texture the Wasteland's ground in Blender and add rocks and structures for more character. Details in [final boss](final-boss.md#the-wastelands-ground-and-landmarks-12-06-overnight).
+
+- **My calls (worth a look):**
+  - **Ground:** the facet palette stays, with detail textures over it. It is not a new smooth splat-mapped terrain, so it still matches the other islands' low-poly look.
+  - **Ruins:** a radio mast, a bunker, pylons, a shack, fuel tanks and a beached ribcage. They hint at people who lived here before the crash, and the ribs foreshadow the sea creature in the ending.
+  - **Placement:** landmarks stay off the story's walking route.
+  - **Scene rebuild:** `Wasteland.unity` was rebuilt by the builder. Any hand edits to that scene on other branches will conflict; the builder is the source of truth.
+
