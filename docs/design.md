@@ -1170,3 +1170,61 @@ Two lines above were written before the build settled. They are corrected here r
     - The Briarwing gauntlet is skipped by the test, then the boss dies.
 - **Generated assets are not in the project yet.** The boss prefabs, materials, kit meshes, `DesertEnvironment.prefab` and `DesertDunes.unity` were built in a copy. To make them in the editor, run **Signal Lost > Desert Bosses > Build Briarwing, Cindermaw and Pitchclaw**, then **Install Desert Story**.
 - **Not checked:** Act 3 in the real scene (Pitchclaw's gauntlet, the leak skirmishes, the Storm Forge with the boss: no smoke covers Act 3), how either fight feels with a player, the gauntlet waves' difficulty, the Storm Forge's rods and the Briar Garden's hedges under a real fight, and frame rate with all the neon trails and lights. These need a hand play-through.
+
+#### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
+
+Lawson's notes on the two reworked fights:
+- The scorpion and the wyvern don't change their arenas the way Cindermaw's lava does.
+- The scorpion barely uses fire, and burning oil should spread to the oil it touches.
+- The purple lightning looks glitchy, and its ground wave makes no sense.
+- The wyvern's attacks and wings look stiff. It should be a full model with smooth animation and locomotion.
+
+**Pitchclaw (the Storm Forge):**
+- **The sump floods with oil.** When the fight starts, the wells burst and a field of about 70 oil patches fans out from the tank over 7 s (`OilField`). It leaves three dry lanes so the player can cross.
+- **Fire spreads.** A lit patch burns for 7 s and lights the patches touching it at 5.5 m a second, then leaves scorched ground. The wells refill it, faster each phase. Fuel pools lit by the boss's moves spread the same way into the oil.
+- **The arena gets worse each phase:**
+  - Phase 2: the tank bursts and a bolt sets the middle alight.
+  - Phase 3: the derrick falls and its wellhead becomes a burning gusher.
+  - Phase 4: a storm sky, fire waves running out through the oil, and stray lightning that strikes more often.
+- **Fire in every phase:**
+  - A new Napalm Mortar from phase 1.
+  - The tail lash and sting leave fire from phase 2.
+  - A stinger bolt lights its own spill.
+  - The charge moves set the oil off when they release.
+- **The lightning was redrawn (`StormFx`).** Bolts are a hot core inside a soft glow that flickers and re-strikes before fading, with branches on long ones. The ground wave is now a ring that runs along the ground with a short wall of arcs. It hurts only where it passes, and only a grounded player, so it can be jumped. The lance is a line of chained bolts along its marks, and the conduit lights up the oil it runs through.
+
+**Briarwing (the Briar Garden):**
+- **Bramble overruns the garden.** When it lands, a carpet of about 60 thorn patches grows out from it over 6 s (`BriarField`). The patches slow the player and can be burnt; fire creeps through them.
+- **Phase 2:** the bramble blossoms. Burnt patches regrow and the buds burst into stinging spore clouds near the player.
+- **Phase 3:** a thornstorm. Patches near the player flare for a moment, then spires burst up out of them.
+- **A fuller model (`tools/blender/desert_wyvern.py`, about 9,900 triangles):**
+  - The body, neck, tail, skull and limbs are smoother and shaded smooth. Thorns, plates and claws stay faceted.
+  - New belly and throat plates, toes, a tongue, and a club on its own tail bone.
+  - Each membrane is about 250 points per side. It is cambered between the fingers and weighted smoothly from the hand to the finger tips.
+- **New bones, all old names kept:**
+  - Tail6 (the club).
+  - A toe joint per foot.
+  - An outer joint in every wing finger (FingerNTip).
+  - Wingtip sockets (FingerNEnd). The wing trails now hang on Finger3End.
+- **Motion (`tools/blender/wyvern_motion.py`):** every clip is now one key per frame through a smooth curve that doesn't overshoot:
+  - The neck and tail follow on springs, so the tail whips after the hips turn and the head settles after a lunge.
+  - The forearm, hand and fingers trail the arm by a frame or two.
+  - The outer finger joints bend against the air the wing moves through, so the membrane billows.
+- **New locomotion:**
+  - Walk: a lateral-sequence knuckle-walk.
+  - Run: a gallop with a flexing back.
+  - Idle: breathing, shifting its weight and looking about.
+  - In all three the feet and wing-knuckles are planted (solved per frame). They hold within a millimetre at the boss's walk (3.4 m/s) and run (7.5 m/s) speeds.
+
+**Ambiguities and my calls (to confirm):**
+- "Substantially change the environment" is read as a takeover of the arena floor that grows worse each phase, as the lava does for Cindermaw, rather than new set pieces.
+- "Full blown model" is read as a smoother, more detailed version of the same design, size and silhouette, so the hitboxes, moves and arena still fit. It is not a redesign.
+- Smooth shading on Briarwing's skin breaks from the faceted look of the other bosses. Its thorns, plates and claws stay faceted.
+- The knuckles are planted a little ahead of their rest place, and lower, while walking. The long forearm can't fold tight enough to reach the ground right under the shoulder.
+
+#### Briarwing's wings in flight (12-06, late)
+
+Lawson: the wings "glitch out a bit" on take-off, and in flight they "arnt correctly fully extended out and still somewhat folded".
+- **The glitch:** where the take-off crouch met the first wingbeat, the forearm's key angles were written about 340 degrees apart (the same turn, another Euler branch). The motion pass curves each angle on its own, so the forearm spun nearly a full turn in about 4 frames. Hop, Plunge and Gust had the same problem. `wyvern_motion.densify` now takes each key as the angle set closest to the key before it. No wing joint turns more than about 35 degrees a frame now (it was up to 175).
+- **Open wings:** the spread pose (`_SPREAD` in `tools/blender/desert_wyvern.py`) is fanned right out. The forearm runs almost straight out, the leading finger straight out, and the other two out and back. It used to be a narrow, swept-back arrow. The cruise flap folds to half (it was 0.8), only through the middle of the upstroke, and opens fully again before each downstroke. The hover keeps its deeper fold.
+- **Call to confirm:** the wider fan stretches the membrane between the fingers by up to about half again. It reads as a full sail in the review renders.

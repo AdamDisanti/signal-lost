@@ -78,7 +78,10 @@ namespace SignalLost.Core
             new Binding { Id = "stage_next", Label = "Testing tool: next stage", Action = null, Default = "<Keyboard>/rightArrow", Gamepad = "-" },
             new Binding { Id = "stage_previous", Label = "Testing tool: previous stage", Action = null, Default = "<Keyboard>/leftArrow", Gamepad = "-" },
             // 12-05: the desert's Act 1 skipped; stood at Cavendish's camp as Act 2 starts.
-            new Binding { Id = "cheat_act2", Label = "Testing tool: skip to desert Act 2 (Cavendish's camp)", Action = null, Default = "<Keyboard>/rightBracket", Gamepad = "-" }
+            new Binding { Id = "cheat_act2", Label = "Testing tool: skip to desert Act 2 (Cavendish's camp)", Action = null, Default = "<Keyboard>/rightBracket", Gamepad = "-" },
+            // 12-06: straight to a desert boss (Progression.BossSkip).
+            new Binding { Id = "cheat_briarwing", Label = "Testing tool: skip to Briarwing (the wyvern)", Action = null, Default = "<Keyboard>/pageUp", Gamepad = "-" },
+            new Binding { Id = "cheat_pitchclaw", Label = "Testing tool: skip to Pitchclaw (the scorpion)", Action = null, Default = "<Keyboard>/pageDown", Gamepad = "-" }
         };
 
         /// <summary>Raised after any binding changes (rebind, reset, import).</summary>

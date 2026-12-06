@@ -86,6 +86,13 @@ namespace SignalLost.Progression
             }
         }
 
+        /// <summary>The stage order's index of <paramref name="scene"/>, or -1 (for <see cref="BossSkip"/>).</summary>
+        public static int IndexOfScene(string scene)
+        {
+            for (int i = 0; i < Stages.Length; i++) if (Stages[i].Scene == scene) return i;
+            return -1;
+        }
+
         /// <summary>Goes to the next stage (+1) or the previous one (-1).</summary>
         public static void Go(int step)
         {

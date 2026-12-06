@@ -2,7 +2,10 @@
 # with the ship's hull panels lashed into its torn wings. About 14 m across the wings. See docs/desert-bosses.md.
 import math, os
 from mathutils import Vector, Matrix, Euler
+import importlib
 from bosskit import Boss, srgb, sym, mirror, X, Y, Z
+import wyvern_motion
+importlib.reload(wyvern_motion)
 
 
 def build():
@@ -25,6 +28,10 @@ def build():
     b.material("Neon", srgb(120, 255, 140), rough=0.3, emit=srgb(90, 255, 120), strength=6.0)
 
     # ------------------------------------------------------------ skeleton
+    # 12-06 rework: Tail6 (the club), a toe joint per foot, an outer joint in every wing finger (FingerNTip, which the
+    # motion pass flexes against the air) and sockets at the finger tips (FingerNEnd; Briarwing.cs hangs its wing
+    # trails on Finger3End). Every older bone keeps its name and place: Briarwing.cs, the builder's hitboxes and the
+    # look-at all name them.
     b.bone("Root", (0, 0, 0))
     b.bone("Pivot", (0, 0.2, 2.8), "Root")          # spins and rolls turn about the body's middle
     b.bone("Hips", (0, 0.9, 2.7), "Pivot")
@@ -36,7 +43,7 @@ def build():
     b.bone("Head", (0, -3.05, 5.1), "Neck3")
     b.bone("Jaw", (0, -3.25, 4.87), "Head")
     b.bone("Mouth", (0, -4.65, 4.9), "Head")          # socket: thorns and roars come from here
-    tail = [(0, 2.0, 2.65), (0, 3.2, 2.35), (0, 4.4, 2.0), (0, 5.6, 1.68), (0, 6.7, 1.45)]
+    tail = [(0, 2.0, 2.65), (0, 3.2, 2.35), (0, 4.4, 2.0), (0, 5.6, 1.68), (0, 6.7, 1.45), (0, 7.2, 1.37)]
     prev = "Hips"
     for i, p in enumerate(tail):
         prev = b.bone("Tail%d" % (i + 1), p, prev)
@@ -44,36 +51,64 @@ def build():
         b.bone("Thigh" + side, (0.85 * s, 1.0, 2.5), "Hips")
         b.bone("Shin" + side, (1.05 * s, 0.2, 1.45), "Thigh" + side)
         b.bone("Foot" + side, (1.05 * s, 1.0, 0.5), "Shin" + side)
+        b.bone("Toe" + side, (1.07 * s, 0.62, 0.17), "Foot" + side)
         b.bone("WingArm" + side, (1.0 * s, -1.2, 3.25), "Chest")
         b.bone("WingFore" + side, (2.2 * s, -0.4, 3.7), "WingArm" + side)
         b.bone("WingHand" + side, (2.5 * s, -2.4, 0.45), "WingFore" + side)
+        wr = Vector((2.5 * s, -2.4, 0.45))
         for f in (1, 2, 3):
-            b.bone("Finger%d%s" % (f, side), (2.5 * s, -2.4, 0.45), "WingHand" + side)
+            tip = _TIPS[f - 1].copy()
+            tip.x *= s
+            b.bone("Finger%d%s" % (f, side), wr, "WingHand" + side)
+            b.bone("Finger%dTip%s" % (f, side), wr.lerp(tip, _JOINT), "Finger%d%s" % (f, side))
+            b.bone("Finger%dEnd%s" % (f, side), tip, "Finger%dTip%s" % (f, side))
 
     # ------------------------------------------------------------ body
+    # Sections are smoothed through Catmull-Rom (three times as many) and shaded smooth; thorns, plates and claws stay
+    # faceted.
     body = [(2.3, 2.62, 1.1, 1.1), (1.5, 2.72, 1.8, 1.7), (0.6, 2.86, 2.15, 2.0), (-0.4, 3.0, 2.15, 2.1),
             (-1.2, 3.12, 1.9, 2.05), (-1.75, 3.3, 1.4, 1.6), (-2.05, 3.5, 0.95, 1.1)]
-    b.loft("Body", [((0, y, z), w, h) for y, z, w, h in body], X, Z, 10, 2.2,
-           lambda c, k, i: "Belly" if c.z < 2.45 + 0.05 * (1 - c.y) else "Hide", chain=["Hips", "Spine", "Chest"])
+    body = resample(body, 3)
+    smooth(b.loft("Body", [((0, y, z), w, h) for y, z, w, h in body], X, Z, 18, 2.2,
+                  lambda c, k, i: "Belly" if c.z < 2.45 + 0.05 * (1 - c.y) else "Hide",
+                  chain=["Hips", "Spine", "Chest"]))
+    # belly plates: overlapping bands under the barrel and the chest
+    for i, y in enumerate([1.5, 1.0, 0.5, 0.0, -0.5, -1.0, -1.45]):
+        sec = min(body, key=lambda q: abs(q[0] - y))
+        b.box("BellyPlate%d" % i, (0, y, sec[1] - sec[3] * 0.47), (sec[2] * 0.55, 0.52, 0.08), "Belly",
+              rot=(math.radians(8), 0, 0), taper=0.85, chain=["Hips", "Spine", "Chest"])
     # scutes: overlapping plates down the back
     for i, y in enumerate([1.9, 1.3, 0.7, 0.1, -0.5, -1.1, -1.6]):
         zt = 2.62 + (2.0 - y) * 0.12 + 0.9
         b.box("Scute%d" % i, (0, y, zt), (0.9 - 0.04 * abs(i - 3), 0.7, 0.18), "Scute", rot=(math.radians(-12), 0, 0),
               taper=0.7, chain=["Hips", "Spine", "Chest"])
         b.spike("BackThorn%d" % i, (0, y, zt + 0.05), (0, 0.55, 1), 0.9 + 0.35 * (i % 2) + 0.15 * (3 - abs(i - 3)), 0.17,
-                "Thorn", bend=(0, 0.35, 0), chain=["Hips", "Spine", "Chest"])
-        b.blob("SpineBulb%d" % i, (0, y - 0.3, zt + 0.12), (0.12, 0.12, 0.1), "Neon", chain=["Hips", "Spine", "Chest"])
+                "Thorn", n=5, bend=(0, 0.35, 0), segments=2, chain=["Hips", "Spine", "Chest"])
+        smooth(b.blob("SpineBulb%d" % i, (0, y - 0.3, zt + 0.12), (0.12, 0.12, 0.1), "Neon", subdiv=2,
+                      chain=["Hips", "Spine", "Chest"]))
         for s in (1, -1):
             b.spike("FlankThorn%d%d" % (i, s), (0.62 * s, y + 0.1, zt - 0.45), (0.9 * s, 0.35, 0.6), 0.45, 0.09, "Thorn",
-                    chain=["Hips", "Spine", "Chest"])
+                    n=5, chain=["Hips", "Spine", "Chest"])
 
     # ------------------------------------------------------------ neck and head
-    neck = [(0, -1.5, 3.25), (0, -1.95, 3.7), (0, -2.4, 4.22), (0, -2.8, 4.75), (0, -3.05, 5.08)]
-    b.path("Neck", neck, [(0.9, 0.95), (0.78, 0.84), (0.66, 0.72), (0.58, 0.62), (0.52, 0.55)], "Hide", n=8, power=2.3,
-           chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"])
-    for i, (x, y, z) in enumerate(neck[1:]):
+    neck = [(0, -1.5, 3.25, 0.9, 0.95), (0, -1.95, 3.7, 0.78, 0.84), (0, -2.4, 4.22, 0.66, 0.72),
+            (0, -2.8, 4.75, 0.58, 0.62), (0, -3.05, 5.08, 0.52, 0.55)]
+    nk = resample(neck, 3)
+    smooth(b.path("Neck", [q[:3] for q in nk], [(q[3], q[4]) for q in nk], "Hide", n=14, power=2.3,
+                  chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"]))
+    # throat plates down the underside of the neck
+    for i in range(1, len(nk) - 1, 2):
+        c = Vector(nk[i][:3])
+        d = (Vector(nk[i + 1][:3]) - Vector(nk[i - 1][:3])).normalized()
+        u = d.cross(Z).normalized()
+        v = u.cross(d).normalized()
+        if v.z < 0:
+            v = -v
+        b.box("ThroatPlate%d" % i, c - v * nk[i][4] * 0.93, (nk[i][3] * 0.9, 0.34, 0.07), "Belly",
+              rot=(-math.atan2(d.z, -d.y), 0, 0), taper=0.8, chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"])
+    for i, (x, y, z, _, _) in enumerate(neck[1:]):
         b.spike("NeckThorn%d" % i, (0, y + 0.1, z + 0.45 - 0.05 * i), (0, 0.8, 0.8), 0.75 - 0.08 * i, 0.12, "Thorn",
-                bend=(0, 0.3, -0.1), chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"])
+                n=5, bend=(0, 0.3, -0.1), segments=2, chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"])
         for s in (1, -1):
             b.spike("NeckSide%d%d" % (i, s), (0.36 * s, y + 0.05, z + 0.12), (0.8 * s, 0.5, 0.4), 0.32, 0.06, "Thorn",
                     chain=["Chest", "Neck1", "Neck2", "Neck3", "Head"])
@@ -81,104 +116,120 @@ def build():
     HS = 1.3
     HEAD = Vector((0, -3.05, 5.1))
     hp = lambda p: HEAD + (Vector(p) - HEAD) * HS
-    skull = [((0, -2.85, 5.18), 0.78, 0.72), ((0, -3.2, 5.22), 0.84, 0.66), ((0, -3.65, 5.12), 0.7, 0.5),
-             ((0, -4.1, 5.0), 0.52, 0.36), ((0, -4.5, 4.92), 0.34, 0.24)]
-    b.loft("Skull", [(hp(c), w * HS, h * HS) for c, w, h in skull], X, Z, 8, 2.6,
-           lambda c, k, i: "Maw" if 0 <= k < len(skull) - 1 and c.z < hp(skull[k][0]).z - 0.18 else "Hide", bone="Head")
+    skull = resample([(0, -2.85, 5.18, 0.78, 0.72), (0, -3.2, 5.22, 0.84, 0.66), (0, -3.65, 5.12, 0.7, 0.5),
+                      (0, -4.1, 5.0, 0.52, 0.36), (0, -4.5, 4.92, 0.34, 0.24)], 2)
+    smooth(b.loft("Skull", [(hp(q[:3]), q[3] * HS, q[4] * HS) for q in skull], X, Z, 14, 2.6,
+                  lambda c, k, i: "Maw" if 0 <= k < len(skull) - 1 and c.z < hp(skull[k][:3]).z - 0.18 else "Hide",
+                  bone="Head"))
     for s in (1, -1):
         b.box("Brow%d" % s, hp((0.34 * s, -3.4, 5.4)), (0.16, 0.62, 0.12), "Hide",
               rot=(math.radians(14), 0, math.radians(-16 * s)), taper=0.6, bone="Head")
         for t in range(3):
             b.spike("BrowThorn%d%d" % (s, t), hp((0.36 * s, -3.6 + 0.2 * t, 5.43)), (0.5 * s, 0.7, 0.7),
                     0.3 + 0.1 * t, 0.06, "Thorn", bone="Head")
-        b.blob("Eye%d" % s, hp((0.37 * s, -3.5, 5.28)), (0.1, 0.16, 0.09), "Eye", bone="Head")
-        b.spike("Horn%d" % s, hp((0.3 * s, -2.95, 5.45)), (0.35 * s, 1, 0.55), 2.0, 0.2, "Thorn", segments=2,
+        smooth(b.blob("Eye%d" % s, hp((0.37 * s, -3.5, 5.28)), (0.1, 0.16, 0.09), "Eye", subdiv=2, bone="Head"))
+        b.spike("Horn%d" % s, hp((0.3 * s, -2.95, 5.45)), (0.35 * s, 1, 0.55), 2.0, 0.2, "Thorn", n=6, segments=4,
                 bend=(0, 0.1, -0.5), bone="Head")
-        b.spike("HornSmall%d" % s, hp((0.42 * s, -3.15, 5.35)), (1 * s, 0.6, 0.3), 0.8, 0.1, "Thorn", bone="Head")
-        b.spike("CheekThorn%d" % s, hp((0.38 * s, -3.0, 4.98)), (1 * s, 0.7, -0.2), 0.65, 0.1, "Thorn", bone="Head")
+        b.spike("HornSmall%d" % s, hp((0.42 * s, -3.15, 5.35)), (1 * s, 0.6, 0.3), 0.8, 0.1, "Thorn", n=5, segments=2,
+                bone="Head")
+        b.spike("CheekThorn%d" % s, hp((0.38 * s, -3.0, 4.98)), (1 * s, 0.7, -0.2), 0.65, 0.1, "Thorn", n=5, bone="Head")
         for t in range(4):   # upper teeth
             b.spike("Tooth%d%d" % (s, t), hp((0.24 * s - 0.04 * t * s, -3.75 - 0.18 * t, 4.95 - 0.02 * t)), (0, -0.1, -1),
-                    0.16, 0.045, "Teeth", n=3, bone="Head")
-    b.spike("NoseThorn", hp((0, -4.3, 5.03)), (0, -0.4, 1), 0.38, 0.07, "Thorn", bone="Head")
-    jaw = [((0, -3.0, 4.86), 0.62, 0.32), ((0, -3.6, 4.8), 0.56, 0.26), ((0, -4.1, 4.78), 0.4, 0.2),
-           ((0, -4.45, 4.78), 0.26, 0.14)]
-    b.loft("Jaw", [(hp(c), w * HS, h * HS) for c, w, h in jaw], X, Z, 6, 2.2,
-           lambda c, k, i: "Maw" if 0 <= k < len(jaw) - 1 and c.z > hp(jaw[k][0]).z + 0.08 else "Hide", bone="Jaw")
+                    0.16, 0.045, "Teeth", n=4, bone="Head")
+    b.spike("NoseThorn", hp((0, -4.3, 5.03)), (0, -0.4, 1), 0.38, 0.07, "Thorn", n=5, bone="Head")
+    jaw = resample([(0, -3.0, 4.86, 0.62, 0.32), (0, -3.6, 4.8, 0.56, 0.26), (0, -4.1, 4.78, 0.4, 0.2),
+                    (0, -4.45, 4.78, 0.26, 0.14)], 2)
+    smooth(b.loft("Jaw", [(hp(q[:3]), q[3] * HS, q[4] * HS) for q in jaw], X, Z, 10, 2.2,
+                  lambda c, k, i: "Maw" if 0 <= k < len(jaw) - 1 and c.z > hp(jaw[k][:3]).z + 0.08 else "Hide",
+                  bone="Jaw"))
+    smooth(b.loft("Tongue", [(hp((0, -3.15, 4.9)), 0.3, 0.07), (hp((0, -3.7, 4.86)), 0.26, 0.06),
+                             (hp((0, -4.1, 4.85)), 0.14, 0.04)], X, Z, 8, 2.0, "Maw", bone="Jaw"))
     for s in (1, -1):
         for t in range(3):
             b.spike("LowTooth%d%d" % (s, t), hp((0.2 * s - 0.04 * t * s, -3.7 - 0.2 * t, 4.88)), (0, 0, 1), 0.13, 0.04,
-                    "Teeth", n=3, bone="Jaw")
+                    "Teeth", n=4, bone="Jaw")
         b.spike("ChinThorn%d" % s, hp((0.2 * s, -3.4, 4.68)), (0.4 * s, 0.3, -1), 0.35, 0.06, "Thorn", bone="Jaw")
-    b.blob("ThroatGlow", hp((0, -3.35, 4.98)), (0.18, 0.35, 0.1), "Glow", bone="Head")
+    smooth(b.blob("ThroatGlow", hp((0, -3.35, 4.98)), (0.18, 0.35, 0.1), "Glow", subdiv=2, bone="Head"))
 
     # ------------------------------------------------------------ tail
-    tpts = [(0, 1.9, 2.66)] + tail + [(0, 7.6, 1.3)]
-    b.path("Tail", tpts, [0.62, 0.55, 0.45, 0.35, 0.26, 0.18, 0.12], "Hide", n=7, power=2.2,
-           chain=["Hips", "Tail1", "Tail2", "Tail3", "Tail4", "Tail5"])
-    tchain = ["Hips", "Tail1", "Tail2", "Tail3", "Tail4", "Tail5"]
-    for i in range(1, len(tpts) - 1):
-        x, y, z = tpts[i]
+    tchain = ["Hips", "Tail1", "Tail2", "Tail3", "Tail4", "Tail5", "Tail6"]
+    tpts = resample([(0, 1.9, 2.66, 0.62)] + [(x, y, z, r) for (x, y, z), r in zip(tail[:5], [0.55, 0.45, 0.35, 0.26, 0.18])]
+                    + [(0, 7.6, 1.3, 0.12)], 4)
+    smooth(b.path("Tail", [q[:3] for q in tpts], [q[3] for q in tpts], "Hide", n=12, power=2.2, chain=tchain))
+    for i in range(1, 6):
+        x, y, z = tail[i - 1]
         r = [0.55, 0.45, 0.35, 0.26, 0.18][i - 1]
         b.spike("TailThorn%d" % i, (0, y, z + r * 0.9), (0, 0.7, 1), 0.7 - 0.08 * i, 0.12 - 0.012 * i, "Thorn",
-                bend=(0, 0.3, 0), chain=tchain)
+                n=5, bend=(0, 0.3, 0), segments=2, chain=tchain)
         for s in (1, -1):
             b.spike("TailSide%d%d" % (i, s), (r * 0.85 * s, y + 0.2, z + 0.1), (1 * s, 0.45, 0.3), 0.45 - 0.04 * i, 0.07,
                     "Thorn", chain=tchain)
+        if i < 5:   # small dorsal thorns between the big ones
+            xm, ym, zm = Vector(tail[i - 1]).lerp(Vector(tail[i]), 0.5)
+            b.spike("TailNub%d" % i, (0, ym, zm + r * 0.82), (0, 0.6, 1), 0.3, 0.06, "Thorn", chain=tchain)
     for k, d in enumerate([(0, 1, 0.2), (0.8, 0.6, 0.5), (-0.8, 0.6, 0.5), (0.7, 0.7, -0.4), (-0.7, 0.7, -0.4), (0, 0.5, 1)]):
-        b.spike("TailClub%d" % k, (0, 7.45, 1.32), d, 0.9 if k == 0 else 0.6, 0.11, "Thorn", bone="Tail5")
-    b.blob("TailClubGlow", (0, 7.45, 1.32), (0.26, 0.3, 0.26), "Neon", bone="Tail5")
+        b.spike("TailClub%d" % k, (0, 7.45, 1.32), d, 0.9 if k == 0 else 0.6, 0.11, "Thorn", n=5, segments=2,
+                bone="Tail6")
+    smooth(b.blob("TailClubGlow", (0, 7.45, 1.32), (0.26, 0.3, 0.26), "Neon", subdiv=2, bone="Tail6"))
 
     # ------------------------------------------------------------ legs and wings, each side
     for side, s in (("L", 1), ("R", -1)):
-        hip, knee, ankle, toe = (0.85 * s, 1.0, 2.5), (1.05 * s, 0.2, 1.45), (1.05 * s, 1.0, 0.5), (1.08 * s, 0.55, 0.14)
-        b.blob("Thigh" + side, (0.95 * s, 0.75, 2.15), (0.5, 0.85, 0.8), "Hide", rot=(math.radians(35), 0, 0),
-               bone="Thigh" + side)
-        b.path("ThighBone" + side, [hip, knee], [0.42, 0.3], "Hide", n=6, bone="Thigh" + side)
-        b.path("Shin" + side, [knee, ankle], [0.27, 0.18], "Hide", n=6, bone="Shin" + side)
-        b.spike("KneeThorn" + side, (1.08 * s, 0.05, 1.5), (0.2 * s, -1, 0.3), 0.5, 0.09, "Thorn", bone="Shin" + side)
-        b.path("Foot" + side, [ankle, toe], [0.18, 0.2], "Hide", n=6, bone="Foot" + side)
-        for t, dx in enumerate((-0.18, 0, 0.18)):
-            b.spike("Talon%s%d" % (side, t), (toe[0] + dx * s, toe[1] - 0.05, 0.14), (dx * s, -1, -0.35), 0.45, 0.08,
-                    "Claw", bend=(0, 0, -0.4), bone="Foot" + side)
-        b.spike("Spur" + side, (ankle[0], ankle[1] + 0.1, 0.45), (0, 1, -0.3), 0.35, 0.06, "Claw", bone="Foot" + side)
+        hip, knee, ankle, toe = (Vector((0.85 * s, 1.0, 2.5)), Vector((1.05 * s, 0.2, 1.45)), Vector((1.05 * s, 1.0, 0.5)),
+                                 Vector((1.07 * s, 0.62, 0.17)))
+        smooth(b.blob("Thigh" + side, (0.95 * s, 0.75, 2.15), (0.52, 0.88, 0.82), "Hide", subdiv=3,
+                      rot=(math.radians(35), 0, 0), bone="Thigh" + side))
+        smooth(b.path("ThighBone" + side, [hip, hip.lerp(knee, 0.5) + Vector((0.04 * s, -0.05, 0)), knee],
+                      [0.42, 0.4, 0.3], "Hide", n=12, chain=["Thigh" + side, "Shin" + side], blend=0.2))
+        smooth(b.path("Shin" + side, [knee, knee.lerp(ankle, 0.35) + Vector((0, 0.04, 0)), ankle],
+                      [0.29, 0.24, 0.18], "Hide", n=10, chain=["Shin" + side, "Foot" + side], blend=0.2))
+        b.spike("KneeThorn" + side, (1.08 * s, 0.05, 1.5), (0.2 * s, -1, 0.3), 0.5, 0.09, "Thorn", n=5, bone="Shin" + side)
+        smooth(b.path("Foot" + side, [ankle, ankle.lerp(toe, 0.5), toe], [0.18, 0.17, 0.19], "Hide", n=10,
+                      chain=["Foot" + side, "Toe" + side], blend=0.25))
+        for t, dx in enumerate((-0.2, 0, 0.2)):
+            root = toe + Vector((dx * s * 0.6, 0, 0))
+            end = toe + Vector((dx * s, -0.42 + 0.06 * abs(dx) * 5, -0.07))
+            smooth(b.path("Toe%s%d" % (side, t), [root, root.lerp(end, 0.5) + Vector((0, 0, 0.03)), end],
+                          [0.1, 0.085, 0.065], "Hide", n=8, bone="Toe" + side))
+            b.spike("Talon%s%d" % (side, t), end, (dx * s, -1, 0.05), 0.42, 0.075, "Claw", n=5, segments=2,
+                    bend=(0, 0, -0.25), bone="Toe" + side)
+        b.spike("Spur" + side, (ankle[0], ankle[1] + 0.1, 0.45), (0, 1, -0.3), 0.35, 0.06, "Claw", n=5, bone="Foot" + side)
 
         sh, el, wr = Vector((1.0 * s, -1.2, 3.25)), Vector((2.2 * s, -0.4, 3.7)), Vector((2.5 * s, -2.4, 0.45))
-        b.path("WingArm" + side, [sh, el], [0.42, 0.28], "Hide", n=6, bone="WingArm" + side)
-        b.path("WingFore" + side, [el, wr], [0.26, 0.16], "Hide", n=6, bone="WingFore" + side)
-        b.blob("Wrist" + side, wr + Vector((0, 0, 0.1)), (0.24, 0.26, 0.22), "Hide", bone="WingHand" + side)
-        b.spike("ElbowThorn" + side, el + Vector((0, 0.1, 0.2)), (0.3 * s, 0.6, 1), 0.9, 0.12, "Thorn",
+        smooth(b.path("WingArm" + side, [sh, sh.lerp(el, 0.45) + Vector((0, 0.05, 0.08)), el], [0.44, 0.38, 0.28],
+                      "Hide", n=12, chain=["WingArm" + side, "WingFore" + side], blend=0.25))
+        smooth(b.path("WingFore" + side, [el, el.lerp(wr, 0.3) + Vector((0.05 * s, 0, 0)), el.lerp(wr, 0.7), wr],
+                      [0.27, 0.24, 0.19, 0.16], "Hide", n=10, chain=["WingFore" + side, "WingHand" + side], blend=0.15))
+        smooth(b.blob("Wrist" + side, wr + Vector((0, 0, 0.1)), (0.25, 0.27, 0.23), "Hide", subdiv=2,
+                      bone="WingHand" + side))
+        b.spike("ElbowThorn" + side, el + Vector((0, 0.1, 0.2)), (0.3 * s, 0.6, 1), 0.9, 0.12, "Thorn", n=5, segments=2,
                 bend=(0, 0.4, 0), bone="WingFore" + side)
-        b.spike("ThumbClaw" + side, wr + Vector((0, -0.15, 0.05)), (0.1 * s, -1, -0.25), 0.75, 0.1, "Claw",
-                bend=(0, 0, -0.4), bone="WingHand" + side)
-        tips = [Vector((3.0 * s, 0.4, 4.9)), Vector((3.9 * s, 2.3, 3.7)), Vector((3.3 * s, 3.6, 1.9))]
+        b.spike("ThumbClaw" + side, wr + Vector((0, -0.15, 0.05)), (0.1 * s, -1, -0.25), 0.75, 0.1, "Claw", n=5,
+                segments=2, bend=(0, 0, -0.4), bone="WingHand" + side)
+        tips = []
+        for f in range(3):
+            tip = _TIPS[f].copy()
+            tip.x *= s
+            tips.append(tip)
         for f, tip in enumerate(tips):
             name = "Finger%d%s" % (f + 1, side)
-            b.path(name, [wr + Vector((0, 0, 0.15)), tip], [0.11, 0.035], "Hide", n=5, bone=name)
+            fch = [name, "Finger%dTip%s" % (f + 1, side)]
+            base = wr + Vector((0, 0, 0.15))
+            smooth(b.path(name, [base, base.lerp(tip, _JOINT), tip], [0.11, 0.075, 0.035], "Hide", n=8, chain=fch,
+                          blend=0.3))
             # a neon vein along the finger's top edge
-            b.path(name + "Vein", [wr + Vector((0, 0, 0.24)), tip + Vector((0, 0, 0.05))], [0.045, 0.02], "Neon", n=4, bone=name)
+            smooth(b.path(name + "Vein", [wr + Vector((0, 0, 0.24)), wr.lerp(tip, _JOINT) + Vector((0, 0, 0.16)),
+                                          tip + Vector((0, 0, 0.05))], [0.045, 0.034, 0.02], "Neon", n=6, chain=fch,
+                          blend=0.3))
             for k in (0.35, 0.65):
                 p = wr.lerp(tip, k)
-                b.spike("FingerThorn%d%s%d" % (f, side, int(k * 10)), p, (0.4 * s, 0.6, 0.6), 0.35, 0.05, "Thorn", bone=name)
-        # membrane: wrist, the three finger tips with a ragged trailing edge, and the flank
-        hipside, chestside = Vector((0.85 * s, 1.2, 2.75)), Vector((1.0 * s, -0.9, 3.2))
-        w, f1, f2, f3 = wr + Vector((0, 0, 0.2)), tips[0], tips[1], tips[2]
-        m12 = f1.lerp(f2, 0.5).lerp(w, 0.28)
-        m23 = f2.lerp(f3, 0.5).lerp(w, 0.3)
-        m3h = f3.lerp(hipside, 0.5).lerp(w, 0.22)
-        rag = [f1.lerp(m12, 0.55) + Vector((0, 0, -0.2)), f2.lerp(m23, 0.5) + Vector((0, 0.25, -0.15))]
-        verts = [w, f1, m12, f2, m23, f3, m3h, hipside, chestside, el, rag[0], rag[1]]
-        H, F1, F2, F3 = "WingHand" + side, "Finger1" + side, "Finger2" + side, "Finger3" + side
-        weights = [[(H, 1)], [(F1, 1)], [(F1, 0.5), (F2, 0.5)], [(F2, 1)], [(F2, 0.5), (F3, 0.5)], [(F3, 1)],
-                   [(F3, 0.5), ("Hips", 0.5)], [("Hips", 1)], [("Chest", 1)], [("WingFore" + side, 1)],
-                   [(F1, 0.75), (F2, 0.25)], [(F2, 0.75), (F3, 0.25)]]
-        faces = [(0, 1, 10), (0, 10, 2), (0, 2, 3), (0, 3, 11), (0, 11, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7), (0, 7, 8),
-                 (0, 8, 9), (0, 9, 1)]
-        if s < 0:
-            faces = [tuple(reversed(f)) for f in faces]
-        b.sheet("Membrane" + side, verts, faces, "Membrane", weights)
+                b.spike("FingerThorn%d%s%d" % (f, side, int(k * 10)), p, (0.4 * s, 0.6, 0.6), 0.35, 0.05, "Thorn",
+                        bone=fch[0] if k < _JOINT else fch[1])
+        membrane(b, side, s, wr, el, tips)
         # the ship's hull panels lashed into the wing
+        w, f1, f2 = wr + Vector((0, 0, 0.2)), tips[0], tips[1]
+        H, F1, F2 = "WingHand" + side, "Finger1" + side, "Finger2" + side
         for k, (u, v, size) in enumerate([(0.35, 0.3, (0.9, 0.06, 1.3)), (0.55, 0.45, (1.1, 0.06, 0.8))]):
-            centre = w.lerp(f1.lerp(f2, v), u + 0.1) + Vector((0, 0, 0))
+            centre = w.lerp(f1.lerp(f2, v), u + 0.1)
             normal = (f1 - w).cross(f2 - w).normalized()
             off = normal * 0.05
             yaw = math.atan2((f2 - f1).y, (f2 - f1).x)
@@ -202,8 +253,12 @@ _B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 # Directions of the arm, forearm and three fingers, spread flat (the downstroke) and folded (the upstroke).
 # Spread, the leading edge sweeps back about 35 degrees (a span of about 19 m); folded, the wrist tucks in behind the
 # shoulder and the fingers lie back and up along the body.
-_SPREAD = [Vector((1, -0.12, 0.12)), Vector((0.82, 0.57, 0.02)), Vector((0.8, 0.6, 0.05)), Vector((0.45, 0.89, 0)), Vector((0.12, 0.99, 0))]
+# 12-06 (Lawson: in flight the wings "arn't correctly fully extended out and still somewhat folded"): spread is now
+# fanned right out: the forearm nearly straight out from the elbow, the leading finger straight out (a little
+# forward), the middle one out and back, the last one back toward the hips. Was a narrow, swept-back arrow.
+_SPREAD = [Vector((1, -0.12, 0.12)), Vector((0.95, 0.3, 0.02)), Vector((0.98, -0.06, 0.05)), Vector((0.78, 0.62, 0)), Vector((0.42, 0.9, 0))]
 _FOLDED = [Vector((0.5, 0.2, 0.84)), Vector((0.3, 0.94, -0.18)), Vector((0.15, 0.75, 0.65)), Vector((0.05, 0.8, 0.6)), Vector((-0.05, 0.85, 0.5))]
+_JOINT = 0.55   # the outer finger joints (FingerNTip) sit this far from the wrist to the tip
 
 
 def _frame(u, n):
@@ -252,7 +307,7 @@ def _ease(a, b, t):
     return a + (b - a) * (0.5 - 0.5 * math.cos(math.pi * t))
 
 
-def stroke(t, down, top=50.0, bottom=-38.0, sweep=16.0, fold=0.8, bob=0.3, back=-6.0):
+def stroke(t, down, top=50.0, bottom=-38.0, sweep=16.0, fold=0.5, bob=0.3, back=-6.0):
     """One wingbeat sampled at phase t (0-1): the downstroke takes the first `down` of it. Returns the wing's
     (elevation, sweep, fold, twist, curl) and the body's bob in metres (it rises through the downstroke, peaks just
     after it, and sinks through the upstroke)."""
@@ -260,14 +315,16 @@ def stroke(t, down, top=50.0, bottom=-38.0, sweep=16.0, fold=0.8, bob=0.3, back=
         u = t / down
         elev = _ease(top, bottom, u)
         sw = _ease(0.0, sweep, u)
-        fl = _ease(0.12, 0.0, u * 3.0)
+        fl = 0.0
         tw = -6.0
         curl = 12.0 * math.sin(math.pi * u)
     else:
         u = (t - down) / (1.0 - down)
         elev = _ease(bottom, top, u)
         sw = _ease(sweep, back, u * 1.6) if u < 0.62 else _ease(back, 0.0, (u - 0.62) / 0.38)
-        fl = _ease(0.0, fold, u * 3.0) if u < 0.6 else _ease(fold, 0.12, (u - 0.6) / 0.4)
+        # 12-06: folded briefly through the middle of the upstroke and open again before the top (it was held
+        # folded for most of the beat, so in flight the wings looked half shut).
+        fl = _ease(0.0, fold, u / 0.4) if u < 0.4 else _ease(fold, 0.0, (u - 0.4) / 0.42)
         tw = 6.0
         curl = 0.0
     # The body: lowest at the top of the stroke, highest a little after the bottom.
@@ -299,62 +356,184 @@ def blend(a, b, start, end, step=2):
         keys.append((end, dict(b)))
     return keys
 
+# ------------------------------------------------------------ model helpers (12-06)
+def resample(points, per=3):
+    """Catmull-Rom through tuples of numbers (a centre and its sizes), with per - 1 new tuples between each pair."""
+    pts = [tuple(float(x) for x in p) for p in points]
+    out = []
+    n = len(pts)
+    for i in range(n - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n - 1)]
+        for k in range(per):
+            t = k / per
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+                             for a, b, c, d in zip(p0, p1, p2, p3)))
+    out.append(pts[-1])
+    return out
+
+
+def smooth(ob):
+    """Smooth shading on a part's quads and triangles (its end caps, n-gons, stay flat)."""
+    for poly in ob.data.polygons:
+        if len(poly.vertices) <= 4:
+            poly.use_smooth = True
+    return ob
+
+
+def _step(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def membrane(b, side, s, wr, el, tips, rows=7, camber=0.16):
+    """A wing's membrane: a fan from the wrist to its rim (the three finger tips, the ragged trailing edge, the flank
+    and the elbow), cut into `rows` rows so it can bend. Weights run smoothly from the hand at the wrist out to the
+    finger joints, then to the outer finger joints (FingerNTip) at the rim, so the membrane flexes with them. Between
+    the fingers it is cambered (bellied out) a little."""
+    hipside, chestside = Vector((0.85 * s, 1.2, 2.75)), Vector((1.0 * s, -0.9, 3.2))
+    w = wr + Vector((0, 0, 0.2))
+    f1, f2, f3 = tips
+    m12 = f1.lerp(f2, 0.5).lerp(w, 0.28)
+    m23 = f2.lerp(f3, 0.5).lerp(w, 0.3)
+    m3h = f3.lerp(hipside, 0.5).lerp(w, 0.22)
+    rag = [f1.lerp(m12, 0.55) + Vector((0, 0, -0.2)), f2.lerp(m23, 0.5) + Vector((0, 0.25, -0.15))]
+    H = "WingHand" + side
+    F = ["Finger%d%s" % (k, side) for k in (1, 2, 3)]
+    # the rim, in order round the wing: (point, weights there, camber between the fingers)
+    rim = [(f1, [(F[0], 1)], 0.0), (rag[0], [(F[0], 0.75), (F[1], 0.25)], 0.87), (m12, [(F[0], 0.5), (F[1], 0.5)], 0.87),
+           (f2, [(F[1], 1)], 0.0), (rag[1], [(F[1], 0.75), (F[2], 0.25)], 0.8), (m23, [(F[1], 0.5), (F[2], 0.5)], 0.8),
+           (f3, [(F[2], 1)], 0.0), (m3h, [(F[2], 0.5), ("Hips", 0.5)], 1.0), (hipside, [("Hips", 1)], 0.0),
+           (chestside, [("Chest", 1)], 0.0), (el, [("WingFore" + side, 1)], 0.5)]
+    n0 = (f1 - w).cross(f2 - w).normalized()
+    if n0.x * s < 0:
+        n0 = -n0
+
+    def spoke(cw, t):
+        """Weights at a fraction t of the way from the wrist out to a rim point with weights cw."""
+        h = _step(t / 0.3)
+        g = _step((t - (_JOINT - 0.12)) / 0.24)
+        out = {H: 1 - h}
+        for bone, wt in cw:
+            if bone.startswith("Finger"):
+                out[bone] = out.get(bone, 0) + h * wt * (1 - g)
+                tip = bone[:-1] + "Tip" + side
+                out[tip] = out.get(tip, 0) + h * wt * g
+            else:
+                out[bone] = out.get(bone, 0) + h * wt
+        return out
+
+    verts, weights, index = [], [], {}
+
+    def vert(key, p, ws):
+        if key not in index:
+            total = sum(ws.values())
+            index[key] = len(verts)
+            verts.append(p)
+            weights.append([(k, v / total) for k, v in ws.items() if v / total > 0.002])
+        return index[key]
+
+    faces = []
+    n = len(rim)
+    for c in range(n):
+        (pa, wa, ca), (pb, wb, cb) = rim[c], rim[(c + 1) % n]
+        grid = {}
+        for i in range(rows + 1):
+            r = i / rows
+            for j in range(i + 1):
+                t = j / i if i else 0.0
+                if i == 0:
+                    key = ("w",)
+                elif j == 0:
+                    key = ("spoke", c, i)
+                elif j == i:
+                    key = ("spoke", (c + 1) % n, i)
+                else:
+                    key = ("in", c, i, j)
+                p = w + ((pa - w) * (1 - t) + (pb - w) * t) * r
+                p = p + n0 * (camber * (pa - pb).length * 0.35 * math.sin(0.5 * math.pi * r) * (ca * (1 - t) + cb * t))
+                ws = {}
+                for k, v in spoke(wa, r).items():
+                    ws[k] = ws.get(k, 0) + v * (1 - t)
+                for k, v in spoke(wb, r).items():
+                    ws[k] = ws.get(k, 0) + v * t
+                grid[i, j] = vert(key, p, ws)
+        for i in range(rows):
+            for j in range(i + 1):
+                faces.append((grid[i, j], grid[i + 1, j], grid[i + 1, j + 1]))
+                if j < i:
+                    faces.append((grid[i, j], grid[i + 1, j + 1], grid[i, j + 1]))
+    if s < 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    smooth(b.sheet("Membrane" + side, verts, faces, "Membrane", weights))
+
+
 # ------------------------------------------------------------ animation
 STANCE = {}
 
 
 def animate(b):
-    b.base = sym({"ThighL": (0, 0, 0), "ShinL": (0, 0, 0), "FootL": (0, 0, 0), "WingArmL": (0, 0, 0),
-                  "WingForeL": (0, 0, 0), "WingHandL": (0, 0, 0), "Finger1L": (0, 0, 0), "Finger2L": (0, 0, 0),
-                  "Finger3L": (0, 0, 0)})
-    b.base.update({k: (0, 0, 0) for k in ["Hips", "Spine", "Chest", "Neck1", "Neck2", "Neck3", "Head", "Jaw",
-                                          "Tail1", "Tail2", "Tail3", "Tail4", "Tail5", "Root", "Pivot"]})
+    rig = wyvern_motion.Rig(b)
+    # Every deforming bone is keyed in every clip (the sockets, Mouth and FingerNEnd, never move on their own).
+    b.base = {name: (0, 0, 0) for name in b.order if name != "Mouth" and "End" not in name}
     b.base["Root@"] = (0, 0, 0)
 
     def tail_wave(t, amp, phase=0.0):
-        return {"Tail%d" % (i + 1): (2 * math.sin(t + i * 0.5 + phase), amp * math.sin(t + phase - i * 0.6), 0) for i in range(5)}
+        return {"Tail%d" % (i + 1): (2 * math.sin(t + i * 0.5 + phase), amp * math.sin(t + phase - i * 0.6), 0) for i in range(6)}
 
-    # Idle: breathing, a slow neck sway, tail swaying.
-    keys = []
-    for f in range(0, 61, 10):
-        t = 2 * math.pi * f / 60
-        pose = {"Chest": (1.5 * math.sin(t), 0, 0), "Neck1": (-2 * math.sin(t), 3 * math.sin(t / 1), 0),
-                "Neck2": (2 * math.sin(t + 0.6), 2 * math.sin(t + 0.4), 0), "Head": (2 * math.sin(t + 1), -3 * math.sin(t), 0),
-                "Jaw": (-3 - 3 * max(0, math.sin(t)), 0, 0), "Root@": (0, 0.03 * math.sin(t), 0)}
-        pose.update(tail_wave(t, 6))
-        pose.update(sym({"Finger2L": (0, 2 * math.sin(t), 0)}))
-        keys.append((f, pose))
-    b.clip("Idle", keys, loop=True)
+    # ---- Locomotion (12-06): the feet and the wing-knuckles stay planted while they bear weight (wyvern_motion.gait
+    # solves the legs and arms every frame), the body rides over them, and the neck and tail answer through the motion
+    # pass's springs.
+    # Idle (4 s): breathing, a slow shift of weight from foot to foot, looking about, the tail swaying.
+    def idle_body(t):
+        a = 2 * math.pi * t
+        breath, shift = math.sin(2 * a), math.sin(a)
+        look = math.sin(a + 0.4) * 0.8 + 0.35 * math.sin(3 * a)
+        p = {"Root@": (0.08 * shift, -0.04 + 0.03 * breath, 0.02 * math.sin(2 * a + 1)),
+             "Hips": (0.6 * breath, 2 * shift, -1.6 * shift), "Spine": (-0.6 * breath, -0.6 * shift, 0),
+             "Chest": (-1.8 * breath, -1.4 * shift, 1.2 * shift),
+             "Neck1": (-1.5 * breath + 2 * math.sin(a + 0.8), 5 * look, 0), "Neck2": (1.5 * math.sin(a + 1.2), 4 * look, 0),
+             "Neck3": (1.0 * math.sin(a + 1.6), 3 * look, 0),
+             "Head": (2 * math.sin(a + 1.8) + 1.2 * breath, 6 * look, 2.5 * math.sin(a)),
+             "Jaw": (-3 - 4 * max(0.0, breath), 0, 0)}
+        p.update(tail_wave(a, 7, 0.3))
+        p.update(sym({"Finger2L": (0, 2.5 * math.sin(2 * a), 0), "Finger3L": (0, 1.5 * math.sin(2 * a + 0.5), 0)}))
+        return p
+    b.clip("Idle", wyvern_motion.gait(rig, 120, 0.0, 1.0, {"FootL": 0, "FootR": 0, "HandL": 0, "HandR": 0}, 0, idle_body),
+           loop=True)
 
-    # Walk: a heavy knuckle-walk. Feet and wing-hands alternate (left foot with right hand). One cycle = 40 frames.
-    keys = []
-    for f in range(0, 41, 5):
-        t = 2 * math.pi * f / 40
-        st, ct = math.sin(t), math.cos(t)
-        pose = {"Root@": (0.06 * st, 0.08 * abs(math.sin(t)), 0), "Hips": (0, 3 * st, 4 * st),
-                "Chest": (0, -4 * st, -3 * st), "Neck1": (2 * abs(st), 4 * st, 0), "Head": (-2 * abs(st), -5 * st, 0),
-                "ThighL": (-24 * st, 0, 0), "ShinL": (10 * max(0, ct), 0, 0), "FootL": (18 * st - 8 * max(0, ct), 0, 0),
-                "ThighR": (24 * st, 0, 0), "ShinR": (10 * max(0, -ct), 0, 0), "FootR": (-18 * st - 8 * max(0, -ct), 0, 0),
-                "WingArmL": (0, 0, 0), "WingForeL": (16 * st, 0, 6 * max(0, ct)), "WingHandL": (-16 * st, 0, 0),
-                "WingForeR": (-16 * st, 0, -6 * max(0, -ct)), "WingHandR": (16 * st, 0, 0)}
-        pose.update(tail_wave(t, 9))
-        keys.append((f, pose))
-    b.clip("Walk", keys, loop=True)
+    # Walk (1.2 s a cycle at 3.4 m/s): a lateral-sequence knuckle-walk, left foot, left hand, right foot, right hand,
+    # each on the ground 62% of the time. The body dips as each foot lands, sways over the planted side, the hips and
+    # shoulders twist against each other and the head stays steady.
+    def walk_body(t):
+        a = 2 * math.pi * t
+        hy, cy = 4 * math.sin(a), -3.5 * math.cos(a)
+        p = {"Root@": (0.07 * math.sin(a + 0.4), -0.07 - 0.05 * math.cos(2 * a - 0.3), 0),
+             "Hips": (0.8 * math.cos(2 * a), hy, -3 * math.sin(a)), "Spine": (0, -0.4 * hy, 0),
+             "Chest": (-1.2 * math.cos(2 * a), cy, 2.5 * math.cos(a)),
+             "Neck1": (4 + 1.5 * math.cos(2 * a), -0.6 * cy, 0), "Neck2": (-2, -0.3 * cy, 0), "Neck3": (-1, 0, 0),
+             "Head": (-1 - 2 * math.cos(2 * a - 0.3), -0.7 * (hy * 0.6 + cy * 0.1), -1.5 * math.cos(a)), "Jaw": (-4, 0, 0)}
+        p.update({"Tail%d" % (i + 1): (1.5 * math.sin(2 * a - i * 0.6), -4 * math.sin(a - 0.5 - i * 0.55), 0)
+                  for i in range(6)})
+        return p
+    b.clip("Walk", wyvern_motion.gait(rig, 36, 3.4, 0.62, {"FootL": 0.0, "HandL": 0.25, "FootR": 0.5, "HandR": 0.75},
+                                      0.42, walk_body, fore_lift=0.55, fore_duty=0.5, fore_shift=0.35), loop=True)
 
-    # Run: the same gait, faster and lower (24 frames).
-    keys = []
-    for f in range(0, 25, 3):
-        t = 2 * math.pi * f / 24
-        st, ct = math.sin(t), math.cos(t)
-        pose = {"Root@": (0, -0.15 + 0.18 * abs(math.sin(t)), 0), "Hips": (4, 4 * st, 5 * st), "Chest": (6, -5 * st, -4 * st),
-                "Neck1": (12, 5 * st, 0), "Neck2": (-4, 0, 0), "Head": (-8, -4 * st, 0),
-                "ThighL": (-36 * st, 0, 0), "ShinL": (18 * max(0, ct), 0, 0), "FootL": (26 * st, 0, 0),
-                "ThighR": (36 * st, 0, 0), "ShinR": (18 * max(0, -ct), 0, 0), "FootR": (-26 * st, 0, 0),
-                "WingForeL": (26 * st, 0, 8 * max(0, ct)), "WingHandL": (-24 * st, 0, 0),
-                "WingForeR": (-26 * st, 0, -8 * max(0, -ct)), "WingHandR": (24 * st, 0, 0)}
-        pose.update(tail_wave(t, 12))
-        keys.append((f, pose))
-    b.clip("Run", keys, loop=True)
+    # Run (0.67 s a cycle at 7.5 m/s): a gallop. The hind feet land a beat apart, then the wing-knuckles; the back flexes
+    # and stretches with each bound, the body leans in and is off the ground between the knuckles and the feet.
+    def run_body(t):
+        a = 2 * math.pi * t
+        flex = math.sin(a + 0.3)
+        p = {"Root@": (0.04 * math.sin(a), -0.16 + 0.15 * math.cos(a - 1.3), 0), "Pivot": (3, 0, 0),
+             "Hips": (8 * flex, 3 * math.sin(a), -2 * math.sin(a)), "Spine": (-3 * flex, 0, 0),
+             "Chest": (-7 * flex, -3 * math.sin(a), 2 * math.sin(a)),
+             "Neck1": (12 + 7 * math.sin(a - 0.7), 0, 0), "Neck2": (-5 - 2 * math.sin(a - 1.0), 0, 0), "Neck3": (-4, 0, 0),
+             "Head": (-12 - 5 * math.sin(a - 0.9), -2 * math.sin(a), 0), "Jaw": (-10 - 8 * max(0.0, math.sin(a + 1)), 0, 0)}
+        p.update({"Tail%d" % (i + 1): (6 + 4 * math.sin(a - 0.9 - i * 0.6), 3 * math.sin(a - i * 0.5), 0) for i in range(6)})
+        p.update(sym({"Finger1L": (0, -6, 0), "Finger2L": (0, -8, 0), "Finger3L": (0, -10, 0)}))
+        return p
+    b.clip("Run", wyvern_motion.gait(rig, 20, 7.5, 0.4, {"FootL": 0.0, "FootR": 0.1, "HandR": 0.5, "HandL": 0.6},
+                                     0.6, run_body, fore_lift=0.75, push=45.0, fore_duty=0.3, fore_shift=1.0), loop=True)
 
     spread = sym({"WingArmL": (-10, 10, 55), "WingForeL": (-20, 0, 40), "WingHandL": (40, 0, 30),
                   "Finger1L": (10, 0, -5), "Finger2L": (0, 15, 0), "Finger3L": (-10, 25, 5)})
@@ -610,6 +789,8 @@ def animate(b):
     dead.update({"Tail%d" % i: (0, 10, 0) for i in range(1, 6)})
     dead.update(sym({"WingArmL": (20, 0, 50), "WingForeL": (10, 0, 30)}))
     b.clip("Death", [(0, {}), (8, hit), (20, dict(hit, **{"Root@": (0, 0.2, -0.6)})), (40, dead), (70, dead)])
+    # Smooth in-betweens, overlap and follow-through on every clip (wyvern_motion.py).
+    wyvern_motion.finish(b, rig)
     return b
 
 
@@ -653,7 +834,16 @@ def flight_strips(b, folder):
              ("hover_side", "Hover", range(0, 30, 3), (24.0, -2.0, 5.0), (0, 0.5, 3.6)),
              ("takeoff_side", "Takeoff", range(0, 72, 6), (24.0, -2.0, 5.0), (0, 0.5, 3.4)),
              ("land_side", "Land", range(0, 57, 5), (24.0, -2.0, 5.0), (0, 0.5, 3.0)),
-             ("plunge_side", "Plunge", range(0, 19, 3), (24.0, -2.0, 5.0), (0, 0.5, 3.0))]
+             ("plunge_side", "Plunge", range(0, 19, 3), (24.0, -2.0, 5.0), (0, 0.5, 3.0)),
+             # 12-06: the ground gaits and the attacks, for the motion pass
+             ("walk_side", "Walk", range(0, 36, 3), (20.0, -2.0, 4.0), (0, 0, 2.2)),
+             ("run_side", "Run", range(0, 20, 2), (20.0, -2.0, 4.0), (0, 0, 2.2)),
+             ("idle_front", "Idle", range(0, 120, 10), (-9.0, -15.0, 6.0), (0, 0, 2.8)),
+             ("swipe_front", "SwipeL", range(0, 34, 3), (-9.0, -16.0, 6.0), (0, 0, 3.0)),
+             ("slam_side", "Slam", range(0, 56, 5), (20.0, -4.0, 5.0), (0, 0, 3.0)),
+             ("taillash_top", "TailLash", range(0, 52, 4), (0.0, 6.0, 22.0), (0, 1.5, 1.5)),
+             ("lunge_side", "Lunge", range(0, 50, 4), (20.0, -4.0, 5.0), (0, -1, 3.0)),
+             ("barrage_front", "Barrage", range(0, 96, 8), (-9.0, -16.0, 6.0), (0, 0, 3.4))]
     for name, clip, frames, eye, at in plans:
         shots = [("%s_%02d" % (name, f), clip, f, eye, at) for f in frames]
         paths = b.previews(os.path.join(folder, name), shots, size=(560, 400))
