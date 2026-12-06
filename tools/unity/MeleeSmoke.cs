@@ -110,6 +110,8 @@ public static class MeleeSmoke
         Face(life.transform.position + new Vector3(-10f, 0f, 10f));
         yield return 0.1f;
         Check(compass.Facing == "NW", $"Facing -X +Z it reads north-west ({compass.Facing}, {compass.Heading:0}).");
+        var shownLetters = compass.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Where(t => t.text.Length <= 2 && t.text.Length > 0).Select(t => t.text).ToList();
+        Check(shownLetters.Contains("N") && shownLetters.Contains("W") && shownLetters.Contains("NW"), $"The strip shows the letters around north-west ({string.Join(" ", shownLetters)}).");
         yield return 1f; // let it fade in for the capture
         yield return Capture("Compass");
 

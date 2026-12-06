@@ -72,6 +72,8 @@ namespace SignalLost.UI
                 bool cardinal = i % 2 == 0;
                 letters[i] = UiTheme.Label(Points[i], strip, cardinal ? 26f : 19f,
                     i == 0 ? UiTheme.Warning : cardinal ? UiTheme.Text : UiTheme.Muted, TextAlignmentOptions.Center, FontStyles.Bold);
+                letters[i].text = Points[i];
+                letters[i].textWrappingMode = TextWrappingModes.NoWrap;
                 UiTheme.Place(letters[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(60f, 30f));
             }
 
