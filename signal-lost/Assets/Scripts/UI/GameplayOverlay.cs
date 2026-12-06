@@ -177,6 +177,11 @@ namespace SignalLost.UI
             UiTheme.Place(cardKicker.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UiTheme.Pad, -UiTheme.Pad), new Vector2(540f - 2f * UiTheme.Pad, 30f));
             cardTitle = UiTheme.Label("Title", cardPanel, 40f, UiTheme.Accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
             UiTheme.Place(cardTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UiTheme.Pad, -UiTheme.Pad - 28f), new Vector2(540f - 2f * UiTheme.Pad, 50f));
+            // One line, shrinking to fit: a long name ("Gaussian Brass Knuckles") wrapped into the body below.
+            cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            cardTitle.enableAutoSizing = true;
+            cardTitle.fontSizeMin = 24f;
+            cardTitle.fontSizeMax = 40f;
             cardBody = UiTheme.Label("Body", cardPanel, 26f, UiTheme.Text, TextAlignmentOptions.TopLeft);
             cardBody.rectTransform.anchorMin = Vector2.zero;
             cardBody.rectTransform.anchorMax = Vector2.one;

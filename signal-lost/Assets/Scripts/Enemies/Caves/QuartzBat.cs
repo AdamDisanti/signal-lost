@@ -279,8 +279,20 @@ namespace SignalLost.Enemies.Caves
         {
             if (Time.frameCount == crystalHitFrame) return amount;
             if (source == null || source.GetComponentInParent<PlayerLife>() == null) return amount;
+            if (SignalLost.Melee.RageMeter.DealingMelee) return PunchDamage(amount, source);
             MiningLaser laser = source.GetComponentInParent<MiningLaser>();
             return laser != null && laser.IsSwinging ? amount : 0f;
+        }
+
+        // A punch hits a bat as hard as the laser's swing at the same combo step (Amanda, 12-02: Knuckles I = a laser swing).
+        // shortcut: ignores rage and higher knuckle tiers on bats; scale with fists.DamageMultiplier if bats reach the finale.
+        private static float PunchDamage(float amount, GameObject source)
+        {
+            var fists = source.GetComponent<SignalLost.Melee.PlayerFists>();
+            var gear = source.GetComponent<PlayerGear>();
+            MiningLaser laser = gear != null ? gear.Laser : null;
+            if (fists == null || fists.IsFinishing || laser == null || laser.ComboDamage.Count == 0) return amount;
+            return laser.ComboDamage[Mathf.Clamp(fists.ComboStep - 1, 0, laser.ComboDamage.Count - 1)];
         }
 
         // ---------- Death ----------
