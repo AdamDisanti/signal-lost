@@ -25,6 +25,7 @@ namespace SignalLost.UI
         private TextMeshProUGUI[] letters;
         private RectTransform[] ticks;
         private TextMeshProUGUI readout;
+        private readonly System.Collections.Generic.Dictionary<Graphic, Color> baseColors = new System.Collections.Generic.Dictionary<Graphic, Color>();
 
         /// <summary>The camera's heading in degrees (0 = north, 90 = east), or -1 when there is no camera.</summary>
         public float Heading { get; private set; } = -1f;
@@ -54,8 +55,8 @@ namespace SignalLost.UI
             group.alpha = 0f;
             UiTheme.Stretch(UiTheme.Panel("Panel", root, UiTheme.PanelColor, UiTheme.Edge, 0.6f).rectTransform);
 
+            // No mask (TextMeshPro letters and a soft RectMask2D don't mix): items fade out towards the ends instead.
             strip = UiTheme.Stretch(UiTheme.Rect("Strip", root), 3f);
-            strip.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(60, 0);
 
             ticks = new RectTransform[24];
             for (int i = 0; i < ticks.Length; i++)
@@ -107,9 +108,16 @@ namespace SignalLost.UI
         private void Slide(RectTransform item, float angle, float perDegree, float y)
         {
             float offset = Mathf.DeltaAngle(Heading, angle);
-            bool shown = Mathf.Abs(offset) <= Span * 0.5f + 10f;
+            float edge = Mathf.Abs(offset) / (Span * 0.5f - 6f); // 0 in the middle, 1 at the strip's ends
+            bool shown = edge < 1f;
             if (item.gameObject.activeSelf != shown) item.gameObject.SetActive(shown);
-            if (shown) item.anchoredPosition = new Vector2(offset * perDegree, y);
+            if (!shown) return;
+            item.anchoredPosition = new Vector2(offset * perDegree, y);
+            var graphic = item.GetComponent<Graphic>();
+            if (graphic == null) return;
+            if (!baseColors.TryGetValue(graphic, out Color c)) baseColors[graphic] = c = graphic.color;
+            c.a *= 1f - Mathf.SmoothStep(0f, 1f, (edge - 0.6f) / 0.4f);
+            graphic.color = c;
         }
     }
 }
