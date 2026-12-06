@@ -21,6 +21,20 @@ namespace SignalLost.Combat
         private static readonly Dictionary<Material, Material> Cores = new Dictionary<Material, Material>();
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
+        private static readonly List<LaserBolt> live = new List<LaserBolt>();
+
+        /// <summary>
+        /// Every bolt in flight (12-06 optimisation pass), so listeners such as <see cref="SignalLost.Audio.PlayerAudio"/>
+        /// needn't search the scene for them every frame.
+        /// </summary>
+        public static IReadOnlyList<LaserBolt> Live => live;
+
+        private void OnEnable() => live.Add(this);
+        private void OnDisable() => live.Remove(this);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLive() => live.Clear();
+
         private Material material;
         private Color color;
         private Transform halo;

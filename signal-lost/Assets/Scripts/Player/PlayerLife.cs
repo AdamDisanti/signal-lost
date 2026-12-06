@@ -25,9 +25,10 @@ namespace SignalLost.Player
         private Vector3 startPosition;
         private Quaternion startRotation;
 
-        public Health Health => health;
+        // Found on first use, not only in Awake: other objects may wake (and subscribe to Health.Died) before this one does.
+        public Health Health => health != null ? health : health = GetComponent<Health>();
         public bool IsRespawning { get; private set; }
-        public bool IsDead => health.IsDead;
+        public bool IsDead => Health.IsDead;
 
         /// <summary>Raised when the fade to black starts. Argument: the message shown ("SIGNAL LOST", "BLACKOUT ...").</summary>
         public event Action<string> RespawnStarted;
@@ -45,8 +46,8 @@ namespace SignalLost.Player
             startRotation = transform.rotation;
         }
 
-        private void OnEnable() => health.Died += OnDied;
-        private void OnDisable() => health.Died -= OnDied;
+        private void OnEnable() => Health.Died += OnDied;
+        private void OnDisable() => Health.Died -= OnDied;
 
         public const string DeathMessage = "SIGNAL LOST";
         /// <summary>Overdrinking reads like dying in action (meeting notes 10-23).</summary>

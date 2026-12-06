@@ -59,6 +59,20 @@ namespace SignalLost.UI
         private float fadeTarget;
         private Canvas fadeCanvas;
 
+        // 12-06 optimisation pass: the labels are rebuilt only when what they show changes. Building every string every
+        // frame (with the key hints) was nearly all of the game's garbage, ~550 KB a frame, and the collections stuttered.
+        private readonly Dictionary<TextMeshProUGUI, long> shownKeys = new Dictionary<TextMeshProUGUI, long>();
+
+        /// <summary>True (and remembers <paramref name="key"/>) when <paramref name="label"/> last showed something else.</summary>
+        private bool Stale(TextMeshProUGUI label, long key)
+        {
+            if (shownKeys.TryGetValue(label, out long old) && old == key) return false;
+            shownKeys[label] = key;
+            return true;
+        }
+
+        private static long Key(int a, int b = 0, int c = 0, int d = 0) => (((long)a * 7919L + b) * 7919L + c) * 7919L + d;
+
         /// <summary>The existing instance, or null. Use this in OnDisable/OnDestroy so nothing is created during unload.</summary>
         public static GameHud Current => instance;
 
@@ -179,21 +193,25 @@ namespace SignalLost.UI
             healthTrail.rectTransform.anchorMax = new Vector2(trail, 1f);
             bool low = now < 0.25f;
             healthFill.color = low ? Color.Lerp(UiTheme.Warning, new Color(1f, 0.6f, 0.5f), Mathf.PingPong(Time.unscaledTime * 3f, 1f)) : UiTheme.Good;
-            healthValue.text = $"{Mathf.CeilToInt(health.Current)}<size=55%><color={UiTheme.Hex(UiTheme.Muted)}> / {Mathf.CeilToInt(health.Max)}</color></size>";
+            int current = Mathf.CeilToInt(health.Current), max = Mathf.CeilToInt(health.Max);
+            if (Stale(healthValue, Key(current, max)))
+                healthValue.text = $"{current}<size=55%><color={UiTheme.Hex(UiTheme.Muted)}> / {max}</color></size>";
         }
 
         private void UpdateFlask()
         {
             bool owned = gear != null && gear.Has(PlayerItem.Flask) && flask != null;
-            flaskTitle.text = owned ? $"SCOTCH  <size=80%>{KeyBindings.Hint("drink")}</size>" : "SCOTCH";
+            if (Stale(flaskTitle, Key(owned ? 1 : 0, KeyBindings.Version)))
+                flaskTitle.text = owned ? $"SCOTCH  <size=80%>{KeyBindings.Hint("drink")}</size>" : "SCOTCH";
             if (!owned)
             {
-                flaskInfo.text = $"<color={UiTheme.Hex(UiTheme.Muted)}>No flask</color>";
+                if (Stale(flaskInfo, Key(-1))) flaskInfo.text = $"<color={UiTheme.Hex(UiTheme.Muted)}>No flask</color>";
                 foreach (Image pip in drunkPips) pip.color = new Color(1f, 1f, 1f, 0.08f);
                 foreach (Image fill in drunkFills) SetFill(fill, 0f, false);
                 return;
             }
-            flaskInfo.text = flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
+            if (Stale(flaskInfo, Key(flask.DrunkStacks, flask.BlackoutAfterStacks, Mathf.RoundToInt(flask.NextSipHeal * 10f))))
+                flaskInfo.text = flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
                 $"Drunk {flask.DrunkStacks}/{flask.BlackoutAfterStacks}  next sip +{flask.NextSipHeal:0.#} HP";
             // Lit pips are drinks in you; the last one drains right to left as it wears off (a visual timer for the next
             // sip, the same style as the combo pips), then the one before it, and so on.
@@ -212,13 +230,17 @@ namespace SignalLost.UI
         {
             MiningLaser laser = gear != null ? gear.Laser : null;
             PlayerGear.Held held = gear != null ? gear.InHand : PlayerGear.Held.Nothing;
-            handTitle.text = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" : "EMPTY HANDS";
             bool canSwap = gear != null && gear.Has(PlayerItem.Scanner) && gear.Has(PlayerItem.MiningLaser);
-            if (canSwap) handTitle.text += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>";
+            if (Stale(handTitle, Key((int)held, canSwap ? 1 : 0, KeyBindings.Version)))
+            {
+                string title = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" : "EMPTY HANDS";
+                handTitle.text = canSwap ? $"{title}  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>" : title;
+            }
 
             if (laser == null || !gear.Has(PlayerItem.MiningLaser))
             {
-                handInfo.text = gear != null && gear.Has(PlayerItem.Scanner) ? "Faster beeps: getting closer" : "Find your gear in the wreck";
+                bool scanner = gear != null && gear.Has(PlayerItem.Scanner);
+                if (Stale(handInfo, Key(-1, scanner ? 1 : 0))) handInfo.text = scanner ? "Faster beeps: getting closer" : "Find your gear in the wreck";
                 cooldownFill.rectTransform.anchorMax = new Vector2(0f, 1f);
                 foreach (Image pip in comboPips) pip.color = new Color(1f, 1f, 1f, 0.08f);
                 foreach (Image fill in comboFills) SetFill(fill, 0f, false);
@@ -227,7 +249,10 @@ namespace SignalLost.UI
             float cooldown = laser.CurrentCooldownLength > 0f ? 1f - laser.ShotCooldownRemaining / laser.CurrentCooldownLength : 1f;
             cooldownFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(cooldown), 1f);
             cooldownFill.color = laser.IsCoolingDown ? new Color(0.45f, 0.55f, 0.7f) : new Color(0.4f, 0.9f, 1f);
-            handInfo.text = laser.IsCoolingDown ? $"Bolt cooling  {laser.ShotCooldownRemaining:0.0}s" :
+            long info = laser.IsCoolingDown ? Key(1, Mathf.RoundToInt(laser.ShotCooldownRemaining * 10f)) :
+                laser.ComboCooldownRemaining > 0f ? Key(2, Mathf.RoundToInt(laser.ComboCooldownRemaining * 10f)) : Key(3);
+            if (Stale(handInfo, info))
+                handInfo.text = laser.IsCoolingDown ? $"Bolt cooling  {laser.ShotCooldownRemaining:0.0}s" :
                 laser.ComboCooldownRemaining > 0f ? $"Bolt ready   Combo recharging {laser.ComboCooldownRemaining:0.0}s" : "Bolt ready   Combo ready";
             // Pips count the combo; after the stunning third hit all three drain right to left as its recharge timer.
             bool recharging = laser.ComboCooldownRemaining > 0f;
@@ -254,7 +279,8 @@ namespace SignalLost.UI
             lowHealthImage.color = new Color(0.8f, 0.02f, 0.02f, lowHealthLevel * (0.45f + 0.35f * beat));
             if (lowHealthFx != null) lowHealthFx.Set(lowHealthLevel, beat);
             bool hasFlask = gear != null && gear.Has(PlayerItem.Flask);
-            lowHealthText.text = hasFlask ? $"LOW HEALTH  -  drink  <b>{KeyBindings.Hint("drink")}</b>" : "LOW HEALTH";
+            if (Stale(lowHealthText, Key(hasFlask ? 1 : 0, KeyBindings.Version)))
+                lowHealthText.text = hasFlask ? $"LOW HEALTH  -  drink  <b>{KeyBindings.Hint("drink")}</b>" : "LOW HEALTH";
             lowHealthText.alpha = UiMenus.AnyOpen ? 0f : Mathf.Clamp01(lowHealthLevel * 1.6f) * (0.75f + 0.25f * beat);
         }
 
@@ -298,7 +324,11 @@ namespace SignalLost.UI
         private void UpdateScrap()
         {
             PlayerInventory inventory = gear != null ? gear.Inventory : null;
-            for (int i = 0; i < scrapCounts.Length; i++) scrapCounts[i].text = inventory != null ? inventory.Scrap(ScrapInfo.All[i]).ToString() : "0";
+            for (int i = 0; i < scrapCounts.Length; i++)
+            {
+                int count = inventory != null ? inventory.Scrap(ScrapInfo.All[i]) : 0;
+                if (Stale(scrapCounts[i], Key(count))) scrapCounts[i].text = count.ToString();
+            }
             scrapToast.alpha = UiMenus.FullScreenOpen ? 0f : Mathf.Clamp01((toastUntil - Time.unscaledTime) / 0.4f);
         }
 
@@ -317,7 +347,8 @@ namespace SignalLost.UI
                 float charge = laser.Charge01;
                 chargeFill.rectTransform.anchorMax = new Vector2(charge, 1f);
                 chargeFill.color = charge >= 1f ? UiTheme.Accent : new Color(0.4f, 0.9f, 1f);
-                chargeText.text = charge >= 1f ? "FULL CHARGE  -  BLAST" : $"CHARGE {Mathf.RoundToInt(charge * 100f)}%";
+                if (Stale(chargeText, Key(charge >= 1f ? 1000 : Mathf.RoundToInt(charge * 100f))))
+                    chargeText.text = charge >= 1f ? "FULL CHARGE  -  BLAST" : $"CHARGE {Mathf.RoundToInt(charge * 100f)}%";
             }
 
             Health target = laser != null ? laser.CurrentTarget : null;
@@ -325,7 +356,7 @@ namespace SignalLost.UI
             targetGroup.gameObject.SetActive(target != null && !target.Invulnerable && !target.HideReadout);
             if (target != null)
             {
-                targetName.text = target.name.Replace("(Clone)", "").Trim();
+                if (Stale(targetName, Key(target.GetHashCode()))) targetName.text = target.name.Replace("(Clone)", "").Trim();
                 targetFill.rectTransform.anchorMax = new Vector2(target.Normalized, 1f);
             }
             prompt.text = interactor != null ? interactor.Prompt : "";

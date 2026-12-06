@@ -886,3 +886,13 @@ Lawson: put the newer oil effect on the scorpion and the new lava under the worm
   - **The flood** covers more than half of the track and its banks (56 % measured, most of it on the open track), with one weaving safe line about 7 m wide. On the jump, ripples, kicker, boosters, chicane and shield pickups the track stays dry, but their banks burn. More lava is easy to add if it still feels too safe.
   - **Smoke size:** three times the duel size in the kart fight, blocks 3–7 m.
 
+## Optimisation pass: stutter, freezes and frame rate (12-05)
+
+Lawson: after the desert merge the game stutters, freezes and has an uneven frame rate; optimise the whole game, especially the desert. Details are in [performance](performance.md).
+
+- **Found:** the HUD rebuilt all its text every frame (about 550 KB of garbage a frame, so the garbage collector stalled the game every second or so), and nothing capped the frame rate. Smaller costs were whole-scene searches every frame (laser bolts, enemy signals, particle systems) and the Core Worm rebuilding its body while buried.
+- **Result (CPU, batch mode):** the desert spawn went from a 2.7 ms median frame to 0.5 ms, and its garbage from 550 KB a frame to 0.1 KB. Cindermaw's fight with the full lava flood is 1.1 ms. The other stages are 0.5 to 1.4 ms.
+- **Ambiguities, and my calls (to confirm):**
+  - **VSync is on** for the PC quality level, so the frame rate follows the monitor (for example, 60 or 144). There is no in-game toggle or frame cap option yet.
+  - **The GPU was not measured** (batch mode draws nothing). Shadows (4 cascades, soft, over 5,000 casters in the caves) are the likeliest GPU cost and were left as they are. If stutter remains on a real screen, profile there first.
+  - **The sound director** looks for new particle systems and water surfaces less often after the first 6 seconds. A particle fire or water surface that appears later may take up to about 12 seconds to get its sound. Fire effects and menus are still found within 3 seconds.

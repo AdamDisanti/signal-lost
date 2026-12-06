@@ -24,6 +24,7 @@
 - [Chief Toad](chief-toad.md): the pond boss for the tutorial meadow (in its own test arena for now): water beam, water blades, jump slam and splash wave, stunning scream, three phases, cooling-system drop.
 - [Fire effect](fire-effect.md): the reusable particle fire (and sand/smoke/spark bursts) for stage design and gameplay.
 - [Liquid effects](liquid-effects.md): the molten lava and fluid puddle (oil, coolant) shaders Lawson approved for reuse, and how to set them up.
+- [Performance](performance.md): the 12-05 optimisation pass (the HUD's per-frame garbage, VSync, scene searches), measured frame times per scene, what is still unmeasured (GPU), and rules for new code.
 - [Tutorial](tutorial.md): the 10-22 tutorial: crash opening, hidden gear, the big crab and its ten cousins, the merchant's shop; how the level is generated and tested.
 - [Demo build](demo-build.md): building the Mac and Windows demo (title screen + Tutorial Demo), what testers get, and the Windows module and Mac universal-build notes.
 - [Scrap, upgrades and the shop](upgrades.md): the four scrap models, the tutorial and Crystal Caves upgrades and supplies, Bucket & Barter, the four-tab pockets with the 3D mechanic, and how to add upgrades.
