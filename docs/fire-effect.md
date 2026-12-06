@@ -58,6 +58,8 @@ jet.Extinguish();      // dies down; Reignite() lights it again
 
 ## How it is built
 
+- **Smoke (12-05):** the smoke column and burst smoke are voxel smoke: cube particles on the Voxel Smoke shader, without the under-glow. See [liquid effects](liquid-effects.md#voxel-smoke-everywhere-12-05).
+
 - **Textures:** a flame tongue, a soft glow and a smoke puff, drawn in code at startup (`EffectMaterials`).
 - **Materials:** copied at runtime from two URP particle materials in `Assets/Resources/SignalLostEffects/`: `ParticleAdditive` for flames, embers and glows, and `ParticleAlpha` for smoke and sand. Keep these two files. They make sure builds include the URP particle shader's transparent variants. Without them it falls back to finding the shader by name, which works in the Editor but may draw nothing in a build.
 - **Particle systems:** child systems of a hidden `Fire FX` object. In edit mode they are hidden preview objects that are never saved into the scene or prefab.

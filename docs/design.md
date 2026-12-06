@@ -896,3 +896,15 @@ Lawson: after the desert merge the game stutters, freezes and has an uneven fram
   - **VSync is on** for the PC quality level, so the frame rate follows the monitor (for example, 60 or 144). There is no in-game toggle or frame cap option yet.
   - **The GPU was not measured** (batch mode draws nothing). Shadows (4 cascades, soft, over 5,000 casters in the caves) are the likeliest GPU cost and were left as they are. If stutter remains on a real screen, profile there first.
   - **The sound director** looks for new particle systems and water surfaces less often after the first 6 seconds. A particle fire or water surface that appears later may take up to about 12 seconds to get its sound. Fire effects and menus are still found within 3 seconds.
+
+## Voxel smoke everywhere (12-05)
+
+Lawson: "update all smoke effects in the game to also be in the voxel style". Details are in [liquid effects](liquid-effects.md#voxel-smoke-everywhere-12-05).
+
+- **Converted:** fire smoke (`FireEffect`, so every fire zone and burning enemy), burst smoke and explosions, the meadow campfire, electrical fire and wreck plume prefabs, the Jug Possum's smoke trail, Burnout's exhaust and the title screen's puffs.
+- **Ambiguities, and my calls (to confirm):**
+  - **Not smoke:** sand, dust, mist, steam and water spray stay soft.
+  - **No orange under-faces:** ordinary smoke has no under-glow. Only Cindermaw's clouds over the lava keep it.
+  - **Lighter greys:** dark smoke colours are lifted towards mid grey, because solid blocks read nearly black otherwise. The wreck plume is still the darkest smoke.
+  - **Burnout's `smokeMaterial`** is no longer used. The field stays so the builder and prefab don't break.
+  - **The title screen** puffs are flat squares, not 3D cubes.

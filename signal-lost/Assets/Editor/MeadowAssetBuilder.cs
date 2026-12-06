@@ -360,6 +360,47 @@ namespace SignalLost.Editor
             Debug.Log("MEADOW_EFFECTS_BUILT");
         }
 
+        /// <summary>
+        /// Turns the smoke in the existing Campfire, ElectricalFire and SmokePlume prefabs into voxel smoke in place
+        /// (12-05; Lawson: "update all smoke effects in the game to also be in the voxel style"), keeping each prefab's
+        /// objects and ids so the scenes' instances and overrides stay intact. Each emitter keeps its own sizes and colour.
+        /// Running it again changes nothing.
+        /// </summary>
+        [MenuItem("Signal Lost/Tutorial/Voxelize Meadow Smoke")]
+        public static void VoxelizeSmoke()
+        {
+            foreach ((string prefab, string emitter) in new[] { ("Campfire", "Wisps"), ("ElectricalFire", "Smoke"), ("SmokePlume", "Plume") })
+            {
+                string path = EffectPath(prefab);
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) { Debug.LogWarning("No " + path); continue; }
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    Transform child = root.transform.Find(emitter);
+                    var smoke = child != null ? child.GetComponent<ParticleSystem>() : null;
+                    if (smoke == null) { Debug.LogWarning(prefab + " has no " + emitter + " emitter"); continue; }
+                    if (smoke.GetComponent<ParticleSystemRenderer>().renderMode == ParticleSystemRenderMode.Mesh) continue; // done already
+                    // Read the soft smoke's look back: sizes from its start size and growth, colour from its fade.
+                    var main = smoke.main;
+                    float start = (main.startSize.constantMin + main.startSize.constantMax) * 0.5f;
+                    float end = start * smoke.sizeOverLifetime.size.curveMultiplier;
+                    Gradient fade = smoke.colorOverLifetime.color.gradient;
+                    float alpha = 0f;
+                    foreach (GradientAlphaKey key in fade.alphaKeys) alpha = Mathf.Max(alpha, key.alpha);
+                    Color colour = fade.colorKeys[0].color;
+                    colour.a = alpha;
+                    VoxelSmokeLook(smoke, start, end, colour);
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    Debug.Log("MEADOW_SMOKE_VOXEL " + prefab + ": blocks " + start.ToString("0.00") + " -> " + end.ToString("0.00") + " m");
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildEffects()
         {
             EnsureFolder(Folder + "/Effects/Textures");
@@ -689,10 +730,44 @@ namespace SignalLost.Editor
             drift.x = new ParticleSystem.MinMaxCurve(0.4f, 0.9f); // a light breeze
             drift.y = new ParticleSystem.MinMaxCurve(0f, 0f);
             drift.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+            VoxelSmokeLook(smoke, startSize, endSize, color);
+        }
+
+        // Voxel smoke (12-05): world-aligned cubes on the Voxel Smoke material that grow from the start size towards the
+        // end size as they rise, then shrink away. Cubes fill their whole size, so they are a little smaller than the soft
+        // puffs were.
+        private static void VoxelSmokeLook(ParticleSystem smoke, float startSize, float endSize, Color color)
+        {
+            const float Cube = 0.55f;
+            var main = smoke.main;
+            main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.8f, startSize * 1.2f);
+            main.startRotation = 0f;
+            main.startColor = EffectMaterials.VoxelSmokeColour(color);
+            float grow = Mathf.Max(1f, endSize / startSize);
+            var size01 = smoke.sizeOverLifetime;
+            size01.enabled = true;
+            size01.size = new ParticleSystem.MinMaxCurve(grow * Cube, new AnimationCurve(new Keyframe(0f, 0.6f / grow), new Keyframe(0.12f, 1f / grow),
+                new Keyframe(0.65f, 0.8f), new Keyframe(0.85f, 0.6f), new Keyframe(1f, 0f)));
             var rotation = smoke.rotationOverLifetime;
-            rotation.enabled = true;
-            rotation.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
-            Fade(smoke, color, new Color(color.r * 1.3f, color.g * 1.3f, color.b * 1.3f, 0f), color.a);
+            rotation.enabled = false;
+            var color01 = smoke.colorOverLifetime;
+            color01.enabled = true;
+            color01.color = EffectMaterials.VoxelSmokeAge();
+            EffectMaterials.MakeVoxelSmoke(smoke.GetComponent<ParticleSystemRenderer>(), PlainVoxelSmokeAsset());
+        }
+
+        // A saved copy of the Voxel Smoke material with the faint under-glow (EffectMaterials.PlainVoxelSmoke at runtime),
+        // for the prefabs: the full warm glow is for Cindermaw's clouds over lava.
+        private static Material PlainVoxelSmokeAsset()
+        {
+            string path = Folder + "/Effects/VoxelSmokePlain.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            var source = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SignalLostEffects/VoxelSmoke.mat");
+            material = new Material(source) { name = "VoxelSmokePlain" };
+            material.SetFloat("_UnderGlowStrength", EffectMaterials.PlainUnderGlow);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         // Colour from hot to cool over each particle's life, fading in quickly and out at the end.
