@@ -13,7 +13,7 @@ namespace SignalLost.Progression
     /// <item>the stage is cleared, unlocking the next (so its boat sails);</item>
     /// <item>its bosses' ship parts are recovered, and its main ship part (the desert's Engine Core);</item>
     /// <item>its bosses' trophies are on the camp's stands (the camp save remembers these, like real ones);</item>
-    /// <item>past the Crystal Caves, the Gaussian Brass Knuckles (tier I) count as earned;</item>
+    /// <item>the Gaussian Brass Knuckles tier each stage earns: I past the Crystal Caves, II past the Mudlands, III past the desert;</item>
     /// <item>past the Mudlands, the Learner's Permit counts as earned, so Drunk Driving works.</item>
     /// </list>
     /// The stage you land in starts fresh, with its own quests from the beginning. Going back to the tutorial has nothing
@@ -29,8 +29,8 @@ namespace SignalLost.Progression
             public string[] AlsoClears = new string[0];
             /// <summary>Finishing it earns the Learner's Permit (the Mudlands).</summary>
             public bool Permit;
-            /// <summary>Finishing it earns the Gaussian Brass Knuckles (the Crystal Caves' Knuckle Down quest).</summary>
-            public bool Knuckles;
+            /// <summary>The Gaussian Brass Knuckles tier finishing it earns (the caves' Knuckle Down quest I, Clutch II, Briarwing III).</summary>
+            public int Knuckles;
             public (string part, string stage)[] Parts;
             public string[] Trophies;
             /// <summary>Stands to prefer for the trophies (save slots: the tutorial's is 0, the desert's 1-4, the caves' 5-8, the Mudlands' 9).</summary>
@@ -50,19 +50,19 @@ namespace SignalLost.Progression
                 Id = StageProgress.CrystalCaves, Scene = "CrystalCaves", Name = "the Crystal Caves", Unlocks = StageProgress.Mudlands, MainPart = "Flight Control Module",
                 AlsoClears = new[] { "CrystalCavesHome" },
                 Parts = new[] { ("Signal amplifier", StageProgress.CrystalCaves), ("Antenna array", StageProgress.CrystalCaves), ("Power cell", StageProgress.CrystalCaves) },
-                Trophies = new[] { "beetles_elytra", "shard_mole_hide", "geode_bear_claw", "cave_axolotl_gill" }, Stands = new[] { 5, 6, 7, 8 }, Knuckles = true
+                Trophies = new[] { "beetles_elytra", "shard_mole_hide", "geode_bear_claw", "cave_axolotl_gill" }, Stands = new[] { 5, 6, 7, 8 }, Knuckles = 1
             },
             new StageInfo
             {
                 Id = StageProgress.Mudlands, Scene = "Mudlands", Name = "the Mudlands", Unlocks = StageProgress.Desert, MainPart = "Landing Gear",
                 Parts = new[] { ("Auxiliary Starter Motor", StageProgress.Mudlands), ("Gyro Stabilizer", StageProgress.Mudlands), ("Antigrav Coil", StageProgress.Mudlands) },
-                Trophies = new[] { "clutch_aviators" }, Stands = new[] { 9 }, Permit = true
+                Trophies = new[] { "clutch_aviators" }, Stands = new[] { 9 }, Permit = true, Knuckles = 2
             },
             new StageInfo
             {
                 Id = StageProgress.Desert, Scene = "DesertDunes", Name = "the Desert Dunes", Unlocks = StageProgress.Finale, MainPart = "Engine Core",
                 Parts = new[] { ("Wing panels", StageProgress.Desert), ("Rocket thruster", StageProgress.Desert), ("Fuel tank", StageProgress.Desert) },
-                Trophies = new[] { "old_buzzard_feathers", "burnout_thorns", "sludge_stinger", "core_worm_fang" }, Stands = new[] { 1, 2, 3, 4 }
+                Trophies = new[] { "old_buzzard_feathers", "burnout_thorns", "sludge_stinger", "core_worm_fang" }, Stands = new[] { 1, 2, 3, 4 }, Knuckles = 3
             },
             // The finale stays last (Adam, 11-09).
             new StageInfo
@@ -144,7 +144,9 @@ namespace SignalLost.Progression
                 StageProgress.ClearStage(stage.Id, stage.Unlocks);
                 foreach (string also in stage.AlsoClears) StageProgress.ClearStage(also, null);
                 if (stage.Permit) SignalLost.Mudlands.MudlandsProgress.Set(SignalLost.Mudlands.MudlandsProgress.PermitFlag);
-                if (stage.Knuckles) SignalLost.Mudlands.MudlandsProgress.Set(SignalLost.Mudlands.MudlandsProgress.KnucklesFlag);
+                if (stage.Knuckles >= 1) SignalLost.Mudlands.MudlandsProgress.Set(SignalLost.Mudlands.MudlandsProgress.KnucklesFlag);
+                if (stage.Knuckles >= 2) SignalLost.Mudlands.MudlandsProgress.Set(SignalLost.Mudlands.MudlandsProgress.KnucklesIIFlag);
+                if (stage.Knuckles >= 3) SignalLost.Mudlands.MudlandsProgress.Set(SignalLost.Mudlands.MudlandsProgress.KnucklesIIIFlag);
                 for (int t = 0; t < stage.Trophies.Length; t++) PlaceTrophy(stage.Trophies[t], t < stage.Stands.Length ? stage.Stands[t] : 0);
             }
         }

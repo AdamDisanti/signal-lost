@@ -11,7 +11,7 @@ namespace SignalLost.Melee
     /// Testing aid for the melee arena: a hulking robot target with boss-sized health that never fights back, so the
     /// damage the player does to a boss (and how rage raises it) can be measured. A sign over it shows the damage per
     /// second over the last few seconds, the biggest hit and the current rage bonus. It heals back to full when it gets
-    /// low. Counts as a big enemy: the magnet pull drags the player to it, and it can't be finished.
+    /// low. Counts as a big enemy: the magnet pull drags the player to it.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public sealed class ArenaBossDummy : MonoBehaviour, IStunnable

@@ -11,8 +11,9 @@ namespace SignalLost.Player
 {
     /// <summary>
     /// The player's three items and what is in their right hand (meeting notes 10-22): the mining laser OR the
-    /// scanner, swapped with Q (the scanner's own toggle). In the scenes that hand out melee gear (the final boss level
-    /// and the melee arena, <see cref="MeleeLoadout"/>), Q cycles laser, scanner and bare fists (<see cref="AddFists"/>).
+    /// scanner, swapped with Q (the scanner's own toggle). Since 12-05 every player has fists (<see cref="MeleeLoadout"/>,
+    /// added by <see cref="SignalLost.Melee.KnuckleUnlock"/>): once the laser is found, Q cycles laser, scanner and fists
+    /// (<see cref="AddFists"/>).
     /// The flask is drunk with the left hand (<see cref="PlayerFlask"/>).
     /// Other systems put the tools away while they need the hands (drinking, respawning) with <see cref="Holster"/>.
     /// Items not owned yet stay unusable; collecting one shows its "new gear" card.

@@ -113,23 +113,53 @@ public sealed class StageChainRunner : MonoBehaviour
         IslandDock.IgnoreRequirements = true; // sail without playing each island through (the gates are checked below)
         yield return new WaitForSeconds(2f);
         yield return Island("Tutorial Demo", "CrystalCaves", new int[0], false);
+        Tier("Tutorial Demo", 0); // bare fists from the start (12-05)
         yield return Sail("CrystalCaves");
         yield return Island("CrystalCaves", "Mudlands", new[] { 0, 5, 6, 7, 8 }, false);
+        Tier("CrystalCaves", 0); // bare fists until the forge
         // As if the Knuckle Down quest had been finished (the forge gives them; the flag carries them on).
         MudlandsProgress.Set(MudlandsProgress.KnucklesFlag);
         StageProgress.ClearStage(SignalLost.Story.CavesStory.HomeStage, null);
         yield return Sail("Mudlands");
         yield return Island("Mudlands", "DesertDunes", new[] { 0, 5, 6, 7, 8, 9 }, false);
+        Tier("Mudlands", 1);
+        yield return Beat<SignalLost.Mudlands.ClutchMcCheddar>("Mudlands", 2);
         // As if the Learner's Permit had been earned in the Mudlands (the kiosk gives it; the story needs it for its first job).
         MudlandsProgress.Set(MudlandsProgress.PermitFlag);
         StageProgress.ClearStage(StageProgress.Mudlands, StageProgress.Desert);
         yield return Sail("DesertDunes");
         yield return Island("DesertDunes", "Wasteland", Enumerable.Range(0, 10).ToArray(), true);
+        Tier("DesertDunes", 2);
+        yield return Beat<SignalLost.Enemies.Desert.Briarwing>("DesertDunes", 3);
         yield return Sail("Wasteland");
         StageChainSmoke.Require(SceneManager.GetActiveScene().name == "Wasteland", "the desert's boat didn't reach the Wasteland");
         yield return new WaitForSeconds(3f);
+        Tier("Wasteland", 3);
         yield return Car(CarModel.Style.ScrapRunner);
         StageChainSmoke.done = true;
+    }
+
+    // The player's knuckle tier on this island (0: bare fists; every player has fists since 12-05).
+    private static void Tier(string scene, int want)
+    {
+        var loadout = Object.FindAnyObjectByType<SignalLost.Melee.MeleeLoadout>();
+        StageChainSmoke.Require(loadout != null, scene + ": the player has no fists");
+        StageChainSmoke.Require(loadout.KnuckleTier == want, $"{scene}: knuckle tier {loadout.KnuckleTier}, expected {want}");
+        Note($"{scene}: knuckle tier {want}");
+    }
+
+    // As if this island's boss had just been beaten (its defeat event, not the fight): the knuckles go up a tier.
+    private IEnumerator Beat<T>(string scene, int tier) where T : SignalLost.Enemies.Desert.DesertMiniBoss
+    {
+        T boss = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+        StageChainSmoke.Require(boss != null, scene + ": no " + typeof(T).Name);
+        var defeated = (Action<SignalLost.Enemies.Desert.DesertMiniBoss>)typeof(SignalLost.Enemies.Desert.DesertMiniBoss)
+            .GetField("Defeated", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null);
+        defeated?.Invoke(boss);
+        yield return null;
+        Tier(scene + " after " + typeof(T).Name, tier);
+        yield return new WaitForSeconds(3.5f); // the item card shows once the player is free
+        Note($"{scene}: beating {typeof(T).Name} gives Knuckles {tier}");
     }
 
     // Takes the boat from the current island's departure dock and waits to be standing on the next island.

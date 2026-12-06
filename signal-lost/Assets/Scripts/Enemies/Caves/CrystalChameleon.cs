@@ -127,7 +127,7 @@ namespace SignalLost.Enemies.Caves
             if (source == null) return false;
             if (TargetLaser != null && source == TargetLaser.gameObject && TargetLaser.IsSwinging) return true;
             var fists = source.GetComponent<SignalLost.Melee.PlayerFists>();
-            return fists != null && fists.IsBusy && !fists.IsFinishing;
+            return fists != null && fists.IsBusy;
         }
 
         private void OnValidate() => ApplyCrystalMaterial(crystalMaterial);
