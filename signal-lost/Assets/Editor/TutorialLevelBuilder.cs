@@ -804,7 +804,7 @@ namespace SignalLost.Editor
             {
                 Name = "TutorialDock", Start = start, Seaward = DockDirection, Length = 18f,
                 Role = SignalLost.World.IslandDock.Role.Departure, IslandName = "Crash Meadow",
-                DestinationScene = StageOrderLinker.MudlandsScene, DestinationName = "the Mudlands", // the second stage (11-22)
+                DestinationScene = StageOrderLinker.CavesScene, DestinationName = StageOrderLinker.CavesName, // the second stage (final order, 12-05)
                 RequiredStage = SignalLost.Progression.StageProgress.Tutorial,
                 LockedMessage = "Cavendish still needs you here before you can sail."
             }, SeaLevel, Height, 20261107);

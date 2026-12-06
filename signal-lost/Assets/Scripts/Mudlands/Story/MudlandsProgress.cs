@@ -15,7 +15,7 @@ namespace SignalLost.Mudlands
         public const string Stage = "Mudlands";
         /// <summary>The stage's main ship part (from the stage boss).</summary>
         public const string MainPart = "Landing Gear";
-        /// <summary>The stage the Mudlands' boat sails on to (11-22: the Mudlands is the second stage, then the desert).</summary>
+        /// <summary>The stage the Mudlands' boat sails on to (final order 12-05: the Mudlands is the third stage, then the desert).</summary>
         public const string NextStage = SignalLost.Progression.StageProgress.Desert;
         /// <summary>
         /// Set once the Learner's Permit has been earned. The pockets don't carry between scenes yet (the save system's

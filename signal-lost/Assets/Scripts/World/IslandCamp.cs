@@ -50,7 +50,7 @@ namespace SignalLost.World
             for (int i = 0; i < pieces.Length; i++) if (pieces[i] != null) scales[i] = pieces[i].localScale;
             // Arriving by boat: everything is still in the boat.
             if (IslandVoyage.InProgress) Pack();
-            // No calling the car in camp, on every island it can reach (the Mudlands is the second stage since 11-22).
+            // No calling the car in camp, on every island it can reach (every island after the Mudlands, final order 12-05).
             if (GetComponentInChildren<SignalLost.Mudlands.NoParkingZone>(true) == null)
             {
                 var zone = new GameObject("No Parking (camp)");

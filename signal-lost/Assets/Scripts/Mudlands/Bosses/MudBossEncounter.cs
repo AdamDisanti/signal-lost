@@ -33,6 +33,8 @@ namespace SignalLost.Mudlands
         public event Action Started, Defeated;
 
         private PlayerLife player;
+        // Read straight off the player: PlayerLife.Health is only set in PlayerLife's own Awake, which may run after this one.
+        private Health playerHealth;
 
         public void Configure(MudBoss target, float radius)
         {
@@ -43,6 +45,7 @@ namespace SignalLost.Mudlands
         private void Awake()
         {
             player = FindAnyObjectByType<PlayerLife>();
+            playerHealth = player != null ? player.GetComponent<Health>() : null;
             if (boss != null) boss.gameObject.SetActive(false);
             Signal(false);
         }
@@ -50,13 +53,13 @@ namespace SignalLost.Mudlands
         private void OnEnable()
         {
             if (boss != null) boss.Beaten += OnBeaten;
-            if (player != null) player.Health.Died += OnPlayerDied;
+            if (playerHealth != null) playerHealth.Died += OnPlayerDied;
         }
 
         private void OnDisable()
         {
             if (boss != null) boss.Beaten -= OnBeaten;
-            if (player != null) player.Health.Died -= OnPlayerDied;
+            if (playerHealth != null) playerHealth.Died -= OnPlayerDied;
         }
 
         // The player died in this fight: the boss resets itself on the same event (DesertMiniBoss); a frame later, once it

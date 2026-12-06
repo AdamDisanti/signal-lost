@@ -55,7 +55,7 @@ Press **End** to switch cheat mode on or off. A banner says which, and "TESTING 
 
 ### Stage skip (left and right arrows)
 
-**Right arrow** goes to the next stage and **left arrow** to the previous one, in the order the islands are sailed: Crash Meadow (the tutorial), then the Desert Dunes, then the Wasteland (the finale, kept last; the islands in between join the list once their order is decided).
+**Right arrow** goes to the next stage and **left arrow** to the previous one, in the order the islands are sailed (final, 12-05): Crash Meadow (the tutorial), the Crystal Caves, the Mudlands, the Desert Dunes, then the Wasteland (the finale, kept last).
 
 - **Earlier stages count as finished.** Arriving this way finishes every stage before the one you land in, the way playing it through would have left things:
   - the stage is cleared, so its boat sails on;
