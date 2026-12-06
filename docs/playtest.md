@@ -6,16 +6,16 @@ Back to [Project](hubs/Project.md). Build details are in [demo build](demo-build
 
 ## Getting the game
 
-You can play it in two ways.
+Play it in the Unity editor:
 
-- **In the editor:**
-  1. Pull `main`.
-  2. Open `signal-lost/` in Unity 6000.6.2f1.
-  3. Open `Scenes/MainMenu.unity` and press Play.
-  4. Choose New Game.
-- **As a build:** in Unity, use **Signal Lost > Build > Mac Full Game (playtest)** or **Windows Full Game (playtest, .exe)**. The zip appears in `signal-lost/Builds/`; share it or unzip it and play.
-  - Windows builds need the Windows Build Support (Mono) module.
-  - Builds are unsigned. On Windows choose "Run anyway"; on a Mac, right-click the app and choose Open the first time.
+1. Pull `main`.
+2. Open `signal-lost/` in Unity 6000.6.2f1.
+3. Open `Scenes/MainMenu.unity` and press Play.
+4. Choose New Game.
+
+Every island is in Build Settings, so the boats load each next scene in the editor, just as they would in a build. After the Chief Toad, the tutorial sends you to the boat. The "Thanks for playing" card only appears in the two-scene demo build. The ending returns to the title screen.
+
+You can also press Play in any island's scene to start there. A build isn't needed yet; if you do want one, see [demo build](demo-build.md#the-full-game-for-team-playtests-12-06).
 
 ## The route
 

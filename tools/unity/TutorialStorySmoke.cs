@@ -316,16 +316,25 @@ public static class TutorialStorySmoke
         Check(story.Timer.Running && story.Timer.Elapsed > 0f, $"The tutorial clock is running ({TutorialRunTimer.Format(story.Timer.Elapsed)}).");
         Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("You did it"), "Cavendish wraps up the demo.");
         yield return ReadToEnd(ui);
-        Check(story.Current == TutorialStory.Stage.DemoComplete && DemoEndCard.Current != null && DemoEndCard.Current.IsOpen, "The 'Thanks for playing' card appears.");
+        bool fullGame = Application.CanStreamedLevelBeLoaded(SignalLost.Progression.StageProgress.CrystalCaves);
+        if (fullGame)
+            Check(story.Current == TutorialStory.Stage.DemoComplete && (DemoEndCard.Current == null || !DemoEndCard.Current.IsOpen) && !UiMenus.AnyOpen &&
+                  SignalLost.Progression.StageProgress.IsUnlocked(SignalLost.Progression.StageProgress.CrystalCaves),
+                "With every island in the build, no demo card: the story carries on to the boat (the Crystal Caves unlocked).");
+        else
+            Check(story.Current == TutorialStory.Stage.DemoComplete && DemoEndCard.Current != null && DemoEndCard.Current.IsOpen, "The 'Thanks for playing' card appears.");
         string[] times = File.Exists(timesPath) ? File.ReadAllLines(timesPath) : new string[0];
         Check(!story.Timer.Running && times.Length >= 2 && times[0].StartsWith("finished_utc") && times[times.Length - 1].Contains(TutorialRunTimer.Format(story.Timer.Elapsed)),
             $"The completion time stops and is saved for playtesting: {times.LastOrDefault()}");
-        Check(DemoEndCard.Current.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Completion time") && t.text.Contains(TutorialRunTimer.Format(story.Timer.Elapsed))),
-            "The end card shows the completion time.");
+        if (!fullGame)
+        {
+            Check(DemoEndCard.Current.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Completion time") && t.text.Contains(TutorialRunTimer.Format(story.Timer.Elapsed))),
+                "The end card shows the completion time.");
+            yield return Capture("EndCard");
+            DemoEndCard.Current.KeepExploring();
+            Check(!DemoEndCard.Current.IsOpen && !UiMenus.AnyOpen, "Keep Exploring returns the player to the meadow.");
+        }
         if (timesBefore != null) File.WriteAllText(timesPath, timesBefore); else File.Delete(timesPath);
-        yield return Capture("EndCard");
-        DemoEndCard.Current.KeepExploring();
-        Check(!DemoEndCard.Current.IsOpen && !UiMenus.AnyOpen, "Keep Exploring returns the player to the meadow.");
         SignalLost.Progression.CampSave.Clear();
 
         // ---------- Angry merchant ----------
