@@ -88,7 +88,8 @@ namespace SignalLost.Mudlands
                 k.Ball(new Vector3(-0.15f, 0.13f, -0.02f), new Vector3(0.08f, 0.1f, 0.03f), Quaternion.identity, MudPalette.Black, 0);
                 k.Ball(new Vector3(0.15f, 0.13f, -0.02f), new Vector3(0.08f, 0.1f, 0.03f), Quaternion.identity, MudPalette.Black, 0);
             });
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.05f, 0.14f), 0.075f, 0.035f, MudPalette.Black, MudPalette.Black, "possum");
+            // Dark faceted beads set half into the head, above the muzzle (12-06).
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.067f, 0.16f), 0.077f, new Vector3(0.03f, 0.027f, 0.022f), MudPalette.Black, "possum_bead");
             EyeL = l;
             EyeR = r;
             tongue = MudArt.Part(Head, "Tongue", new Vector3(0.02f, -0.08f, 0.3f), Quaternion.Euler(50f, 0f, 0f), "possum_tongue",

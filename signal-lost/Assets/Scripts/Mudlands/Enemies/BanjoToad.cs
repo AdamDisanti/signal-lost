@@ -9,8 +9,9 @@ using Random = UnityEngine.Random;
 namespace SignalLost.Mudlands
 {
     /// <summary>
-    /// Support enemy: a round alien toad (orange, with glowing cyan spots and a throat sac that puffs up and glows on
-    /// the beat) in a vest and bow tie, with a banjo made from a riveted hull plate and a ship's antenna. In a fight it
+    /// Support enemy: a round alien toad (orange, with dull teal spots and a throat sac that puffs up and glows on
+    /// the beat, its one glow) in a vest (its one clothing item), with dark bead eyes and a banjo made from a riveted
+    /// hull plate and a ship's antenna. In a fight it
     /// plays a tune that makes nearby
     /// allies 25% faster and heals them 3 a second (rings pulse out on the beat, notes float up), while it keeps
     /// 9-14 m from you and tucks itself behind the biggest ally it can find. Get within 3.5 m and it winds up and
@@ -28,9 +29,9 @@ namespace SignalLost.Mudlands
         private enum State { Idle, Play, Twang, Hop, Flee }
 
         private const float AuraRadius = 9f, HealPerSecond = 3f;
-        // Alien colours: orange skin, a pale yellow belly, and cyan spots and throat sac that glow.
+        // Alien colours: orange skin, a pale yellow belly, dull teal spots, and a cyan throat sac that glows (its one glow).
         private static readonly Color Skin = new Color(0.9f, 0.55f, 0.18f), Belly = new Color(0.98f, 0.88f, 0.6f),
-            Vest = new Color(0.55f, 0.18f, 0.16f), Glow = new Color(0.3f, 0.9f, 1f);
+            Vest = new Color(0.55f, 0.18f, 0.16f), Glow = new Color(0.3f, 0.9f, 1f), Spot = new Color(0.22f, 0.42f, 0.44f);
 
         private State state = State.Idle;
         private float stateTime, nextBeat, nextTwang, nextTune;
@@ -46,25 +47,23 @@ namespace SignalLost.Mudlands
                 k.Ball(new Vector3(0f, -0.02f, 0.16f), new Vector3(0.36f, 0.3f, 0.28f), Quaternion.identity, Belly, 1);
                 k.Box(new Vector3(-0.2f, 0.05f, 0.27f), new Vector3(0.18f, 0.42f, 0.14f), Quaternion.Euler(0f, 20f, -6f), Vest);
                 k.Box(new Vector3(0.2f, 0.05f, 0.27f), new Vector3(0.18f, 0.42f, 0.14f), Quaternion.Euler(0f, -20f, 6f), Vest);
-                for (int i = 0; i < 6; i++) k.Ball(new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.1f, 0.3f), -0.3f), 0.05f, Glow, 0, 1.2f);
+                for (int i = 0; i < 6; i++) k.Ball(new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.1f, 0.3f), -0.3f), 0.05f, Spot, 0);
             });
             Head = MudArt.Pivot(torso, "Head", new Vector3(0f, 0.35f, 0.1f));
             MudArt.Part(Head, "Face", Vector3.zero, Quaternion.identity, "toad_head", k =>
             {
                 k.Ball(new Vector3(0f, 0.02f, 0.05f), new Vector3(0.38f, 0.2f, 0.3f), Quaternion.identity, Skin, 1);
                 k.Box(new Vector3(0f, -0.07f, 0.3f), new Vector3(0.42f, 0.02f, 0.04f), Quaternion.identity, new Color(0.4f, 0.18f, 0.1f));
-                // A bow tie.
-                k.Cone(new Vector3(0f, -0.2f, 0.28f), Quaternion.Euler(0f, 0f, 90f), 0.06f, 0.12f, 3, new Color(0.15f, 0.15f, 0.4f));
-                k.Cone(new Vector3(0f, -0.2f, 0.28f), Quaternion.Euler(0f, 0f, -90f), 0.06f, 0.12f, 3, new Color(0.15f, 0.15f, 0.4f));
             });
             throatSac = MudArt.Part(Head, "Throat Sac", new Vector3(0f, -0.12f, 0.25f), Quaternion.identity, "toad_sac",
                 k => k.Ball(Vector3.zero, new Vector3(0.14f, 0.07f, 0.09f), Quaternion.identity, Glow, 1, 0.8f));
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.17f, 0.12f), 0.17f, 0.075f, new Color(0.95f, 0.85f, 0.3f), MudPalette.Black, "toad");
+            // Dark faceted beads set half into the top of the head (12-06, like the bosses and the biker rats).
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.168f, 0.177f), 0.168f, new Vector3(0.055f, 0.05f, 0.045f), MudPalette.Black, "toad_bead");
             EyeL = l;
             EyeR = r;
             banjo = MudArt.Pivot(torso, "Banjo", new Vector3(-0.05f, 0.02f, 0.42f), Quaternion.Euler(0f, 0f, -35f));
             // The banjo is ship salvage: a round hull plate for the drum (rivets round the rim, the orange stripe) and
-            // a whip antenna for the neck, its tip light still blinking red.
+            // a whip antenna for the neck, its tip light long dead.
             MudArt.Part(banjo, "Banjo Model", Vector3.zero, Quaternion.identity, "toad_banjo", k =>
             {
                 k.Prism(new Vector3(0f, 0f, -0.04f), Quaternion.Euler(90f, 0f, 0f), 0.2f, 0.2f, 0.08f, 12, MudPalette.HullDark);
@@ -77,7 +76,7 @@ namespace SignalLost.Mudlands
                 }
                 k.Rod(new Vector3(-0.15f, 0f, 0.04f), new Vector3(-0.7f, 0f, 0.04f), 0.026f, 6, MudPalette.Metal, 0f, 0.018f);
                 foreach (float x in new[] { -0.3f, -0.5f, -0.66f }) k.Rod(new Vector3(x, 0f, 0.04f), new Vector3(x - 0.03f, 0f, 0.04f), 0.032f, 6, MudPalette.HullDark);
-                k.Ball(new Vector3(-0.73f, 0f, 0.04f), 0.035f, new Color(1f, 0.25f, 0.2f), 0, 3f);
+                k.Ball(new Vector3(-0.73f, 0f, 0.04f), 0.035f, new Color(0.6f, 0.16f, 0.13f), 0); // dead tip light (the sac is its one glow)
                 for (int i = -1; i <= 1; i++) k.Box(new Vector3(-0.3f, i * 0.015f, 0.065f), new Vector3(0.8f, 0.004f, 0.004f), MudPalette.Metal);
             });
             strumArm = MudArt.Pivot(torso, "Strum Arm", new Vector3(0.35f, 0.1f, 0.2f));
