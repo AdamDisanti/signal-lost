@@ -5,7 +5,7 @@ A walk-through of the Crystal Caves level flow. **Built on `feature/crystal-cave
 ## At a glance
 
 1. Arrive by boat at the dock and meet Cavendish at camp.
-2. **Knuckle Down:** assemble the Gaussian Brass Knuckles (tier I) at the gauss forge below the camp, punch away three cracked stones half-blocking the cave mouth, and report back.
+2. **Knuckle Down:** gather three parts on the ledge with the forge hammer, forge the Gaussian Brass Knuckles (tier I) at the gauss forge below the camp in its mini-game, punch through the three crystals sealing the cave mouth, and report back.
 3. Do three jobs in a fixed order. Each is: three tasks, a mini-boss duel, a trophy on the rack, then a talk with Cavendish, who takes the boss's ship part.
 4. Buy the **Crystal Disruptor** from Eugene whenever you can afford it.
 5. When Cavendish holds all three ship parts, and you own the Disruptor, enter the deep chamber and fight the Cave Axolotl.
@@ -36,7 +36,7 @@ The model is the desert's `DesertStory` and `QuestTask`.
 
 ### Knuckle Down (before job 1, 12-02)
 
-The caves' new gear, earned the way the Mudlands' Learner's Permit earns the car: learn it, then prove it. Amanda's decisions: tier I only, a quest of its own before the jobs, carried to later stages, no key binding changes. The full write-up (art, how the stones break, carry-over, checks) is in [Knuckle Down](caves-knuckle-quest.md).
+The caves' new gear, earned the way the Mudlands' Learner's Permit earns the car: learn it, then prove it. Amanda's decisions: tier I only, a quest of its own before the jobs, carried to later stages, no key binding changes. The full write-up (art, how the stones break, carry-over, checks) is in [Knuckle Down](caves-knuckle-quest.md). **12-06:** the one-press forge became a mini-game (three gather nodes, then a focus-ring forging mini-game at the anvil; how it plays is in that doc's "The forge mini-game") and the stones became crystals that seal the cave mouth; see that doc's 12-06 update. Steps 2 and 3 below are out of date where they differ.
 
 1. Cavendish's welcome ends by sending you to the **gauss forge**, a metal bench with an anvil beside it, at the ledge's west end, (102, -188): about 43 m from the cave mouth and 53 m from camp, off the dock-camp and camp-cave sight lines. The terrain levels the ground there itself (`CrystalCavesTerrain.ForgePad`: flat within 3.5 m, easing back into the slope by 9 m, at the ground's own height), so it looks like the rest of the ledge, and the environment keeps bushes, rocks and trees 6 m clear of it. The scanner wakes up here (it used to wake on job 1) and points at the forge, and the respawn moves to the camp fire.
 2. **E at the forge:** the key item `gauss_knuckles` goes in the pockets, with an item card for the controls (2 for fists, 1 laser, Q scanner, the wheel cycles; left click punches; punching an enemy within 9 m flings you onto it). From then on the fists are on 2 with **Knuckles I** and no Moon Shoes.
@@ -59,6 +59,8 @@ The caves' new gear, earned the way the Mudlands' Learner's Permit earns the car
 | 3. **Bear with Me** | Restore power nodes | Geode Bear | Power cell | Bear Claw |
 
 Each job's tasks lead the player to its boss. Job 1's tickets are all on the upper level. Jobs 2 and 3 are on the deep level.
+
+Job 2's loose crystals (12-06) are the size of the cave's own floor crystals, about 4 m long, and glow **red** (no cave crystal is red) while they lie fallen; re-seated, each stands up in the colour of the crystals around it.
 
 ### Task positions (rough, check in the editor)
 
@@ -158,7 +160,7 @@ The Axolotl fight's fodder. They are separate from the route Chameleons.
 | Piece | Where |
 | --- | --- |
 | The story (Knuckle Down, jobs, hand-ins, finale, homecoming) | `Scripts/Story/CavesStory.cs` |
-| Knuckle Down: punch-only cracked stones, the knuckles unlock | `Scripts/Story/PunchPost.cs`, `Scripts/Melee/KnuckleUnlock.cs` |
+| Knuckle Down: the forge mini-game, punch-only sealing crystals, the knuckles unlock | `Scripts/Story/ForgeHammer.cs`, `ForgeNode.cs`, `ForgeBench.cs`, `ForgeBellows.cs`, `PunchPost.cs`, `Scripts/Melee/KnuckleUnlock.cs` |
 | Knuckle Down on its own (adds or replaces only the forge and the stones, keeps the rest of the scene; the forge's flat ground is in the terrain, so a moved forge needs `ForgePad` changed and **Rebuild Crystal Caves Environment**) | *Signal Lost > Crystal Caves > Install Knuckle Down Quest* (`CrystalCavesBuilder.InstallKnuckleQuest`); the full install builds it too |
 | Placement, task props, Chameleon placement, validation | `Editor/CrystalCavesStory.cs` (part of `CrystalCavesBuilder`) |
 | Axolotl gate (parts handed in) and chamber Chameleons rising | `AxolotlLair.PartCount`, `chamberChameleons` |
@@ -177,6 +179,6 @@ The Axolotl fight's fodder. They are separate from the route Chameleons.
 - **Spawn and respawn (Amanda, 11-15):** the first spawn is on the dock by the boat, where a voyage lands you too. After the first talk with Cavendish, the respawn moves to just west of the camp fire.
 - **Silent until Cavendish (Amanda, 11-16):** before the first talk with Cavendish the scanner has no signals at all (`ScannerController.Silenced`, set by the story). Raised, it doesn't beep and its bar stays empty. Everything works as normal once he gives the first job.
 - **Enough scrap for the Disruptor (Amanda, 11-16):** the Geode Bear now drops 4-5 wiring (was 1-3) and 1 fuel cell. The three mini-bosses together always drop at least 8 wiring, 4 circuit boards and 2 fuel cells, against the Disruptor's 8, 4 and 1.
-- **Scanner range (Amanda, 11-15):** 450 m in the caves (was 200), so the far chamber's signal still beeps and fills the bar a little from the camp or the dock. Creatures are picked up that far too, when no quest signal is on.
+- **Scanner range (Amanda, 11-15):** 450 m in the caves (was 200), so the far chamber's signal still beeps and fills the bar a little from the camp or the dock. Creatures are picked up that far too, when no quest signal is on. **Back to 200 m (Amanda, 12-06):** 450 m was too sensitive. **12-07:** once the last quest (board the boat) is up, the dock carries the quest signal and hidden route chameleons no longer outrank it (`ScannerController.QuestOverrides` off), so the scanner leads to the boat; leftover chameleons may stay. Every chameleon is named just "Crystal Chameleon" (the validator sorts route ones upper or deep by the ground under them).
 - **Task props:** big concert tickets (11-16) that float upright, bob and slowly turn like a pickup, at 1.2 m. Each is tan card with notched ends, an ink frame round blocky "ADMIT ONE" letters and number dashes, printed on both faces. The player walks through their E box, and it goes with the ticket. Also toppled crystals that stand back up and light, and metal power nodes whose cores light.
 - **The task text and Cavendish's lines** are drafted in `CavesStory.cs` (the welcome, reports, wrap-up and reminders) and in `CrystalCavesStory.cs` (job titles, objectives and task prompts).

@@ -136,22 +136,92 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
         Require(scanner.Silenced && scanner.CurrentTarget == null && scanner.SignalStrength01 == 0f, $"The scanner found {scanner.CurrentTarget} before the first talk with Cavendish.");
         story.SkipToKnuckles();
         yield return new WaitForSeconds(1f);
-        var forge = Field<QuestTask>(story, "forge");
+        var forge = Field<ForgeBench>(story, "forge");
+        var nodes = Field<ForgeNode[]>(story, "nodes");
         Require(story.Current == CavesStory.Stage.Knuckles, $"Expected Knuckle Down after the welcome, got {story.Current}.");
-        Require(!scanner.Silenced && scanner.CurrentTarget != null && scanner.CurrentTarget.gameObject == forge.gameObject, "The scanner didn't lead to the forge after Cavendish.");
+        Require(!scanner.Silenced && scanner.CurrentTarget != null && nodes.Any(n => scanner.CurrentTarget.gameObject == n.gameObject), "The scanner didn't lead to a forge node after Cavendish.");
         toggle.SetRaised(false);
         Note("silent until Cavendish");
         Require(Vector3.Distance(PlayerSpawnPoint.Current.transform.position, Field<Transform>(story, "campRespawn").position) < 0.1f, "The respawn didn't move to the camp.");
         Note("welcome");
 
         // Knuckle Down: bare fists before the forge (every player has them since 12-05); Knuckles I (no Moon Shoes) after;
-        // posts break only to punches.
+        // the sealing crystals break only to punches.
         var gear = player.GetComponent<PlayerGear>();
         var bare = player.GetComponent<SignalLost.Melee.MeleeLoadout>();
         Require(bare != null && bare.KnuckleTier == 0, "Expected bare fists (no knuckles) before the forge.");
-        Require(forge.Interact(interactor), "The forge didn't respond to E.");
+
+        // The forge mini-game: the forge waits for the parts; E on a node lends the hammer (the tools go away) and only
+        // hammer hits work it; any 3 hits break it (no weak spot); the hammer goes back when the node breaks.
+        var hammer = Field<ForgeHammer>(forge, "hammer");
+        Require(forge.Interact(interactor) && !forge.Working && !hammer.InUse, "The forge should only say what's missing before the parts are in.");
+        foreach (ForgeNode node in nodes)
+        {
+            Require(node.GetComponent<Health>() == null, node.name + " can be hurt by things other than the hammer.");
+            Require(node.Interact(interactor) && hammer.InUse && gear.Holstered && !gear.Laser.enabled, node.name + " didn't lend the hammer and put the tools away.");
+            Require(nodes.All(other => !other.CanInteract(interactor)) && !forge.CanInteract(interactor), "Something else could take the hammer while it was lent.");
+            int hits = 0;
+            var cracks = Field<GameObject[]>(node, "crackStages");
+            Require(cracks.Length == 2 && cracks.All(c => !c.activeSelf), node.name + " should start with no cracks showing.");
+            while (!node.IsBroken && hits < 10)
+            {
+                node.Strike(node.Centre + Vector3.up * 0.5f);
+                hits++;
+                if (!node.IsBroken) Require(cracks.Count(c => c.activeSelf) == hits, $"{node.name} shows {cracks.Count(c => c.activeSelf)} crack sets after {hits} hits.");
+            }
+            Require(node.IsBroken && hits == 3, $"{node.name} took {hits} hits; expected 3.");
+            yield return null;
+            Require(!hammer.InUse && !gear.Holstered, "The hammer wasn't taken back after " + node.name + " broke.");
+        }
+        Require(forge.Ready, "The forge isn't ready with all three parts in.");
+        yield return new WaitForSeconds(1f);
+        typeof(ScannerController).GetMethod("ScanForNearestTarget", Any).Invoke(scanner, null); // lowered above, so it isn't rescanning by itself
+        Require(scanner.CurrentTarget != null && scanner.CurrentTarget.gameObject == forge.gameObject, "The scanner didn't lead to the forge once the parts were in.");
+        Note("forge nodes");
+
+        // The forge's focus-ring mini-game: E holds the player at the anvil (body still shown) with the cursor free; six
+        // targets over three areas, two each, never the same twice running; the ring's size at the push is the grade, and
+        // the grades fill the bar; short of 100 % the heat is gone until the bellows; a full bar forges the knuckles.
+        var controller = player.GetComponent<FirstPersonController>();
+        Require(forge.GradeFor(60f) == ForgeBench.Grade.Perfect && forge.GradeFor(90f) == ForgeBench.Grade.Great &&
+                forge.GradeFor(140f) == ForgeBench.Grade.Good && forge.GradeFor(999f) == ForgeBench.Grade.Miss, "The circle grades are off.");
+        Require(forge.GetComponentInChildren<ForgeBellows>().CanInteract(interactor) == false, "The bellows work before an attempt has failed.");
+        Require(forge.Interact(interactor) && forge.Working && hammer.InUse && gear.Holstered && controller.enabled && controller.Held && Cursor.lockState != CursorLockMode.Locked,
+            "The forge didn't start the mini-game (player held with the body shown, cursor free, hammer in hand).");
+        Require(forge.Order.Count == forge.Circles && Enumerable.Range(0, 3).All(area => forge.Order.Count(o => o == area) == 2) &&
+                Enumerable.Range(1, forge.Order.Count - 1).All(step => forge.Order[step] != forge.Order[step - 1]), "The circles aren't two per area, apart: " + string.Join(",", forge.Order));
+        IEnumerator Circle(float ring, int expectBar)
+        {
+            int before = forge.Grades.Count;
+            float until = Time.time + 8f;
+            while (forge.Current != ForgeBench.Phase.Circle && Time.time < until) yield return null;
+            forge.ResolveCircleForTests(ring);
+            while (forge.Grades.Count == before && Time.time < until) yield return null;
+            Require(forge.Bar == expectBar, $"The bar is at {forge.Bar} %; expected {expectBar} % (pushed in with the ring at {ring} px).");
+        }
+        // Attempt 1: misses until it can't be filled (after 3: 3 x 25 % left is under 100 %).
+        for (int i = 0; i < 3; i++) yield return Circle(999f, 0);
+        float waitEnd = Time.time + 6f;
+        while (forge.Working && Time.time < waitEnd) yield return null;
+        Require(!forge.Working && !forge.Forged && !forge.Heated && !hammer.InUse && !controller.Held, "A failed attempt didn't end cold with the player free.");
+        Require(forge.Interact(interactor) && !forge.Working, "The cold forge started an attempt.");
+        Require(forge.GetComponentInChildren<ForgeBellows>().Interact(interactor) && forge.Heated, "The bellows didn't heat the blank.");
+        // Attempt 2: Good 15, Great 20, Perfect 25, then Perfects to 110.
+        Require(forge.Interact(interactor) && forge.Working, "The forge didn't start again after the bellows.");
+        yield return Circle(140f, 15);
+        yield return Circle(90f, 35);
+        yield return Circle(60f, 60);
+        yield return Circle(55f, 85);
+        yield return Circle(55f, 110);
+        waitEnd = Time.time + 6f;
+        while (!forge.Forged && Time.time < waitEnd) yield return null;
+        Require(forge.Forged && !forge.IsDone && !forge.Working && !controller.Held, "A full bar didn't forge the knuckles and free the player.");
+        Require(bare.KnuckleTier == 0, "The knuckles were equipped before the player took them from the bench.");
+        Require(forge.Interact(interactor) && forge.IsDone, "E on the bench didn't equip the forged knuckles.");
         Require(!forge.Interact(interactor), "The forge could be used twice.");
         yield return null;
+        Require(!hammer.InUse && !gear.Holstered, "The hammer wasn't taken back after the forge.");
+        Note("forge");
         var melee = player.GetComponent<SignalLost.Melee.MeleeLoadout>();
         Require(melee != null && melee.KnuckleTier == 1 && melee.ShoeTier == 0 && gear.CanUseFists && !player.DoubleJump,
             "Expected Knuckles I and no Moon Shoes after the forge.");
@@ -160,8 +230,18 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
         Health first = posts[0].GetComponent<Health>();
         Require(!first.TakeDamage(999f, player.gameObject) && !posts[0].IsBroken, "A non-melee hit broke a post.");
         int scrapBefore = SignalLost.Inventory.PlayerInventory.Current.Scrap(SignalLost.Inventory.ScrapType.ScrapMetal);
+        // One punch damages one crystal only, even where two meet (12-07: breaking one took a second with it).
+        Health second = posts[1].GetComponent<Health>();
+        float firstBefore = first.Normalized, secondBefore = second.Normalized;
+        using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee))
+        {
+            first.TakeDamage(1f, player.gameObject);
+            second.TakeDamage(1f, player.gameObject);
+        }
+        Require(first.Normalized < firstBefore && Mathf.Approximately(second.Normalized, secondBefore), "One punch damaged two sealing crystals.");
         foreach (SignalLost.Story.PunchPost post in posts)
         {
+            yield return null; // a punch a frame
             Require(story.Current == CavesStory.Stage.Knuckles, "Knuckle Down ended before every post was broken.");
             using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee)) post.GetComponent<Health>().TakeDamage(999f, player.gameObject);
             Require(post.IsBroken, post.name + " didn't break to a punch.");
@@ -289,12 +369,23 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
         EngineCorePickup module = null;
         while (module == null && Time.time < wait) { module = FindAnyObjectByType<EngineCorePickup>(); yield return null; }
         Require(module != null, "The Flight Control Module didn't drop.");
+        TrophyPickup gill = FindAnyObjectByType<TrophyPickup>(); // the finale also waits on the Gill Frond (11-20)
+        Require(gill != null && gill.Interact(interactor), "No Gill Frond to pick up after the Axolotl.");
         yield return new WaitForSeconds(1.2f);
         yield return Visit(Field<Transform>(module, "display").position, 1.5f);
         Require(story.Current == CavesStory.Stage.Homecoming, $"Expected the homecoming, got {story.Current}.");
         Require(StageProgress.IsCleared(CaveAxolotl.Stage), "The Crystal Caves weren't cleared.");
-        Require(IslandDock.Find(IslandDock.Role.Arrival).IsOpen, "The dock's boat should be able to sail now.");
-        Note("module, boat open");
+        // Cavendish's wrap-up (the gill on the rack and the talk are dialogue, not driven here): the boat opens and the
+        // scanner leads to it, over any chameleons still hiding (Amanda, 12-07).
+        typeof(CavesStory).GetMethod("EnterDone", Any).Invoke(story, null);
+        IslandDock boat = IslandDock.Find(IslandDock.Role.Arrival);
+        Require(story.Current == CavesStory.Stage.Done && boat.IsOpen, "The dock's boat should be able to sail now.");
+        toggle.SetRaised(true);
+        yield return new WaitForSeconds(0.5f);
+        typeof(ScannerController).GetMethod("ScanForNearestTarget", Any).Invoke(scanner, null);
+        Require(scanner.CurrentTarget != null && scanner.CurrentTarget.gameObject == boat.gameObject, $"The scanner leads to {scanner.CurrentTarget} at the end, not the boat.");
+        toggle.SetRaised(false);
+        Note("module, boat open and on the scanner");
         CrystalCavesStorySmoke.done = true;
     }
 

@@ -32,8 +32,8 @@ namespace SignalLost.Editor
     {
         private const string StoryRootName = "Crystal Caves Story";
         private const string SpawnName = "Spawn At The Dock";
-        // The scanner's range here: from the camp or the dock, the far chamber's signal still beeps and fills the bar a little.
-        private const float ScannerRange = 450f;
+        // The scanner's range here: back to the level's first 200 m (Amanda, 12-06: 450 m was too sensitive).
+        private const float ScannerRange = 200f;
         private static string RackName => BaseCampBuilder.StandGroupName(BaseCampBuilder.StandSet.Caves);
         private static int CavesRackFirstIndex => BaseCampBuilder.FirstStandIndex(BaseCampBuilder.StandSet.Caves); // after the tutorial's and the desert's
         private const string TrophyFolder = "Assets/Resources/SignalLost/Trophies";
@@ -84,7 +84,7 @@ namespace SignalLost.Editor
         {
             Rock, Shell, ShellDark, ShellCrystal, Fur, FurDark, MoleCrystal, MoleNail, BearFur, Claw, Geode, GeodeCrystal, Paper, Ink,
             AxolotlSkin, Gill, GillFringe, DarkBlue, Green, Orange, Purple, Pink, Cyan, // those six: the cave's crystal colours
-            Stone // Knuckle Down's cracked stones
+            Crack, NodeRock, Brass, Rust, Metal, NodeCrack // the sealing crystals' cracks; the forge nodes
         }
 
         private static Dictionary<CM, Material> caveMats;
@@ -119,7 +119,12 @@ namespace SignalLost.Editor
                 [CM.Purple] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Purple),
                 [CM.Pink] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Pink),
                 [CM.Cyan] = CrystalAssetBuilder.CrystalMaterial(CrystalAssetBuilder.CrystalColor.Cyan),
-                [CM.Stone] = TicketMaterial("KnuckleCrackedStone", new Color(0.74f, 0.8f, 0.88f), 0f), // pale blue-grey slabs, unlike the cave's rock
+                [CM.Crack] = CaveEnemyKit.Glowing("SealingCrystalCrack", new Color(0.12f, 0.5f, 0.62f), 0.6f), // the cyan crystal's blue, darker
+                [CM.NodeRock] = CaveEnemyKit.Lit("ForgeNodeRock", new Color(0.62f, 0.68f, 0.76f), 0f, 0.12f), // pale blue-grey, like Amanda's reference
+                [CM.NodeCrack] = CaveEnemyKit.Lit("ForgeNodeCrack", new Color(0.2f, 0.23f, 0.29f), 0f, 0.1f), // dark slate: reads on the pale rock
+                [CM.Brass] = CaveEnemyKit.Lit("ForgeBrass", new Color(0.78f, 0.6f, 0.25f), 0.6f, 0.45f),
+                [CM.Rust] = CaveEnemyKit.Lit("ForgeRust", new Color(0.45f, 0.26f, 0.15f), 0.3f, 0.25f),
+                [CM.Metal] = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellMetal.mat"),
             };
         }
 
@@ -664,29 +669,39 @@ namespace SignalLost.Editor
             return AddTask(holder.gameObject, "Pick up the concert ticket", "Ticket", new[] { ticket.gameObject }, new GameObject[0], Vector3.zero, Vector3.zero);
         }
 
-        // A crystal knocked over on its side; re-seated, it stands up and glows.
+        // The loose crystals' size: the main crystal of the cave's floor batches is 1.1-2 (Amanda, 12-06: "about the same
+        // size as the other crystals"), so a spire about 4 m long.
+        private const float LooseCrystalScale = 1.8f;
+        private static readonly Color LooseCrystalRed = new Color(1f, 0.12f, 0.1f); // none of the cave's six colours is red
+
+        // A crystal knocked over on its side, glowing red because it is wrong; re-seated, it stands up in the colour of the
+        // crystals around it.
         private static QuestTask CrystalTask(Transform holder)
         {
             Material colour = NearestBatchMaterial(holder.position);
+            Material wrong = CaveEnemyKit.Glowing("CrystalTaskLoose", LooseCrystalRed, 1.25f);
             var spire = CaveEnemyKit.Load(CrystalAssetBuilder.CrystalPath("CrystalSpire"));
+            Bounds size = spire.GetComponent<MeshFilter>().sharedMesh.bounds;
+            float length = size.size.y * LooseCrystalScale, radius = size.extents.x * LooseCrystalScale;
             var fallen = (GameObject)PrefabUtility.InstantiatePrefab(spire, holder);
             fallen.name = "Fallen Crystal";
-            fallen.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.25f, 0f), Quaternion.Euler(0f, 0f, 82f));
-            fallen.transform.localScale = Vector3.one * 0.7f;
+            // Turned onto its side it points along -x, so its foot goes on +x to keep it centred on the spot.
+            fallen.transform.SetLocalPositionAndRotation(new Vector3(length * 0.5f, radius * 0.8f, 0f), Quaternion.Euler(0f, 0f, 82f));
+            fallen.transform.localScale = Vector3.one * LooseCrystalScale;
             Color glow = colour.HasProperty("_EmissionColor") ? colour.GetColor("_EmissionColor") : Color.white;
-            GameObject fallenGlint = Glint(holder, Vector3.up * 0.8f, glow, 4f, 0.8f).gameObject;
+            GameObject fallenGlint = Glint(holder, Vector3.up * 1f, LooseCrystalRed, 5f, 1.2f).gameObject;
             var upright = (GameObject)PrefabUtility.InstantiatePrefab(spire, holder);
             upright.name = "Re-seated Crystal";
-            upright.transform.SetLocalPositionAndRotation(Vector3.down * 0.1f, Quaternion.identity);
-            upright.transform.localScale = Vector3.one * 0.8f;
+            upright.transform.SetLocalPositionAndRotation(Vector3.down * (0.12f * LooseCrystalScale), Quaternion.identity); // sunk like the batches' crystals
+            upright.transform.localScale = Vector3.one * LooseCrystalScale;
             Glint(upright.transform, Vector3.up * 2f, glow, 8f, 3f);
-            foreach (GameObject crystal in new[] { fallen, upright })
+            foreach ((GameObject crystal, Material material) in new[] { (fallen, wrong), (upright, colour) })
             {
-                foreach (Renderer part in crystal.GetComponentsInChildren<Renderer>()) part.sharedMaterial = colour;
+                foreach (Renderer part in crystal.GetComponentsInChildren<Renderer>()) part.sharedMaterial = material;
                 foreach (Collider part in crystal.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(part);
             }
             return AddTask(holder.gameObject, "Re-seat the crystal", "Crystal re-seated", new[] { fallen, fallenGlint }, new[] { upright },
-                new Vector3(0f, 0.6f, 0f), new Vector3(1.6f, 1.2f, 1.6f));
+                new Vector3(0f, 0.7f, 0f), new Vector3(length + 0.4f, 1.4f, 1.8f));
         }
 
         // An old power node, a metal post with a dead core; restored, its core glows.
@@ -704,18 +719,43 @@ namespace SignalLost.Editor
         }
 
         // =====================================================================
-        // Knuckle Down: the gauss forge and the cracked stones at the cave mouth (before job 1)
+        // Knuckle Down: the forge mini-game and the crystals sealing the cave mouth (before job 1)
         // =====================================================================
 
         private const string KnuckleGroupName = "Knuckle Down";
         // The ledge's west end, about 43 m from the cave mouth and off the dock-camp and camp-cave sight lines; the terrain
         // eases the ground level there (CrystalCavesTerrain.ForgePad), so no platform is needed.
         private static Vector2 ForgeSpot => T.ForgePad;
-        // Just outside the cave's portal (z -148), where the floor is flat from x 114 to 128: two gaps of about 3 m stay open.
-        private static readonly Vector2[] StoneSpots = { new Vector2(114f, -152f), new Vector2(119.5f, -151f), new Vector2(125f, -152.5f) };
+        // Three big crystals side by side in front of the cave's doorway, so the cave stays sealed until the knuckles punch
+        // one away (Amanda, 12-06: any broken one lets the player through; the quest still wants all three). They stand
+        // outside it, on a line along the slanted cliff front (T.DoorFront) and centred on the opening (cutX +- 5.3 m), so
+        // they cover it evenly; the outer ones reach past its sides and their backs touch the face, so nothing goes round.
+        // Big enough that the dips between the tips stand above the arch's top (12.2 m), so no dark shows through them.
+        private const float WallSpacing = 4.6f, WallOut = 1.5f;
+        private static readonly float[] WallScales = { 1.45f, 1.5f, 1.45f }; // the middle one tallest
+        private static Vector2[] WallSpots
+        {
+            get
+            {
+                WallLine(out Vector2 mid, out Vector2 along, out _);
+                return new[] { mid - along * WallSpacing, mid, mid + along * WallSpacing };
+            }
+        }
+
+        // The crystals' middle (in front of the opening's centre), the cliff front's direction (west to east) and outward.
+        private static void WallLine(out Vector2 mid, out Vector2 along, out Vector2 outward)
+        {
+            T.DoorFront(out Vector2 a, out Vector2 b, out outward);
+            along = (b - a).normalized;
+            mid = Vector2.Lerp(a, b, (T.MouthPath[0].x - a.x) / (b.x - a.x)) + outward * WallOut;
+        }
         private const float CampClearRadius = 16f;
         private const float PostHealth = 30f; // three Knuckles I punches (12 / 12 / 22)
         private const int CrackStages = 3;
+        // The forge mini-game's nodes, on the pads CrystalCavesTerrain.NodePads levels (same order).
+        private static readonly (string Name, string Part)[] NodeKinds = { ("Brass Scrap Pile", "Brass plating"), ("Gauss Ore Rock", "Coil core"), ("Old Machine Casing", "Knuckle frame") };
+        // Apart; the node pad (8 m) outside the camp pad's flat middle (14 m); the node and forge pads not touching.
+        private const float NodeGap = 25f, NodeCampGap = 22f, NodeForgeGap = 18f;
 
         [MenuItem("Signal Lost/Crystal Caves/Install Knuckle Down Quest")]
         public static void InstallKnuckleQuestMenu()
@@ -746,27 +786,73 @@ namespace SignalLost.Editor
 
         private static void LinkKnuckleQuest(CavesStory story, Transform parent)
         {
-            (QuestTask forge, PunchPost[] posts) = BuildKnuckleQuest(parent);
+            ForgeHammer hammer = BuildHammer(parent);
+            ForgeBench forge = BuildForge(parent, hammer);
+            var nodes = new ForgeNode[NodeKinds.Length];
+            for (int i = 0; i < nodes.Length; i++) nodes[i] = BuildNode(parent, i, hammer);
+            PunchPost[] posts = BuildCrystalWall(parent);
             var data = new SerializedObject(story);
             data.FindProperty("forge").objectReferenceValue = forge;
+            SetObjects(data.FindProperty("nodes"), nodes);
             SetObjects(data.FindProperty("posts"), posts);
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static (QuestTask, PunchPost[]) BuildKnuckleQuest(Transform parent)
+        // ---------- The forge mini-game (docs/caves-knuckle-quest.md) ----------
+
+        // A primitive that keeps a box collider (the hammer's hits land on the real surface), unlike Shape.
+        private static Transform Part(Transform parent, Vector3 localPosition, Vector3 euler, Vector3 scale, Material material)
+        {
+            Transform part = Shape(parent, PrimitiveType.Cube, localPosition, Quaternion.Euler(euler), scale, material).transform;
+            part.gameObject.AddComponent<BoxCollider>();
+            return part;
+        }
+
+        // The hammer the nodes and the forge lend: hidden at the forge until then, never part of the player's gear.
+        private static ForgeHammer BuildHammer(Transform parent)
+        {
+            var holder = new GameObject("Forge Hammer").transform;
+            holder.SetParent(parent, false);
+            holder.position = Ground(ForgeSpot);
+            var model = new GameObject("Hammer").transform;
+            model.SetParent(holder, false);
+            Material grip = CaveEnemyKit.Lit("ForgeHammerGrip", new Color(0.36f, 0.22f, 0.12f), 0f, 0.3f);
+            Material metal = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellMetal.mat");
+            Shape(model, PrimitiveType.Cylinder, new Vector3(0f, 0.2f, 0f), Quaternion.identity, new Vector3(0.045f, 0.22f, 0.045f), grip).name = "Grip";
+            Shape(model, PrimitiveType.Cube, new Vector3(0f, 0.45f, 0f), Quaternion.identity, new Vector3(0.26f, 0.11f, 0.12f), metal).name = "Head";
+            Shape(model, PrimitiveType.Cube, new Vector3(0f, 0.45f, 0f), Quaternion.identity, new Vector3(0.12f, 0.12f, 0.13f), Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellGlow.mat")).name = "Coil";
+            foreach (Renderer part in model.GetComponentsInChildren<Renderer>()) part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var hammer = new SerializedObject(holder.gameObject.AddComponent<ForgeHammer>());
+            hammer.FindProperty("model").objectReferenceValue = model;
+            hammer.ApplyModifiedPropertiesWithoutUndo();
+            return holder.GetComponent<ForgeHammer>();
+        }
+
+        // The forge: a metal bench, an anvil with the blank on it, and bellows beside it. No knuckles wait on the bench
+        // any more (Amanda, 12-06): they are forged from the three parts.
+        private static ForgeBench BuildForge(Transform parent, ForgeHammer hammer)
         {
             Vector2 toCamp = T.Camp - ForgeSpot;
             var holder = new GameObject("Gauss Forge").transform;
             holder.SetParent(parent, false);
             holder.SetPositionAndRotation(Ground(ForgeSpot), Quaternion.LookRotation(new Vector3(toCamp.x, 0f, toCamp.y)));
-
-            // A metal bench; on it the knuckles and their coil, glowing (taken when the forge is used).
             Material metal = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellMetal.mat");
-            Material glow = Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellGlow.mat");
             Shape(holder, PrimitiveType.Cube, new Vector3(0f, 0.85f, 0f), Quaternion.identity, new Vector3(1.8f, 0.12f, 0.9f), metal).name = "Bench Top";
             foreach (float x in new[] { -0.75f, 0.75f })
                 Shape(holder, PrimitiveType.Cube, new Vector3(x, 0.4f, 0f), Quaternion.identity, new Vector3(0.14f, 0.8f, 0.7f), metal).name = "Bench Leg";
-            // An anvil beside the bench (outside its E box), so it reads as a forge.
+            // The finished knuckles, lying on the bench top beside the anvil until the player takes them (Amanda, 12-07):
+            // four brass finger rings over a grip bar, with the gauss coil on it.
+            var knuckles = new GameObject("Gaussian Brass Knuckles").transform;
+            knuckles.SetParent(holder, false);
+            knuckles.SetLocalPositionAndRotation(new Vector3(-0.5f, 0.93f, 0.12f), Quaternion.Euler(0f, 15f, 0f));
+            Material brass = CaveEnemyKit.Lit("ForgeBrass", new Color(0.78f, 0.6f, 0.25f), 0.6f, 0.45f);
+            Shape(knuckles, PrimitiveType.Cube, new Vector3(0f, 0.012f, -0.06f), Quaternion.identity, new Vector3(0.34f, 0.024f, 0.07f), brass).name = "Grip";
+            foreach (float x in new[] { -0.12f, -0.04f, 0.04f, 0.12f })
+            {
+                Shape(knuckles, PrimitiveType.Cylinder, new Vector3(x, 0.012f, 0.03f), Quaternion.identity, new Vector3(0.078f, 0.012f, 0.078f), brass).name = "Ring";
+                Shape(knuckles, PrimitiveType.Cylinder, new Vector3(x, 0.013f, 0.03f), Quaternion.identity, new Vector3(0.045f, 0.013f, 0.045f), metal).name = "Ring Hole";
+            }
+            Shape(knuckles, PrimitiveType.Cube, new Vector3(0f, 0.035f, -0.06f), Quaternion.identity, new Vector3(0.1f, 0.03f, 0.05f), Mat(CaveEnemyKit.MaterialFolder + "/GeodeBearCellGlow.mat")).name = "Coil";
             var anvil = new GameObject("Anvil").transform;
             anvil.SetParent(holder, false);
             anvil.localPosition = new Vector3(-1.55f, 0f, 0.05f);
@@ -777,41 +863,268 @@ namespace SignalLost.Editor
             var anvilBox = anvil.gameObject.AddComponent<BoxCollider>();
             anvilBox.center = new Vector3(-0.05f, 0.33f, 0f);
             anvilBox.size = new Vector3(0.75f, 0.66f, 0.4f);
-            var knuckles = new GameObject("Knuckles On The Bench").transform;
-            knuckles.SetParent(holder, false);
-            foreach (float x in new[] { 0.05f, 0.45f })
-            {
-                Shape(knuckles, PrimitiveType.Cube, new Vector3(x, 0.96f, 0f), Quaternion.Euler(0f, 15f, 0f), new Vector3(0.32f, 0.1f, 0.14f), metal).name = "Duster";
-                Shape(knuckles, PrimitiveType.Sphere, new Vector3(x, 1.06f, 0f), Quaternion.identity, Vector3.one * 0.12f, glow).name = "Coil Core";
-            }
-            Glint(knuckles, new Vector3(0.25f, 1.3f, 0f), new Color(0.45f, 0.9f, 1f), 7f, 2.5f);
-            QuestTask forge = AddTask(holder.gameObject, "Assemble the Gaussian Brass Knuckles", "", new[] { knuckles.gameObject }, new GameObject[0],
-                new Vector3(0f, 0.7f, 0f), new Vector3(1.9f, 1.4f, 1f));
+            // The blank, hot from the fire: shown once the forge is worked, grey after an attempt falls short.
+            Transform blank = Part(anvil, new Vector3(-0.05f, 0.69f, 0f), Vector3.zero, new Vector3(0.42f, 0.08f, 0.2f),
+                CaveEnemyKit.Glowing("ForgeBlank", new Color(1f, 0.55f, 0.15f), 2.5f));
+            blank.name = "Blank";
+            // Where the player is set for the mini-game's close-up: on the camp side of the anvil, facing it.
+            var stand = new GameObject("Forge Stand").transform;
+            stand.SetParent(holder, false);
+            stand.SetLocalPositionAndRotation(new Vector3(-1.6f, 0.05f, 0.95f), Quaternion.LookRotation(Vector3.back));
+            // The bellows on the anvil's far side, nozzle toward it.
+            var bellows = new GameObject("Bellows").transform;
+            bellows.SetParent(holder, false);
+            bellows.localPosition = new Vector3(-2.35f, 0f, 0.05f);
+            Material leather = CaveEnemyKit.Lit("ForgeBellowsLeather", new Color(0.4f, 0.24f, 0.14f), 0f, 0.25f);
+            Material wood = CaveEnemyKit.Lit("ForgeHammerGrip", new Color(0.36f, 0.22f, 0.12f), 0f, 0.3f);
+            Shape(bellows, PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), Quaternion.identity, new Vector3(0.55f, 0.06f, 0.36f), wood).name = "Bottom Board";
+            Transform bag = Shape(bellows, PrimitiveType.Sphere, new Vector3(0f, 0.2f, 0f), Quaternion.identity, new Vector3(0.48f, 0.24f, 0.33f), leather).transform;
+            bag.name = "Bag";
+            Shape(bellows, PrimitiveType.Cube, new Vector3(-0.02f, 0.33f, 0f), Quaternion.Euler(0f, 0f, -8f), new Vector3(0.55f, 0.05f, 0.36f), wood).name = "Top Board";
+            Shape(bellows, PrimitiveType.Cylinder, new Vector3(0.38f, 0.17f, 0f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.07f, 0.12f, 0.07f), metal).name = "Nozzle";
+            var bellowsBox = bellows.gameObject.AddComponent<BoxCollider>();
+            bellowsBox.center = new Vector3(0.05f, 0.22f, 0f);
+            bellowsBox.size = new Vector3(0.75f, 0.45f, 0.42f);
 
-            // The cracked stones half-blocking the cave mouth: clusters of pale, faceted slabs, unlike the cave's own rock.
-            List<StoneChunk> chunks = StoneChunks();
+            var box = holder.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.7f, 0f);
+            box.size = new Vector3(1.9f, 1.4f, 1f);
+            holder.gameObject.AddComponent<QuestSignalSource>().enabled = false;
+            var forge = new SerializedObject(holder.gameObject.AddComponent<ForgeBench>());
+            forge.FindProperty("hammer").objectReferenceValue = hammer;
+            forge.FindProperty("blank").objectReferenceValue = blank.GetComponent<Renderer>();
+            forge.FindProperty("stand").objectReferenceValue = stand;
+            forge.FindProperty("knuckles").objectReferenceValue = knuckles.gameObject;
+            forge.ApplyModifiedPropertiesWithoutUndo();
+            var pump = new SerializedObject(bellows.gameObject.AddComponent<ForgeBellows>());
+            pump.FindProperty("bench").objectReferenceValue = holder.GetComponent<ForgeBench>();
+            pump.FindProperty("bag").objectReferenceValue = bag;
+            pump.ApplyModifiedPropertiesWithoutUndo();
+            return holder.GetComponent<ForgeBench>();
+        }
+
+        // One gather node on its pad, facing the camp: a heap of chunky faceted boulders leaning together (Amanda's
+        // reference, 12-06: pale, blocky low-poly rocks), with its part showing between them. Sunk 0.22 m into the flat
+        // ground, so nothing looks set down from above.
+        private static ForgeNode BuildNode(Transform parent, int index, ForgeHammer hammer)
+        {
+            Vector2 spot = T.NodePads[index];
+            Vector2 toCamp = T.Camp - spot;
+            var holder = new GameObject($"Forge Node {index + 1} ({NodeKinds[index].Name})").transform;
+            holder.SetParent(parent, false);
+            holder.SetPositionAndRotation(Ground(spot), Quaternion.LookRotation(new Vector3(toCamp.x, 0f, toCamp.y)));
+            var model = new GameObject("Model").transform;
+            model.SetParent(holder, false);
+            var rng = new System.Random(6120 + index * 31);
+            float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            var kit = new FlatMeshKit<CM>();
+            // A big block at the back, a tall one leaning on it, two smaller in front.
+            (Vector3 at, Vector3 size, float yaw)[] heap =
+            {
+                (new Vector3(-0.1f, 0f, -0.25f), new Vector3(1.45f, 1.2f, 1.15f), 12f),
+                (new Vector3(0.78f, 0f, -0.12f), new Vector3(0.8f, 1.55f, 0.85f), -18f),
+                (new Vector3(-0.85f, 0f, 0.32f), new Vector3(0.9f, 0.8f, 0.85f), 35f),
+                (new Vector3(0.3f, 0f, 0.62f), new Vector3(0.7f, 0.52f, 0.62f), -28f),
+            };
+            var faces = new List<RockFace>(); // the boulders' faces the cracks go on
+            foreach ((Vector3 at, Vector3 size, float yaw) in heap)
+            {
+                Vector3 s = Vector3.Scale(size, new Vector3(R(0.9f, 1.1f), R(0.9f, 1.1f), R(0.9f, 1.1f)));
+                var centre = new Vector3(at.x, s.y * 0.5f - NodeSink, at.z);
+                Boulder(kit, centre, s, Quaternion.Euler(R(-4f, 4f), yaw + R(-10f, 10f), R(-4f, 4f)), rng, CM.NodeRock, faces);
+            }
+            switch (index)
+            {
+                case 0: // brass scrap: brass nuggets wedged between the rocks and bent plates sticking out
+                    Boulder(kit, new Vector3(0.38f, 0.98f, -0.2f), new Vector3(0.42f, 0.32f, 0.38f), Quaternion.Euler(10f, 30f, -8f), rng, CM.Brass);
+                    Boulder(kit, new Vector3(-0.42f, 0.62f, 0.25f), new Vector3(0.36f, 0.28f, 0.34f), Quaternion.Euler(-6f, -20f, 12f), rng, CM.Brass);
+                    kit.Box(new Vector3(-0.55f, 1.08f, -0.35f), new Vector3(0.6f, 0.05f, 0.42f), Quaternion.Euler(-28f, 20f, 35f), CM.Brass);
+                    kit.Box(new Vector3(0.05f, 0.4f, 0.62f), new Vector3(0.5f, 0.04f, 0.36f), Quaternion.Euler(55f, -15f, 10f), CM.Brass);
+                    break;
+                case 1: // gauss ore: cyan crystal shards poking out of the cracks
+                    foreach ((Vector3 at, Vector3 tilt, float length) in new[] { (new Vector3(0.05f, 0.9f, -0.1f), new Vector3(-20f, 0f, 18f), 0.75f),
+                                                                                (new Vector3(-0.7f, 0.95f, -0.15f), new Vector3(-10f, 0f, 35f), 0.6f),
+                                                                                (new Vector3(-0.5f, 0.45f, 0.45f), new Vector3(40f, 0f, -12f), 0.5f),
+                                                                                (new Vector3(0.4f, 0.22f, 0.6f), new Vector3(30f, 0f, -35f), 0.4f) })
+                        Prism(kit, at, Quaternion.Euler(tilt), length, length * 0.22f, rng, CM.Cyan);
+                    break;
+                default: // an old machine casing half buried in the heap: a rusted housing, its lid and a vent
+                    kit.Box(new Vector3(0.15f, 0.28f, 0.42f), new Vector3(0.85f, 0.6f, 0.55f), Quaternion.Euler(-8f, 18f, 6f), CM.Rust);
+                    kit.Box(new Vector3(0.15f, 0.6f, 0.38f), new Vector3(0.8f, 0.05f, 0.5f), Quaternion.Euler(-8f, 18f, 6f), CM.Metal);
+                    kit.Box(new Vector3(0.24f, 0.3f, 0.7f), new Vector3(0.5f, 0.3f, 0.03f), Quaternion.Euler(-8f, 18f, 6f), CM.Metal);
+                    kit.Box(new Vector3(-0.5f, 1.12f, -0.2f), new Vector3(0.45f, 0.3f, 0.35f), Quaternion.Euler(14f, -25f, 20f), CM.Rust);
+                    break;
+            }
+            GameObject heapProp = CaveKitProp("ForgeNode" + (index + 1), kit, "Heap", model);
+            heapProp.AddComponent<MeshCollider>().sharedMesh = heapProp.GetComponent<MeshFilter>().sharedMesh; // the hammer's hits land on the real rock
+            // Cracks that show as the hammer works it (Amanda, 12-07): one set after the first hit, more after the second;
+            // the third breaks it.
+            var cracks = new GameObject[NodeCrackStages];
+            for (int stage = 0; stage < NodeCrackStages; stage++)
+            {
+                cracks[stage] = CaveKitProp($"ForgeNode{index + 1}Cracks{stage + 1}", NodeCrackKit(faces, stage, 7300 + index * 17), $"Cracks {stage + 1}", model);
+                cracks[stage].SetActive(false);
+            }
+            holder.gameObject.AddComponent<QuestSignalSource>().enabled = false;
+            var node = new SerializedObject(holder.gameObject.AddComponent<ForgeNode>());
+            node.FindProperty("partName").stringValue = NodeKinds[index].Part;
+            node.FindProperty("hammer").objectReferenceValue = hammer;
+            node.FindProperty("model").objectReferenceValue = model.gameObject;
+            SetObjects(node.FindProperty("crackStages"), cracks);
+            node.ApplyModifiedPropertiesWithoutUndo();
+            return holder.GetComponent<ForgeNode>();
+        }
+
+        private const float NodeSink = 0.22f; // how far the node's boulders sit into the ground
+        private const int NodeCrackStages = 2;   // a node takes three hits: cracks after the first two
+
+        // A boulder face the cracks can run across: its middle, outward normal and two half-extent axes in its plane.
+        private struct RockFace
+        {
+            public Vector3 Middle, Normal, U, V;
+        }
+
+        // Jagged dark cracks across the boulders' sides and tops, cut a hair off each face. Stage 0 cracks about half the
+        // faces that can be seen (not the backs facing away from the camp); stage 1 (shown with it) adds more, longer and
+        // wider, so the heap looks closer to giving way.
+        private static FlatMeshKit<CM> NodeCrackKit(List<RockFace> faces, int stage, int seed)
+        {
+            var kit = new FlatMeshKit<CM>();
+            var rng = new System.Random(seed + stage * 101);
+            float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            int steps = 3 + stage * 2;
+            float width = 0.014f + stage * 0.006f;
+            foreach (RockFace face in faces)
+            {
+                if (face.Normal.z < -0.3f || rng.NextDouble() > (stage == 0 ? 0.5 : 0.65)) continue;
+                Vector3 On(float u, float v) => face.Middle + face.U * u + face.V * v + face.Normal * 0.006f;
+                float uu = R(-0.6f, 0.6f), vv = rng.Next(2) == 0 ? -0.9f : 0.9f, dir = -Mathf.Sign(vv);
+                Vector3 p = On(uu, vv);
+                for (int k = 0; k < steps; k++)
+                {
+                    uu = Mathf.Clamp(uu + R(-0.35f, 0.35f), -0.9f, 0.9f);
+                    vv = Mathf.Clamp(vv + dir * R(0.25f, 0.4f), -0.9f, 0.9f);
+                    Vector3 q = On(uu, vv);
+                    Vector3 along = q - p;
+                    if (along.sqrMagnitude > 1e-6f)
+                        kit.Box((p + q) * 0.5f, new Vector3(width, 0.01f, along.magnitude + width), Quaternion.LookRotation(along, face.Normal), CM.NodeCrack);
+                    p = q;
+                }
+            }
+            return kit;
+        }
+
+        // A chunky low-poly boulder: a block with its corners cut off, each cut its own size and each corner nudged so no
+        // two match, flat shaded. Its sides and top go into faces, if given, for cracks.
+        private static void Boulder(FlatMeshKit<CM> kit, Vector3 centre, Vector3 size, Quaternion turn, System.Random rng, CM material, List<RockFace> faces = null)
+        {
+            float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
+            Vector3 W(Vector3 local) => centre + turn * local;
+            Vector3 h = size * 0.5f;
+            // Each corner's three cut points: point i is moved in along axis i, so it lies on the two faces across the others.
+            var cuts = new Dictionary<Vector3Int, Vector3[]>();
+            foreach (int sx in new[] { -1, 1 })
+            foreach (int sy in new[] { -1, 1 })
+            foreach (int sz in new[] { -1, 1 })
+            {
+                var sign = new Vector3Int(sx, sy, sz);
+                var corner = new Vector3(sx * h.x * R(0.85f, 1.05f), sy * h.y * R(0.85f, 1.05f), sz * h.z * R(0.85f, 1.05f));
+                var points = new Vector3[3];
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    Vector3 point = corner;
+                    point[axis] -= sign[axis] * h[axis] * R(0.28f, 0.48f);
+                    points[axis] = point;
+                }
+                cuts[sign] = points;
+                kit.Tri(W(points[0]), W(points[1]), W(points[2]), turn * corner, material);
+            }
+            // The six faces, each an eight-sided fan round its middle.
+            for (int axis = 0; axis < 3; axis++)
+            foreach (int side in new[] { -1, 1 })
+            {
+                int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                var ring = new List<Vector3>();
+                foreach (KeyValuePair<Vector3Int, Vector3[]> cut in cuts)
+                    if (cut.Key[axis] == side)
+                        for (int i = 0; i < 3; i++)
+                            if (i != axis) ring.Add(cut.Value[i]);
+                Vector3 middle = Vector3.zero;
+                foreach (Vector3 p in ring) middle += p;
+                middle /= ring.Count;
+                ring.Sort((a, b) => Mathf.Atan2(a[v] - middle[v], a[u] - middle[u]).CompareTo(Mathf.Atan2(b[v] - middle[v], b[u] - middle[u])));
+                Vector3 normal = Vector3.zero;
+                normal[axis] = side;
+                normal = turn * normal;
+                for (int i = 0; i < ring.Count; i++) kit.Tri(W(middle), W(ring[i]), W(ring[(i + 1) % ring.Count]), normal, material);
+                if (faces != null && (axis != 1 || side == 1)) // not the buried bottom
+                {
+                    Vector3 du = Vector3.zero, dv = Vector3.zero;
+                    du[u] = h[u] * 0.6f; // inside the cut corners
+                    dv[v] = h[v] * 0.6f;
+                    faces.Add(new RockFace { Middle = W(middle), Normal = normal, U = turn * du, V = turn * dv });
+                }
+            }
+        }
+
+        // A crystal shard: a six-sided prism with a point, its foot (open, buried in rock) at 'foot', running along turn's up.
+        private static void Prism(FlatMeshKit<CM> kit, Vector3 foot, Quaternion turn, float length, float radius, System.Random rng, CM material)
+        {
+            const int sides = 6;
+            float start = (float)rng.NextDouble() * Mathf.PI * 2f;
+            Vector3 axis = turn * Vector3.up, middle = foot + axis * (length * 0.5f), apex = foot + axis * (length + radius * 1.4f);
+            var low = new Vector3[sides];
+            var high = new Vector3[sides];
+            for (int k = 0; k < sides; k++)
+            {
+                float angle = start + k * Mathf.PI * 2f / sides;
+                Vector3 dir = turn * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                low[k] = foot + dir * radius;
+                high[k] = foot + dir * (radius * 0.9f) + axis * length;
+            }
+            for (int k = 0; k < sides; k++)
+            {
+                int j = (k + 1) % sides;
+                Vector3 outward = (low[k] + low[j] + high[k] + high[j]) * 0.25f - middle;
+                kit.Quad(low[k], low[j], high[j], high[k], outward, material);
+                kit.Tri(high[k], high[j], apex, apex - middle, material);
+            }
+        }
+
+        // ---------- The crystals sealing the cave mouth ----------
+
+        // Three cyan crystal clusters (the gauss coil's colour) across the portal, with the cracks the stones had: set 1
+        // from the start, the rest as they are punched.
+        private static PunchPost[] BuildCrystalWall(Transform parent)
+        {
+            List<WallChunk> chunks = WallChunks();
             var cracks = new FlatMeshKit<CM>[CrackStages];
             for (int stage = 0; stage < CrackStages; stage++) cracks[stage] = CrackKit(chunks, stage);
-            float[] turns = { -10f, 172f, 12f }; // the middle one turned round, so the three don't read as copies
-            var posts = new PunchPost[StoneSpots.Length];
-            for (int i = 0; i < StoneSpots.Length; i++)
+            float[] turns = { -5f, 180f, 5f }; // the middle one turned round, so the three don't read as copies
+            WallLine(out _, out _, out Vector2 outward);
+            float facing = Mathf.Atan2(-outward.x, -outward.y) * Mathf.Rad2Deg; // the cluster's +z into the cliff
+            Vector2[] spots = WallSpots;
+            var posts = new PunchPost[spots.Length];
+            for (int i = 0; i < spots.Length; i++)
             {
-                var post = new GameObject($"Cracked Stone {i + 1}");
+                var post = new GameObject($"Sealing Crystal {i + 1}");
                 post.transform.SetParent(parent, false);
-                post.transform.SetPositionAndRotation(Ground(StoneSpots[i]), Quaternion.Euler(0f, turns[i % turns.Length], 0f));
-                var model = new GameObject("Stone").transform;
+                post.transform.SetPositionAndRotation(Ground(spots[i]), Quaternion.Euler(0f, facing + turns[i % turns.Length], 0f));
+                post.transform.localScale = Vector3.one * WallScales[i];
+                var model = new GameObject("Crystal").transform;
                 model.SetParent(post.transform, false);
-                GameObject rock = CaveKitProp("TaskCrackedStone", StoneKit(chunks), "Slabs", model);
+                GameObject crystal = CaveKitProp("TaskSealingCrystal", WallKit(chunks), "Crystals", model);
                 var stages = new GameObject[CrackStages];
                 for (int stage = 0; stage < CrackStages; stage++)
                 {
-                    stages[stage] = CaveKitProp("TaskCrackedStoneCracks" + (stage + 1), cracks[stage], $"Cracks {stage + 1}", model);
+                    stages[stage] = CaveKitProp("TaskSealingCrystalCracks" + (stage + 1), cracks[stage], $"Cracks {stage + 1}", model);
                     stages[stage].SetActive(stage == 0); // PunchPost shows the rest as it is punched
                 }
-                Bounds bounds = rock.GetComponent<MeshFilter>().sharedMesh.bounds;
+                Bounds bounds = crystal.GetComponent<MeshFilter>().sharedMesh.bounds;
+                // Each crystal's box ends where its neighbour's starts (along the line), so a punch reaches one of them.
                 var body = post.AddComponent<BoxCollider>();
-                body.center = bounds.center;
-                body.size = bounds.size;
+                body.center = new Vector3(0f, bounds.center.y, bounds.center.z);
+                body.size = new Vector3(WallSpacing / WallScales[i], bounds.size.y, bounds.size.z);
                 var health = new SerializedObject(post.AddComponent<SignalLost.Combat.Health>());
                 health.FindProperty("maxHealth").floatValue = PostHealth;
                 health.ApplyModifiedPropertiesWithoutUndo();
@@ -822,58 +1135,57 @@ namespace SignalLost.Editor
                 punch.ApplyModifiedPropertiesWithoutUndo();
                 posts[i] = post.GetComponent<PunchPost>();
             }
-            return (forge, posts);
+            return posts;
         }
 
-        // One slab of a cracked stone: an irregular prism, its top slanted and bevelled. Sides are kept for the cracks.
-        private sealed class StoneChunk
+        // One crystal of a cluster: a six-sided prism with a pointed tip. Sides are kept for the cracks.
+        private sealed class WallChunk
         {
             public Vector3[] Base, Top;
             public Vector3 Apex, Centre;
-            public float Weight; // how many cracks it gets (the big ones more)
         }
 
-        // A cluster like stacked rubble (Amanda's reference, 12-02): a tall slab, a mid one, a low one and a small one, leaning
-        // together, about 3 m across and 2.4 m high. Sunk 0.3 m so no gap shows on uneven ground.
-        private static List<StoneChunk> StoneChunks()
+        // A cluster about 4.5 m across and 11.7 m high: a tall crystal in the middle, a big one either side and two small
+        // ones at the foot, leaning a little apart. Three, scaled up, overlap across the opening. Sunk 0.6 m so no gap shows on
+        // uneven ground.
+        private static List<WallChunk> WallChunks()
         {
             var rng = new System.Random(9157);
             float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
-            (Vector3 at, float radius, float height, int sides, float stretch)[] plan =
+            (Vector3 at, float radius, float height, float lean)[] plan =
             {
-                (new Vector3(0.35f, 0f, 0.1f), 0.75f, 2.35f, 5, 0.8f),
-                (new Vector3(-0.7f, 0f, -0.1f), 0.72f, 1.65f, 6, 0.9f),
-                (new Vector3(-0.2f, 0f, -0.75f), 0.5f, 1.0f, 5, 1f),
-                (new Vector3(1.2f, 0f, -0.3f), 0.48f, 0.85f, 5, 1f),
+                (new Vector3(0f, 0f, 0f), 1.15f, 10.2f, 0f),
+                (new Vector3(-1.35f, 0f, 0.25f), 0.85f, 8.6f, -3f), // leaning only a little, so no dark shows between the tips
+                (new Vector3(1.4f, 0f, -0.2f), 0.85f, 9f, 3f),
+                (new Vector3(-0.5f, 0f, 1f), 0.6f, 3.2f, -4f),
+                (new Vector3(0.6f, 0f, -1f), 0.6f, 3.8f, 5f),
             };
-            var chunks = new List<StoneChunk>();
-            foreach ((Vector3 at, float radius, float height, int sides, float stretch) in plan)
+            var chunks = new List<WallChunk>();
+            foreach ((Vector3 at, float radius, float height, float lean) in plan)
             {
+                const int sides = 6;
                 float start = R(0f, Mathf.PI * 2f);
-                Vector2 slant = new Vector2(R(-1f, 1f), R(-1f, 1f)).normalized;
-                Quaternion lean = Quaternion.Euler(R(-7f, 7f), 0f, R(-7f, 7f));
-                var chunk = new StoneChunk { Base = new Vector3[sides], Top = new Vector3[sides], Centre = at, Weight = height };
+                Quaternion tilt = Quaternion.Euler(R(-4f, 4f), 0f, -lean); // the outer ones lean away from the middle
+                var chunk = new WallChunk { Base = new Vector3[sides], Top = new Vector3[sides], Centre = at };
                 Vector3 topCentre = Vector3.zero;
                 for (int k = 0; k < sides; k++)
                 {
-                    float angle = start + k * Mathf.PI * 2f / sides + R(-0.25f, 0.25f);
-                    Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle) * stretch);
-                    float r = radius * R(0.85f, 1.1f);
-                    float top = height + radius * 0.4f * Vector2.Dot(slant, new Vector2(dir.x, dir.z)) + R(-0.06f, 0.06f);
-                    chunk.Base[k] = at + lean * (dir * r + Vector3.down * 0.3f);
-                    chunk.Top[k] = at + lean * (dir * r * R(0.72f, 0.85f) + Vector3.up * top);
+                    float angle = start + k * Mathf.PI * 2f / sides;
+                    var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    chunk.Base[k] = at + tilt * (dir * radius + Vector3.down * 0.6f);
+                    chunk.Top[k] = at + tilt * (dir * radius * 0.92f + Vector3.up * (height + R(-0.1f, 0.1f)));
                     topCentre += chunk.Top[k];
                 }
-                chunk.Apex = topCentre / sides + Vector3.up * radius * 0.12f; // a shallow bevel, not a flat lid
+                chunk.Apex = topCentre / sides + tilt * Vector3.up * (radius * 1.3f); // a crystal's point
                 chunks.Add(chunk);
             }
             return chunks;
         }
 
-        private static FlatMeshKit<CM> StoneKit(List<StoneChunk> chunks)
+        private static FlatMeshKit<CM> WallKit(List<WallChunk> chunks)
         {
             var kit = new FlatMeshKit<CM>();
-            foreach (StoneChunk c in chunks)
+            foreach (WallChunk c in chunks)
             {
                 int n = c.Base.Length;
                 for (int k = 0; k < n; k++)
@@ -881,51 +1193,47 @@ namespace SignalLost.Editor
                     int j = (k + 1) % n;
                     Vector3 outward = (c.Base[k] + c.Base[j] + c.Top[k] + c.Top[j]) * 0.25f - c.Centre;
                     outward.y = 0f;
-                    kit.Tri(c.Base[k], c.Base[j], c.Top[j], outward, CM.Stone);
-                    kit.Tri(c.Base[k], c.Top[j], c.Top[k], outward, CM.Stone);
-                    kit.Tri(c.Top[k], c.Top[j], c.Apex, Vector3.up, CM.Stone);
+                    kit.Tri(c.Base[k], c.Base[j], c.Top[j], outward, CM.Cyan);
+                    kit.Tri(c.Base[k], c.Top[j], c.Top[k], outward, CM.Cyan);
+                    kit.Tri(c.Top[k], c.Top[j], c.Apex, c.Apex - c.Centre, CM.Cyan);
                 }
             }
             return kit;
         }
 
-        // One stage's cracks: thin dark lines running down the slabs' sides from near the top, more, longer and wider each
-        // stage. Each sits a hair off its face, so it reads as cut into the stone.
-        private static FlatMeshKit<CM> CrackKit(List<StoneChunk> chunks, int stage)
+        // One stage's cracks: lines a darker blue than the crystal running down its sides from near the top, longer and a
+        // little wider each stage. Every crystal of the cluster gets the same, one on its front and one on its back (the
+        // middle cluster is turned round), each on a side picked at random from the two facing that way and at its own
+        // height, so they look alike but no two match (Amanda, 12-06: the big one had far more than the rest). Each sits
+        // a little off its face, so it reads as cut into the crystal.
+        private static FlatMeshKit<CM> CrackKit(List<WallChunk> chunks, int stage)
         {
             var kit = new FlatMeshKit<CM>();
             var rng = new System.Random(4211 + stage * 97);
             float R(float min, float max) => min + (float)rng.NextDouble() * (max - min);
-            float total = 0f;
-            foreach (StoneChunk c in chunks) total += c.Weight;
-            int count = 4 + stage * 3, steps = 4 + stage * 2;
-            float width = 0.035f + stage * 0.015f;
-            for (int i = 0; i < count; i++)
+            int steps = 4 + stage * 2;
+            float width = 0.07f + stage * 0.03f;
+            foreach (WallChunk c in chunks)
+            foreach (float facing in new[] { 1f, -1f })
             {
-                // A slab by size, then one of its sides.
-                float pick = R(0f, total);
-                StoneChunk c = chunks[^1];
-                foreach (StoneChunk candidate in chunks)
-                {
-                    if (pick < candidate.Weight) { c = candidate; break; }
-                    pick -= candidate.Weight;
-                }
-                int n = c.Base.Length, k = rng.Next(n), j = (k + 1) % n;
+                int n = c.Base.Length;
+                int[] sides = Enumerable.Range(0, n).OrderByDescending(s => facing * ((c.Base[s] + c.Base[(s + 1) % n]) * 0.5f - c.Centre).z).Take(2).ToArray();
+                int k = sides[rng.Next(2)], j = (k + 1) % n;
                 Vector3 b0 = c.Base[k], b1 = c.Base[j], t0 = c.Top[k], t1 = c.Top[j];
                 Vector3 normal = Vector3.Cross(t0 - b0, b1 - b0).normalized;
                 Vector3 outward = (b0 + b1 + t0 + t1) * 0.25f - c.Centre;
                 if (Vector3.Dot(normal, new Vector3(outward.x, 0f, outward.z)) < 0f) normal = -normal;
-                Vector3 On(float u, float v) => Vector3.Lerp(Vector3.Lerp(b0, b1, u), Vector3.Lerp(t0, t1, u), v) + normal * 0.012f;
+                Vector3 On(float u, float v) => Vector3.Lerp(Vector3.Lerp(b0, b1, u), Vector3.Lerp(t0, t1, u), v) + normal * 0.03f;
                 float uu = R(0.25f, 0.75f), vv = R(0.6f, 0.92f);
                 Vector3 p = On(uu, vv);
                 for (int s = 0; s < steps; s++)
                 {
                     uu = Mathf.Clamp(uu + R(-0.14f, 0.14f), 0.08f, 0.92f);
-                    vv = Mathf.Clamp(vv - R(0.08f, 0.15f), 0.18f, 0.95f); // down the face, never below the ground line
+                    vv = Mathf.Clamp(vv - R(0.08f, 0.15f), 0.1f, 0.95f); // down the face, never below the ground line
                     Vector3 q = On(uu, vv);
                     Vector3 along = q - p;
                     if (along.sqrMagnitude > 1e-6f)
-                        kit.Box((p + q) * 0.5f, new Vector3(width, 0.03f, along.magnitude + width), Quaternion.LookRotation(along, normal), CM.Ink);
+                        kit.Box((p + q) * 0.5f, new Vector3(width, 0.06f, along.magnitude + width), Quaternion.LookRotation(along, normal), CM.Crack);
                     p = q;
                 }
             }
@@ -984,11 +1292,10 @@ namespace SignalLost.Editor
             Pick(true, false, 5);
             Pick(false, false, 8);
 
-            int number = 0;
             foreach (Spot spot in chosen)
             {
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(CaveEnemyKit.Load(CrystalChameleonBuilder.PrefabPath), parent);
-                go.name = $"{(spot.Wall ? "Wall " : "")}Route Chameleon {++number} ({(spot.Upper ? "upper" : "deep")})";
+                go.name = "Crystal Chameleon"; // its species only on the health bar (Amanda, 12-07)
                 go.transform.SetPositionAndRotation(spot.At, spot.Facing);
                 var data = new SerializedObject(go.GetComponent<CrystalChameleon>());
                 data.FindProperty("crystalMaterial").objectReferenceValue = spot.Colour;
@@ -1087,7 +1394,6 @@ namespace SignalLost.Editor
             Renderer[] scenery = Object.FindObjectsByType<Renderer>().Where(r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer)
                 && r.name != "Ground" && r.name != "Cave Roof" && r.bounds.extents.magnitude < 40f).ToArray();
             var placed = new List<(Vector2 At, float Radius, Vector2 Mark)>();
-            var counts = new Dictionary<char, int>();
             Vector2[] zones = { T.BeetleZone, T.MoleZone, T.BearZone };
             foreach ((char kind, Vector2 drawn) in FodderSpots)
             {
@@ -1103,8 +1409,7 @@ namespace SignalLost.Editor
                     _ => (PrismSnailBuilder.PrefabPath, "Prism Snail"),
                 };
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(CaveEnemyKit.Load(path), parent);
-                counts[kind] = counts.TryGetValue(kind, out int n) ? n + 1 : 1;
-                go.name = $"{label} {counts[kind]}";
+                go.name = label; // the HUD's health bar shows the GameObject's name
                 // Footprint from the model at the origin; a bat's model flies at about 3.3 m, so its column goes higher.
                 go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 Bounds body = new Bounds(Vector3.zero, Vector3.zero);
@@ -1160,7 +1465,6 @@ namespace SignalLost.Editor
                 {
                     Debug.LogWarning($"Route fodder: no clear ground within {FodderMaxShift} m of {label} at ({mark.x:0}, {mark.y:0}); left out.");
                     Object.DestroyImmediate(go);
-                    counts[kind]--;
                     continue;
                 }
                 Vector2 s = spot.Value;
@@ -1281,7 +1585,7 @@ namespace SignalLost.Editor
                 float r = a * Mathf.Deg2Rad;
                 Vector2 flat = T.FinalBossZone + new Vector2(Mathf.Cos(r) * T.FinalBossRadii.x, Mathf.Sin(r) * T.FinalBossRadii.y) * 0.78f;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(CaveEnemyKit.Load(CrystalChameleonBuilder.PrefabPath), parent);
-                go.name = $"Chamber Chameleon {chameleons.Count + 1}";
+                go.name = "Crystal Chameleon";
                 Vector2 look = T.FinalBossZone - flat;
                 go.transform.SetPositionAndRotation(Ground(flat), Quaternion.LookRotation(new Vector3(look.x, 0f, look.y)));
                 var data = new SerializedObject(go.GetComponent<CrystalChameleon>());
@@ -1290,6 +1594,8 @@ namespace SignalLost.Editor
                 data.ApplyModifiedPropertiesWithoutUndo();
                 chameleons.Add(go.GetComponent<CrystalChameleon>());
             }
+
+            BuildPillars(parent); // after the chameleons, so none of them takes a pillar's colour
 
             var lair = new GameObject("Axolotl Lair").AddComponent<AxolotlLair>();
             lair.transform.SetParent(parent, false);
@@ -1307,6 +1613,37 @@ namespace SignalLost.Editor
             var source = signal.AddComponent<QuestSignalSource>();
             source.enabled = false;
             return (lair, source);
+        }
+
+        // Four giant crystal pillars from the floor into the ceiling, like the cave's structural beams but upright, inside the
+        // axolotl's roll range and outside the ring its phase-2 spires grow in (0.45-0.65 of it): bait a roll into one and it
+        // crashes, dazed (Amanda, 12-06). Each carves the NavMesh, because a roll only stops where NavMesh.Raycast meets an edge.
+        private const string PillarGroupName = "Axolotl Pillars";
+        private static readonly float[] PillarAngles = { 25f, 155f, 205f, 335f }; // off the way in from the south
+        private const float PillarDistance = 23f, PillarThickness = 5f; // the slim giant crystal: about 2.1 m across
+
+        private static void BuildPillars(Transform parent)
+        {
+            Transform group = Group(PillarGroupName, parent);
+            var rng = new System.Random(20261206);
+            foreach (float angle in PillarAngles)
+            {
+                float r = angle * Mathf.Deg2Rad;
+                Vector2 p = T.FinalBossZone + new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * PillarDistance;
+                float floor = T.GroundAt(p.x, p.y), ceiling = T.CeilingAt(p.x, p.y);
+                // Like the beams: the foot sunk 2 m, the top well up into the rock so it meets the ceiling like a support.
+                var bottom = new Vector3(p.x, floor - 2f, p.y);
+                var top = new Vector3(p.x, ceiling + Mathf.Min(0.22f * (ceiling - floor), 14f), p.y);
+                GiantCrystal(group, bottom, Vector3.up, top.y - bottom.y, 0, PillarThickness, ColourAt(p, rng), null, rng); // no light: the cave's light budget is full
+                Transform pillar = group.GetChild(group.childCount - 1);
+                pillar.name = "Axolotl Pillar " + group.childCount;
+                MeshFilter shaft = pillar.GetComponentInChildren<MeshFilter>();
+                var obstacle = shaft.gameObject.AddComponent<NavMeshObstacle>();
+                obstacle.shape = NavMeshObstacleShape.Box;
+                obstacle.center = shaft.sharedMesh.bounds.center;
+                obstacle.size = shaft.sharedMesh.bounds.size;
+                obstacle.carving = true;
+            }
         }
 
         // =====================================================================
@@ -1359,25 +1696,79 @@ namespace SignalLost.Editor
                 }
                 reach.Add(($"job {i + 1}'s zone", Ground(zones[i])));
             }
-            // Knuckle Down: the forge near camp, clear of its stands, and the cracked stones at the cave mouth.
-            var forge = data.FindProperty("forge").objectReferenceValue as QuestTask;
-            Require(forge != null && forge.GetComponent<QuestSignalSource>() != null, "Knuckle Down: the forge is missing or has no quest signal.");
-            SerializedProperty postList = data.FindProperty("posts");
-            Require(postList.arraySize == StoneSpots.Length, $"Knuckle Down: expected {StoneSpots.Length} cracked stones.");
+            // Knuckle Down: the forge near camp, clear of its stands; the mini-game's nodes; the crystals sealing the cave mouth.
+            var forge = data.FindProperty("forge").objectReferenceValue as ForgeBench;
+            Require(forge != null && forge.GetComponent<QuestSignalSource>() != null && forge.GetComponentInChildren<ForgeBellows>() != null,
+                "Knuckle Down: the forge is missing, or has no quest signal or bellows.");
+            // The mini-game's close-up: the player set on open ground at the anvil, nothing in the way.
+            var stand = new SerializedObject(forge).FindProperty("stand").objectReferenceValue as Transform;
+            Require(stand != null && Mathf.Abs(stand.position.y - T.GroundAt(stand.position.x, stand.position.z)) < 0.2f &&
+                    !Physics.CheckCapsule(stand.position + Vector3.up * 0.5f, stand.position + Vector3.up * 1.5f, 0.35f, ~0, QueryTriggerInteraction.Ignore),
+                "Knuckle Down: the forge's stand is missing, off the ground or blocked.");
+            var hammer = new SerializedObject(forge).FindProperty("hammer").objectReferenceValue as ForgeHammer;
+            Require(hammer != null && new SerializedObject(hammer).FindProperty("model").objectReferenceValue != null, "Knuckle Down: the forge has no hammer to lend.");
+            Require(EnemyTestBuilder.Count<ForgeHammer>() == 1, "Expected one forge hammer, only in Knuckle Down.");
             var knuckleSpots = new List<(string name, Vector3 at)> { (forge.name, forge.transform.position) };
+            SerializedProperty nodeList = data.FindProperty("nodes");
+            Require(nodeList.arraySize == NodeKinds.Length && T.NodePads.Length == NodeKinds.Length, $"Knuckle Down: expected {NodeKinds.Length} forge nodes on their pads.");
+            var nodeSpots = new List<Vector2>();
+            for (int i = 0; i < nodeList.arraySize; i++)
+            {
+                var node = nodeList.GetArrayElementAtIndex(i).objectReferenceValue as ForgeNode;
+                Require(node != null && node.GetComponent<QuestSignalSource>() != null &&
+                        new SerializedObject(node).FindProperty("hammer").objectReferenceValue == hammer, $"Knuckle Down: forge node {i + 1} is missing its signal or hammer.");
+                Vector2 flat = new Vector2(node.transform.position.x, node.transform.position.z);
+                // Spread round the ledge, outside the caves.
+                Require(Vector2.Distance(flat, T.Camp) >= NodeCampGap, $"{node.name} is inside the camp's pad.");
+                Require(Vector2.Distance(flat, T.ForgePad) >= NodeForgeGap, $"{node.name} is too near the forge.");
+                Require(nodeSpots.All(o => Vector2.Distance(o, flat) >= NodeGap), $"{node.name} is within {NodeGap} m of another node.");
+                Require(WallSpots.All(w => Vector2.Distance(w, flat) >= 10f) && !T.Roofed(flat.x, flat.y), $"{node.name} is in or at the cave mouth.");
+                nodeSpots.Add(flat);
+                // Level ground under it, the model's foot just in it (not floating, not buried), and nothing else in its way.
+                float ground = T.GroundAt(flat.x, flat.y);
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector2 q = flat + new Vector2(Mathf.Cos(k * Mathf.PI / 4f), Mathf.Sin(k * Mathf.PI / 4f)) * 2.5f;
+                    Require(Mathf.Abs(T.GroundAt(q.x, q.y) - ground) <= 0.1f, $"{node.name}: the ground under it is not flat ({T.GroundAt(q.x, q.y) - ground:+0.00;-0.00} m at 2.5 m).");
+                }
+                Renderer[] parts = node.GetComponentsInChildren<Renderer>();
+                Bounds look = parts[0].bounds;
+                foreach (Renderer part in parts) look.Encapsulate(part.bounds);
+                Require(look.min.y <= ground + 0.02f && look.min.y >= ground - 0.4f, $"{node.name} floats or is buried ({look.min.y - ground:+0.00;-0.00} m).");
+                Require(Physics.OverlapBox(look.center, look.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
+                    .All(c => c.transform.IsChildOf(node.transform) || VisibleRock(c)), $"{node.name} overlaps something else.");
+                knuckleSpots.Add((node.name, node.transform.position));
+            }
+            SerializedProperty postList = data.FindProperty("posts");
+            Require(postList.arraySize == WallSpots.Length, $"Knuckle Down: expected {WallSpots.Length} sealing crystals.");
             for (int i = 0; i < postList.arraySize; i++)
             {
                 var post = postList.GetArrayElementAtIndex(i).objectReferenceValue as PunchPost;
                 Require(post != null && post.GetComponent<QuestSignalSource>() != null && post.GetComponent<SignalLost.Combat.Health>() != null &&
-                        post.GetComponent<Collider>() != null, $"Knuckle Down: cracked stone {i + 1} is missing its signal, health or collider.");
+                        post.GetComponent<Collider>() != null, $"Knuckle Down: sealing crystal {i + 1} is missing its signal, health or collider.");
                 knuckleSpots.Add((post.name, post.transform.position));
             }
+            // Sealed: across the whole portal and into the rock either side, no gap the player fits through and nothing low
+            // enough to jump over.
+            var player = Object.FindAnyObjectByType<FirstPersonController>().GetComponent<CharacterController>();
+            WallLine(out Vector2 wallMid, out Vector2 wallAlong, out Vector2 wallOut);
+            bool Blocked(Vector2 p, float up) => Physics.CheckSphere(new Vector3(p.x, T.GroundAt(p.x, p.y) + up, p.y), player.radius, ~0, QueryTriggerInteraction.Ignore);
+            // Along the crystals' line, across the opening (5.3 m either side of its middle) and a metre past it.
+            for (float u = -6.3f; u <= 6.3f; u += 0.25f)
+                for (float up = 0.5f; up <= 4.5f; up += 1f)
+                    Require(Blocked(wallMid + wallAlong * u, up), $"The sealing crystals leave a gap across the cave mouth {u:0.00} m from its middle, {up:0.0} m up.");
+            // And no way round their ends: from the crystals' line back to the cliff face, just past the opening's sides.
+            foreach (float u in new[] { -5.8f, 5.8f })
+                for (float back = 0f; back <= WallOut; back += 0.2f)
+                    for (float up = 0.5f; up <= 4.5f; up += 1f)
+                        Require(Blocked(wallMid + wallAlong * u - wallOut * back, up), $"The sealing crystals leave a way round their end {u:0.0} m from the mouth's middle.");
             foreach ((string name, Vector3 at) in knuckleSpots)
             {
                 Vector2 flat = new Vector2(at.x, at.z);
                 Require(Vector2.Distance(flat, T.Camp) > CampClearRadius, name + " is inside the camp's clear radius.");
                 Require(zones.All(z => Vector2.Distance(flat, z) > T.ZoneRadius) && TaskSpots.All(t => Vector2.Distance(flat, t) > 20f), name + " is near a job.");
-                reach.Add((name, at));
+                // Where the player stands to punch it: 3 m out in front of it, nudged toward the mouth's middle.
+                reach.Add((name, Ground(new Vector2(Mathf.MoveTowards(flat.x, T.MouthPath[0].x, 3f), flat.y) + wallOut * 3f)));
             }
 
             SerializedProperty rack = data.FindProperty("rack");
@@ -1405,14 +1796,29 @@ namespace SignalLost.Editor
                 reach.Add((chameleon.name, chameleon.transform.position));
             }
             reach.Add(("the chamber", Ground(home)));
+            // The pillars to bait the axolotl's rolls into: past its spires' ring, inside its reach, solid and up to the ceiling.
+            Transform pillars = Object.FindAnyObjectByType<AxolotlLair>().transform.parent.Find(PillarGroupName);
+            Require(pillars != null && pillars.childCount == PillarAngles.Length, $"Expected {PillarAngles.Length} crystal pillars in the axolotl's chamber.");
+            foreach (Transform pillar in pillars)
+            {
+                Vector2 flat = new Vector2(pillar.position.x, pillar.position.z);
+                Bounds shaft = pillar.GetComponentInChildren<Renderer>().bounds;
+                float distance = Vector2.Distance(flat, home), radius = Mathf.Max(shaft.extents.x, shaft.extents.z);
+                Require(distance - radius > AxolotlArenaRadius * 0.65f + 0.5f && distance < AxolotlArenaRadius, $"{pillar.name} is not between the axolotl's spires and the end of its rolls ({distance:0.0} m out).");
+                NavMeshObstacle obstacle = pillar.GetComponentInChildren<NavMeshObstacle>();
+                Require(obstacle != null && obstacle.carving && pillar.GetComponentInChildren<Collider>() != null, $"{pillar.name} needs a collider and a carving NavMesh obstacle, or a roll passes through it.");
+                Require(T.Roofed(flat.x, flat.y) && shaft.max.y > T.CeilingAt(flat.x, flat.y) && shaft.min.y < T.GroundAt(flat.x, flat.y), $"{pillar.name} doesn't reach from the floor to the ceiling.");
+            }
 
             // The route Chameleons.
             List<CrystalChameleon> route = EnemyTestBuilder.All<CrystalChameleon>().Where(ch => new SerializedObject(ch).FindProperty("questOverrideRadius").floatValue > 0f).ToList();
-            int upper = route.Count(ch => ch.name.Contains("(upper)")), deep = route.Count - upper;
+            // Upper or deep by the ground under it, as the spots were picked (the upper level stands over 10 m).
+            bool Upper(CrystalChameleon ch) => T.GroundAt(ch.transform.position.x, ch.transform.position.z) > 10f;
+            int upper = route.Count(Upper), deep = route.Count - upper;
             Require(upper >= 3 && upper <= 5, $"{upper} upper route chameleons; expected 3-5.");
             Require(deep >= 4 && deep <= 8, $"{deep} deep route chameleons; expected 4-8.");
             Require(route.Any(ch => new SerializedObject(ch).FindProperty("hideInWall").boolValue), "Expected some wall chameleons on the routes.");
-            Require(route.Count(ch => DistanceToRoute(new Vector2(ch.transform.position.x, ch.transform.position.z), ch.name.Contains("(upper)") ? UpperRoute : DeepRoute) <= RouteOverrideRadius) >= 3,
+            Require(route.Count(ch => DistanceToRoute(new Vector2(ch.transform.position.x, ch.transform.position.z), Upper(ch) ? UpperRoute : DeepRoute) <= RouteOverrideRadius) >= 3,
                 "Expected at least three route chameleons the player passes within 20 m of.");
             foreach (CrystalChameleon chameleon in route)
             {

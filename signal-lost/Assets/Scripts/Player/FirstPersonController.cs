@@ -302,7 +302,11 @@ namespace SignalLost.Player
         private void Update()
         {
             if (menuOpen)
-                SetCapture(false);
+            {
+                // Freed once (and again if anything locks it), not every frame: the forge mini-game keeps the cursor hidden
+                // in the window while the menu mode holds the player, and a per-frame reset made it jump (12-07).
+                if (captured || Cursor.lockState == CursorLockMode.Locked) SetCapture(false);
+            }
             else if (menuChangedFrame != Time.frameCount && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
                 SetCapture(false);
             else if (menuChangedFrame != Time.frameCount && !captured && Application.isFocused &&
