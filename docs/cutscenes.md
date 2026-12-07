@@ -77,12 +77,37 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 
 | Cutscene | Where | Code |
 | --- | --- | --- |
-| The crash (opening) | Tutorial | `TutorialStory.DroneOpening` (`droneOpening` on; off plays the old first-person version) |
+| The night before (Prologue) | Prologue | `Story/Prologue.cs` (scene built by `Editor/PrologueBuilder.cs`) |
+| The fall and the crash (opening) | Tutorial | `CrashFall`, then `TutorialStory.DroneOpening` (`droneOpening` on; off plays the old first-person version) |
 | Boss intro | Wasteland | `FinaleCutscenes.Intro` |
 | The ending: fall, surrender, verdict, rebuild, goodbyes, flight, credits | Wasteland | `FinaleEnding` |
 
-### The crash (opening)
+### The night before (Prologue)
 
+New Game plays the Prologue scene first. It then loads the Tutorial in black; a build without it goes straight to the Tutorial. The scene holds only the shared Player and GameSystems prefabs, a sun, and the director. The director builds space at runtime: stars, a planet, and the repaired ship with its clutter on and its thrusters lit. The ship sits still and the planet comes to meet it.
+
+1. **Outside, 8 s.** The GRS Rusty Wrench cruises with blue thrusters and space dust streaming past, the planet a speck ahead. "1 day ago..." types on, then "The GRS Rusty Wrench. One mechanic aboard. Autopilot engaged."
+2. **The cab camera, 15 s.** The dashcam's view of the mechanic at the controls, with corner brackets, REC, a clock and "AUTOPILOT: ON · PILOT: TECHNICALLY". They alternate burger bites (munching) with swigs from a green bottle (glug, hiccup). The cockpit is a tip of bottles and fast food (the ship's clutter layer).
+   - Ship: "Autopilot reminder: a pilot is legally required to be... piloting."
+   - Mechanic: "Mm-hm. I'm piloting. I'm piloting this burger."
+   - Ship: "That is your fifth burger."
+   - Mechanic: "Five's a nice round number. Like a burger."
+3. **The pilot's seat, first person.** The instruments, the bottles on the glare shield, the planet over the dash. Mechanic: "Right. Inbound to... whatever that is. Nightcap time."
+   - A big scotch comes up to the lens and is chugged in three glugs, then "ahh" and a burp.
+   - From here the view swims harder (the flask's drunk vision, `PlayerFlask.ExtraDaze`, plus a sway), and the planet swells until it fills the canopy.
+   - Ship: "Proximity alert. There is a planet ahead." Mechanic: "Pfft. Planets are huge. I'd see one coming."
+   - The alarm: a red pulse and pings. Ship: "PULL UP. PULL UP. PULL--" Mechanic: "...five more minutes..."
+4. **Blackout.** The eyelids droop, open once, and shut.
+
+Hold Space skips it into the Tutorial.
+
+### The fall and the crash (opening)
+
+0. **The fall** (`Story/CrashFall.cs`, 12-06). A copy of the repaired ship (clutter off) comes down along the trench's line. It heats up (its paint glows orange inside a re-entry glow) and trails fire and smoke. The wreck, its fires, its lamp, the wreckage and the pickups are hidden until it lands.
+   - **From the beach,** on a long lens, it comes in from the sea. The fog is off for this shot only, so it doesn't fade into the sky.
+   - **Beside it,** chasing it down: the wings and fin tear off, then the pods, legs and antenna. The parts tumble away burning. Mechanic: "...huh? Why is it so... warm...?" Ship: "Warning: hull temperature is... yes."
+   - **From beside the trench:** the impact. A flash, the blast, dirt and smoke, a hard shake. The copy goes and the real wreck is there.
+   - **Black.** Skipping jumps straight to the wreck.
 1. A slow drone orbit of the burning wreck, with the mechanic coming to inside.
 2. Cavendish climbs up to the smashed cockpit window: "Good heavens. Right, out you come, mechanic. Upsy-daisy."
 3. He hauls them out head first onto the grass and backs off, pulling.
@@ -98,25 +123,50 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 ### The ending
 
 1. **The fall:** the mech falls and blows apart; its parts fly and scatter.
-2. **The surrender:** Cavendish crawls out of the wreck waving a white flag. The choice is **[1] Spare him** or **[2] Execute him**.
-   - **Spare:** he takes the dock's raft and sails off, and a winged sky whale bursts out of the sea and swallows him and the raft. The mechanic: "Well... karma is a beach." / "He had it coming anyway, I guess."
-   - **Execute:** the mechanic raises the laser and the beam vaporises him, leaving a heap of ash.
-3. **The rebuild:** a timelapse of three days and nights in 14 seconds. The mechanic, Eugene and the cousins hop round the ship as sparks fly, the scattered parts are hauled away, and the burnt ship becomes the clean one.
+2. **The surrender:** Cavendish crawls out of the wreck waving a white flag ("I yield! Mercy, mechanic."). The mechanic walks him away from the wreck, down toward the dock ("Not here. Walk. Down to the water. Slowly."), and the talk and the choice happen on open ground there, at least 30 m from the mech. The choice is **[1] Spare him** or **[2] Execute him**.
+   - **Spare** (unchanged in spirit): he leaves his white flag as a memento, takes the dock's raft and sails off, and the winged sky whale bursts out of the sea and swallows him and the raft. The mechanic: "Well... karma is a beach." / "He had it coming anyway, I guess."
+   - **Execute (12-06):** the beam fires and Cavendish dives clear ("Ha! Missed me!"), leaving a scorch mark and his flag in the dirt. He runs to the dock, hops onto the raft and casts off. The mechanic keeps shooting after him: seven bolts, all wide, splashing round the raft, the barrel smoking more with each one, until the laser fizzles and steams ("Come on... come ON! Overheated?! NOW?!"). Then the whale gets him anyway: "...Huh. The whale's a better shot than me." / "Well. Karma is a beach."
+3. **The rebuild (12-06):** a timelapse of three days and nights in 18 seconds, orbiting the ship. In shifts, the mechanic, Eugene and the cousins:
+   - work round the ship's hull (they walk round it, never through it, with sparks and tool sounds while they work);
+   - take apart the beaten mech, whose parts are first hauled into a heap beside the ship. The heap shrinks each night until it is gone;
+   - clear every piece of wreckage off the island;
+   - put up camp where the old ruined camp stood.
+
+   The burnt wreck is repaired into the [Blender ship](repaired-ship.md) in stages, one a day: the wings and fin, then the pods and dressing, then the hull. The smoke stops on day two. With the hull on, the ship stands up level on her landing legs. A last shot shows the camp, with every trophy stand and one more, empty: "And the boys put the camp back up. Every trophy on the rack, pal. We even saved you a spot."
 4. **Goodbyes (in play):**
+   - Eugene hands over **Cavendish's White Flag** (an item card), and the quest reads "Set Cavendish's White Flag on the new trophy stand at camp."
+   - **E on the new stand:** the flag goes on display. Until then Eugene isn't ready to be thanked.
    - **E on Eugene:** the thanks and goodbyes.
    - **E on the ship:** boarding.
-5. **The flight:**
-   - In the cockpit: two swigs of scotch.
-   - Take-off, then space: stars and the planet below.
-   - The nav computer plots a course to **the Lucky Comet** (a space casino), then the ship orbits it.
+5. **The flight** (12-06, Adam: like Subnautica's ending; a close adaptation; `Finale/FinaleFlight.cs`):
+   1. **Board:** in the cockpit, seen from the dashcam, two swigs of scotch.
+   2. **Countdown:** from the pilot's seat, through the canopy. The ship's computer: "Launch sequence engaged. All systems are... technically go." The count runs 5 to 1 in big cyan numbers, the belly thrusters spooling up.
+   3. **Lift-off:** from low behind the crabs, who hop and wave as she rises on her blue belly thrusters in a cloud of dust. Eugene: "Go get 'em, pal! And don't forget to write!"
+   4. **Over the camp:** she turns toward the crabs' camp, the mains light, and she roars out over it, climbing.
+   5. **The sky whale:** from the pilot's seat, the whale glides past the canopy. "Whoa! ...Hey there, big fella." / "Thanks for taking out the trash."
+   6. **The clouds:** cloud banks rush past and white out the canopy. Out the top, it's black and full of stars.
+   7. **Space:** "Space. Sweet, empty, capybara-free space." Then Cavendish's junk tumbles past: crates (one flying his white flag), barrels, plates, a pool float and a PROPERTY OF CAVENDISH sign. "...Mostly empty. Is that Cavendish's junk?!" / "He's been dumping it in orbit. Of course he has."
+   8. **The gravity turn:** she eases level as the sun rises over the planet's edge, with a flash as it crests. "...Now that's a sunrise."
+   9. **The nav computer** plots a course to **the Lucky Comet**.
+   10. **The warp:** "Warp drive charged." / "Hold on to your hat!" Blue and white streaks rush past, sparks crackle over the hull, the view widens, and it whites out.
+   11. **Arrival:** out of the white, the Lucky Comet. "The Lucky Comet. Tonight, my luck changes."
+   12. **The bar tab** (the joke card, on black): the casino has kept his tab.
+       - Scotch (house), 212 glasses
+       - Scotch (the good stuff), "borrowed"
+       - Karaoke damages: "Fly Me to the Moon", nine times
+       - Cavendish's tab (you co-signed, apparently)
+       - Interest, three years: yes
+
+       Total: 67,490 cr + yes, stamped OVERDUE. "Please do not land on the roulette tables again."
 6. **Credits:** a fade to black reading **[insert credits]**. Any key then goes back to the main menu.
 
 ## Testing
 
 Both smoke tests ran in a copy of the project, not in the open editor:
 
-- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
+- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. It follows the flight beat by beat (`FinaleEnding.FlightBeat`), with stills of each. It also checks the parley's distance from the mech, the dodge, the raft escape and the missed shots, each repair stage, the heap and the island's wreckage going, the camp's 11 stands, and placing the flag. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
 - `tools/unity/FinaleSmoke.cs` checks the intro.
 - `tools/unity/TutorialStorySmoke.cs` checks the crash opening (`Logs/Story_Cockpit/Window/HauledOut/Dragged.png`).
+- `tools/unity/PrologueSmoke.cs` plays the Prologue beat by beat (`Prologue.Beat`), into the Tutorial and its fall (`CrashFall.Beat`). It checks the caption, the burger or bottle in hand, the scotch, the drunk vision, the planet filling the canopy, loading the Tutorial in black, the wreck hidden then shown, the wings torn off, and no errors. `-prologueSkip` holds Space through both instead. With `-finaleRender` it saves stills (`Logs/Finale_Prologue_*.png`).
 
 Not yet checked by hand in the editor: timing, feel, and whether the subtitles keep pace with the shots.

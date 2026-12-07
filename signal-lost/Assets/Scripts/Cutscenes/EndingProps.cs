@@ -130,8 +130,11 @@ namespace SignalLost.Cutscenes
                 Object.Destroy(patch.GetComponent<Collider>());
                 patch.transform.SetParent(root, false);
                 Vector3 dir = new Vector3((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() * 0.8f, (float)rng.NextDouble() - 0.5f).normalized;
-                patch.transform.localPosition = dir * radius * 0.93f;
-                patch.transform.localScale = Vector3.one * radius * (0.25f + (float)rng.NextDouble() * 0.3f);
+                // Flat continents lying on the sea (12-06: the round lumps stood up off it like hills seen from orbit).
+                patch.transform.localPosition = dir * radius * 0.995f;
+                patch.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                float across = radius * (0.35f + (float)rng.NextDouble() * 0.45f);
+                patch.transform.localScale = new Vector3(across, radius * 0.025f, across * (0.5f + (float)rng.NextDouble() * 0.5f));
                 patch.GetComponent<Renderer>().sharedMaterial = MudArt.Paint(land, 0.1f);
             }
             GameObject air = GameObject.CreatePrimitive(PrimitiveType.Sphere);

@@ -1192,3 +1192,64 @@ My calls (to confirm):
 - **Next / Previous island** go to the island's start by boat (with the loadout). The old arrow skip landed you without the voyage or the loadout.
 - **Sailing normally still loses the pockets.** Only the jumps fill them in; carrying them over is the save system's job.
 - **Crash Meadow's "Set Sail"** has no stage after it, so completing it boards the boat to the caves instead.
+
+## Ending, ship and opening (12-06)
+
+### Ending rework (12-06)
+
+Adam's ending fixes, built on the trophy pop-up branch. The scenes are described in [cutscenes](cutscenes.md#the-ending), and the new stand in [trophy stands](trophy-stands.md#the-finales-stand-12-06).
+
+- **Execute:** Cavendish dodges the beam and escapes on the raft. The mechanic shoots after him until the laser overheats, and the whale eats him anyway, reusing the spare branch's whale. The spare branch is unchanged, except that he hands over his flag.
+- **Away from the mech:** after "I yield", the mechanic marches Cavendish down toward the dock. The talk and the choice happen on open ground 13-28 m inland of the dock and at least 30 m from the wreck, chosen at runtime.
+- **The timelapse:** 18 s for three days and nights, in six shifts. The crew walk between jobs round the hull instead of flying in straight lines. The jobs are the ship, the mech heap and the camp.
+  - The mech's scattered parts are hauled into a heap beside the ship, and the heap shrinks every night.
+  - Every piece of wreckage on the island is gone by the end.
+  - The ship is repaired one part a day (wings and fin, then the dressing, then the hull) by swapping the burnt model's parts for the clean model's. The new repaired ship from Blender must keep the FBX part names `Hull Shell`, `Wings And Fin` and `Dressing` for this to keep working.
+- **The camp:** the crabs reuse the desert camp prefab, put where the ruined camp's fire pit was (the ruined camp is hidden). It shows every saved trophy and one new, empty stand.
+- **My calls (to confirm):**
+  - **The Cavendish trophy is his white flag.** It is also what he leaves behind in both branches. Eugene hands it over after the timelapse.
+  - **The flag gates the goodbyes.** Eugene's thanks only open once the flag is on its stand. That shows the new stand off and keeps the player from skipping it.
+  - **The finale stand is added at runtime** (slot 10, 100° and 7 m from the fire), not built into a scene, because the Wasteland camp only exists in the ending.
+- **Not changed here:** the repaired ship is still the existing clean model, and the take-off is still the old flight. Both are separate pieces of work.
+- **Checked** (Unity 6000.6.2f1, batch Play mode in a copy of the project): `tools/unity/EndingSmoke.cs` passes both branches, with no errors. It checks the parley at 103 m from the mech, 91-92 wreck pieces cleared and 11 stands, then the stills. `FinaleTrophyBuilder` was run in that copy, and its prefab and materials are committed.
+- **Not checked:** a hand play-through (timing, feel, how the timelapse reads at speed), and the dev menu's Wasteland "The ending" quest step against the new flag step (that is on another branch).
+
+### Repaired ship and thrusters (12-06)
+
+Adam asked for a fully repaired ship from Blender for the opening and the ending, with one ship, a full cockpit and a removable clutter layer. He also asked for blue sparking thrusters like the mining laser in place of the fire contrail. Details are in [repaired ship](repaired-ship.md).
+
+- **Same hull stations as the wreck.** The repaired ship lines up with the burnt one, so the timelapse swaps them part by part.
+- **Loaded at runtime from Resources**, like the sky whale. The shared wreck prefab and the scenes aren't rebuilt.
+- **My calls (to confirm):**
+  - **She stands level when the hull goes on.** The whole Hull, colliders included, turns upright on new landing legs instead of keeping the crash's nose-down roll.
+  - **No clutter after the rebuild.** The crabs cleaned it out.
+  - **The ending's "one for the road" is filmed from the dashcam**, a callback to the opening.
+  - **"Like the mining laser" read as the laser's charge-coil cyan**, with coils glowing in the engine throats and arcs crackling round the plumes.
+  - **Lift-off uses four belly ports**, so she can rise straight up before the mains take over.
+- **Checked:** `ShipSmoke` and `EndingSmoke` (both branches) in batch Play mode, in a copy of the project. **Not checked:** a hand play-through, and frame rate.
+
+### The take-off (12-06)
+
+Adam asked for a take-off "like Subnautica's ending", and chose a close adaptation. The beats are in [cutscenes](cutscenes.md#the-ending), and the code is in `Finale/FinaleFlight.cs`, which replaces the old take-off, cruise and space fade.
+
+- **Kept from Subnautica's launch:** the countdown, lift-off, the climb past a giant creature, punching through the clouds into black, a sunrise over the planet's curve, the warp, the white-out, and a joke bill after it.
+- **Our own:** the crabs waving her off, the flight over their camp, the sky whale (the one that ate Cavendish), Cavendish's junk in orbit, arrival at the Lucky Comet, and the casino's bar tab in place of a bill.
+- **My calls (to confirm):**
+  - **The bill is a bar tab.** It lists his scotch, karaoke damages, and Cavendish's tab, which he co-signed.
+  - **The Lucky Comet arrival stays** after the white-out, before the tab and credits.
+  - **The planet** is a big code-built sphere with flat continents. They were round lumps, which stood up like hills seen from orbit.
+- **Checked:** `EndingSmoke`, spare and execute, in batch Play mode in a copy of the project, with every beat and a still of each. **Not checked:** a hand play-through, timing and feel, and sound balance.
+
+### The Prologue and the fall (12-06)
+
+Adam asked for a new opening: the ship outside with "1 day ago..." (8 s), a 15 s dashcam of the mechanic eating burgers and drinking among bottles and old fast food, first person in the cockpit (the instruments, more bottles, a big scotch chugged, the planet getting closer, drunk vision, blackout), then the crash as the ship breaks apart and heats up, then the existing drag-out. He chose a new Prologue scene, with the Tutorial opening on the burning fall and impact. The beats are in [cutscenes](cutscenes.md#the-night-before-prologue).
+
+- **New Game loads the Prologue,** which loads the Tutorial. Its scene is in the build list straight after the title screen (`Editor/PrologueBuilder.cs`, `CoreSceneSetup.SetBuildScenes`).
+- **My calls (to confirm):**
+  - **The lines,** the cab camera's frame, and the ship's dry voice.
+  - **The planet is the island's,** blue and green. It comes to the ship rather than the ship flying to it.
+  - **The fall comes in along the trench's line,** from over the sea, and the wings go first, then the pods and legs.
+  - **The wreck isn't rebuilt.** The falling ship is a runtime copy of the repaired one, and the wreck and its fires are hidden until the impact.
+  - **The fog is off for the long-lens shot** of the fall, and only for that shot.
+- **On merging with the dev menu:** its first entry (`DevJump.IslandScene(0)`, the tutorial island) should start from the Prologue, or say it skips it.
+- **Checked:** `PrologueSmoke` (played through, and skipped) and `TutorialStorySmoke`, in batch Play mode in a copy of the project. **Not checked:** a hand play-through, timing and feel, sound balance, and the main menu's New Game button by hand.

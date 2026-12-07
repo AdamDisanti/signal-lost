@@ -41,7 +41,9 @@ namespace SignalLost.UI
         /// <summary>At or below this much health the screen edges pulse red with a heartbeat: time to drink.</summary>
         public const float LowHealth = 30f;
 
-        private CanvasGroup barGroup, centreGroup;
+        private CanvasGroup barGroup, centreGroup, trophyGroup;
+        private TextMeshProUGUI trophyName, trophyFrom, trophyLine;
+        private string trophyShown;
         private TextMeshProUGUI healthValue, flaskTitle, flaskInfo, handTitle, handInfo, prompt, targetName, chargeText, centreMessage, centreSub;
         private Image healthFill, healthTrail, chargeFill, cooldownFill, targetFill, crosshairH, crosshairV, hurtImage, fade;
         private RectTransform crosshair, chargeGroup, targetGroup;
@@ -459,6 +461,24 @@ namespace SignalLost.UI
                 targetFill.rectTransform.anchorMax = new Vector2(target.Normalized, 1f);
             }
             prompt.text = interactor != null ? interactor.Prompt : "";
+            UpdateTrophyCard();
+        }
+
+        // The hover pop-up on a trophy stand (12-06): what it is, where it was won and a line to remember it by. Fades
+        // in while the crosshair rests on a stand with a trophy, out when it leaves.
+        private void UpdateTrophyCard()
+        {
+            SignalLost.Progression.TrophyStand stand = interactor != null && !UiMenus.AnyOpen ? interactor.Admiring : null;
+            SignalLost.Progression.Trophy trophy = stand != null ? SignalLost.Progression.Trophy.Find(stand.TrophyId) : null;
+            if (trophy != null && trophy.Id != trophyShown)
+            {
+                trophyShown = trophy.Id;
+                trophyName.text = trophy.Name;
+                trophyFrom.text = "Won from " + trophy.From;
+                trophyLine.text = "\u201C" + trophy.Line + "\u201D";
+            }
+            float target = trophy != null ? 1f : 0f;
+            trophyGroup.alpha = Mathf.MoveTowards(trophyGroup.alpha, target, Time.unscaledDeltaTime * (target > 0f ? 5f : 3f));
         }
 
         // ---------- Layout ----------
@@ -500,6 +520,23 @@ namespace SignalLost.UI
 
             prompt = UiTheme.Label("Prompt", centre, 30f, UiTheme.Text, TextAlignmentOptions.Center, FontStyles.Bold);
             UiTheme.Place(prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(900f, 40f));
+
+            // The trophy pop-up, under the prompt: name, where it was won, and its line.
+            Image card = UiTheme.Panel("Trophy Card", centre, UiTheme.PanelColor, new Color(1f, 0.85f, 0.35f, 0.8f), 0.8f);
+            UiTheme.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(620f, 132f));
+            trophyGroup = card.gameObject.AddComponent<CanvasGroup>();
+            trophyGroup.blocksRaycasts = false;
+            trophyGroup.alpha = 0f;
+            trophyName = UiTheme.Label("Name", card.transform, 24f, new Color(1f, 0.85f, 0.35f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiTheme.Place(trophyName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(590f, 28f));
+            trophyFrom = UiTheme.Label("From", card.transform, 17f, UiTheme.Muted, TextAlignmentOptions.Center, FontStyles.Italic);
+            UiTheme.Place(trophyFrom.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(590f, 22f));
+            trophyLine = UiTheme.Label("Line", card.transform, 19f, UiTheme.Text, TextAlignmentOptions.Top);
+            UiTheme.Place(trophyLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(590f, 60f));
+            trophyLine.textWrappingMode = TextWrappingModes.Normal;
+            trophyLine.enableAutoSizing = true;
+            trophyLine.fontSizeMin = 14f;
+            trophyLine.fontSizeMax = 19f;
 
             // Status bar.
             Image bar = UiTheme.Panel("Status Bar", root, UiTheme.PanelColor, UiTheme.Edge, 1.2f);

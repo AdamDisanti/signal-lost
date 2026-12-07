@@ -50,7 +50,7 @@ All of it is in `BaseCampBuilder.AddStands(camp, StandSet)` in `Assets/Editor/Ba
 
 ## Each level's stands take only its own trophies
 
-A trophy has a `Level` (`CampLevel` in `CampSave.cs`), and a stand's level comes from its slot (`CampSave.LevelOfStand`: slot 0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands). A stand only takes a trophy from its own level, so the desert's stands never take a caves trophy. The stand's own level is fixed by its slot, so this needs no scene rebuild. `StageSkip` uses the same rule when it has to fall back to a free stand.
+A trophy has a `Level` (`CampLevel` in `CampSave.cs`), and a stand's level comes from its slot (`CampSave.LevelOfStand`: slot 0 tutorial, 1-4 desert, 5-8 caves, 9 Mudlands, 10 the finale). A stand only takes a trophy from its own level, so the desert's stands never take a caves trophy. The stand's own level is fixed by its slot, so this needs no scene rebuild. `StageSkip` uses the same rule when it has to fall back to a free stand.
 
 ## The camp save changed meaning
 
@@ -83,9 +83,45 @@ Each boss drops its trophy again when beaten, as long as that trophy isn't alrea
 - Beat a boss, pick up its trophy and place it. It should sit on a stand from that level's group.
 - Both Validate menu items should pass with no errors.
 
+## Hover pop-ups (12-06)
+
+Adam asked for this in every level: look at a trophy on a stand and a small card under the crosshair says what it is, where it was won, and a witty line to remember the fight by.
+
+- **When it shows:** the crosshair rests on a stand that has a trophy, from up to 8 m away (the E reach is 3 m). It fades in, and fades out when you look away. Walls block it, and menus hide it. Empty stands show nothing; they keep their "E  Place ..." prompt.
+- **What it says:** the trophy's name in gold, "Won from ..." in grey, then its line in quotes. The words live with each trophy in `Trophy.All` (`From` and `Line`).
+- **The code:**
+  - `PlayerInteractor.Admiring` finds the stand. It uses a thin sphere cast, because the trophy models have no colliders, so the ray finds the stand under them.
+  - `GameHud.UpdateTrophyCard` shows the card.
+- **The desert's names:** the three job trophies were named after the old Chop Shop bosses. They now name the bosses that drop them: Briarwing's Tail Feathers, Cindermaw's Thorn Crest and Pitchclaw's Stinger. Their Ids are unchanged, so saves still load. The prefabs' inner object names are still the old ones; nothing shows them.
+
+| Trophy | Won from | Line |
+| --- | --- | --- |
+| Chief Toad's Crown | the Chief Toad, Crash Meadow's pond | He ruled one pond and a few dozen frogs. Now you've got the crown and rule nothing at all. Classic coup. |
+| The Beetles' Elytra | the Beetles, the Crystal Caves (job 1) | Three beetles, one shell left between them. They never did agree on who got the window seat. |
+| Shard Mole Hide | the Shard Mole, the Crystal Caves (job 2) | Spent its whole life digging. You'd think it would've seen you coming. You'd be wrong: moles. |
+| Geode Bear Claw | the Geode Bear, the Crystal Caves (job 3) | Rough on the outside, sparkly on the inside. The claw too. Mostly the claw. |
+| Cave Axolotl Gill Frond | the Cave Axolotl, the deep chamber | It smiled the whole fight. Still smiling, in a way. Keep it damp and don't make eye contact. |
+| Clutch's Aviators | Clutch McCheddar, the Mudlands roadhouse | Clutch never took them off. Not at night, not indoors, not in the bath. Especially not in the bath. |
+| Briarwing's Tail Feathers | Briarwing, the Thorn Wyvern of the Wreck Field | Thorns at one end, feathers at the other. You went home with the friendly end. Still laid the best eggs on the island. |
+| Cindermaw's Thorn Crest | Cindermaw, the Ash Drake of the Mesa Pass | Still warm. Lost the race and the crest in one afternoon. Don't rest your drink on it; ask the last guy who did. |
+| Pitchclaw's Stinger | Pitchclaw, the Oilstone Scorpion of the Buried Hull | Drips oil if you so much as look at it. Fits right in with the rest of the ship. |
+| Core Worm Fang | the Core Worm, under the dunes | It ate half a desert to get that big, and it still couldn't swallow you. Must be the scotch. Nobody wants that aftertaste. |
+| Cavendish's White Flag | Cavendish (and his mech), the Wasteland | The only thing he ever truly surrendered. Smells of capybara, engine grease and betrayal. Hand wash only. |
+
+Checked with `tools/unity/TrophyHoverSmoke.cs`: a batch Play mode run in a disposable copy of the project. In the caves camp, it puts the crown on the tutorial stand and aims the view at it from 4 m. It checks the card's three lines, that nothing shows from 12 m or on an empty stand, and that every trophy has both lines.
+
+## The finale's stand (12-06)
+
+Beating Cavendish earns an eleventh trophy, **Cavendish's White Flag** (`cavendish_white_flag`, level `CampLevel.Finale`, slot `CampSave.FinaleStand` = 10).
+
+- **There is no Wasteland camp in a scene.** The ending's timelapse puts one up: `FinaleEnding` instantiates the desert camp prefab (`FinaleEncounter.campPrefab`, set in `Wasteland.unity`) where the ruined camp's fire pit is. It adds the eleventh stand at runtime by copying the tutorial stand and calling `TrophyStand.Configure(10)`, at 100° and 7 m from the fire.
+- **Eugene hands over the flag after the timelapse.** The player sets it on the new stand, which gates the goodbyes.
+- **The model** is built by **Signal Lost > Finale > Build Cavendish's Flag Trophy** (`Assets/Editor/FinaleTrophyBuilder.cs`): a brass base, a leaning pole and a three-panel cloth with a scorched corner. It is saved to `Resources/SignalLost/Trophies/cavendish_white_flag.prefab`, and its materials go to `Prefabs/Items/Trophies/Materials`.
+- **Slot 10 is outside the camps' builders.** No level builder makes a stand for it, so it never shows in an island camp.
+
 ## Adding a trophy later
 
-1. Append it to `Trophy.All` in `Assets/Scripts/Progression/CampSave.cs`. Never reuse an Id: the save file stores them.
+1. Append it to `Trophy.All` in `Assets/Scripts/Progression/CampSave.cs`, with its `From` and `Line` for the hover pop-up. Never reuse an Id: the save file stores them.
 2. Add its angle to that level's array in `StandAngles` in `BaseCampBuilder.cs`. Later levels' slot numbers shift, so clear saves after.
 3. Set its `Level` in `Trophy.All`, and make `LevelOfStand` match its stand set.
 4. Rebuild the camps for that level and every level after it.

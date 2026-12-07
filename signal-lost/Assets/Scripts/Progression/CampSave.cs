@@ -15,21 +15,53 @@ namespace SignalLost.Progression
         public string Id, Name, Boss;
         /// <summary>The level whose stands take it (its own level's camp ring, and every later level's camp).</summary>
         public CampLevel Level;
+        /// <summary>Where it was won, for the hover pop-up on a stand ("The Chief Toad, Crash Meadow's pond").</summary>
+        public string From;
+        /// <summary>The hover pop-up's remembrance line, in the game's voice.</summary>
+        public string Line;
 
+        // Names and Ids: the Ids never change (the save file stores them). The desert's three were won from the old Chop
+        // Shop bosses; their fights were rebuilt as Briarwing, Cindermaw and Pitchclaw (desert-bosses.md), so the names
+        // now say who drops them (12-06, with the hover pop-ups).
         public static readonly Trophy[] All =
         {
-            new Trophy { Id = "chief_toad_crown", Name = "Chief Toad's Crown", Boss = "Chief Toad", Level = CampLevel.Tutorial },
-            // The desert (11-08): the Chop Shop's three, then the Core Worm's.
-            new Trophy { Id = "old_buzzard_feathers", Name = "Old Buzzard's Tail Feathers", Boss = "Old Buzzard", Level = CampLevel.Desert },
-            new Trophy { Id = "burnout_thorns", Name = "Burnout's Thorn Crest", Boss = "Burnout", Level = CampLevel.Desert },
-            new Trophy { Id = "sludge_stinger", Name = "Sludge's Stinger", Boss = "Sludge", Level = CampLevel.Desert },
-            new Trophy { Id = "core_worm_fang", Name = "Core Worm Fang", Boss = "Core Worm", Level = CampLevel.Desert },
-            new Trophy { Id = "clutch_aviators", Name = "Clutch's Aviators", Boss = "Clutch McCheddar", Level = CampLevel.Mudlands },
+            new Trophy { Id = "chief_toad_crown", Name = "Chief Toad's Crown", Boss = "Chief Toad", Level = CampLevel.Tutorial,
+                From = "the Chief Toad, Crash Meadow's pond",
+                Line = "He ruled one pond and a few dozen frogs. Now you've got the crown and rule nothing at all. Classic coup." },
+            // The desert (11-08): the three jobs' bosses, then the Core Worm's.
+            new Trophy { Id = "old_buzzard_feathers", Name = "Briarwing's Tail Feathers", Boss = "Briarwing", Level = CampLevel.Desert,
+                From = "Briarwing, the Thorn Wyvern of the Wreck Field",
+                Line = "Thorns at one end, feathers at the other. You went home with the friendly end. Still laid the best eggs on the island." },
+            new Trophy { Id = "burnout_thorns", Name = "Cindermaw's Thorn Crest", Boss = "Cindermaw", Level = CampLevel.Desert,
+                From = "Cindermaw, the Ash Drake of the Mesa Pass",
+                Line = "Still warm. Lost the race and the crest in one afternoon. Don't rest your drink on it; ask the last guy who did." },
+            new Trophy { Id = "sludge_stinger", Name = "Pitchclaw's Stinger", Boss = "Pitchclaw", Level = CampLevel.Desert,
+                From = "Pitchclaw, the Oilstone Scorpion of the Buried Hull",
+                Line = "Drips oil if you so much as look at it. Fits right in with the rest of the ship." },
+            new Trophy { Id = "core_worm_fang", Name = "Core Worm Fang", Boss = "Core Worm", Level = CampLevel.Desert,
+                From = "the Core Worm, under the dunes",
+                Line = "It ate half a desert to get that big, and it still couldn't swallow you. Must be the scotch. Nobody wants that aftertaste." },
+            new Trophy { Id = "clutch_aviators", Name = "Clutch's Aviators", Boss = "Clutch McCheddar", Level = CampLevel.Mudlands,
+                From = "Clutch McCheddar, the Mudlands roadhouse",
+                Line = "Clutch never took them off. Not at night, not indoors, not in the bath. Especially not in the bath." },
             // The Crystal Caves' three mini-bosses, then the Cave Axolotl's (11-20).
-            new Trophy { Id = "beetles_elytra", Name = "The Beetles' Elytra", Boss = "The Beetles", Level = CampLevel.Caves },
-            new Trophy { Id = "shard_mole_hide", Name = "Shard Mole Hide", Boss = "Shard Mole", Level = CampLevel.Caves },
-            new Trophy { Id = "geode_bear_claw", Name = "Geode Bear Claw", Boss = "Geode Bear", Level = CampLevel.Caves },
-            new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves }
+            new Trophy { Id = "beetles_elytra", Name = "The Beetles' Elytra", Boss = "The Beetles", Level = CampLevel.Caves,
+                From = "the Beetles, the Crystal Caves (job 1)",
+                Line = "Three beetles, one shell left between them. They never did agree on who got the window seat." },
+            new Trophy { Id = "shard_mole_hide", Name = "Shard Mole Hide", Boss = "Shard Mole", Level = CampLevel.Caves,
+                From = "the Shard Mole, the Crystal Caves (job 2)",
+                Line = "Spent its whole life digging. You'd think it would've seen you coming. You'd be wrong: moles." },
+            new Trophy { Id = "geode_bear_claw", Name = "Geode Bear Claw", Boss = "Geode Bear", Level = CampLevel.Caves,
+                From = "the Geode Bear, the Crystal Caves (job 3)",
+                Line = "Rough on the outside, sparkly on the inside. The claw too. Mostly the claw." },
+            new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves,
+                From = "the Cave Axolotl, the deep chamber",
+                Line = "It smiled the whole fight. Still smiling, in a way. Keep it damp and don't make eye contact." },
+            // The Wasteland (12-06): what Cavendish left behind, whichever way it went. Eugene hands it over after the
+            // rebuild, for the stand the crabs add to the ending's camp.
+            new Trophy { Id = "cavendish_white_flag", Name = "Cavendish's White Flag", Boss = "Cavendish", Level = CampLevel.Finale,
+                From = "Cavendish (and his mech), the Wasteland",
+                Line = "The only thing he ever truly surrendered. Smells of capybara, engine grease and betrayal. Hand wash only." }
         };
 
         public static Trophy Find(string id)
@@ -42,7 +74,7 @@ namespace SignalLost.Progression
     }
 
     /// <summary>The levels whose trophies share a stand set (the order they are earned in).</summary>
-    public enum CampLevel { Tutorial, Desert, Caves, Mudlands }
+    public enum CampLevel { Tutorial, Desert, Caves, Mudlands, Finale }
 
     /// <summary>
     /// What the base camp remembers between play sessions: which trophy sits on which stand. The camp is the same in
@@ -92,9 +124,15 @@ namespace SignalLost.Progression
 
         public static bool IsPlaced(string trophyId) => Current.trophies.Contains(trophyId);
 
-        /// <summary>Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves, 1 Mudlands.</summary>
+        /// <summary>
+        /// Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves,
+        /// 1 Mudlands. Slot 10 and up are the ending's (Cavendish's flag, on the stand added to the Wasteland's camp).
+        /// </summary>
         public static CampLevel LevelOfStand(int stand) =>
-            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : CampLevel.Mudlands;
+            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : stand == 9 ? CampLevel.Mudlands : CampLevel.Finale;
+
+        /// <summary>The ending's stand (Cavendish's flag).</summary>
+        public const int FinaleStand = 10;
 
         public static void Place(string trophyId, int stand)
         {

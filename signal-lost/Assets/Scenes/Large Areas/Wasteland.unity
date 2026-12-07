@@ -14864,6 +14864,7 @@ MonoBehaviour:
   - {fileID: 4579008443060895405, guid: c844a0559bc6643c8b773a42b40a3b7d, type: 3}
   - {fileID: 2253206703777177876, guid: 332bc83a72ea34e87943031f0ff13cdc, type: 3}
   - {fileID: 1184537375587534338, guid: 75939525bc4fa4930ba1a9547d77e948, type: 3}
+  campPrefab: {fileID: 8377068170290542443, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
 --- !u!114 &787265376
 MonoBehaviour:
   m_ObjectHideFlags: 0
