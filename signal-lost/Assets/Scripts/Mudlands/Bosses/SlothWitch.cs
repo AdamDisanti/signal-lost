@@ -581,11 +581,14 @@ namespace SignalLost.Mudlands
             }
         }
 
-        protected override Action<MeshKit> KeyItemModel() => k =>
+        // 12-06: her trophy (Progression.Trophy "witch_ember"), built into Resources by MudlandsBuilder too.
+        protected override Action<MeshKit> KeyItemModel() => EmberMesh;
+
+        public static void EmberMesh(MeshKit k)
         {
             k.Ball(Vector3.zero, 0.15f, new Color(0.5f, 1f, 0.35f), 1, 3f);
             k.Cone(new Vector3(0f, 0.1f, 0f), Quaternion.identity, 0.1f, 0.25f, 5, new Color(0.4f, 0.9f, 0.3f), 2f);
-        };
+        }
 
         // ---------- Mesh helpers ----------
 

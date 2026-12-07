@@ -154,8 +154,8 @@ namespace SignalLost.Inventory
             },
             new Upgrade
             {
-                Id = "bigger_boom", Name = "Bigger Boom", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "witch_ember",
-                Description = "The witch's ember in the fuel line. The car's explosion reaches 8.5 m instead of 6 m.",
+                Id = "bigger_boom", Name = "Bigger Boom", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Granny Drowse's Ember is on a stand (MudlandsStory)
+                Description = "A spark off the witch's ember, in the fuel line. The car's explosion reaches 8.5 m instead of 6 m.",
                 Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.FuelCells, 2) }, CarBlastRadius = 2.5f
             },
             new Upgrade
@@ -166,14 +166,14 @@ namespace SignalLost.Inventory
             },
             new Upgrade
             {
-                Id = "shockwave_shocks", Name = "Shockwave Shocks", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "mudstone_bead",
-                Description = "Springs packed with the otter's mudstone. The explosion stuns for 4 s instead of 2.5 s.",
+                Id = "shockwave_shocks", Name = "Shockwave Shocks", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Silt's Mudstone Bead is on a stand
+                Description = "Springs packed with mudstone, like the otter's bead. The explosion stuns for 4 s instead of 2.5 s.",
                 Cost = new[] { (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 2) }, CarStun = 1.5f
             },
             new Upgrade
             {
-                Id = "mud_tires", Name = "Mud Tires", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "kart_wheel",
-                Description = "Knobbly tyres off Kart Kong's go-kart, scaled up. No drag in mud, and 30% more grip everywhere.",
+                Id = "mud_tires", Name = "Mud Tires", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Kart Kong's Wheel is on a stand
+                Description = "Knobbly tyres copied off Kart Kong's go-kart wheel, scaled up. No drag in mud, and 30% more grip everywhere.",
                 Cost = new[] { (ScrapType.ScrapMetal, 10), (ScrapType.Wiring, 4) }, MudTires = true
             },
             new Upgrade

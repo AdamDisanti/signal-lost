@@ -38,7 +38,7 @@ Each upgrade has a generated part (`Prefabs/Items/Upgrades/`, `Editor/UpgradeAss
 
 ## Mudlands upgrades
 
-The Mudlands adds a **Car** slot (a Car filter in Bucket & Barter, a Car group in the pockets) for Drunk Driving, seven car upgrades and three general ones; three need a mini-boss key item (Kart Wheel, Mudstone Bead, Witch Ember). The table is in [The Mudlands](mudlands.md#7-upgrades). They have no worn parts on the Gear-tab figure yet.
+The Mudlands adds a **Car** slot (a Car filter in Bucket & Barter, a Car group in the pockets) for Drunk Driving, seven car upgrades and three general ones; three (Mud Tires, Shockwave Shocks, Bigger Boom) go on sale only once Kart Kong's Wheel, Silt's Mudstone Bead or Granny Drowse's Ember is on a trophy stand at camp (12-06; before, they used those drops up as key items). The table is in [The Mudlands](mudlands.md#7-upgrades). They have no worn parts on the Gear-tab figure yet.
 
 ## Crystal Caves upgrade
 

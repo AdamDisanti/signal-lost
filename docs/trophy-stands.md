@@ -9,7 +9,7 @@ Each level's camp now has only as many trophy stands as the player will have ear
 | Level | Stands in camp | Save slots (new) | Trophies earned here | Stand style |
 |---|---|---|---|---|
 | Tutorial | 1 | 0 | Chief Toad's Crown | wood |
-| Mudlands | 2 | 9 | Clutch's Aviators | dark bog planks, wet mud inset, rusty plate |
+| Mudlands | 2 (5 since 12-06) | 9-12 | Clutch's Aviators, Kart Kong's Wheel, Silt's Mudstone Bead, Granny Drowse's Ember | dark bog planks, wet mud inset, rusty plate |
 | Desert Dunes | 6 | 1-4 | Old Buzzard, Burnout, Sludge, Core Worm Fang | sun-bleached driftwood, brass plate |
 | Crystal Caves | 10 | 5-8 | Beetles' Elytra, Shard Mole Hide, Geode Bear Claw, Cave Axolotl Gill Frond | dark cave rock, cyan crystal inset, brass plate |
 
@@ -28,9 +28,18 @@ The stands form a full ring 7 m from the fire. They are not evenly spaced: each 
 | Tutorial | 75 (north) |
 | Desert | -11, 0, 11, 22 (east) |
 | Caves | 285, 296, 307, 318 (south-east) |
-| Mudlands | 48 (north-east, between the tutorial's and the desert's; it was 250 when the Mudlands came last) |
+| Mudlands | 214, 225, 236, 247 (south-west; 12-06, when it got four stands. Clutch's single stand was at 48, north-east, and before that 250) |
 
 Read clockwise from the north, the ring goes tutorial, Mudlands, desert, caves: the order they were earned under the 11-22 order. The final order (12-05) kept the angles, so the ring no longer reads in sailing order (open, see [design](design.md#final-stage-order-12-05)). The ring keeps clear of the tent, the caves' cave-mouth and dock paths, and the desert dock.
+
+## Four Mudlands trophies (12-06)
+
+Christian: the Mudlands should have four trophies like every other island. Kart Kong, Silt and Granny Drowse used to drop key items that Eugene used up building an upgrade (Kart Wheel → Mud Tires, Mudstone Bead → Shockwave Shocks, Witch Ember → Bigger Boom). Those drops are now trophies (same Ids, `kart_wheel`, `mudstone_bead`, `witch_ember`, in `Trophy.All`) named Kart Kong's Wheel, Silt's Mudstone Bead and Granny Drowse's Ember. The three upgrades no longer need a key item: each goes on Eugene's Mudlands shelves once its trophy is on a stand (`MudlandsStory.TrophyUpgrades`), with an "Eugene restocked" toast when it's placed. A boss's loot job now ends when its part is picked up and its trophy is on a stand, as in the desert and caves; the scanner points at the empty Mudlands stands while one is carried.
+
+- The Mudlands set is 4 stands (slots 9-12) at 214-247 degrees. Clutch's aviators keep slot 9, so saves stay valid.
+- `MudlandsBuilder.BuildTrophies` makes the three new trophy prefabs from the bosses' own drop meshes (`KartKong.WheelMesh`, `MudbenderOtter.BeadMesh`, `SlothWitch.EmberMesh`), about 0.6 m across.
+- `StageOrderLinker.SyncStands` now also rebuilds a camp's set whose stand count changed, so **Signal Lost > Islands > Link Stage Order** updates the desert camp prefab.
+- To get it: **Signal Lost > Mudlands > Build Mudlands Level** (trophy models, the Mudlands camp), then **Signal Lost > Islands > Link Stage Order** (the desert camp), then **Validate Stage Order**.
 
 ## Where the code is
 
@@ -78,7 +87,7 @@ Each boss drops its trophy again when beaten, as long as that trophy isn't alrea
 
 ## Checking it worked
 
-- Walk to the camp in each level and count the stands: 1 in the tutorial, 5 in the desert, 9 in the caves, 10 in the Mudlands. All should be empty after clearing the save.
+- Walk to the camp in each level and count the stands (final order, since 12-06): 1 in the tutorial, 5 in the caves, 9 in the Mudlands, 13 in the desert. All should be empty after clearing the save.
 - Each level's stands should match their style, and the groups should be clearly apart round the ring.
 - Beat a boss, pick up its trophy and place it. It should sit on a stand from that level's group.
 - Both Validate menu items should pass with no errors.

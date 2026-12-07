@@ -92,7 +92,7 @@ The Mudlands is not in the design document's biome list (Desert, Fog Forest, Cry
 | Boss cutscenes | `ChiefToadEncounter` | Same pattern (a temporary camera, HUD steps aside), generalised into `BossEntrance`. Since 12-05 they can't be skipped. |
 | Story | `TutorialStory`, `INpcStory`, `DialogueUi`, `GameplayOverlay`, `QuestSignalSource` | `MudlandsStory` follows the same pattern: Cavendish's popups, the top-right tracker, scanner quest signals. |
 | Shop | `UpgradeCatalog`, `PlayerUpgrades`, `MerchantMenuUi` | New region `Mudlands` and a new slot `Car`. Eugene is at camp, already friendly. Key-item recipes (already supported) tie three car upgrades to mini-boss drops. |
-| Camp | `BaseCamp.prefab`, `CampSave`, trophies | The same camp; the stage boss leaves a trophy. |
+| Camp | `BaseCamp.prefab`, `CampSave`, trophies | The same camp; all four bosses leave a trophy for the Mudlands' four stands (12-06; before, only Clutch). |
 | Fodder waves | `FodderSpawner` | Boss adds and roadside ambushes. |
 | Effects and sound | `ParticleBurst`, `FireEffect`, `CameraShake`, `GroundMarker`, `Sfx` | Reused. New sounds (engine, horn, tyre skid, crash, kart horn, banjo) are generated WAVs in `Resources/SignalLostAudio`. |
 | Saving | `CampSave` (main); full saves on `feature/save-load` | See [Saving](#7-saving). |
@@ -168,10 +168,10 @@ Christian (11-20): "make the Mudlands quests ONE AT A TIME so the scanner always
 | --- | --- | --- | --- | --- |
 | 1 | Rotwood (NW) | **The Written Test** | (12-06) **The Bayou DMV.** Speedy, a chimpanzee clerk, stands at the old test terminal outside the driving school, and nine locals queue in front of it (possums, two brutes, a toad, the turtle). The line never moves. Walk up to the window past them, hit one, drive into them or talk to Speedy, and the whole line turns on you ("NO CUTTING!"). Beat them all, then Speedy hands you the Driver's Handbook (12 rules), and next time gives the test: 5 of the 12 as questions, answers shuffled, **4 right to pass**. A wrong answer shows the rule. Fail: Speedy throws you to the back of the line, and the line runs back out of the school to form up again (they drop no scrap this time), so it's another fight, the handbook again, and a retake with new questions. Walk off mid-fight and they go back to their places. | Scrap. Eugene stocks the first car upgrades |
 | 2 | | **The Practical** | Smash the haul road's 4 barricades and the still. They are plated with ship scrap: bolts bounce off (the barricade just shudders; no hint text since 12-04); the car, or its explosion, breaks them. Since 12-04 the road runs down a cutting (the Haul Cut) and each barricade is a line of three, bank to bank, so you can't walk round them. The kiosk times you from the first barricade to the still (par 12 s; the autopilot does it in 4.5 s). The Roadblock Turtle stands beside the road between barricades 2 and 3 (it used to be 4 m behind barricade 2, so the car smashed through straight into its shell); Cavendish warns you to hit it from the side. | Scrap, +2 fuel cells under par. Cavendish comments on your time |
-| 3 | | **Kart Kong** | The fight, then pick up the starter motor and the Kart Wheel (the scanner points at them). | The motor goes on the **safe-keeping pile** at camp. Eugene: Mud Tires, Extra Proof |
+| 3 | | **Kart Kong** | The fight, then pick up the starter motor and the Kart Wheel (the scanner points at them). | The motor goes on the **safe-keeping pile** at camp. Eugene: Extra Proof; Mud Tires once **Kart Kong's Wheel** (a trophy since 12-06) is on a stand |
 | 4 | Sinkmire Bog (NE) | **Three Gongs** | Ring the gongs in order. Each gong has its I, II or III inscribed on its face (both sides). Each one rung raises a third of the **Spirit Road**. Out of turn, the gong only gives a dull thud (no text) and the road that has risen crashes back into the bog: start again at I. The gongs stand in a line beside the road, joined by a parkour line of stepping stones (12-05, see below). | Scrap |
 | 5 | | **Break the Dam** | Only explosions hurt the dam: shoot the barrels at its foot, or crash the car into it (driving into it crashes the car). Shooting the dam itself only makes it shudder (no hint text since 12-04). The Spirit Road leads straight there. The flood drains as before. | Scrap |
-| 6 | | **Master Silt** | The fight and his loot. (12-06: the student waves at his gate were cut; he's armed as soon as Cavendish gives the job.) | The gyro goes on the pile. Eugene: Shockwave Shocks |
+| 6 | | **Master Silt** | The fight and his loot. (12-06: the student waves at his gate were cut; he's armed as soon as Cavendish gives the job.) | The gyro goes on the pile. Eugene: Shockwave Shocks once **Silt's Mudstone Bead** (trophy) is on a stand |
 | 7 | Lantern Road (N) | **Lights Out** | The 5 pole lanterns: a small green flame flickering in an iron cage (12-05; the tall green beams are gone). Shoot them or ram the poles. (12-06) A Jug Possum lamplighter tends each one: while he's about, a lantern you put out only goes dark for 6 s, then he lights it again ("RELIGHT!"). | Scrap. At the end of the report the curse jumps: 3 **hex lanterns** flare up on the Flats windmill, the Flats cabin and a new stilt shack by the Lantern Road bridge |
 | 8 | | **Hex Lanterns** | Shoot them down (too high for the car). Each brought guards with it. | Scrap |
 | 9 | | **Granny Drowse** | The fight and her loot. | The coil goes on the pile. Eugene: Bigger Boom. Warm lanterns now stand where the cursed ones were |
@@ -273,7 +273,7 @@ A huge, grinning **alien** silverback (purple fur, tusks, a ridge of bone spines
   - **Charge rush:** stands tall drumming his chest ("HOO HOO HOO!", 1 s), then gallops in a straight line (28). Into a tyre wall: sits dazed with stars round his head (2 s).
   - **Banana snack:** below 70%, backs off on his knuckles, plops onto his backside, pulls out a banana, peels it in three pulls and munches (2.8 s, with a bar over his head). A charged hit or the car interrupts it (he chokes, fists at his throat, 1.5 s). If he finishes, he burps, heals 12% and drops the peel; charging over a peel slips him onto his back, legs kicking (2.5 s).
 - **Furious, "Going Bananas"** (30%, was half health until 12-04): he stands, beats his chest and pounds the ground; wind-ups are a quarter quicker, two tyres per toss, three per bowl, a second backhand with the other arm straight after the first, and two spine volleys in a row (seven spines each). New move, **tyre rain** (12-04): a chest-beat ("OOH OOH AAH!"), then five tyres flung high one arm after the other; each comes down on a marked ring (the first on you, the rest within 6 m): 18 and a shove inside 1.8 m, then it rolls off away from him (one in five burning). Keep moving.
-- **Defeat:** staggers, sits, flops onto his back; the kart horn bleats sadly (if somehow still in the kart, he slumps over the wheel). Drops the **Auxiliary Starter Motor** (ship part) and the **Kart Wheel** (Mud Tires recipe).
+- **Defeat:** staggers, sits, flops onto his back; the kart horn bleats sadly (if somehow still in the kart, he slumps over the wheel). Drops the **Auxiliary Starter Motor** (ship part) and **Kart Kong's Wheel**, a camp trophy (12-06; it was the Mud Tires key item).
 
 ### Silt the Mudbender (line 2, Still Water Dojo), 480 HP
 
@@ -289,7 +289,7 @@ A blindfolded otter martial artist in loose green robes with a cream sash and wi
 - **Earth rush:** punches the ground; a line of rock spikes travels at you over cracking ground (20, launch). Jump or sidestep. Winded for 1.2 s afterwards.
 - **Phase 2, Stone Fist (65%):** **pillar leap** (a pillar raises him, then an elbow-drop ring, 24) and **listening stance**: melee from the front is parried with a palm strike (12, big shove); from the side or behind, it lands.
 - **Phase 3, Landslide (30%, 12-04):** "The mountain wakes." The earth rush splits into three lines in a fan, mud balls come five at a time, and the **tremor** (when you're within 14 m): arms up while a 13.5 m ring fills (1.1 s), then palms into the ground and three rings of rock spikes burst out from him 0.5 s apart (4.5, 9 and 13.5 m; 12 a spike). Jump each ring as it reaches you, or stand between them. Winded afterwards.
-- **Drops** the **Gyro Stabilizer** and a **Mudstone Bead** (Shockwave Shocks recipe).
+- **Drops** the **Gyro Stabilizer** and **Silt's Mudstone Bead**, a camp trophy (12-06; it was the Shockwave Shocks key item).
 
 ### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 420 HP
 
@@ -303,7 +303,7 @@ A sloth in a crooked witch hat on a flying broom: everything she does is lazy an
 - **Full-charge bolt:** knocks her off the broom. She tumbles end over end, flailing, and **bounces off anything that isn't ground** (the hut roof, treetops, lantern posts, the cauldron rim) rather than landing on it. She lies sprawled with stars circling, sits up, gets up (slowly), and waddles back. The broom spins away and catches itself, hovering at her hip height over **open floor she can walk to** (never on a roof, under the hut eaves, against a trunk or in the cauldron). She grabs the handle, it slides in under her, lifts her off her feet, sags, and takes off. She takes 1.5x damage the whole time she's on the ground. **Hitting the broom** knocks it further away (it skitters off, then flies to a new open spot). If she can't reach it (no full path, or stuck for 2.5 s) she whistles and it flies over to her. If her fall ever tangles for 4 s she puffs onto the ground nearby.
 - **Car:** can't reach her in the air; on the ground, ram her: the car explodes, she's launched (no broom, so straight back down) and stays down longer.
 - **Death:** she falls out of the air (no flying without the broom; the broom drops separately), curls up on her side and snores until she vanishes in a puff of smoke.
-- **Drops** the **Antigrav Coil** (her broom's core) and a **Witch Ember** (Bigger Boom recipe).
+- **Drops** the **Antigrav Coil** (her broom's core) and **Granny Drowse's Ember**, a camp trophy (12-06; it was the Bigger Boom key item).
 
 ### Clutch McCheddar, president of the Swamp Rats MC (stage boss, the Greasy Spoon), 1100 HP
 
@@ -331,7 +331,7 @@ A blindfolded otter martial artist in loose green robes with a cream sash and wi
 - **Earth rush:** punches the ground; a line of rock spikes travels at you over cracking ground (20, launch). Jump or sidestep. Winded for 1.2 s afterwards.
 - **Phase 2, Stone Fist (65%):** **pillar leap** (a pillar raises him, then an elbow-drop ring, 24) and **listening stance**: melee from the front is parried with a palm strike (12, big shove); from the side or behind, it lands.
 - **Phase 3, Landslide (30%, 12-04):** "The mountain wakes." The earth rush splits into three lines in a fan, mud balls come five at a time, and the **tremor** (when you're within 14 m): arms up while a 13.5 m ring fills (1.1 s), then palms into the ground and three rings of rock spikes burst out from him 0.5 s apart (4.5, 9 and 13.5 m; 12 a spike). Jump each ring as it reaches you, or stand between them. Winded afterwards.
-- **Drops** the **Gyro Stabilizer** and a **Mudstone Bead** (Shockwave Shocks recipe).
+- **Drops** the **Gyro Stabilizer** and **Silt's Mudstone Bead**, a camp trophy (12-06; it was the Shockwave Shocks key item).
 
 ### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 420 HP
 
@@ -345,7 +345,7 @@ A sloth in a crooked witch hat on a flying broom: everything she does is lazy an
 - **Full-charge bolt:** knocks her off the broom. She tumbles end over end, flailing, and **bounces off anything that isn't ground** (the hut roof, treetops, lantern posts, the cauldron rim) rather than landing on it. She lies sprawled with stars circling, sits up, gets up (slowly), and waddles back. The broom spins away and catches itself, hovering at her hip height over **open floor she can walk to** (never on a roof, under the hut eaves, against a trunk or in the cauldron). She grabs the handle, it slides in under her, lifts her off her feet, sags, and takes off. She takes 1.5x damage the whole time she's on the ground. **Hitting the broom** knocks it further away (it skitters off, then flies to a new open spot). If she can't reach it (no full path, or stuck for 2.5 s) she whistles and it flies over to her. If her fall ever tangles for 4 s she puffs onto the ground nearby.
 - **Car:** can't reach her in the air; on the ground, ram her: the car explodes, she's launched (no broom, so straight back down) and stays down longer.
 - **Death:** she falls out of the air (no flying without the broom; the broom drops separately), curls up on her side and snores until she vanishes in a puff of smoke.
-- **Drops** the **Antigrav Coil** (her broom's core) and a **Witch Ember** (Bigger Boom recipe).
+- **Drops** the **Antigrav Coil** (her broom's core) and **Granny Drowse's Ember**, a camp trophy (12-06; it was the Bigger Boom key item).
 
 ### Clutch McCheddar, president of the Swamp Rats MC (stage boss, the Greasy Spoon), 1100 HP
 
@@ -369,10 +369,10 @@ New region **Mudlands** and new slot **Car** (a Car filter in Bucket & Barter, a
 | Bootleg Capacitor | Laser | Bolts hit 15% harder and cool down 20% faster | 8 metal, 3 boards, 1 fuel cell |
 | Moonshine Distiller | Flask | One more sip before a blackout, and a chug costs 1 drink instead of 2 | 6 wiring, 2 boards, 2 fuel cells |
 | Reinforced Bumper | Car | Run-overs hit 60% harder; Hog Brutes and biker gangs are flattened instead of blowing the car | 14 metal, 2 boards |
-| Bigger Boom | Car | Explosion radius 6 to 8.5 m | 6 wiring, 2 fuel cells, Witch Ember |
+| Bigger Boom | Car | Explosion radius 6 to 8.5 m | 6 wiring, 2 fuel cells; on sale once Granny Drowse's Ember is on a stand (12-06) |
 | Extra Proof | Car | Explosion damage +50% | 8 metal, 3 fuel cells |
-| Shockwave Shocks | Car | Explosion stun 2.5 to 4 s | 4 boards, 2 fuel cells, Mudstone Bead |
-| Mud Tires | Car | No mud drag, 30% more grip everywhere | 10 metal, 4 wiring, Kart Wheel |
+| Shockwave Shocks | Car | Explosion stun 2.5 to 4 s | 4 boards, 2 fuel cells; on sale once Silt's Mudstone Bead is on a stand |
+| Mud Tires | Car | No mud drag, 30% more grip everywhere | 10 metal, 4 wiring; on sale once Kart Kong's Wheel is on a stand |
 | Quick Chug | Car | Chug 1.6 to 0.9 s, and hits no longer spill it | 6 wiring, 2 boards |
 | Spare Keys | Car | Cooldown 30 to 18 s | 8 metal, 4 wiring, 1 board |
 

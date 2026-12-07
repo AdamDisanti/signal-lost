@@ -6,6 +6,7 @@ using SignalLost.Effects;
 using SignalLost.Enemies.Desert;
 using SignalLost.Inventory;
 using SignalLost.Player;
+using SignalLost.Progression;
 using SignalLost.UI;
 using UnityEngine;
 using UnityEngine.AI;
@@ -119,8 +120,16 @@ namespace SignalLost.Mudlands
         protected override void OnBossDeath()
         {
             Vector3 at = transform.position;
+            // 12-06: Kong's, Silt's and Granny's drops are trophies for the camp's stands (Trophy.All), like the other
+            // islands' bosses. One already on a stand (the camp save keeps them) isn't dropped again.
             if (!string.IsNullOrEmpty(keyItemDrop))
-                KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            {
+                if (Trophy.Find(keyItemDrop) != null)
+                {
+                    if (!CampSave.IsPlaced(keyItemDrop)) TrophyPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f));
+                }
+                else KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            }
             for (int i = 0; i < scrapDrop; i++)
             {
                 ScrapType type = i % 4 == 0 ? ScrapType.Wiring : i % 5 == 0 ? ScrapType.CircuitBoards : i % 7 == 0 ? ScrapType.FuelCells : ScrapType.ScrapMetal;

@@ -711,6 +711,13 @@ Adam's request and answers; see [melee, rage and Moon Shoes](melee-rage.md).
 - Decisions: the crosshair readout is hidden through one new `Health.HideReadout` flag (set by Mudlands breakables and by every boss registered with the big bar), so other enemies are unchanged. The gongs moved into a line beside the Spirit Road so the stones run gong to gong without crossing it. The scanner now points at every unrung gong, not just the next one (the numerals tell the order). Road signs were deleted rather than redesigned; building names, the kiosk's TEST and the barricades' ROAD CLOSED stay. The Mudlands outfits are a new `IslandLook.Swamp`, applied by an `IslandOutfit` component on the two of them instead of a scene `StageTheme`, so the mechanic's hands and the car keep the Mudlands' current look. Details in [the Mudlands](mudlands.md), section 4, "Polish round (12-05)".
 - Teammate files touched (small): `Health.cs` (the flag), `GameHud.cs` (one condition), `MiniBossHud.cs` and `CorewormHud.cs` (set the flag when a boss bar goes up), `Outfits.cs` and `StageTheme.cs` (the swamp look).
 
+## Four Mudlands trophies (12-06-26)
+
+- Christian: the Mudlands gets four trophies like everyone else's; the upgrades Eugene made from the bosses' drops are simply on sale once that trophy is placed.
+- Kart Kong, Silt and Granny Drowse drop trophies (their old key items, same Ids) for four bog-plank stands at camp (slots 9-12, south-west of the fire). Mud Tires, Shockwave Shocks and Bigger Boom no longer take a key item; each appears on Eugene's Mudlands shelves when its trophy goes on a stand.
+- **My call:** each boss's loot job now ends only when its trophy is on a stand and its part is picked up (as on the desert and caves), so the trophy can't be forgotten; Clutch's aviators included. See [trophy stands](trophy-stands.md#four-mudlands-trophies-12-06).
+- **My call:** the stands moved from north-east (48°, behind Cavendish's safe-keeping pile) to south-west (214-247°): four stands with gaps round them didn't fit between the desert's and the tutorial's. Not yet looked at in the camps.
+
 ## Mudlands buildings in Blender (11-22-26)
 
 - Lawson: the Mudlands buildings had nonsensical designs (structure built in front of windows), disjointed pieces (see-through roof undersides, parts that don't meet) and z-fighting on a roof. Decision: rebuild every building as a closed low-poly Blender model in Christian's look and on his footprints, and fix z-fighting across the whole level. Details in [Mudlands](mudlands.md), Status.

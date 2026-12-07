@@ -29,7 +29,13 @@ namespace SignalLost.Progression
             new Trophy { Id = "beetles_elytra", Name = "The Beetles' Elytra", Boss = "The Beetles", Level = CampLevel.Caves },
             new Trophy { Id = "shard_mole_hide", Name = "Shard Mole Hide", Boss = "Shard Mole", Level = CampLevel.Caves },
             new Trophy { Id = "geode_bear_claw", Name = "Geode Bear Claw", Boss = "Geode Bear", Level = CampLevel.Caves },
-            new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves }
+            new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves },
+            // The Mudlands' three mini-bosses (12-06): four Mudlands trophies like every other island. These were
+            // Eugene's upgrade key items; the Ids are kept (the bosses drop them by these names), and the upgrades made
+            // from them now go on sale once each is on a stand (MudlandsStory).
+            new Trophy { Id = "kart_wheel", Name = "Kart Kong's Wheel", Boss = "Kart Kong", Level = CampLevel.Mudlands },
+            new Trophy { Id = "mudstone_bead", Name = "Silt's Mudstone Bead", Boss = "Silt the Mudbender", Level = CampLevel.Mudlands },
+            new Trophy { Id = "witch_ember", Name = "Granny Drowse's Ember", Boss = "Granny Drowse", Level = CampLevel.Mudlands }
         };
 
         public static Trophy Find(string id)
@@ -92,7 +98,7 @@ namespace SignalLost.Progression
 
         public static bool IsPlaced(string trophyId) => Current.trophies.Contains(trophyId);
 
-        /// <summary>Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves, 1 Mudlands.</summary>
+        /// <summary>Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves, 4 Mudlands (9-12).</summary>
         public static CampLevel LevelOfStand(int stand) =>
             stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : CampLevel.Mudlands;
 

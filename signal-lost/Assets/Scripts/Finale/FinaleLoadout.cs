@@ -25,7 +25,7 @@ namespace SignalLost.Finale
             var listeners = new System.Collections.Generic.List<Behaviour>();
             foreach (Behaviour b in new Behaviour[] { GetComponent<SignalLost.Player.PlayerUpgrades>(), GetComponent<SignalLost.Mudlands.DrunkDriving>() })
                 if (b != null && b.enabled) { b.enabled = false; listeners.Add(b); }
-            foreach (string item in new[] { KeyItems.LearnersPermit, KeyItems.KartWheel, KeyItems.MudstoneBead, KeyItems.WitchEmber, KeyItems.KartTitle })
+            foreach (string item in new[] { KeyItems.LearnersPermit, KeyItems.KartTitle })
                 pockets.AddKeyItem(item);
             foreach (ScrapType type in System.Enum.GetValues(typeof(ScrapType))) pockets.AddScrap(type, 9999);
 

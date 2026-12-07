@@ -25,7 +25,7 @@ namespace SignalLost.Editor
 
         /// <summary>
         /// Each level's trophy stands. The enum's order is the order of the save slots (stand indices: tutorial 0, desert
-        /// 1-4, caves 5-8, Mudlands 9), which the camp save stores, so it never changes. The order the islands are sailed
+        /// 1-4, caves 5-8, Mudlands 9-12), which the camp save stores, so it never changes. The order the islands are sailed
         /// is <see cref="SailOrder"/>.
         /// </summary>
         public enum StandSet { Tutorial, Desert, Caves, Mudlands }
@@ -51,13 +51,16 @@ namespace SignalLost.Editor
         // round a camp's paths and props, so the ring no longer reads in sailing order (an open item in docs/design.md). Degrees
         // from east, counter-clockwise (90 = north). Kept clear of the tent (~125), the caves' cave-mouth path (~150) and
         // dock path (~210), the desert's dock (south) and the desert's sun shade (east, inside 4.4 m).
+        // 12-06: the Mudlands got four stands like the others (Clutch's was alone at 48, north-east, behind Cavendish's
+        // safe-keeping pile). The four sit south-west, which only the Mudlands and desert camps show (the caves' paths
+        // there don't matter): clear of the Mudlands' south trail to the dock (starts 8.6 m out) and the desert's dock.
         private const float StandRadius = 7f;
         private static readonly float[][] StandAngles =
         {
             new[] { 75f },                // tutorial: north
             new[] { -11f, 0f, 11f, 22f }, // desert: east
             new[] { 285f, 296f, 307f, 318f }, // crystal caves: south-east
-            new[] { 48f },                // mudlands: north-east, between the tutorial's and the desert's (placed for the 11-22 order)
+            new[] { 214f, 225f, 236f, 247f }, // mudlands: south-west (Clutch's, slot 9, first; then Kong's, Silt's, Granny's)
         };
         private static readonly string[] StandGroupNames = { "Trophy Stands", RackName, "Crystal Caves Rack", "Mudlands Stand" };
         private const string MudStandFolder = "Assets/Prefabs/Core/MudlandsStand";

@@ -32,6 +32,10 @@ namespace SignalLost.Mudlands
     /// </list>
     /// Jobs finished before they're given (a lantern rammed early) are caught up: Cavendish skips straight to the
     /// report. Progress is kept as <see cref="MudlandsProgress"/> flags (ready for the save branch).
+    /// 12-06: each boss leaves a trophy, as on the other islands (Kart Kong's Wheel, Silt's Mudstone Bead, Granny
+    /// Drowse's Ember, Clutch's Aviators); a boss's loot job is done once its part is picked up and its trophy is on one
+    /// of the Mudlands' four stands at camp. The three upgrades Eugene used to build from those drops (Mud Tires,
+    /// Shockwave Shocks, Bigger Boom) go on his shelves when their trophy goes on a stand (<see cref="TrophyUpgrades"/>).
     /// </summary>
     public sealed class MudlandsStory : MonoBehaviour, INpcStory
     {
@@ -94,10 +98,10 @@ namespace SignalLost.Mudlands
         private float courseStart = -1f, courseTime = -1f, nextCheck;
         private readonly Dictionary<MudBossEncounter, Loot> loot = new Dictionary<MudBossEncounter, Loot>();
 
-        // What a beaten boss left: its ship part (and a copy of it kept back for the pile), its key item.
+        // What a beaten boss left: its ship part (and a copy of it kept back for the pile), its trophy.
         private sealed class Loot
         {
-            public string Part, KeyItem;
+            public string Part, Trophy;
             public GameObject Copy;
             public ShipPartDrop Drop;
         }
@@ -172,6 +176,7 @@ namespace SignalLost.Mudlands
             "Bad news: a gang of bikers rolled off with our landing gear. Their leader calls himself Clutch.",
             "Worse news: three of the local, ah, characters pinched the bits bolted round it. We'll want those back first.",
             "One job at a time, mind, and come back and tell me how each one went. I worry. Professionally.",
+            "And bring a little something home from each of them. I've put up four new trophy stands by the tent.",
             "First job: you'll never get round this bog on foot. There's an old driving school in Rotwood, north-west of here.",
             "The DMV's out front. Pass the written test with the clerk and they'll give you a licence. Any licence. Your scanner will point the way.",
             "Mind the queue, though. Swamp folk take queuing very seriously."
@@ -195,7 +200,7 @@ namespace SignalLost.Mudlands
         private static readonly string[] GongLines =
         {
             "The starter motor! Splendid. I'll just pop it on the pile with the rest. For safe keeping.",
-            "Eugene's very excited about that kart wheel, by the way. Something about tyres. Do have a look at his shelves.",
+            "And that wheel looks grand on the stand. Eugene can't stop staring at it. Something about tyres. Do have a look at his shelves.",
             "Next, the bog, north-east of here. Three spirit gongs stand on its islands, and a blindfolded fellow insists they be rung.",
             "In order, he says. One, two, three. The gong posts are carved with their numbers, which is more than I can say for the islands.",
             "The locals say the gongs wake something under the water. Probably nothing. Probably."
@@ -216,7 +221,7 @@ namespace SignalLost.Mudlands
         private static readonly string[] LanternLines =
         {
             "The gyro! A bit muddy. I'll polish it. For safe keeping, of course.",
-            "Eugene's selling shock absorbers made out of that bead of Silt's. Don't ask me how. Don't ask him either.",
+            "That bead of Silt's on the stand has given Eugene ideas. Shock absorbers, he says. Don't ask me how. Don't ask him either.",
             "Now: someone's hexed the lanterns on the road north, past the Flats. Green flames. Very bad for the complexion.",
             "Five of them along the Lantern Road. Shoot them out, or knock the poles over with the car. Both very satisfying."
         };
@@ -235,14 +240,14 @@ namespace SignalLost.Mudlands
         private static readonly string[] FinaleLines =
         {
             "The antigrav coil! That makes the set. Kong's motor, Silt's gyro, Granny's coil. All safe. With me.",
-            "And look up the road: the lanterns are lit again. Proper fire this time. Lovely and orange. Eugene's got something with that ember, too.",
+            "And look up the road: the lanterns are lit again. Proper fire this time. Lovely and orange. And Eugene's been eyeing that ember on the stand.",
             "Which leaves Clutch McCheddar. He and his Swamp Rats hole up at the Greasy Spoon, the roadhouse far north.",
             "The gate's open now, I made sure of it. He rides a hovercycle on our landing gear. And mechanic: if he runs, chase him."
         };
         private static readonly string[] WrapUpLines =
         {
             "The landing gear! Ha! Clutch McCheddar, face down in his own mud.",
-            "I'll keep that safe with the rest, naturally. And those aviators would look splendid on the trophy stand.",
+            "I'll keep that safe with the rest, naturally. And those aviators look splendid on the stand. Four trophies! Very professional.",
             "The Mudlands is quiet for the first time in, well, ever. Rest up by the fire, mechanic. You've earned it.",
             "When you're ready, the boat at the dock sails on to the Desert Dunes. Bring the car. I hear the sand is very forgiving."
         };
@@ -264,6 +269,8 @@ namespace SignalLost.Mudlands
             if (dam != null) dam.Broken += OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut += OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated += Refresh;
+            TrophyPickup.PickedUp += OnTrophyPickedUp;
+            TrophyStand.Placed += OnTrophyPlaced;
             foreach (MudBossEncounter fight in Fights)
                 if (fight != null && fight.Boss != null)
                 {
@@ -283,6 +290,8 @@ namespace SignalLost.Mudlands
             if (dam != null) dam.Broken -= OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut -= OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated -= Refresh;
+            TrophyPickup.PickedUp -= OnTrophyPickedUp;
+            TrophyStand.Placed -= OnTrophyPlaced;
             foreach (KeyValuePair<MudBossEncounter, Action<MudBoss>> pair in beatenHandlers)
                 if (pair.Key != null && pair.Key.Boss != null) pair.Key.Boss.Beaten -= pair.Value;
             beatenHandlers.Clear();
@@ -299,7 +308,7 @@ namespace SignalLost.Mudlands
             {
                 shop.Region = UpgradeRegion.Mudlands;
                 shop.Stocked = Stocked;
-                shop.RestockNote = "Eugene: \"More stock's on its way. Help Cavendish out and check back after your next report.\"";
+                shop.RestockNote = "Eugene: \"More stock's on its way. Help Cavendish out, and put something nice on those trophy stands.\"";
             }
             if (gate == null) Debug.LogWarning("Mudlands story has no roadhouse gate.");
             foreach (CursedLantern hex in hexLanterns) if (hex != null) hex.gameObject.SetActive(false);
@@ -458,7 +467,9 @@ namespace SignalLost.Mudlands
                 Step.HexLanterns => "The rooftops: the windmill, the cabin on the Flats, the shack by the bridge. Aim high.",
                 Step.Witch => "The witch's clearing is at the very end of the Lantern Road. Mind the clones.",
                 Step.Clutch => "The Greasy Spoon, far north. And if Clutch runs, chase him down!",
-                Step.KongLoot or Step.SiltLoot or Step.WitchLoot or Step.ClutchLoot => "Don't leave the part lying in the mud! Go and fetch it.",
+                Step.KongLoot or Step.SiltLoot or Step.WitchLoot or Step.ClutchLoot => CarryingTrophy
+                    ? "Pop that on one of the bog-plank stands by the tent, would you? Then we'll talk."
+                    : "Don't leave the loot lying in the mud! Go and fetch it.",
                 _ => "Splendid work, mechanic. Truly splendid."
             };
             bubble.SpeakManual(line);
@@ -543,18 +554,31 @@ namespace SignalLost.Mudlands
 
         private static bool Beaten(MudBossEncounter fight) => fight == null || fight.Current == MudBossEncounter.State.Defeated;
 
-        // The ship part is picked up, and the key item too, if one dropped and is still lying there.
+        // The ship part is picked up and the trophy is on a stand (12-06; before, the key item only had to be picked up).
+        // A trophy that is neither lying there, carried nor placed was lost somehow: it doesn't hold the story up.
         private bool LootTaken(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return fight == null || fight.Boss == null;
             bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool key = string.IsNullOrEmpty(found.KeyItem) || (pockets != null && pockets.HasKeyItem(found.KeyItem)) || !KeyItemLying(fight);
-            return part && key;
+            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || (!Carrying(found.Trophy) && !TrophyLying(fight));
+            return part && trophy;
         }
 
-        private readonly Dictionary<MudBossEncounter, List<KeyItemPickup>> keyDrops = new Dictionary<MudBossEncounter, List<KeyItemPickup>>();
+        private readonly Dictionary<MudBossEncounter, List<TrophyPickup>> trophyDrops = new Dictionary<MudBossEncounter, List<TrophyPickup>>();
 
-        private bool KeyItemLying(MudBossEncounter fight) => keyDrops.TryGetValue(fight, out var drops) && drops.Any(d => d != null);
+        private bool TrophyLying(MudBossEncounter fight) => trophyDrops.TryGetValue(fight, out var drops) && drops.Any(d => d != null);
+
+        private bool Carrying(string trophy) => pockets != null && pockets.HasKeyItem(trophy);
+
+        // Any Mudlands trophy in the pockets that isn't on a stand yet.
+        private bool CarryingTrophy => pockets != null &&
+            pockets.KeyItems.Any(id => Trophy.Find(id)?.Level == CampLevel.Mudlands && !CampSave.IsPlaced(id));
+
+        private TrophyStand[] stands;
+
+        // The Mudlands' own stands at camp (save slots 9-12).
+        private TrophyStand[] MudStands => stands ??= FindObjectsByType<TrophyStand>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(s => CampSave.LevelOfStand(s.Index) == CampLevel.Mudlands).ToArray();
 
         // ---------- Events ----------
 
@@ -625,16 +649,36 @@ namespace SignalLost.Mudlands
                 Signal(drop, false, true);
                 found.Copy = CopyForPile(drop.gameObject);
             }
-            var keys = FindObjectsByType<KeyItemPickup>(FindObjectsSortMode.None).Where(k => Vector3.Distance(k.transform.position, at) < 12f).ToList();
-            foreach (KeyItemPickup key in keys) Signal(key, false, true);
-            keyDrops[fight] = keys;
-            found.KeyItem = keys.Count > 0 ? KeyItemOf(fight) : null;
+            var trophies = FindObjectsByType<TrophyPickup>(FindObjectsSortMode.None).Where(t => Vector3.Distance(t.transform.position, at) < 12f).ToList();
+            foreach (TrophyPickup trophy in trophies) Signal(trophy, false, true);
+            trophyDrops[fight] = trophies;
+            // The trophy counts even when none dropped because it was already on a stand (the camp save keeps them).
+            string id = TrophyOf(fight);
+            found.Trophy = id != null && (trophies.Count > 0 || CampSave.IsPlaced(id) || Carrying(id)) ? id : null;
             loot[fight] = found;
             Refresh();
         }
 
-        private string KeyItemOf(MudBossEncounter fight) =>
-            fight == kong ? KeyItems.KartWheel : fight == otter ? KeyItems.MudstoneBead : fight == witch ? KeyItems.WitchEmber : null;
+        private string TrophyOf(MudBossEncounter fight) =>
+            fight == kong ? KeyItems.KartWheel : fight == otter ? KeyItems.MudstoneBead : fight == witch ? KeyItems.WitchEmber
+            : fight == clutch ? ClutchMcCheddar.TrophyId : null;
+
+        private void OnTrophyPickedUp(string id) => Refresh();
+
+        // A trophy went on a stand: the upgrade Eugene makes from it goes on sale.
+        private void OnTrophyPlaced(string id)
+        {
+            if (TrophyUpgrades.TryGetValue(id, out string upgradeId))
+            {
+                Upgrade upgrade = UpgradeCatalog.All.FirstOrDefault(u => u.Id == upgradeId);
+                if (upgrade != null)
+                {
+                    Sfx.Play("shop_bell", 0.9f);
+                    MudHud.Toast($"Eugene restocked: {upgrade.Name} (inspired by {Trophy.Find(id)?.Name ?? "the trophy"})", new Color(0.55f, 0.85f, 1f), 4.5f);
+                }
+            }
+            Refresh();
+        }
 
         // ---------- Rewards ----------
 
@@ -673,14 +717,27 @@ namespace SignalLost.Mudlands
         {
             new string[0],
             new[] { "reinforced_bumper", "quick_chug", "spare_keys" },
-            new[] { "mud_tires", "extra_proof" },
-            new[] { "shockwave_shocks" },
-            new[] { "bigger_boom" }
+            new[] { "extra_proof" },
+            new string[0],
+            new string[0]
+        };
+
+        /// <summary>
+        /// 12-06: the upgrades Eugene builds from a boss's trophy (they used to take it as a key item), on sale once that
+        /// trophy is on a stand at camp.
+        /// </summary>
+        private static readonly Dictionary<string, string> TrophyUpgrades = new Dictionary<string, string>
+        {
+            [KeyItems.KartWheel] = "mud_tires",
+            [KeyItems.MudstoneBead] = "shockwave_shocks",
+            [KeyItems.WitchEmber] = "bigger_boom"
         };
 
         private bool Stocked(Upgrade upgrade)
         {
             if (upgrade == null || upgrade.Region != UpgradeRegion.Mudlands || !upgrade.OneOff) return true;
+            foreach (KeyValuePair<string, string> pair in TrophyUpgrades)
+                if (upgrade.Id == pair.Value || upgrade.Line == pair.Value) return CampSave.IsPlaced(pair.Key);
             for (int level = 1; level < Shelves.Length; level++)
                 if (Shelves[level].Contains(upgrade.Id)) return stock >= level;
             return true;
@@ -774,7 +831,7 @@ namespace SignalLost.Mudlands
             int number = QuestNumber(step);
             if (step == Step.Done)
             {
-                GameplayOverlay.Instance.SetQuest(LevelTitle, "The Mudlands is clear. Set Clutch's aviators on a trophy stand, then take the boat at the dock south of camp on to the Desert Dunes.", true);
+                GameplayOverlay.Instance.SetQuest(LevelTitle, "The Mudlands is clear. Take the boat at the dock south of camp on to the Desert Dunes.", true);
                 ApplySignals();
                 return;
             }
@@ -838,13 +895,23 @@ namespace SignalLost.Mudlands
 
         private MudBossEncounter Fight(Step s) => s == Step.KongLoot ? kong : s == Step.SiltLoot ? otter : s == Step.WitchLoot ? witch : clutch;
 
+        // As on the other islands: the boss is beaten, take the loot home (the trophy on a stand, the part picked up).
         private string LootText(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return "Pick up what the boss dropped.";
-            bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool key = string.IsNullOrEmpty(found.KeyItem) || !KeyItemLying(fight);
-            string what = !part && !key ? $"the {found.Part} and the {KeyItems.Name(found.KeyItem)}" : !part ? $"the {found.Part}" : $"the {KeyItems.Name(found.KeyItem)}";
-            return $"Pick up {what} {fight.Boss.DisplayName} dropped.";
+            var lines = new List<string> { $"{fight.Boss.DisplayName} is beaten! Take the loot home." };
+            if (!string.IsNullOrEmpty(found.Trophy))
+            {
+                string name = Trophy.Find(found.Trophy)?.Name ?? "the trophy";
+                string unlocks = TrophyUpgrades.TryGetValue(found.Trophy, out string id) ? UpgradeCatalog.All.FirstOrDefault(u => u.Id == id)?.Name : null;
+                string sale = unlocks != null ? $" (Eugene will stock {unlocks})" : "";
+                lines.Add(CampSave.IsPlaced(found.Trophy) ? $"[x] {name} on a trophy stand"
+                    : Carrying(found.Trophy) ? $"[  ] Set {name} on a Mudlands trophy stand at camp{sale}"
+                    : $"[  ] Pick up {name}");
+            }
+            if (!string.IsNullOrEmpty(found.Part))
+                lines.Add(ShipPartDrop.Recovered.Contains(found.Part) ? $"[x] {found.Part}" : $"[  ] Pick up the {found.Part}");
+            return string.Join("\n", lines);
         }
 
         private void ApplySignals()
@@ -865,9 +932,12 @@ namespace SignalLost.Mudlands
             {
                 bool looting = (step == Step.KongLoot && pair.Key == kong) || (step == Step.SiltLoot && pair.Key == otter) ||
                                (step == Step.WitchLoot && pair.Key == witch) || (step == Step.ClutchLoot && pair.Key == clutch);
-                if (keyDrops.TryGetValue(pair.Key, out var keys)) foreach (KeyItemPickup key in keys) if (key != null) Signal(key, looting);
+                if (trophyDrops.TryGetValue(pair.Key, out var trophies)) foreach (TrophyPickup trophy in trophies) if (trophy != null) Signal(trophy, looting);
                 if (pair.Value.Drop != null) Signal(pair.Value.Drop, looting);
             }
+            // The Mudlands' empty stands, while a Mudlands trophy is carried.
+            bool carrying = CarryingTrophy;
+            foreach (TrophyStand stand in MudStands) Signal(stand, carrying && stand != null && stand.TrophyId == null);
         }
 
         private static void Signal(Component owner, bool on, bool add = false)
