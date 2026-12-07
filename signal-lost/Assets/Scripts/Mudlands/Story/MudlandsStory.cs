@@ -22,8 +22,8 @@ namespace SignalLost.Mudlands
     /// pile at camp, a change out in the world) and he hands over the next job in the same conversation. Ten quests in
     /// four acts:
     /// <list type="number">
-    /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the haul road's plated
-    /// barricades and still with the car, against the clock), Kart Kong.</item>
+    /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the barricades on the road
+    /// past the DMV, then the moonshine distillery past them, with the car, against the clock), Kart Kong.</item>
     /// <item><b>Sinkmire Bog:</b> Three Gongs (rung in order, each raising a third of the Spirit Road), Break the Dam
     /// (explosions only), Silt the Mudbender.</item>
     /// <item><b>Lantern Road:</b> Lights Out (five pole lanterns), Hex Lanterns (the curse jumps to three rooftops),
@@ -616,7 +616,7 @@ namespace SignalLost.Mudlands
                     bool par = courseTime <= PracticalPar;
                     MudHud.Toast($"Course time {Clock(courseTime)}{(par ? ": under par!" : $" (par {PracticalPar:0} s)")}", par ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.75f, 0.5f), 4f);
                 }
-                else MudHud.Toast($"{(piece == still ? "Still blown" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
+                else MudHud.Toast($"{(piece == still ? "Distillery destroyed" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
                     new Color(1f, 0.85f, 0.5f), 2.2f);
             }
             Refresh();
@@ -868,15 +868,14 @@ namespace SignalLost.Mudlands
                 {
                     int waiting = kiosk != null && kiosk.Line != null ? kiosk.Line.Count : 0;
                     string queue = waiting > 0 ? $" {waiting} in line ahead of you." : "";
-                    return kiosk != null && kiosk.Failures > 0
-                        ? "Failed! Back of the line. Get to the front of the DMV line again and retake the test with Speedy." + queue
-                        : "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
+                    return "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
                 }
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
-                    string text = $"Smash the haul road's barricades and still with the car (past Rotwood, north-west). " +
-                                  $"Barricades {down} / {barricades.Length}, still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
+                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing.
+                    string text = $"Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades. " +
+                                  $"Barricades {down} / {barricades.Length}, distillery {(still != null && still.IsBroken ? "destroyed" : "standing")}. Par {PracticalPar:0} s.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north-west past Rotwood. Break his go-kart first.";
