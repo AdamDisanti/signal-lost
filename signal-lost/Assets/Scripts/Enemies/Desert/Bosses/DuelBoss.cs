@@ -296,9 +296,12 @@ namespace SignalLost.Enemies.Desert
             staggered = false;
             shifting = false;
             if (animator != null) animator.speed = 1f;
-            nextDecision = Time.time + Breather();
+            nextDecision = Time.time + Breather() * BreatherScale;
             OnMoveEnded();
         }
+
+        /// <summary>Scales the pause between attacks (the Shard Mole's deaf rage chains them with none).</summary>
+        protected virtual float BreatherScale => 1f;
 
         private float Breather()
         {

@@ -83,6 +83,17 @@ Each phase change is a band-wide set piece: all four roar together under a banne
 | **On the ground in the box** | The first beetle to reach you hits you once (30 damage and a shove). The rest stop short and gloat. |
 | **Jumped, or left during the charge** | They slam into each other and **flip onto their backs**. The crash does no damage: all their damage comes from you. A lone survivor skids past and flips over too. |
 
+### New moves (12-07, enabled in Crystal Caves)
+
+Amanda's 12-07 additions, tied to real beetles. They only run when the band's **New Moves** box is ticked: it's ticked in `CaveBeetlesTest.unity` and in the BeetleBand instance in `CrystalCaves.unity`.
+
+| Phase | Move | What happens | Counter |
+| --- | --- | --- | --- |
+| 2–3 | **Head Toss** | Stag beetles flip rivals. A beetle runs behind a bandmate (on the far side from you) and gets its **head** under it (no horns). The bandmate is lifted a little and its mic light blinks red. A red ring follows you for 1 s, locks, and 0.3 s later the bandmate is flipped up and over in an arc, trailing red sparks. It lands for 26 within 2.2 m. **A miss leaves it on its back** (the usual flipped belly). The landing never hurts the thrown beetle. Needs at least two beetles. | Move off the ring once it stops following you, then hit the belly. |
+| 1–3 | **Pyro Line** | Bombardier beetles spray from their rear. The band ("Hit the pyro, lads!") runs into a row 7 m from you, across the way to you, and turns tails toward you; their mic lights go orange. Left to right as you see it, each beetle's lane lights up orange on the floor (2.4 m wide, 13 m long, filling as it gets closer) and its tail glows, then its tail fires a jet of fire down the lane: 22 and a shove. One lane every 1.1 s (12-07 playtest: at 0.6 s the lane that had just fired was still burning when you stepped in); each warns **0.7 s ahead in phase 1** and 0.5 s from phase 2. About 4.5 s with four beetles, no drum count-in. No fire is left on the ground. Needs at least two beetles; with fewer lanes it is shorter. Every 14 s or so (12 s after the fight starts), never on top of a box-in. | Step into the lane that just fired, or get out past the row's end. |
+
+The animations reuse the beetles' existing clips: the Head Toss holds the head-butt's low point under the bandmate, the thrown beetle flips in code, and the Pyro Line uses the brace (rearing) for the warning and the charge pose for the jet. If a move looks rough in the test scene, it gets its own Blender clip.
+
 ### Flipped: the weak spot
 
 A beetle on its back kicks its legs, its mic light blinking blue. It rolls back over after **3 s**, or straight away once you land **one hit on its belly** (Amanda, 11-12: more hits made it too easy).
