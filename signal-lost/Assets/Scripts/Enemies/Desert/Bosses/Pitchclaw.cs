@@ -82,7 +82,10 @@ namespace SignalLost.Enemies.Desert
         private Light stingLight;
         private PitchclawArena arena;
         private float nextAura, nextArc;
-        private bool Burning => DuelPhase >= 4;
+        /// <summary>Burning fuel (drops, the stinger's fire, the aura): from phase 3. 12-06 evening, Lawson: it barely used fire;
+        /// now the Napalm Mortar and the lit Spew burn from phase 1 and the stinger and tail from phase 2.</summary>
+        private bool Burning => DuelPhase >= 3;
+        private bool FieryTail => DuelPhase >= 2;
 
         /// <summary>The neon of each phase: electric cyan, violet, magenta, then white-hot.</summary>
         private static readonly Color[] PhaseColours =
@@ -139,13 +142,21 @@ namespace SignalLost.Enemies.Desert
             Attacks.Add(new Attack { Name = "Burrow", Run = Burrow, MinRange = 7f, MinPhase = 2, Weight = 2f, Cooldown = 14f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "LeapCrush", Run = LeapCrush, MinRange = 8f, MaxRange = 22f, MinPhase = 3, Weight = 2.5f, Cooldown = 9f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "FuelRain", Run = FuelRain, MinPhase = 3, Weight = 2f, Cooldown = 12f });
+            Attacks.Add(new Attack { Name = "NapalmMortar", Run = NapalmMortar, MinRange = 5f, MaxRange = 26f, Weight = 3f, Cooldown = 9f });
             Attacks.Add(new Attack { Name = "ArcSlam", Run = ArcSlam, MaxRange = 12f, Weight = 3f, Cooldown = 7f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "StaticLance", Run = StaticLance, MinRange = 6f, MaxRange = 22f, MaxAngle = 70f, Weight = 3f, Cooldown = 6f });
             Attacks.Add(new Attack { Name = "Conduit", Run = Conduit, MaxRange = 20f, Weight = 3.5f, Cooldown = 10f, When = OilToConduct, HyperArmor = true });
             Attacks.Add(new Attack { Name = "ThunderCharge", Run = ThunderCharge, MinRange = 7f, MaxRange = 24f, MaxAngle = 80f, MinPhase = 2, Weight = 2.5f, Cooldown = 9f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "Overcharge", Run = Overcharge, MinPhase = 2, Weight = 2f, Cooldown = 16f, When = () => arena != null });
             Attacks.Add(new Attack { Name = "StormCall", Run = StormCall, MinPhase = 3, Weight = 2.5f, Cooldown = 13f, HyperArmor = true });
-            Attacks.Add(new Attack { Name = "InfernoSpin", Run = InfernoSpin, MaxRange = 10f, MinPhase = 4, Weight = 3f, Cooldown = 10f, HyperArmor = true });
+            Attacks.Add(new Attack { Name = "InfernoSpin", Run = InfernoSpin, MaxRange = 10f, MinPhase = 3, Weight = 3f, Cooldown = 10f, HyperArmor = true });
+        }
+
+        /// <summary>As it comes out the sump's wells burst and the oil floods in (<see cref="PitchclawArena.Begin"/>).</summary>
+        protected override IEnumerator Intro()
+        {
+            if (arena != null) arena.Begin(gameObject);
+            yield return base.Intro();
         }
 
         protected override void OnDuelPhase(int phase)
@@ -205,14 +216,14 @@ namespace SignalLost.Enemies.Desert
             }
             if (Time.time >= nextArc && arcMaterial != null)
             {
-                nextArc = Time.time + Random.Range(0.25f, 0.6f) / Mathf.Max(1f, DuelPhase * 0.6f);
+                nextArc = Time.time + Random.Range(0.6f, 1.3f) / Mathf.Max(1f, DuelPhase * 0.4f);
                 string side = Random.value < 0.5f ? "L" : "R";
                 if (Random.value < 0.6f)
-                    LightningBolt.Strike(arcMaterial, ArcColour, BonePosition("Claw" + side), BonePosition("Finger" + side), 0.07f, 0.12f, false);
+                    LightningBolt.Strike(arcMaterial, ArcColour, BonePosition("Claw" + side), BonePosition("Finger" + side), 0.06f, 0.18f, false, null, null, false);
                 else
                 {
                     Vector3 tip = BonePosition("StingTip");
-                    LightningBolt.Strike(arcMaterial, ArcColour, tip, tip + Random.insideUnitSphere * 1.4f, 0.06f, 0.1f, false);
+                    LightningBolt.Strike(arcMaterial, ArcColour, tip, tip + Random.insideUnitSphere * 1.2f, 0.05f, 0.16f, false, null, null, false);
                 }
             }
         }
@@ -311,7 +322,16 @@ namespace SignalLost.Enemies.Desert
             float from = Moment("hit_start"), to = Moment("hit_end");
             yield return UntilTime(from - 0.12f, () => Track(60f));
             Sfx.PlayAt("chain_swish", transform.position, 1f, 0.4f, 50f);
-            yield return StrikeWindow(from, to, ClosestTail, 2.3f, lashDamage, 6f, true);
+            float nextFlame = 0f;
+            yield return StrikeWindow(from, to, ClosestTail, 2.3f, lashDamage, 6f, true, () =>
+            {
+                // Phase 2 on: the stinger drips burning fuel as it sweeps, leaving an arc of fire on the ground.
+                if (!FieryTail || ClipTime < from || Time.time < nextFlame) return;
+                nextFlame = Time.time + 0.09f;
+                Vector3 ground = GroundBelow(BonePosition("StingTip"));
+                Keep(FireZone.Spawn(fire, ground, 1.1f, gameObject, transform, 4f));
+                StormFx.IgniteAt(ground, 1f, gameObject);
+            });
             yield return Finish();
         }
 
@@ -361,7 +381,11 @@ namespace SignalLost.Enemies.Desert
             Strike(tip, 1.9f, stabDamage, 3f);
             Sfx.PlayAt("crab_snip", tip, 1f, 0.35f, 50f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, GroundBelow(tip) + Vector3.up * 0.2f, Vector3.up, 8, 0.6f, 4f, 40f);
-            if (Burning) Keep(FireZone.Spawn(fire, GroundBelow(tip), 1.6f, gameObject, transform, 3f));
+            if (FieryTail)
+            {
+                Keep(FireZone.Spawn(fire, GroundBelow(tip), 1.6f, gameObject, transform, 3f));
+                StormFx.IgniteAt(GroundBelow(tip), 1.6f, gameObject);
+            }
         }
 
         private IEnumerator StingerBarrage()
@@ -445,15 +469,22 @@ namespace SignalLost.Enemies.Desert
             Sfx.PlayAt("mud_splat", transform.position, 1f, 0.5f, 50f);
             yield return UntilTime(start);
             if (Burning) Sfx.PlayAt("fire_crackle", transform.position, 1f, 0.6f, 60f);
+            Vector3 aim = transform.position;
             yield return UntilTime(end, () =>
             {
                 Vector3 mouth = BonePosition("Mouth");
                 Vector3 dir = mouth - BonePosition("Body");
                 dir.y = 0f;
+                aim = GroundBelow(mouth + dir.normalized * 9f);
                 dir = (dir.normalized + Vector3.up * 0.28f).normalized;
                 for (int i = Emit("spew", 45f); i > 0; i--)
                     Drop(mouth, (dir + Random.insideUnitSphere * 0.06f) * Random.Range(11f, 14f), 0.022f);
             });
+            // In every phase: a beat later the stinger cracks a bolt into the spill and it goes up, the fire running
+            // back along the stream through every pool it touches.
+            yield return Seconds(0.45f / Tempo, () => Track(60f));
+            Sfx.PlayAt("magic_charge", BonePosition("StingTip"), 0.8f, 1.3f, 40f);
+            Bolt(BonePosition("StingTip"), aim, 0.3f, 3.5f);
             yield return Finish();
         }
 
@@ -479,6 +510,59 @@ namespace SignalLost.Enemies.Desert
                 marker.Progress += Time.deltaTime;
             });
             yield return Finish();
+        }
+
+        /// <summary>
+        /// Napalm Mortar (12-06 evening; every phase): arches its tail and lobs globs of burning fuel at marked spots
+        /// round the player, which burst into fire pools (and light any oil there). Three globs, five from phase 3.
+        /// </summary>
+        private IEnumerator NapalmMortar()
+        {
+            Play("FuelRain");
+            float start = Moment("rain_start"), end = Moment("rain_end");
+            int count = DuelPhase >= 3 ? 5 : 3;
+            var spots = new List<Vector3>();
+            var markers = new List<GroundMarker>();
+            Vector3 feet = BossFx.PlayerFeet;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 spot = i == 0 ? feet : feet + (Vector3)(Random.insideUnitCircle.normalized * Random.Range(3.5f, 6.5f)).XZ();
+                spot = GroundBelow(ClampToArena(spot, 2f));
+                spots.Add(spot);
+                markers.Add(Marker(spot, 2.4f));
+            }
+            Sfx.PlayAt("fire_crackle", transform.position, 1f, 0.8f, 60f);
+            yield return UntilTime(start, () =>
+            {
+                Track(100f);
+                foreach (GroundMarker m in markers) m.Progress += Time.deltaTime * 0.5f;
+            });
+            float gap = Mathf.Max(0.1f, (end - start) / count);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 tip = BonePosition("StingTip");
+                Sfx.PlayAt("mud_splat", tip, 1f, 0.7f, 50f);
+                // One big burning glob and a few small ones round it, all landing on the mark together.
+                Keep(FuelDrop.Throw(puffMesh, flameMaterial, poolMaterial, fire, tip, Ballistic(tip, spots[i], 1.1f), 0.16f, dropDamage * 2f, true, gameObject));
+                for (int k = 0; k < 4; k++)
+                    Keep(FuelDrop.Throw(puffMesh, flameMaterial, poolMaterial, fire, tip,
+                        Ballistic(tip, spots[i] + (Vector3)(Random.insideUnitCircle * 1.6f).XZ(), 1.1f + Random.value * 0.1f), 0.04f, dropDamage, true, gameObject));
+                StartCoroutine(Kindle(spots[i], 1.15f));
+                yield return UntilTime(start + gap * (i + 1), () =>
+                {
+                    foreach (GroundMarker m in markers) if (m != null) m.Progress += Time.deltaTime;
+                });
+            }
+            yield return Finish();
+        }
+
+        /// <summary>Lights the oil where a glob lands (and a burst of flame) once it has landed.</summary>
+        private IEnumerator Kindle(Vector3 spot, float after)
+        {
+            yield return new WaitForSeconds(after);
+            if (IsDead) yield break;
+            ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, spot + Vector3.up * 0.4f, Vector3.up, 10, 1.2f, 4f, 50f);
+            StormFx.IgniteAt(spot, 2.2f, gameObject);
         }
 
         /// <summary>The launch velocity that lands a drop on a point after a given flight time (drops fall at 14 m/s²).</summary>
@@ -580,92 +664,122 @@ namespace SignalLost.Enemies.Desert
                     LightningBolt.Strike(arcMaterial, ArcColour, tip, tip + Random.insideUnitSphere * 1.6f, 0.08f, 0.1f, false);
                 }
             });
-            Vector3 from = BonePosition("StingTip"), end = Ground(Start() + dir * Length) + Vector3.up * 0.6f;
+            // The bolt leaves the stinger, strikes the first mark and runs along the marked line on the ground: what is
+            // marked is what it hits (12-06 evening: it used to cut diagonally through the air above the marks).
+            Vector3 from = BonePosition("StingTip");
+            var path = new List<Vector3>();
+            for (float d = 2f; d <= Length + 0.01f; d += 2.4f) path.Add(Ground(Start() + dir * d) + Vector3.up * 0.25f);
+            Vector3 end = path[path.Count - 1];
             Sfx.PlayAt("car_explode", from, 1f, 0.9f, 70f);
-            if (arcMaterial != null) LightningBolt.Strike(arcMaterial, ArcColour, from, end, 0.6f, 0.4f);
-            for (float d = 2f; d <= Length; d += 2f) StormFx.IgniteAt(Start() + dir * d, 1.3f, gameObject);
+            if (arcMaterial != null)
+            {
+                LightningBolt.Strike(arcMaterial, ArcColour, from, path[0], 0.55f, 0.4f);
+                for (int i = 1; i < path.Count; i++)
+                    LightningBolt.Strike(arcMaterial, ArcColour, path[i - 1], path[i], 0.45f, 0.35f + i * 0.02f, i % 3 == 0, null, null, false);
+            }
+            foreach (Vector3 p in path) StormFx.IgniteAt(p, 1.3f, gameObject);
             if (arena != null) arena.Struck(end);
-            // Hurts along the line (from the stinger down to the far end).
-            Vector3 chest = BossFx.PlayerChest;
-            Vector3 closest = from + Vector3.Project(chest - from, end - from);
-            float along = Vector3.Dot(chest - from, (end - from).normalized);
-            if (along > 0f && along < Vector3.Distance(from, end) && Vector3.Distance(chest, closest) < 1.6f && Hurt(lanceDamage))
-                ShovePlayer(dir, 3f);
+            // Hurts on the marked line (it runs along the ground: jumping doesn't clear it, stepping off the line does).
+            Vector3 feet = BossFx.PlayerFeet;
+            Vector3 a0 = path[0], flatDir = dir;
+            flatDir.y = 0f;
+            flatDir.Normalize();
+            Vector3 rel = feet - a0;
+            rel.y = 0f;
+            float along = Vector3.Dot(rel, flatDir);
+            float off = (rel - flatDir * along).magnitude;
+            if (along > -1f && along < Length && off < 1.3f && feet.y - Ground(feet).y < 2.5f && Hurt(lanceDamage))
+                ShovePlayer(Vector3.Cross(Vector3.up, flatDir) * Mathf.Sign(Vector3.Dot(rel, Vector3.Cross(Vector3.up, flatDir)) + 0.01f), 3f);
             yield return Until("free", 0);
             yield return Finish();
         }
 
-        private FuelPool ConduitPool()
+        /// <summary>Every patch of unlit oil within reach: fuel pools and the arena's oil cells (middle, radius).</summary>
+        private List<(Vector3 at, float radius)> OilSpots(float within)
         {
-            FuelPool best = null;
-            float bestScore = float.MaxValue;
+            List<(Vector3 at, float radius)> spots = OilField.OilNear(transform.position, within);
             foreach (FuelPool pool in FuelPool.All)
+                if (pool != null && !pool.Burning && Flat(pool.transform.position - transform.position) <= within)
+                    spots.Add((pool.transform.position, pool.Radius));
+            return spots;
+        }
+
+        /// <summary>The oil to plunge into: the patch nearest the player, within 20 m of it.</summary>
+        private Vector3? ConduitTarget()
+        {
+            Vector3? best = null;
+            float bestScore = float.MaxValue;
+            foreach ((Vector3 at, float _) in OilSpots(20f))
             {
-                if (pool == null || pool.Burning) continue;
-                float fromBoss = Flat(pool.transform.position - transform.position);
-                if (fromBoss > 20f) continue;
-                // Prefers the pool nearest the player.
-                float score = BossFx.FlatDistanceToPlayer(pool.transform.position) + fromBoss * 0.3f;
+                float score = BossFx.FlatDistanceToPlayer(at) + Flat(at - transform.position) * 0.3f;
                 if (score < bestScore)
                 {
                     bestScore = score;
-                    best = pool;
+                    best = at;
                 }
             }
             return best;
         }
 
-        private bool OilToConduct() => ConduitPool() != null;
+        private bool OilToConduct() => ConduitTarget() != null;
 
         /// <summary>
-        /// Drives its stinger into a pool of oil: current jumps from pool to pool (any within reach of a charged one),
-        /// shocking anyone standing in oil, and then every charged pool goes up.
+        /// Drives its stinger into the oil: on each pulse the current jumps on to every patch of oil touching a charged
+        /// one (each lit with a crackling glow), shocking anyone standing in oil; then the whole charged spill goes up.
         /// </summary>
         private IEnumerator Conduit()
         {
-            FuelPool first = ConduitPool();
-            if (first == null) yield break;
+            if (!(ConduitTarget() is Vector3 first)) yield break;
             LookDuringMove(false);
             Play("Conduit");
             float plunge = Moment("plunge");
             yield return UntilTime(plunge, () =>
             {
-                if (first == null) return;
-                Vector3 to = first.transform.position - transform.position;
+                Vector3 to = first - transform.position;
                 to.y = 0f;
                 if (to.sqrMagnitude > 0.01f)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), 200f * Time.deltaTime);
             });
             Sfx.PlayAt("electric_sizzle", transform.position, 1f, 0.5f, 70f);
-            var charged = new List<FuelPool>();
-            if (first != null) charged.Add(first);
-            Bolt(BonePosition("StingTip"), first != null ? first.transform.position : Ground(BonePosition("StingTip")), 0.5f, 0f);
+            List<(Vector3 at, float radius)> oil = OilSpots(26f);
+            var charged = new List<int>();
+            int start = -1;
+            for (int i = 0; i < oil.Count; i++)
+                if (start < 0 || Flat(oil[i].at - first) < Flat(oil[start].at - first)) start = i;
+            if (start >= 0) charged.Add(start);
+            if (arcMaterial != null) LightningBolt.Strike(arcMaterial, ArcColour, BonePosition("StingTip"), first + Vector3.up * 0.1f, 0.4f, 0.35f);
+            if (arena != null) arena.Struck(first);
             float[] pulses = Table.Times(Playing, "pulse");
             foreach (float pulse in pulses)
             {
                 yield return UntilTime(pulse);
-                // Spread: each charged pool arcs to unlit pools within 9 m.
-                foreach (FuelPool pool in new List<FuelPool>(FuelPool.All))
+                // Spread: each charged patch arcs to the patches touching it.
+                int before = charged.Count;
+                for (int i = 0; i < oil.Count; i++)
                 {
-                    if (pool == null || pool.Burning || charged.Contains(pool)) continue;
-                    foreach (FuelPool from in charged.ToArray())
+                    if (charged.Contains(i)) continue;
+                    for (int k = 0; k < before; k++)
                     {
-                        if (from == null || Flat(from.transform.position - pool.transform.position) > 9f + pool.Radius) continue;
+                        (Vector3 at, float r) from = oil[charged[k]];
+                        if (Flat(from.at - oil[i].at) > from.r + oil[i].radius + 1.5f) continue;
                         if (arcMaterial != null)
-                            LightningBolt.Strike(arcMaterial, ArcColour, from.transform.position + Vector3.up * 0.2f, pool.transform.position + Vector3.up * 0.2f, 0.25f, 0.3f);
-                        charged.Add(pool);
+                            LightningBolt.Strike(arcMaterial, ArcColour, from.at + Vector3.up * 0.15f, oil[i].at + Vector3.up * 0.15f, 0.18f, 0.35f, false, null, null, false);
+                        charged.Add(i);
                         break;
                     }
                 }
-                foreach (FuelPool pool in charged)
-                    if (pool != null) Keep(ArcPatch.Spawn(arcMaterial, ArcColour, pool.transform.position, Mathf.Max(1f, pool.Radius), 0.6f, 0f, gameObject));
+                for (int k = 0; k < charged.Count; k++)
+                {
+                    (Vector3 at, float r) spot = oil[charged[k]];
+                    // New patches glow; ones already lit just pulse (the glow is a timed decal).
+                    if (k >= before || pulse == pulses[0]) Keep(ArcPatch.Spawn(arcMaterial, ArcColour, spot.at, Mathf.Max(1f, spot.r * 0.9f), 2.2f, 0f, gameObject));
+                }
                 Sfx.PlayAt("electric_sizzle", transform.position, 0.9f, 0.7f, 60f);
                 if (StormFx.PlayerInOil()) Hurt(conduitDamage);
             }
             yield return Until("release", 0);
-            foreach (FuelPool pool in charged)
-                if (pool != null) pool.Ignite(gameObject);
-            if (charged.Count > 0) Sfx.PlayAt("fire_crackle", charged[0].transform.position, 1f, 0.6f, 70f);
+            foreach (int i in charged) StormFx.IgniteAt(oil[i].at, oil[i].radius * 0.5f, gameObject);
+            if (charged.Count > 0) Sfx.PlayAt("fire_crackle", oil[charged[0]].at, 1f, 0.6f, 70f);
             DamageTakenMultiplier = 1.2f;
             yield return Finish();
             DamageTakenMultiplier = 1f;

@@ -34,6 +34,7 @@ namespace SignalLost.Mudlands
 
         private PlayerLife player;
         private Health playerHealth;
+        private bool diedInEntrance;
 
         public void Configure(MudBoss target, float radius)
         {
@@ -76,6 +77,9 @@ namespace SignalLost.Mudlands
         // has, it leaves, and the encounter is armed again for the player's return.
         private void OnPlayerDied(Health _)
         {
+            // 12-06: dying during the entrance left the boss fighting an empty arena (Leave only ran while Fighting):
+            // the entrance plays out, then the boss leaves (Run).
+            if (Current == State.Cutscene) { diedInEntrance = true; return; }
             if (Current != State.Fighting || boss == null || boss.IsDead) return;
             StartCoroutine(Leave());
         }
@@ -114,6 +118,7 @@ namespace SignalLost.Mudlands
         private IEnumerator Run()
         {
             Current = State.Cutscene;
+            diedInEntrance = false;
             Signal(false);
             var cine = new BossEntrance(this);
             entrance = cine;
@@ -133,6 +138,16 @@ namespace SignalLost.Mudlands
             boss.enabled = true;
             cine.End();
             entrance = null;
+            if (diedInEntrance || (playerHealth != null && playerHealth.IsDead))
+            {
+                // The player died while it made its entrance: nobody to fight, so it leaves and waits again (unhurt:
+                // nothing could hit it during the entrance).
+                diedInEntrance = false;
+                boss.gameObject.SetActive(false);
+                Current = State.Armed;
+                Signal(true);
+                yield break;
+            }
             Current = State.Fighting;
             Started?.Invoke();
         }

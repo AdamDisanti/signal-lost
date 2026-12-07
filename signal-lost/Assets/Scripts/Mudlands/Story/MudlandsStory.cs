@@ -77,6 +77,12 @@ namespace SignalLost.Mudlands
         [SerializeField] private RoadhouseGate gate;
         [SerializeField] private MudBossEncounter clutch;
 
+        [Header("Quest crowds (12-06)")]
+        [Tooltip("The still's moonshiners: up on the haul road's banks once the first barricade goes down.")]
+        [SerializeField] private CritterGroup moonshiners;
+        [Tooltip("Silt's students at his gate: beaten before he'll see you.")]
+        [SerializeField] private BossGatekeepers siltGate;
+
         private const string LevelTitle = "The Mudlands";
         private const int QuestCount = 10;
         /// <summary>The Practical's par time, from the first barricade to the still.</summary>
@@ -141,6 +147,13 @@ namespace SignalLost.Mudlands
             clutch = clutchFight;
         }
 
+        /// <summary>12-06: the crowds that belong to the quests (docs/mudlands.md section 5, "Quest crowds").</summary>
+        public void ConfigureCrowds(CritterGroup stillCrew, BossGatekeepers students)
+        {
+            moonshiners = stillCrew;
+            siltGate = students;
+        }
+
         // ---------- The quests ----------
 
         // Which quest (1-10) a step belongs to, and its name.
@@ -177,7 +190,8 @@ namespace SignalLost.Mudlands
             "Worse news: three of the local, ah, characters pinched the bits bolted round it. We'll want those back first.",
             "One job at a time, mind, and come back and tell me how each one went. I worry. Professionally.",
             "First job: you'll never get round this bog on foot. There's an old driving school in Rotwood, north-west of here.",
-            "Pass the written test at the kiosk out front and they'll give you a licence. Any licence. Your scanner will point the way."
+            "The DMV's out front. Pass the written test with the clerk and they'll give you a licence. Any licence. Your scanner will point the way.",
+            "Mind the queue, though. Swamp folk take queuing very seriously."
         };
         private static readonly string[] PracticalLines =
         {
@@ -185,7 +199,8 @@ namespace SignalLost.Mudlands
             "Now, the practical. Some oaf has barricaded the Rotwood haul road. 'Property of Kart Kong Raceway', if you please.",
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
             "Hold the drink button to chug your flask and call your ride. The kiosk will time you, apparently. Try to beat par.",
-            "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time."
+            "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
+            "And the still belongs to somebody. I doubt they'll be pleased."
         };
         private static readonly string[] KongLines =
         {
@@ -213,7 +228,7 @@ namespace SignalLost.Mudlands
         {
             "The water's draining! And the road past the chapel to the Still Water Dojo is open. North-east, past the bog.",
             "Master Silt lives there. An otter. Blindfolded. He 'listens to the earth', which is a polite way of saying he's nosy.",
-            "He has our gyro stabilizer. He's blind as a bat, so tread softly. Crouch, even. He hears everything."
+            "He has our gyro stabilizer. He's blind as a bat, and it doesn't seem to slow him down one bit."
         };
         private static readonly string[] LanternLines =
         {
@@ -328,6 +343,44 @@ namespace SignalLost.Mudlands
             Refresh();
         }
 
+        // ---------- The gong parkour (12-06) ----------
+        // Falling off the stepping stones into the bog puts you back on the last island or bank you stood on, so the
+        // stones can't be skipped by wading across and jumping back up.
+
+        private FirstPersonController walker;
+        private Vector3 footing;
+        private bool hasFooting;
+
+        private void LateUpdate()
+        {
+            if (step != Step.Gongs) { hasFooting = false; return; }
+            if (walker == null) { walker = FindAnyObjectByType<FirstPersonController>(); if (walker == null) return; }
+            if (!walker.enabled || !walker.IsGrounded) return;
+            var body = walker.GetComponent<CharacterController>();
+            if (body == null || !body.enabled) return;
+            Vector3 at = walker.transform.position;
+            bool near = false;
+            foreach (SpiritGong gong in gongs)
+                if (gong != null && (gong.transform.position - at).Flatten().magnitude < 55f) { near = true; break; }
+            if (!near) { hasFooting = false; return; }
+            var mud = MudZone.At(at);
+            if (mud.kind == MudZone.Kind.BogWater && mud.strength > 0.2f)
+            {
+                if (!hasFooting) return;
+                body.enabled = false;
+                walker.transform.position = footing;
+                body.enabled = true;
+                Sfx.PlayAt("mud_splat", at, 0.9f, 0.8f, 30f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Water, at, Vector3.up, 20, 0.3f, 3f, 60f, new Color(0.35f, 0.28f, 0.2f, 0.8f));
+                return;
+            }
+            // Solid footing (an island, a bank, the risen road), not a stepping stone that might sink.
+            if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) &&
+                hit.collider.GetComponentInParent<SinkingStone>() != null) return;
+            footing = at + Vector3.up * 0.1f;
+            hasFooting = true;
+        }
+
         private void Refresh()
         {
             if (!IsReport(step) && step != Step.Done && JobDone(step)) Finish(step);
@@ -338,6 +391,7 @@ namespace SignalLost.Mudlands
 
         public bool TalkTo(NpcActor npc, PlayerInteractor talker)
         {
+            if (kiosk != null && kiosk.Speedy != null && npc == kiosk.Speedy) return kiosk.Talk(talker);
             if (npc != cavendish) return false; // Eugene keeps his shop
             if (IsReport(step))
             {
@@ -411,12 +465,12 @@ namespace SignalLost.Mudlands
             if (bubble.AdvanceManual()) return true;
             string line = step switch
             {
-                Step.WrittenTest => "The driving school's in Rotwood, north-west. Read the handbook at the kiosk first. Trust me.",
+                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Read the handbook before the test. Trust me.",
                 Step.Practical => "The haul road, past Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
                 Step.Kong => "Kart Kong's at the Banana Speedway, far north-west. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
                 Step.Dam => "The dam's at the end of the Spirit Road. Barrels. Boom. I'm told this is how swamp engineering works.",
-                Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. Soft footsteps, mechanic.",
+                Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. He fights by sound. Crouch, and keep quiet.",
                 Step.Lanterns => "Green lanterns on the road north. Shoot them, or knock the poles over. Both very satisfying.",
                 Step.HexLanterns => "The rooftops: the windmill, the cabin on the Flats, the shack by the bridge. Aim high.",
                 Step.Witch => "The witch's clearing is at the very end of the Lantern Road. Mind the clones.",
@@ -455,6 +509,7 @@ namespace SignalLost.Mudlands
             foreach (CursedLantern lantern in lanterns) if (lantern != null) lantern.Beacon = s == Step.Lanterns;
             foreach (CursedLantern lantern in hexLanterns) if (lantern != null) lantern.Beacon = s == Step.HexLanterns;
             if (s == Step.Kong && kong != null) kong.Arm();
+            // 12-06 (Christian): no students any more; Silt is there as soon as the job is given.
             if (s == Step.Silt && otter != null) otter.Arm();
             if (s == Step.Witch && witch != null) witch.Arm();
             if (s == Step.Clutch)
@@ -522,6 +577,8 @@ namespace SignalLost.Mudlands
 
         private void OnRoadwork(Destructible piece)
         {
+            // 12-06: the moonshiners come up onto the banks as soon as their road is broken into.
+            if (moonshiners != null && piece != still && !moonshiners.Shown) moonshiners.Appear();
             if (step == Step.Practical)
             {
                 if (courseStart < 0f) courseStart = Time.time;
@@ -750,9 +807,13 @@ namespace SignalLost.Mudlands
             {
                 case Step.Arrive: return "Talk to Cavendish by the fire at camp.";
                 case Step.WrittenTest:
+                {
+                    int waiting = kiosk != null && kiosk.Line != null ? kiosk.Line.Count : 0;
+                    string queue = waiting > 0 ? $" {waiting} in line ahead of you." : "";
                     return kiosk != null && kiosk.Failures > 0
-                        ? "Failed! Read the handbook again at the kiosk, then retake the test (Bayou Driving School, Rotwood, north-west)."
-                        : "Pass the written test at the kiosk outside the Bayou Driving School in Rotwood, north-west of camp.";
+                        ? "Failed! Back of the line. Get to the front of the DMV line again and retake the test with Speedy." + queue
+                        : "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
+                }
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
@@ -761,7 +822,7 @@ namespace SignalLost.Mudlands
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north-west past Rotwood. Break his go-kart first.";
-                case Step.Silt: return "Beat Master Silt at the Still Water Dojo, north-east past the drained chapel. He hears footsteps: crouch to sneak.";
+                case Step.Silt: return "Beat Master Silt at the Still Water Dojo, north-east past the drained chapel. He fights by sound: crouch and his aim goes wide.";
                 case Step.Witch: return "Beat Granny Drowse in Hag's Clearing, at the far end of the Lantern Road (far north).";
                 case Step.Clutch: return "Beat Clutch McCheddar at the Greasy Spoon, the roadhouse far north. If he runs, ram him with the car.";
                 case Step.KongLoot: case Step.SiltLoot: case Step.WitchLoot: case Step.ClutchLoot: return LootText(Fight(s));
@@ -807,6 +868,7 @@ namespace SignalLost.Mudlands
         {
             Signal(cavendish, IsReport(step));
             Signal(kiosk, step == Step.WrittenTest);
+            if (kiosk != null) Signal(kiosk.Speedy, false);
             foreach (Destructible item in barricades) Signal(item, step == Step.Practical && item != null && !item.IsBroken);
             Signal(still, step == Step.Practical && still != null && !still.IsBroken);
             Signal(logJam, false);

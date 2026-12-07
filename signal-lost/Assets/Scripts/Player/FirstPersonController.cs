@@ -220,6 +220,17 @@ namespace SignalLost.Player
         /// <summary>Roots the player to the spot for a few seconds (the Chief Toad's scream). Use PlayerStun for the full effect.</summary>
         public void Stun(float seconds) => stunnedUntil = Mathf.Max(stunnedUntil, Time.time + seconds);
 
+        /// <summary>The camera's up/down angle. Setting it turns the camera (the DMV throw eases it level, 12-06).</summary>
+        public float Pitch
+        {
+            get => pitch;
+            set
+            {
+                pitch = Mathf.Clamp(value, -pitchLimit, pitchLimit);
+                if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+        }
+
         public void ResetMotion()
         {
             Held = releasing = false;

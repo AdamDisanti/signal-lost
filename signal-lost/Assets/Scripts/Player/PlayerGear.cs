@@ -12,8 +12,9 @@ namespace SignalLost.Player
     /// <summary>
     /// The player's three items and what is in their right hand (meeting notes 10-22). Since 12-05 every player has
     /// fists (<see cref="MeleeLoadout"/>, added by <see cref="SignalLost.Melee.KnuckleUnlock"/>), usable once the laser
-    /// is found. Picking (Adam, 12-06, game-wide): <b>Q</b> the scanner, <b>1</b> the laser, <b>2</b> the fists, and the
-    /// mouse wheel cycles laser, scanner, fists. Q with the scanner already out does nothing.
+    /// is found. Picking (game-wide; Christian 12-06): <b>1</b> the laser, <b>2</b> the scanner, <b>3</b> the fists
+    /// (knuckles). The mouse wheel cycles them: up goes 1, 2, 3 (and round), down goes back 3, 2, 1. 2 with the scanner
+    /// already out does nothing.
     /// The flask is drunk with the left hand (<see cref="PlayerFlask"/>).
     /// Other systems put the tools away while they need the hands (drinking, respawning) with <see cref="Holster"/>.
     /// Items not owned yet stay unusable; collecting one shows its "new gear" card.
@@ -85,7 +86,7 @@ namespace SignalLost.Player
         }
 
         /// <summary>
-        /// Adds bare fists (2, and the wheel's cycle). Only <see cref="MeleeLoadout"/> calls this.
+        /// Adds bare fists (3, and the wheel's cycle). Only <see cref="MeleeLoadout"/> calls this.
         /// </summary>
         public void AddFists(PlayerFists added)
         {
@@ -141,7 +142,7 @@ namespace SignalLost.Player
 
         private static readonly Held[] Cycle = { Held.Laser, Held.Scanner, Held.Fists };
 
-        // The wheel: the next (or previous) item that can be held, in the order laser, scanner, fists.
+        // The wheel: the next (or previous) item that can be held, in the order laser (1), scanner (2), fists (3).
         private void Step(int direction)
         {
             int at = Array.IndexOf(Cycle, InHand);
@@ -157,14 +158,14 @@ namespace SignalLost.Player
         {
             if (actions == null || Holstered) return;
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked) return;
-            if (scannerKey.WasPressedThisFrame() && !ScannerRaised) Select(Held.Scanner); // Q again: nothing (Adam, 12-06)
+            if (scannerKey.WasPressedThisFrame() && !ScannerRaised) Select(Held.Scanner); // 2 again: nothing (Adam, 12-06)
             if (laserKey.WasPressedThisFrame()) Select(Held.Laser);
             if (fistsKey.WasPressedThisFrame()) Select(Held.Fists);
             float scroll = wheel.ReadValue<float>();
             if (Mathf.Abs(scroll) > 0.01f && Time.unscaledTime >= nextWheelStep)
             {
                 nextWheelStep = Time.unscaledTime + WheelStepGap;
-                Step(scroll < 0f ? 1 : -1); // wheel down: next
+                Step(scroll > 0f ? 1 : -1); // wheel up: next (1, 2, 3); wheel down: back (3, 2, 1)
             }
         }
 

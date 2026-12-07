@@ -16,7 +16,7 @@ namespace SignalLost.Scanner
         /// <summary>The scanner model and display shown while raised (hands attach here).</summary>
         public GameObject Visual => scannerVisual;
         /// <summary>
-        /// Asked first when the swap key (Q) is pressed; returning true means the press was handled (PlayerGear cycles
+        /// Asked first when the swap key (2 since 12-06; it was Q) is pressed; returning true means the press was handled (PlayerGear cycles
         /// laser, scanner and fists with it) and the scanner doesn't toggle itself.
         /// </summary>
         public System.Func<bool> SwapPressed { get; set; }

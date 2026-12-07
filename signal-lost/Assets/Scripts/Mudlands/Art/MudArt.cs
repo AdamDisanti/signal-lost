@@ -554,25 +554,11 @@ namespace SignalLost.Mudlands
 
         // ---------- Shared bits ----------
 
-        /// <summary>A pair of cartoon eyes (white ball, dark pupil) on a head, facing +Z. Returns the two eye pivots.</summary>
-        public static (Transform left, Transform right) Eyes(Transform head, Vector3 centre, float spacing, float size, Color white, Color pupil,
-            string key)
-        {
-            Transform Eye(float side)
-            {
-                Transform pivot = Pivot(head, side < 0 ? "Eye L" : "Eye R", centre + new Vector3(spacing * side, 0f, 0f));
-                Part(pivot, "White", Vector3.zero, Quaternion.identity, key + "_eyewhite", k => k.Ball(Vector3.zero, size, white, 1));
-                Part(pivot, "Pupil", new Vector3(0f, 0f, size * 0.72f), Quaternion.identity, key + "_pupil",
-                    k => k.Ball(Vector3.zero, new Vector3(size * 0.5f, size * 0.55f, size * 0.35f), Quaternion.identity, pupil, 1));
-                return pivot;
-            }
-            return (Eye(-1f), Eye(1f));
-        }
-
         /// <summary>
         /// A pair of simple bead eyes (12-05 b3, like the cave and desert bosses': a small dark faceted bead set into the
-        /// head, no white or pupil) on their own pivots, so <see cref="BossFace"/> can squash them to blink. The Blender
-        /// mesh for <paramref name="key"/> replaces the code bead.
+        /// head, no white or pupil) on their own pivots, so <see cref="BossFace"/> (or a critter's blink) can squash them.
+        /// The Blender mesh for <paramref name="key"/> replaces the code bead. Every Mudlands creature uses these since
+        /// 12-06 (the old cartoon <c>Eyes</c> with whites and pupils are gone).
         /// </summary>
         public static (Transform left, Transform right) BeadEyes(Transform head, Vector3 centre, float spacing, Vector3 radii, Color color,
             string key)

@@ -453,7 +453,6 @@ namespace SignalLost.Enemies.Desert
         {
             if (IsDead || !Engaged) return;
             ResetBoss();
-            MiniBossHud.Message($"{displayName} reset (you died).", new Color(1f, 0.6f, 0.5f), 3f);
         }
 
         /// <summary>
@@ -464,7 +463,6 @@ namespace SignalLost.Enemies.Desert
         {
             if (IsDead || !Engaged) return;
             ResetBoss();
-            MiniBossHud.Message($"{displayName} reset ({why}).", new Color(1f, 0.6f, 0.5f), 3f);
         }
 
         /// <summary>Back to full health, phase 1, at home, not engaged; its fodder is cleared.</summary>

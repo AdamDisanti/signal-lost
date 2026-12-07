@@ -46,6 +46,7 @@ namespace SignalLost.Mudlands
             dry = false;
             if (!on || box == null) return;
             dryBox = box.bounds;
+            dryBox.Expand(new Vector3(1.4f, 0f, 1.4f)); // 12-06: the player's middle can hang past the stone's edge
             MudZone.Dry.Add(dryBox);
             dry = true;
         }

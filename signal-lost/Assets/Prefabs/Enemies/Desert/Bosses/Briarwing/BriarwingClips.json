@@ -4,19 +4,19 @@
  "clips": [
   {
    "name": "Idle",
-   "length": 2.0,
+   "length": 4.0,
    "loop": true,
    "events": []
   },
   {
    "name": "Walk",
-   "length": 1.3333,
+   "length": 1.2,
    "loop": true,
    "events": []
   },
   {
    "name": "Run",
-   "length": 0.8,
+   "length": 0.6667,
    "loop": true,
    "events": []
   },

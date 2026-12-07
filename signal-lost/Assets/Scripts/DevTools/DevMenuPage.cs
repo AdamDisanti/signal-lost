@@ -153,9 +153,47 @@ namespace SignalLost.DevTools
                 UiTheme.Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(136f, RowHeight - 8f));
                 go.onClick.AddListener(() => Report(quest == 0 ? DevJump.ToIsland(island) : DevJump.ToQuest(island, quest)));
             }
-            questList.sizeDelta = new Vector2(0f, quests.Length * (RowHeight + RowGap));
+            // The desert's boss skips (Lawson's Page Up / Page Down keys, moved here with the other testing tools, 12-06):
+            // stood by Briarwing or Pitchclaw, everything before it done and its gauntlet cleared.
+            int rows = quests.Length;
+            if (island == StageSkip.IndexOfScene("DesertDunes"))
+                foreach (BossSkip.Boss boss in new[] { BossSkip.Boss.Briarwing, BossSkip.Boss.Pitchclaw })
+                    BossSkipRow(rows++, boss);
+            questList.sizeDelta = new Vector2(0f, rows * (RowHeight + RowGap));
             questHeading.text = $"QUESTS: {DevJump.IslandName(island).ToUpperInvariant()}";
             Refresh();
+        }
+
+        private void BossSkipRow(int index, BossSkip.Boss boss)
+        {
+            Image back = UiTheme.Panel("Boss skip " + boss, questList, index % 2 == 0 ? UiTheme.PanelLight : new Color(1f, 1f, 1f, 0.03f), null, 0.5f);
+            RectTransform row = back.rectTransform;
+            row.anchorMin = new Vector2(0f, 1f);
+            row.anchorMax = new Vector2(1f, 1f);
+            row.pivot = new Vector2(0.5f, 1f);
+            row.anchoredPosition = new Vector2(0f, -index * (RowHeight + RowGap));
+            row.sizeDelta = new Vector2(0f, RowHeight);
+            TextMeshProUGUI label = UiTheme.Label("Label", row, 21f, UiTheme.Muted, TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
+            UiTheme.Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(UiTheme.PadSmall, 2f);
+            label.rectTransform.offsetMax = new Vector2(-150f, -2f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14f;
+            label.fontSizeMax = 21f;
+            label.text = $"    Boss skip: straight to {boss}";
+            Button go = UiTheme.Button("Go", row, "Skip", 19f);
+            UiTheme.Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(136f, RowHeight - 8f));
+            go.onClick.AddListener(() =>
+            {
+                if (DevJump.Busy || StageSkip.CurrentIndex < 0)
+                {
+                    lastMessage = DevJump.Busy ? "Busy: wait for the current jump (or voyage) to finish." : "Boss skips work from a stage: start any island first.";
+                    Refresh();
+                    return;
+                }
+                PauseMenu.Current?.Resume();
+                BossSkip.Go(boss);
+            });
         }
 
         // The quest in progress if you're on that island now, else -1.

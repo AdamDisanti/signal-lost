@@ -1278,3 +1278,72 @@ More of Adam's playtest feedback, on the same branch, one commit per item.
 - **The bar tab waits for a key.** The receipt at the end stays up until the player presses any key, with a faint "Press any key" under it, then the credits ([cutscenes](cutscenes.md)).
 - **My calls (to confirm):** the circle is centred on the mech where it stands at the warning, not following it. "Per run" means until New Game, like the trophies. The briefing camera sits 22 m back and 13 m up, behind the player and looking toward what the window is about.
 - **Checked** (batch Play mode in a copy of the project, the real camp save backed up and restored): `FinaleSmoke`, `HatShopSmoke` and `EndingSmoke` pass. FinaleSmoke's ending checks were out of date (the flag trophy step and the longer flight) and were brought up to date. **Not checked:** the combo hint boxes in a smoke test, a hand play-through, and how the circle and the briefing camera feel in play.
+#### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
+
+Lawson's notes on the two reworked fights:
+- The scorpion and the wyvern don't change their arenas the way Cindermaw's lava does.
+- The scorpion barely uses fire, and burning oil should spread to the oil it touches.
+- The purple lightning looks glitchy, and its ground wave makes no sense.
+- The wyvern's attacks and wings look stiff. It should be a full model with smooth animation and locomotion.
+
+**Pitchclaw (the Storm Forge):**
+- **The sump floods with oil.** When the fight starts, the wells burst and a field of about 70 oil patches fans out from the tank over 7 s (`OilField`). It leaves three dry lanes so the player can cross.
+- **Fire spreads.** A lit patch burns for 7 s and lights the patches touching it at 5.5 m a second, then leaves scorched ground. The wells refill it, faster each phase. Fuel pools lit by the boss's moves spread the same way into the oil.
+- **The arena gets worse each phase:**
+  - Phase 2: the tank bursts and a bolt sets the middle alight.
+  - Phase 3: the derrick falls and its wellhead becomes a burning gusher.
+  - Phase 4: a storm sky, fire waves running out through the oil, and stray lightning that strikes more often.
+- **Fire in every phase:**
+  - A new Napalm Mortar from phase 1.
+  - The tail lash and sting leave fire from phase 2.
+  - A stinger bolt lights its own spill.
+  - The charge moves set the oil off when they release.
+- **The lightning was redrawn (`StormFx`).** Bolts are a hot core inside a soft glow that flickers and re-strikes before fading, with branches on long ones. The ground wave is now a ring that runs along the ground with a short wall of arcs. It hurts only where it passes, and only a grounded player, so it can be jumped. The lance is a line of chained bolts along its marks, and the conduit lights up the oil it runs through.
+
+**Briarwing (the Briar Garden):**
+- **Bramble overruns the garden.** When it lands, a carpet of about 60 thorn patches grows out from it over 6 s (`BriarField`). The patches slow the player and can be burnt; fire creeps through them.
+- **Phase 2:** the bramble blossoms. Burnt patches regrow and the buds burst into stinging spore clouds near the player.
+- **Phase 3:** a thornstorm. Patches near the player flare for a moment, then spires burst up out of them.
+- **A fuller model (`tools/blender/desert_wyvern.py`, about 9,900 triangles):**
+  - The body, neck, tail, skull and limbs are smoother and shaded smooth. Thorns, plates and claws stay faceted.
+  - New belly and throat plates, toes, a tongue, and a club on its own tail bone.
+  - Each membrane is about 250 points per side. It is cambered between the fingers and weighted smoothly from the hand to the finger tips.
+- **New bones, all old names kept:**
+  - Tail6 (the club).
+  - A toe joint per foot.
+  - An outer joint in every wing finger (FingerNTip).
+  - Wingtip sockets (FingerNEnd). The wing trails now hang on Finger3End.
+- **Motion (`tools/blender/wyvern_motion.py`):** every clip is now one key per frame through a smooth curve that doesn't overshoot:
+  - The neck and tail follow on springs, so the tail whips after the hips turn and the head settles after a lunge.
+  - The forearm, hand and fingers trail the arm by a frame or two.
+  - The outer finger joints bend against the air the wing moves through, so the membrane billows.
+- **New locomotion:**
+  - Walk: a lateral-sequence knuckle-walk.
+  - Run: a gallop with a flexing back.
+  - Idle: breathing, shifting its weight and looking about.
+  - In all three the feet and wing-knuckles are planted (solved per frame). They hold within a millimetre at the boss's walk (3.4 m/s) and run (7.5 m/s) speeds.
+
+**Ambiguities and my calls (to confirm):**
+- "Substantially change the environment" is read as a takeover of the arena floor that grows worse each phase, as the lava does for Cindermaw, rather than new set pieces.
+- "Full blown model" is read as a smoother, more detailed version of the same design, size and silhouette, so the hitboxes, moves and arena still fit. It is not a redesign.
+- Smooth shading on Briarwing's skin breaks from the faceted look of the other bosses. Its thorns, plates and claws stay faceted.
+- The knuckles are planted a little ahead of their rest place, and lower, while walking. The long forearm can't fold tight enough to reach the ground right under the shoulder.
+
+#### Briarwing's wings in flight (12-06, late)
+
+Lawson: the wings "glitch out a bit" on take-off, and in flight they "arnt correctly fully extended out and still somewhat folded".
+- **The glitch:** where the take-off crouch met the first wingbeat, the forearm's key angles were written about 340 degrees apart (the same turn, another Euler branch). The motion pass curves each angle on its own, so the forearm spun nearly a full turn in about 4 frames. Hop, Plunge and Gust had the same problem. `wyvern_motion.densify` now takes each key as the angle set closest to the key before it. No wing joint turns more than about 35 degrees a frame now (it was up to 175).
+- **Open wings:** the spread pose (`_SPREAD` in `tools/blender/desert_wyvern.py`) is fanned right out. The forearm runs almost straight out, the leading finger straight out, and the other two out and back. It used to be a narrow, swept-back arrow. The cruise flap folds to half (it was 0.8), only through the middle of the upstroke, and opens fully again before each downstroke. The hover keeps its deeper fold.
+- **Call to confirm:** the wider fan stretches the membrane between the fingers by up to about half again. It reads as a full sail in the review renders.
+
+## Gear keys, the car's HUD panel and gear in flight (12-06, Christian)
+- **Gear keys:** 1 laser, 2 scanner, 3 fists (knuckles), game-wide. The mouse wheel cycles them: up goes 1 → 2 → 3 → 1, down goes back 3 → 2 → 1 (it was down-forward before). Q no longer raises the scanner. Changed in `InputSystem_Actions` (ToggleScanner `<Keyboard>/2`, EquipFists `<Keyboard>/3`) and the `KeyBindings` defaults, so a rebind in Settings still works; the gamepad is unchanged. The tutorial's "raise the scanner" line and quest text say 2 (the quest text reads the binding). Older docs that still say Q (caves, desert, chameleon) describe the old key.
+- **The car's HUD looks like the propeller hat's:** the Drunk Driving pip (an IMGUI strip at the bottom left, in `MudHud`) is replaced by a `GameHud` panel built exactly like the hat's: a pixel-art icon of the island's car, "CAR hold [F]", a bar and a status line ("Ready to drive", "Chugging: here it comes", "Driving 9.4s", "Thrown clear!", "Recharging 12.3s", "Too drunk to drive: wait it off"). It stacks above the hat's panel (or takes its place when there is no hat), fades with the status bar, and the icon shakes during the chug and bounces while driving. The in-car panel (flask, car health, speed, controls) and the chug bar stay in `MudHud`.
+- **The car icon** (`Mudlands/Driving/CarIcon.cs`): the car is code-built, so there is no Blender model to render. The icon is drawn at run time, once per style (muscle car, Dune Mule, Geode Crawler, Scrap Runner): the car is built inactive, its meshes are rasterised at 48 px by a small software rasteriser (no camera or scene lighting, so it looks the same on every island) with the hat icon's recipe: each part's own colour at one of three shades (0.68, 0.88, 1.08) and the dark outline (0.1, 0.09, 0.16). Viewed from the front left. `DrunkCar.WheelSpots` became internal for it.
+- **Hat panel in menus (bug):** the hat's panel sat outside the status bar, so it stayed up in the pause menu. It (and the car's) now fades with the status bar.
+- **Gear in flight:** in the hat's third-person view the arms went back to the body's dangle and the held tools were hidden, so using the gear showed nothing. Now an arm that is doing something plays its arm clip on the body (`PlayerBody.PoseArmsOnBody`): the clip is evaluated, then the arm reaches from the body's shoulder toward where the clip puts the hand, scaled by the shadow arm's reach (1/1.9), elbow out and down, hand and fingers as the clip has them; eased over 0.15 s. The laser or scanner sits in the body's right hand (`ThirdPersonTool`); `HatCamera` keeps that one drawn and holds it in the hand while it pulls the camera back to draw. The knuckles and the flask were already on the body's hands. While the hands are busy (not just holding the laser) the body faces the aim, 0.6 s after.
+- **Seeing the hat when looking up:** fixed by Lawson's 0efeeda (the propeller is shadow-only in first person, like the rest of the head). Nothing more was needed.
+- **My calls:** the title is "CAR"; "Recharging" for the car's cooldown, as on the hat; the body faces the aim only while the hands are busy, so the flight trail stays when just carrying the laser.
+- **Follow-up (same evening):** the knuckles' hand section didn't match: `RageHud` laid its own dark-blue panel (blue title, its own pips and bar) over the status bar's hand section. Now `GameHud.UpdateHands` shows the fists in that section itself, in the laser's style: "GAUSS KNUCKLES II" (or "FISTS") with the other items' keys, the combo in the same pips, the pull's recharge on the same bar (the smash's below tier 2), the same status line. `RageHud` keeps the rage meter and the hit flash. `PlayerFists.SmashCooldown` added for the bar.
+- **Switching items felt snappy:** the arm clips cross-faded in 0.08 s and the new item appeared in the hand at once. Now, when the right hand changes from one item to another (not from or to holstered), the new item comes up from below the view over 0.32 s (ease-out; starts 0.3 m down and tipped 28°), the left arm too when the fists are involved, and the arm clips cross-fade over 0.18 s meanwhile (`PlayerBody.TrackSwitch`; Inspector fields drawTime, switchFade, drawDrop, drawTilt).
+- **Tutorial text check (same evening):** every in-game hint, item card, quest line and boss briefing that names a gear key reads it from `KeyBindings`, except two hard-coded spots now fixed: the Melee Arena's help line said "Q cycle to fists" (now the fists' bound key), and the arena's robot spawns were on 1-4, which clashed with the gear keys (now F1-F4). The tutorial's Cavendish line says "press 2" as fixed text (it's in a static dialogue list, so it won't follow a rebind). The knuckles card reads "[3] fists ([1] laser, [2] scanner, or the mouse wheel)".

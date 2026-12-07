@@ -118,9 +118,12 @@ namespace SignalLost.Enemies.Desert
                 throatLight.shadows = LightShadows.None;
             }
             var made = new System.Collections.Generic.List<TrailRenderer>();
-            foreach (string bone in new[] { "Finger3L", "Finger3R", "Tail5" })
+            // The 12-06 model has sockets at the finger tips (Finger3End) and a club bone (Tail6); older builds don't.
+            foreach (string[] names in new[] { new[] { "Finger3EndL", "Finger3L" }, new[] { "Finger3EndR", "Finger3R" }, new[] { "Tail6", "Tail5" } })
             {
-                Transform b = Bone(bone);
+                string bone = names[1];
+                Transform b = Bone(names[0]);
+                if (b == null) b = Bone(names[1]);
                 if (b == null || neonLine == null) continue;
                 var go = new GameObject("Neon Trail");
                 go.transform.SetParent(b, false);
@@ -309,6 +312,7 @@ namespace SignalLost.Enemies.Desert
         {
             if (!fromSky)
             {
+                if (arena != null) arena.Land(transform.position, gameObject);
                 yield return Roar(false);
                 yield break;
             }
@@ -352,6 +356,7 @@ namespace SignalLost.Enemies.Desert
             Keep(SpikeRing.Spawn(spikeMesh, thornMaterial, ground, 3f, 12f, 9f, spikeDamage * 0.6f, gameObject));
             ParticleBurst.Spawn(ParticleBurst.Kind.Sand, ground + Vector3.up * 0.5f, Vector3.up, 30, 2.5f, 7f, 80f);
             Play("Impact", 0.05f);
+            if (arena != null) arena.Land(ground, gameObject);
             yield return Seconds(0.6f / Tempo);
             yield return Roar(false);
         }

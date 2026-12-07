@@ -26,7 +26,8 @@ namespace SignalLost.Mudlands
         private const float Mass = 900f, WheelRadius = 0.38f, RestLength = 0.42f, Spring = 26000f, Damper = 2600f;
         private const float Accel = 10f, ReverseSpeed = 8f, Brake = 16f, RollDrag = 0.5f, AirDrag = 0.0045f;
         private const float MaxYawRate = 115f, SmashSpeed = 4f, RunOverSpeed = 6f, CrashSpeed = 9f, HeadOnDot = 0.55f;
-        private static readonly Vector3[] WheelSpots =
+        // Also read by CarIcon (the HUD's drawing of the car).
+        internal static readonly Vector3[] WheelSpots =
         {
             new Vector3(-0.82f, 0.38f, 1.32f), new Vector3(0.82f, 0.38f, 1.32f),
             new Vector3(-0.82f, 0.38f, -1.28f), new Vector3(0.82f, 0.38f, -1.28f)

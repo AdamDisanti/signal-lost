@@ -105,10 +105,10 @@ public static class FinaleSmoke
         Check(pockets.HasKeyItem(KeyItems.LearnersPermit), "The Learner's Permit is in the pockets (Drunk Driving works here).");
         Check(mech.Current == CavendishMech.State.Dormant && mech.Health.Invulnerable && Mathf.Approximately(mech.Health.Max, 6000f), "The mech (6000 health) kneels by the wreck, powered down.");
 
-        // ---------- Gear keys (12-06: Q scanner, 1 laser, 2 fists, the wheel cycles) ----------
+        // ---------- Gear keys (12-06: 1 laser, 2 scanner, 3 fists, the wheel cycles) ----------
         var gear = life.GetComponent<PlayerGear>();
-        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "Q: the scanner comes out.");
-        Check(gear.Select(PlayerGear.Held.Fists) && gear.InHand == PlayerGear.Held.Fists, "2: the fists come out.");
+        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "2: the scanner comes out.");
+        Check(gear.Select(PlayerGear.Held.Fists) && gear.InHand == PlayerGear.Held.Fists, "3: the fists come out.");
         Check(gear.Select(PlayerGear.Held.Laser) && gear.InHand == PlayerGear.Held.Laser, "1: the laser comes out.");
         System.Reflection.MethodInfo wheelStep = typeof(PlayerGear).GetMethod("Step", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         wheelStep.Invoke(gear, new object[] { 1 });

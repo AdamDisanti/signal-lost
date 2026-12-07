@@ -125,6 +125,7 @@ MonoBehaviour:
   corpseTime: 1.4
   emoteHeight: 1.6
   displayName: Mudpuppy
+  student: 0
 --- !u!114 &8998024140217474537
 MonoBehaviour:
   m_ObjectHideFlags: 0

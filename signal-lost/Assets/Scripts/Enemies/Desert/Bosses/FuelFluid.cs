@@ -149,7 +149,7 @@ namespace SignalLost.Enemies.Desert
         /// <summary>The strongest slow from any pool the point stands in (0 to 1).</summary>
         public static float SlowAt(Vector3 feet)
         {
-            float strongest = 0f;
+            float strongest = OilField.SlowAt(feet);
             foreach (FuelPool pool in Active)
             {
                 if (pool == null || pool.burning) continue;
@@ -314,14 +314,32 @@ namespace SignalLost.Enemies.Desert
                 }
             }
             life = Mathf.Min(life, age + duration * 0.8f);
-            // Spread to pools touching this one.
+            // 12-06 evening: the fire runs on into pools touching this one, reaching each after the time it takes to cross
+            // to its middle (about 5.5 m/s), and into any arena oil it touches.
             foreach (FuelPool other in new List<FuelPool>(Active))
             {
                 if (other == null || other == this || other.burning) continue;
                 Vector3 d = other.transform.position - transform.position;
                 d.y = 0f;
-                if (d.magnitude < radius + other.radius + 0.5f) other.Ignite(source);
+                if (d.magnitude < radius + other.radius + 0.5f) other.IgniteLater(source, Mathf.Max(0.15f, d.magnitude / 5.5f));
             }
+            OilField.IgniteAt(transform.position, radius + 0.3f, source);
+        }
+
+        private float igniteAt = float.MaxValue;
+        private GameObject igniteSource;
+
+        /// <summary>Catches fire after a delay (fire spreading from a touching pool).</summary>
+        public void IgniteLater(GameObject source, float delay)
+        {
+            if (burning || Time.time + delay >= igniteAt) return;
+            igniteAt = Time.time + delay;
+            igniteSource = source;
+        }
+
+        private void LateUpdate()
+        {
+            if (!burning && Time.time >= igniteAt) Ignite(igniteSource);
         }
 
         /// <summary>IBoltReflector: a bolt fired into the fuel sets it alight (the bolt stops as usual).</summary>

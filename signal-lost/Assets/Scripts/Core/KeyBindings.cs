@@ -63,10 +63,11 @@ namespace SignalLost.Core
             new Binding { Id = "dodge", Label = "Dodge", Action = null, Default = "<Keyboard>/leftAlt", Gamepad = "-" },
             new Binding { Id = "attack", Label = "Laser combo / punch (both buttons: smash)", Action = "Player/Attack", Default = "<Mouse>/leftButton", Gamepad = "X" },
             new Binding { Id = "charge", Label = "Charge bolt (hold) / magnet pull", Action = "Player/ChargeShot", Default = "<Mouse>/rightButton", Gamepad = "RT" },
-            // 12-06: Q scanner, 1 laser, 2 fists (the mouse wheel cycles them). "swap" keeps its Id for saved bindings.
-            new Binding { Id = "swap", Label = "Scanner (mouse wheel: cycle items)", Action = "Player/ToggleScanner", Default = "<Keyboard>/q", Gamepad = "LB" },
-            new Binding { Id = "laser", Label = "Mining laser", Action = "Player/EquipLaser", Default = "<Keyboard>/1", Gamepad = "D-pad left" },
-            new Binding { Id = "fists", Label = "Fists / knuckles", Action = "Player/EquipFists", Default = "<Keyboard>/2", Gamepad = "D-pad right" },
+            // 12-06 (Christian): 1 laser, 2 scanner, 3 fists; the mouse wheel cycles them (up 1-2-3, down 3-2-1).
+            // "swap" keeps its Id for saved bindings. Listed in key order.
+            new Binding { Id = "laser", Label = "Mining laser (mouse wheel: cycle items)", Action = "Player/EquipLaser", Default = "<Keyboard>/1", Gamepad = "D-pad left" },
+            new Binding { Id = "swap", Label = "Scanner", Action = "Player/ToggleScanner", Default = "<Keyboard>/2", Gamepad = "LB" },
+            new Binding { Id = "fists", Label = "Fists / knuckles", Action = "Player/EquipFists", Default = "<Keyboard>/3", Gamepad = "D-pad right" },
             new Binding { Id = "drink", Label = "Drink from the flask", Action = "Player/Drink", Default = "<Keyboard>/f", Gamepad = "D-pad up" },
             new Binding { Id = "interact", Label = "Talk / pick up / next line", Action = "Player/Interact", Default = "<Keyboard>/e", Gamepad = "Y" },
             new Binding { Id = "inventory", Label = "Pockets (inventory)", Action = null, Default = "<Keyboard>/tab", Gamepad = "View" },

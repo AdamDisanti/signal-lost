@@ -136,6 +136,7 @@ namespace SignalLost.Melee
         /// <summary>Diving down in an air slam (you can't be hurt).</summary>
         public bool IsDiving => diving;
         public float SmashCooldownRemaining => Mathf.Max(0f, smashReadyAt - Time.time);
+        public float SmashCooldown => smashCooldown;
         /// <summary>1-based punch of the combo in progress or just finished; 0 when no combo is going.</summary>
         public int ComboStep => move == Move.Punch || Time.time - lastPunchEnd <= comboWindow ? comboStep + 1 : 0;
         public int ComboLength => comboDamage.Length;

@@ -11,6 +11,7 @@ Back to [Project](hubs/Project.md). Related: [playtest](playtest.md), [shared pl
    - Finished quests show **[x]**.
    - The quest you're on is outlined and marked *(now)*.
 3. Choose **From the start** on the first quest, or **Go** on any later one.
+4. The **Desert Dunes** list ends with two **Boss skip** rows: **Skip** puts you straight in front of Briarwing or Pitchclaw, everything before it done and its gauntlet cleared. They need you to be in an island already, not on the title screen.
 
 The buttons underneath:
 
@@ -20,7 +21,7 @@ The buttons underneath:
 | **God mode** | On or off. While it's on, you take no damage, your hits do 9999, and you fly and pass through walls (Space up, C down, Shift fast). This was the End key. |
 | **< Previous island / Next island >** | The start of the island before or after this one. This was the arrow keys. |
 
-The old testing keys (End, the left and right arrows, and the desert's `]`) are gone, so players can't set them off by accident. Holding **Space** still skips a cutscene.
+The old testing keys (End, the left and right arrows, the desert's `]`, and Page Up / Page Down for the desert bosses) are gone, so players can't set them off by accident. Holding **Space** still skips a cutscene.
 
 ## What a jump does
 
