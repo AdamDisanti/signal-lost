@@ -1253,3 +1253,13 @@ Adam asked for a new opening: the ship outside with "1 day ago..." (8 s), a 15 s
   - **The fog is off for the long-lens shot** of the fall, and only for that shot.
 - **On merging with the dev menu:** its first entry (`DevJump.IslandScene(0)`, the tutorial island) should start from the Prologue, or say it skips it.
 - **Checked:** `PrologueSmoke` (played through, and skipped) and `TutorialStorySmoke`, in batch Play mode in a copy of the project. **Not checked:** a hand play-through, timing and feel, sound balance, and the main menu's New Game button by hand.
+
+### Playtest fixes (12-06 night)
+
+Adam's playtest feedback on the combined build. Branch `feature/playtest-fixes`, one commit per item. The plan is in the project memory, and the details are in the linked docs.
+
+- **The repaired ship's wings are solid.** Every repaired part gets mesh colliders, swapped part by part with the burnt ones in the timelapse ([repaired ship](repaired-ship.md)).
+- **Eating and drinking are animated on the rigged body.** The new clips CabIdle, CabBite and CabSwig ([player body](player-body.md#animations)) are played by `CutsceneMechanic` in the opening and ending cockpit. The bottle's neck is aimed at the mouth, and the dashcam (`ShipModels.CabCamera`) sits wider, higher and to the right of the seat.
+- **The drag-out uses a limp rigged body.** The clip Dragged has the wrists overhead. Both hands are pinned to Cavendish's mouth, and the body lies out behind him, so there's no gap.
+- **My calls (to confirm):** the player's own body is hidden in those shots, and the cutscene body copies the current outfit. In the drag-out the body is dragged by the wrists, not the shoulders.
+- **Checked** (batch Play mode in a copy of the project): `PrologueSmoke`, `TutorialStorySmoke` (with stills) and `EndingSmoke` pass, with no script errors. Stills of the dashcam swig, the ending cockpit, the haul-out and the drag were reviewed. **Not checked:** a hand play-through, the motion between stills, and the editor's Game view.

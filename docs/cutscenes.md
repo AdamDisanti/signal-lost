@@ -87,7 +87,7 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 New Game plays the Prologue scene first. It then loads the Tutorial in black; a build without it goes straight to the Tutorial. The scene holds only the shared Player and GameSystems prefabs, a sun, and the director. The director builds space at runtime: stars, a planet, and the repaired ship with its clutter on and its thrusters lit. The ship sits still and the planet comes to meet it.
 
 1. **Outside, 8 s.** The GRS Rusty Wrench cruises with blue thrusters and space dust streaming past, the planet a speck ahead. "1 day ago..." types on, then "The GRS Rusty Wrench. One mechanic aboard. Autopilot engaged."
-2. **The cab camera, 15 s.** The dashcam's view of the mechanic at the controls, with corner brackets, REC, a clock and "AUTOPILOT: ON · PILOT: TECHNICALLY". They alternate burger bites (munching) with swigs from a green bottle (glug, hiccup). The cockpit is a tip of bottles and fast food (the ship's clutter layer).
+2. **The cab camera, 15 s.** The dashcam's view of the mechanic at the controls, with corner brackets, REC, a clock and "AUTOPILOT: ON · PILOT: TECHNICALLY". They alternate burger bites (munching) with swigs from a green bottle (glug, hiccup), played on the rigged body (`CutsceneMechanic`, clips CabBite and CabSwig) from a wider dashcam up and to the right, so the cap stays clear of the face. The cockpit is a tip of bottles and fast food (the ship's clutter layer).
    - Ship: "Autopilot reminder: a pilot is legally required to be... piloting."
    - Mechanic: "Mm-hm. I'm piloting. I'm piloting this burger."
    - Ship: "That is your fifth burger."
@@ -111,7 +111,7 @@ Hold Space skips it into the Tutorial.
 1. A slow drone orbit of the burning wreck, with the mechanic coming to inside.
 2. Cavendish climbs up to the smashed cockpit window: "Good heavens. Right, out you come, mechanic. Upsy-daisy."
 3. He hauls them out head first onto the grass and backs off, pulling.
-4. Two shots of him dragging them across the meadow by the shoulders: a low side-on shot, then one from overhead ("You're heavier than you look...", "...capybara...?", "Shh. Nearly there.").
+4. Two shots of him dragging them across the meadow, the limp body's wrists pinned to his mouth (`CutsceneMechanic`, clip Dragged): a low side-on shot, then one from overhead ("You're heavier than you look...", "...capybara...?", "Shh. Nearly there.").
 5. Black, then the usual wake-up by the campfire and Cavendish's greeting.
 
 ### Boss intro
@@ -139,7 +139,7 @@ Hold Space skips it into the Tutorial.
    - **E on Eugene:** the thanks and goodbyes.
    - **E on the ship:** boarding.
 5. **The flight** (12-06, Adam: like Subnautica's ending; a close adaptation; `Finale/FinaleFlight.cs`):
-   1. **Board:** in the cockpit, seen from the dashcam, two swigs of scotch.
+   1. **Board:** in the cockpit, seen from the dashcam, two swigs of scotch (the rigged body, clip CabSwig; wearing the propeller hat if it's owned).
    2. **Countdown:** from the pilot's seat, through the canopy. The ship's computer: "Launch sequence engaged. All systems are... technically go." The count runs 5 to 1 in big cyan numbers, the belly thrusters spooling up.
    3. **Lift-off:** from low behind the crabs, who hop and wave as she rises on her blue belly thrusters in a cloud of dust. Eugene: "Go get 'em, pal! And don't forget to write!"
    4. **Over the camp:** she turns toward the crabs' camp, the mains light, and she roars out over it, climbing.

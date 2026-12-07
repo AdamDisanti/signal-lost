@@ -36,6 +36,7 @@ namespace SignalLost.Story
 
         private const float PlanetRadius = 900f, PlanetFar = 14000f, PlanetNear = 1500f;
         private Transform ship, planet, stars;
+        private CutsceneMechanic cabMechanic;
         private ShipThrusters thrusters;
         private PlayerFlask flask;
         private float beatStart, approach, daze;
@@ -182,8 +183,7 @@ namespace SignalLost.Story
                 .Run(p => Hold(p, 8f))
                 // 2. The cab camera.
                 .Do(() => { Mark("Dashcam"); ShowRec(true); SetCaption(""); })
-                .Inside(() => Socket("Dashcam") != null ? Socket("Dashcam").position : ShipPoint(new Vector3(-0.55f, 4.1f, 7.98f)),
-                    () => CockpitFloor() + ship.up * 1.3f + ship.right * 0.1f, 64f)
+                .Inside(() => ShipModels.CabCamera(ship), () => CockpitFloor() + ship.up * 1.15f, 62f, showPlayer: false)
                 .Together(Feast)
                 .Wait(0.8f)
                 .Say("Ship", "Autopilot reminder: a pilot is legally required to be... piloting.", 3.2f)
@@ -192,7 +192,7 @@ namespace SignalLost.Story
                 .Say("Mechanic", "Five's a nice round number. Like a burger.", 2.8f)
                 .Run(p => Hold(p, 15f))
                 // 3. The pilot's seat: the instruments, the bottles, the planet ahead.
-                .Do(() => { Mark("Cockpit"); ShowRec(false); daze = 0.25f; })
+                .Do(() => { Mark("Cockpit"); ShowRec(false); daze = 0.25f; if (cabMechanic != null) Destroy(cabMechanic.gameObject); })
                 .Inside(EyeAt, EyeLook, 70f, showPlayer: false)
                 .Together(Approach)
                 .Say("Mechanic", "Right. Inbound to... whatever that is. Nightcap time.", 2.8f)
@@ -345,19 +345,6 @@ namespace SignalLost.Story
             return go;
         }
 
-        private static GameObject Burger(Transform parent)
-        {
-            var root = new GameObject("Burger").transform;
-            root.SetParent(parent, false);
-            Material bun = MudArt.Paint(new Color(0.86f, 0.6f, 0.3f), 0.2f);
-            Part(PrimitiveType.Sphere, root, new Vector3(0f, 0.035f, 0f), new Vector3(0.13f, 0.06f, 0.13f), bun);
-            Part(PrimitiveType.Cylinder, root, new Vector3(0f, 0.005f, 0f), new Vector3(0.135f, 0.012f, 0.135f), MudArt.Paint(new Color(0.42f, 0.72f, 0.2f), 0.3f));
-            Part(PrimitiveType.Cylinder, root, new Vector3(0f, -0.012f, 0f), new Vector3(0.12f, 0.014f, 0.12f), MudArt.Paint(new Color(0.3f, 0.17f, 0.1f), 0.2f));
-            Part(PrimitiveType.Cube, root, new Vector3(0f, 0.003f, 0f), new Vector3(0.12f, 0.006f, 0.12f), MudArt.Paint(new Color(1f, 0.8f, 0.2f), 0.4f));
-            Part(PrimitiveType.Cylinder, root, new Vector3(0f, -0.03f, 0f), new Vector3(0.12f, 0.014f, 0.12f), bun);
-            return root.gameObject;
-        }
-
         private static GameObject Bottle(Transform parent, Color glass, float scale)
         {
             var root = new GameObject("Bottle").transform;
@@ -372,56 +359,41 @@ namespace SignalLost.Story
             return root.gameObject;
         }
 
-        // Bites of burger and swigs from a bottle, in turn, until the cab camera cuts away.
+        // The mechanic at the controls (the rigged Blender body: Cutscenes/CutsceneMechanic): bites of burger and swigs
+        // from a bottle, in turn, with a drunken sway between, until the cab camera cuts away. His work cap, not the
+        // propeller hat: that comes later.
         private IEnumerator Feast(CutscenePlayer p)
         {
-            DroneCam drone = p.Drone;
-            if (drone == null || drone.FigureArm == null) yield break;
-            GameObject burger = Burger(drone.FigureArm);
-            burger.transform.localPosition = new Vector3(0f, -0.55f, 0.1f);
-            GameObject bottle = Bottle(drone.FigureArm, new Color(0.16f, 0.45f, 0.22f), 0.8f);
-            bottle.transform.localPosition = new Vector3(0f, -0.62f, 0.08f);
-            bottle.SetActive(false);
-            p.Own(burger);
-            p.Own(bottle);
-
-            IEnumerator Raise(float from, float to, float seconds)
-            {
-                for (float t = 0f; t < seconds && Beat == "Dashcam"; t += Time.deltaTime)
-                {
-                    drone.FigureArmRaise = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds));
-                    yield return null;
-                }
-                drone.FigureArmRaise = to;
-            }
-
+            Vector3 floor = CockpitFloor();
+            cabMechanic = CutsceneMechanic.Spawn(p, floor, Quaternion.LookRotation(ship != null ? ship.forward : Vector3.forward, ship != null ? ship.up : Vector3.up), false);
+            if (cabMechanic == null) yield break;
             int round = 0;
             while (Beat == "Dashcam" && !p.Skipping)
             {
                 bool eat = round % 3 != 2;
-                burger.SetActive(eat);
-                bottle.SetActive(!eat);
-                yield return Raise(10f, eat ? 140f : 155f, 0.45f);
-                if (eat)
-                    for (int i = 0; i < 2 && Beat == "Dashcam"; i++)
-                    {
-                        Sfx.Play("mud_splat", 0.3f, 1.7f + Random.value * 0.2f); // munch
-                        yield return Raise(140f, 128f, 0.18f);
-                        yield return Raise(128f, 140f, 0.18f);
-                    }
-                else
+                cabMechanic.Hold(eat ? CutsceneMechanic.Prop.Burger : CutsceneMechanic.Prop.Bottle);
+                cabMechanic.Play("CabIdle", 0.25f);
+                for (float t = 0f; t < 0.6f && Beat == "Dashcam"; t += Time.deltaTime) yield return null;
+                if (Beat != "Dashcam") break;
+                string clip = eat ? "CabBite" : "CabSwig";
+                cabMechanic.Play(clip, 0.2f);
+                float length = cabMechanic.Length(clip), cue = eat ? 0.47f : 0.45f;
+                bool sounded = false;
+                for (float t = 0f; t < length - 0.2f && Beat == "Dashcam"; t += Time.deltaTime)
                 {
-                    Sfx.Play("flask_glug", 0.7f, 0.95f);
-                    for (float t = 0f; t < 0.9f && Beat == "Dashcam"; t += Time.deltaTime) yield return null;
+                    if (!sounded && t >= cue)
+                    {
+                        sounded = true;
+                        if (eat) Sfx.Play("mud_splat", 0.3f, 1.7f + Random.value * 0.2f); // the bite
+                        else Sfx.Play("flask_glug", 0.7f, 0.95f);
+                    }
+                    if (eat && t > 0.9f && Mathf.Repeat(t - 0.9f, 0.2f) < Time.deltaTime) Sfx.Play("mud_splat", 0.12f, 2.1f); // chewing
+                    yield return null;
                 }
-                yield return Raise(eat ? 140f : 155f, 15f, 0.4f);
-                if (!eat) Sfx.Play("flask_hiccup", 0.7f);
-                for (float t = 0f; t < 0.7f && Beat == "Dashcam"; t += Time.deltaTime) yield return null;
+                if (!eat && Beat == "Dashcam") Sfx.Play("flask_hiccup", 0.7f);
+                cabMechanic.Play("CabIdle", 0.25f);
                 round++;
             }
-            drone.FigureArmRaise = 0f;
-            if (burger != null) Destroy(burger);
-            if (bottle != null) Destroy(bottle);
         }
 
         // ---------- The pilot's seat: the big scotch ----------

@@ -49,8 +49,10 @@ namespace SignalLost.Finale
             // In the Blender ship: on the cockpit floor in front of the seat, seen from the dashcam (as in the opening).
             Transform eye = ShipModels.Socket(repaired, "Pilot Eye"), dashcam = ShipModels.Socket(repaired, "Dashcam");
             if (eye != null) cockpit = eye.position - repaired.up * 1.44f + repaired.forward * 0.4f;
-            Vector3 CockpitCam() => dashcam != null ? dashcam.position : p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f;
-            Vector3 CockpitLook() => p0().Player.transform.position + Vector3.up * (dashcam != null ? 1.35f : 1.2f);
+            // The cab camera (as the Prologue's): over the dash, level with his face.
+            Vector3 CockpitCam() => dashcam != null ? ShipModels.CabCamera(repaired) : p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f;
+            Vector3 CockpitLook() => p0().Player.transform.position + (repaired != null ? repaired.up : Vector3.up) * (dashcam != null ? 1.15f : 1.2f);
+            CutsceneMechanic pilot = null;
             // In flight: the pilot's own eyes in the flying copy, looking out over the nose.
             Vector3 EyeAt()
             {
@@ -86,13 +88,21 @@ namespace SignalLost.Finale
                     p.Player.transform.position = cockpit;
                     return null;
                 })
-                .Inside(CockpitCam, CockpitLook, dashcam != null ? 62f : 50f)
+                .Add(p =>
+                {
+                    // The rigged mechanic (12-06 playtest: the drone figure's stiff arm missed his mouth), with the scotch.
+                    var hat = p.Player != null ? p.Player.GetComponent<SignalLost.Player.PropellerHat>() : null;
+                    pilot = CutsceneMechanic.Spawn(p, p.Player.transform.position, Quaternion.LookRotation(front), hat != null && hat.Owned);
+                    if (pilot != null) pilot.Hold(CutsceneMechanic.Prop.Scotch);
+                    return null;
+                })
+                .Inside(CockpitCam, CockpitLook, dashcam != null ? 62f : 50f, showPlayer: false)
                 .FadeIn(0.5f)
                 .Say("Mechanic", "Right then. One for the road.", 2.2f)
-                .Run(p => Swigs(p, f => flask = f))
+                .Run(p => pilot != null ? PilotSwigs(p, pilot) : Swigs(p, f => flask = f))
                 .Say("Mechanic", "Ahh. Okay. Two for the road. Let's go home.", 2.6f)
                 // The countdown, from the pilot's seat.
-                .Do(() => { FlightBeat = "Countdown"; if (flask != null) Destroy(flask); })
+                .Do(() => { FlightBeat = "Countdown"; if (flask != null) Destroy(flask); if (pilot != null) Destroy(pilot.gameObject); })
                 .Inside(EyeAt, EyeLook, 72f, showPlayer: false)
                 .Say("Ship", "Launch sequence engaged. All systems are... technically go.", 2.8f)
                 .Say("Mechanic", "Technically. My favourite kind of go.", 2.2f)
@@ -398,6 +408,28 @@ namespace SignalLost.Finale
             climbing = false;
             foreach (GameObject puff in puffs) if (puff != null) Destroy(puff);
             EnterSpace(p);
+        }
+
+        // One for the road, and another: the scotch to his lips twice (CabSwig), with the old swig's sounds.
+        private static IEnumerator PilotSwigs(CutscenePlayer p, CutsceneMechanic pilot)
+        {
+            Sfx.Play("flask_uncork", 0.8f);
+            for (int i = 0; i < 2 && !p.Skipping; i++)
+            {
+                pilot.Play("CabSwig", 0.2f);
+                float length = pilot.Length("CabSwig");
+                bool glugged = false;
+                for (float t = 0f; t < length - 0.2f && !p.Skipping; t += Time.deltaTime)
+                {
+                    if (!glugged && t > 0.45f) { glugged = true; Sfx.Play("flask_glug", 0.9f, 1f - i * 0.05f); }
+                    yield return null;
+                }
+                pilot.Play("CabIdle", 0.25f);
+                yield return p.WaitStep(0.3f);
+            }
+            Sfx.Play("flask_ahh", 0.9f);
+            yield return p.WaitStep(0.6f);
+            Sfx.Play("flask_burp", 0.8f);
         }
 
         private const float PlanetRadius = 4000f, PlanetDrop = 4600f;

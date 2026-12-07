@@ -841,6 +841,25 @@ namespace SignalLost.Story
         /// across the meadow by the shoulders; black, then the old wake-up by the campfire.
         /// </summary>
         private CrashFall crashFall;
+        // The mechanic hauled out and dragged (12-06 playtest): the rigged body, limp, its hands held in Cavendish's mouth.
+        private CutsceneMechanic hauled;
+
+        // Where Cavendish has hold of the mechanic's wrists: in his mouth, under the front of his helmet.
+        private Vector3 CavendishGrip()
+        {
+            Transform cav = cavendish.transform;
+            return cav.position + cav.forward * (SignalLost.NPC.CavendishPose.ReachOf(cavendish) * 0.9f) + Vector3.up * CavendishHeadHeight() * 0.5f;
+        }
+
+        // Lies the rigged mechanic in the cockpit, head out of the window, its hands pinned to Cavendish's grip from here
+        // to the end of the drag (the old figure's hands floated well short of him).
+        private void SpawnHauled(CutscenePlayer p, Vector3 window, Vector3 outward)
+        {
+            hauled = CutsceneMechanic.Spawn(p, window - outward * 1.2f, Quaternion.LookRotation(Vector3.up, outward), false, "Dragged");
+            if (hauled == null) return;
+            hauled.PinHands(CavendishGrip, () => cavendish.transform.position);
+            if (p.Drone != null) p.Drone.FigureLean = 0f;
+        }
 
         private void DroneOpening()
         {
@@ -886,7 +905,8 @@ namespace SignalLost.Story
                 .Run(p => ClimbToWindow(p, window, outward, reach))
                 .Say("Cavendish", "Good heavens. Right, out you come, mechanic. Upsy-daisy.")
                 // 3. Hauled out through the frame onto the grass.
-                .Shot(() => window + outward * 6f + side * 8f + Vector3.up * 2f, () => window + outward * 3f - Vector3.up * 0.6f, 48f)
+                .Shot(() => window + outward * 6f + side * 8f + Vector3.up * 2f, () => window + outward * 3f - Vector3.up * 0.6f, 48f, showPlayer: false)
+                .Add(p => { SpawnHauled(p, window, outward); return null; })
                 .Run(p => HaulOut(p, window, outward, reach))
                 .Line("Mechanic", "...hhh...", 2f)
                 .Wait(1.2f);
@@ -908,12 +928,12 @@ namespace SignalLost.Story
                         return null;
                     });
                 if (!last)
-                    scene.Shot(() => Root() - back * 1.2f + across * 5.5f + Vector3.up * 1.3f, () => Root() - back * 1.2f + Vector3.up * 0.4f, 45f)
+                    scene.Shot(() => Root() - back * 1.2f + across * 5.5f + Vector3.up * 1.3f, () => Root() - back * 1.2f + Vector3.up * 0.4f, 45f, showPlayer: false)
                         .FadeIn(0.7f)
                         .Say("Cavendish", "Hang on, mate. I've got you.")
                         .Wait(1.2f);
                 else
-                    scene.Shot(() => Root() - back * 1f + across * 1.5f + Vector3.up * 8f, () => Root() - back * 1.4f, 50f)
+                    scene.Shot(() => Root() - back * 1f + across * 1.5f + Vector3.up * 8f, () => Root() - back * 1.4f, 50f, showPlayer: false)
                         .FadeIn(0.7f)
                         .Say("Cavendish", "You're heavier than you look, you know.")
                         .Say("Mechanic", "...capybara...?", 2f)
@@ -926,6 +946,7 @@ namespace SignalLost.Story
             {
                 // 5. Awake by the fire, Cavendish across from them (the eyelids open on the camp).
                 openingCutscene = null;
+                hauled = null;
                 crashFall?.Restore();
                 crashFall = null;
                 dragging = -1;

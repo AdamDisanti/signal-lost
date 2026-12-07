@@ -141,6 +141,13 @@ namespace SignalLost.Cutscenes
             return null;
         }
 
+        /// <summary>
+        /// The cab camera's spot (12-06 playtest: the dashcam up on the canopy looked down past the hat brim and was too
+        /// tight): just over the dash, level with the face of someone standing at the controls, off to the left.
+        /// </summary>
+        public static Vector3 CabCamera(Transform ship) =>
+            ship != null ? ship.TransformPoint(new Vector3(-0.42f, 3.72f, 8.2f)) : Vector3.zero;
+
         /// <summary>The repaired ship somewhere under <paramref name="any"/> (a ship prefab, a flying copy), or null.</summary>
         public static Transform Find(Transform any)
         {

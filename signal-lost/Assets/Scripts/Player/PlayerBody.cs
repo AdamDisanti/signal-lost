@@ -760,5 +760,102 @@ namespace SignalLost.Player
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
             return null;
         }
+
+        // ---------- A dressed copy for cutscenes ----------
+
+        /// <summary>
+        /// A copy of the body for cutscenes (Cutscenes/CutsceneMechanic, 12-06): the Blender mechanic in his bind pose
+        /// under a root whose +Z is his front and whose origin is between his boots, dressed in the island outfit, with
+        /// the propeller hat on or his own cap. No animation and no player logic: the caller plays the clips
+        /// (<see cref="LoadClips"/>). Null if the model is missing.
+        /// </summary>
+        public static Transform BuildActor(Transform parent, bool propellerHat)
+        {
+            var source = Resources.Load<GameObject>(ModelPath);
+            if (source == null) return null;
+            var root = new GameObject("Mechanic (cutscene)").transform;
+            if (parent != null) root.SetParent(parent, false);
+            Transform model = Instantiate(source, root, false).transform;
+            model.name = "Mechanic";
+            foreach (Collider collider in model.GetComponentsInChildren<Collider>(true)) Destroy(collider);
+            BindPose(model);
+            SkinnedMeshRenderer workCap = null, bushHat = null, neckerchief = null;
+            foreach (SkinnedMeshRenderer skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.updateWhenOffscreen = true;
+                if (skin.name == "WorkCap") workCap = skin;
+                else if (skin.name == "BushHat") bushHat = skin;
+                else if (skin.name == "Neckerchief") neckerchief = skin;
+            }
+            if (workCap != null && workCap.sharedMesh != null &&
+                root.InverseTransformPoint(workCap.transform.TransformPoint(workCap.sharedMesh.bounds.center)).z < 0f)
+                model.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.localRotation;
+
+            Transform hatModel = null;
+            Transform head = Find(model, "Head");
+            GameObject hatSource = propellerHat ? PropellerHat.LoadModel() : null;
+            if (hatSource != null && head != null)
+            {
+                hatModel = Instantiate(hatSource, root, false).transform;
+                hatModel.name = "Propeller Hat";
+                hatModel.localPosition = MechanicModel.PropellerHatAt;
+                hatModel.localRotation = Quaternion.identity;
+                hatModel.localScale = Vector3.one * MechanicModel.PropellerHatScale;
+                hatModel.SetParent(head, true);
+                foreach (Collider collider in hatModel.GetComponentsInChildren<Collider>(true)) Destroy(collider);
+            }
+
+            MechanicLook wear = Outfits.Mechanic(StageTheme.Current);
+            bool hatOn = hatModel != null;
+            if (workCap != null) workCap.gameObject.SetActive(!wear.BushHat && !hatOn);
+            if (bushHat != null) bushHat.gameObject.SetActive(wear.BushHat && !hatOn);
+            if (neckerchief != null) neckerchief.gameObject.SetActive(wear.Neckerchief);
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+                Material[] materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    string name = materials[i] != null ? materials[i].name.Replace(" (Instance)", "") : "";
+                    if (name.StartsWith("PlayerBody") && TryColour(name.Substring("PlayerBody".Length), wear, out Color color))
+                        materials[i] = Outfits.Paint(color);
+                }
+                renderer.sharedMaterials = materials;
+            }
+            return root;
+        }
+
+        /// <summary>The body's clips by name (the part after "PlayerBody_"), for <see cref="BuildActor"/>'s copies.</summary>
+        public static Dictionary<string, AnimationClip> LoadClips()
+        {
+            var clips = new Dictionary<string, AnimationClip>();
+            foreach (AnimationClip clip in Resources.LoadAll<AnimationClip>(ModelPath))
+            {
+                if (clip.name.StartsWith("__preview__")) continue;
+                string name = clip.name.Substring(clip.name.LastIndexOf('_') + 1);
+                if (!clips.ContainsKey(name)) clips[name] = clip;
+            }
+            return clips;
+        }
+
+        // The bones in their bind pose (the FBX's default pose is whichever frame Blender exported last).
+        private static void BindPose(Transform model)
+        {
+            SkinnedMeshRenderer skin = null;
+            foreach (SkinnedMeshRenderer candidate in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (candidate.sharedMesh != null && (skin == null || candidate.bones.Length > skin.bones.Length)) skin = candidate;
+            if (skin == null) return;
+            Transform[] bones = skin.bones;
+            Matrix4x4[] binds = skin.sharedMesh.bindposes;
+            var order = new List<int>();
+            for (int i = 0; i < bones.Length && i < binds.Length; i++) if (bones[i] != null) order.Add(i);
+            order.Sort((a, b) => Depth(bones[a]).CompareTo(Depth(bones[b])));
+            foreach (int i in order)
+            {
+                Matrix4x4 world = skin.transform.localToWorldMatrix * binds[i].inverse;
+                bones[i].SetPositionAndRotation(world.GetColumn(3), world.rotation);
+            }
+        }
     }
 }
