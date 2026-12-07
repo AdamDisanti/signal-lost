@@ -200,11 +200,12 @@ namespace SignalLost.Inventory
                 Cost = new[] { (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 1) }, DisruptsCamouflage = true
             },
 
-            // ---------- Every shop (12-06) ----------
-            // The propeller hat: cheap and on the shelf from the start. The description never says it flies (Adam).
+            // ---------- The propeller hat (12-06) ----------
+            // Cheap, in the desert's shop (moved there from every shop, Adam's second playtest); Eugene points it out the
+            // first time that shop opens. The description never says it flies (Adam).
             new Upgrade
             {
-                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.Tutorial, AnyShop = true,
+                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.DesertDunes,
                 Description = "A propeller hat...?",
                 Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
             },

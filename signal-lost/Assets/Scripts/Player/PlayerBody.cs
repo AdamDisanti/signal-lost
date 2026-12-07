@@ -655,8 +655,8 @@ namespace SignalLost.Player
             foreach (Renderer renderer in renderers)
             {
                 if (renderer == null) continue;
-                // The propeller shows above the first-person view, as before (and casts its shadow).
-                bool spinning = propeller != null && renderer.transform.IsChildOf(propeller);
+                // The propeller, like the rest of the hat, only casts its shadow in first person (Adam, 12-06: it showed
+                // when you looked up at the sky).
                 // The arms' shadow copy casts their shadow in first person, and is off in third person.
                 if (renderer == shadowArms)
                 {
@@ -667,7 +667,7 @@ namespace SignalLost.Player
                 // The arms are the first-person view, and what holds things: they always show. In first person they sit
                 // at the camera, so their shadow comes from the copy on the body instead.
                 bool arm = renderer == armsRenderer;
-                renderer.shadowCastingMode = ThirdPerson || spinning ? ShadowCastingMode.On :
+                renderer.shadowCastingMode = ThirdPerson ? ShadowCastingMode.On :
                     arm ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly;
             }
         }

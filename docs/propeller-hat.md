@@ -2,6 +2,8 @@
 
 Lawson's request (12-06): a propeller hat item. When it isn't on cooldown, the player flies up into the air and moves around, with control over height and direction. Flight lasts a set time, then the player glides back to the ground and the hat goes on cooldown. The hat shows while in use, and its propeller spins. Since 12-06 it is sold by Eugene (see [Buying it](#buying-it)); before that every player had it for testing.
 
+Adam's playtest round 2 (12-06): the hat is sold only in the desert, and Eugene points it out the first time that shop opens; a jump to the final boss comes with it; 8 s of flight and a 60 s cooldown; the propeller is no longer seen when looking up in first person.
+
 Lawson's second pass (12-06): the hat replaces the player's own hat on their model, in the world and in the menu, so the two never stack; less vertical control; a hard height limit the hat can reach; 10 s of flight and a 40 s cooldown; and a pixel-art icon drawn from the model.
 
 Lawson's third pass (12-06): a chin strap that holds the hat on, the whole player body in the world, and Blender animations of the player hanging limp and being dragged about by the hat, which the shadow shows. That part is in [player body](player-body.md).
@@ -24,9 +26,9 @@ Climbing and sinking use the Jump and Crouch keys, so they follow any rebinding.
 ## How it works
 
 1. **Ready.** Press H while walking normally. You can't take off while stunned, during a knuckle lunge, in cheat flight, in a menu or while driving.
-2. **Flying** (`flightSeconds`, 10 s). The hat lifts you about 2 m (`liftOffSpeed`), then you steer, climb and sink. Climbing and sinking are slow (`climbSpeed` 2.5 m/s) and lazy (`verticalAcceleration` 4 m/s², about 0.6 s to reach full speed). **Height limit:** a flight can't go higher than `maxHeight` (12 m) above the point it took off from. That takes about 5 s of climbing. The climb eases off over the last 1.5 m, and the player is held under the limit whatever happens. Walls and ceilings still block you.
+2. **Flying** (`flightSeconds`, 8 s; 10 s before playtest round 2). The hat lifts you about 2 m (`liftOffSpeed`), then you steer, climb and sink. Climbing and sinking are slow (`climbSpeed` 2.5 m/s) and lazy (`verticalAcceleration` 4 m/s², about 0.6 s to reach full speed). **Height limit:** a flight can't go higher than `maxHeight` (12 m) above the point it took off from. That takes about 5 s of climbing. The climb eases off over the last 1.5 m, and the player is held under the limit whatever happens. Walls and ceilings still block you.
 3. **Gliding.** When the flight time runs out (or you press H again), the propeller slows and you sink at a steady `glideFallSpeed` (2.2 m/s). You can still steer at `glideSpeed` (5 m/s). Speed never builds up, so the landing is always soft. The game has no fall damage anyway, but the glide would keep it safe if fall damage is added.
-4. **Cooldown** (`cooldownSeconds`, 40 s), counted from the moment you land.
+4. **Cooldown** (`cooldownSeconds`, 60 s; 40 s before playtest round 2), counted from the moment you land.
 
 Other things that end a flight:
 
@@ -36,7 +38,7 @@ Other things that end a flight:
 ## What you see
 
 - **The model.** A six-panel beanie cap in red, green, blue and yellow, with white seams, a blue brim, three beads on a stalk and a blue two-blade propeller. It follows the reference picture. A dark chin strap runs from the band round under the chin, with a little brass buckle on the wearer's left. It's modelled in Blender by [`tools/blender/propeller_hat.py`](../tools/blender/propeller_hat.py) and exported to `Assets/Resources/SignalLost/PropellerHat.fbx`. The `.blend` file and a preview are in `art/propeller-hat/`. The model has two parts, `Cap` and `Propeller`, and the propeller's origin is at its hub.
-- **On the player, in the world.** The hat sits on the head of the player's [body](player-body.md) whenever it is owned, strapped on in place of the work cap or bush hat. In first person the body and the cap only cast shadows, so the hat never covers the view: you see its **shadow**, and the propeller when you look up. In flight the propeller spins at 9 turns a second, and at 2.5 while gliding. The shadow shows the body hanging limp under the hat and being dragged along.
+- **On the player, in the world.** The hat sits on the head of the player's [body](player-body.md) whenever it is owned, strapped on in place of the work cap or bush hat. In first person the body and the cap only cast shadows, so the hat never covers the view: you see its **shadow** only. The propeller only casts a shadow too, so it isn't seen when you look up (playtest round 2). In flight the propeller spins at 9 turns a second, and at 2.5 while gliding. The shadow shows the body hanging limp under the hat and being dragged along.
 - **Third person in flight.** When the hat lifts off, the view eases out (0.45 s) to 3.6 m behind and 0.5 m above the eyes. There you see the whole body dangling from the hat and being dragged along. The view still turns with the mouse, and the movement keys still steer relative to it. The camera pulls in when a wall is behind it. On landing, it eases back into the eyes. The tools held in view are hidden while the view is out, and the body's arms go back to hanging limp.
 - **On the mechanic figure.** The pockets menu's Gear figure and the body seen in the voyage cutscene wear the propeller hat whenever the player owns it. It **replaces** the mechanic's own hat: `MechanicModel.WearPropellerHat` hides the cap, peak and badge (or the bush hat, its band and the goggles) and puts the propeller hat in their place, so the two never stack. In the menu its propeller turns slowly.
 - **HUD.** A small panel above the left end of the status bar, shown once the hat is owned. Its icon is a pixel-art drawing of the modelled hat (`Resources/SignalLost/PropellerHatIcon.png`, 48 px frames). `tools/blender/propeller_hat.py` renders it from the Blender model in four frames, the propeller a quarter of a half turn apart, and the HUD steps through them as the real propeller spins. The bar shows the flight time left (orange near the end), then the recharge filling up. The text line says "Ready to fly", "Flying 4.2s (Space up, C down)", "Out of puff: gliding down" or "Recharging 12.3s".
@@ -52,15 +54,16 @@ Other things that end a flight:
 
 ## Buying it
 
-Adam's request (12-06): Eugene sells the hat from the start of the game, cheaply. The shop never mentions flying, and once bought it replaces the orange cap for the rest of the game, cutscenes included.
+Adam's request (12-06): Eugene sells the hat cheaply. At first every shop stocked it; since playtest round 2 only the desert's does. The shop never mentions flying, and once bought it replaces the orange cap for the rest of the game, cutscenes included.
 
-- **The upgrade:** `propeller_hat`, "Propeller Hat", in the Suit tab, for 5 scrap metal. Its description is just "A propeller hat...?". It is flagged `Upgrade.AnyShop`, so every island's shop stocks it until it's bought, not just the Tutorial's. Its icon is the first frame of the HUD's pixel-art hat (`ItemCatalog.Icon` falls back to it).
+- **The upgrade:** `propeller_hat`, "Propeller Hat", in the Suit tab, for 5 scrap metal. Its description is just "A propeller hat...?". Its region is `UpgradeRegion.DesertDunes`, so only the desert's shop stocks it, until it's bought. (`Upgrade.AnyShop` still exists but nothing uses it now.)
+- **Eugene's pitch:** the first time the desert's shop opens in a run, if the hat isn't owned, `MerchantMenuUi.OfferPropellerHat` opens the Suit tab with the hat selected and shows Eugene's line under the list: Eugene: "A propeller hat...?". It happens once per run: `CampSave.HatOffered` is saved, and New Game clears it. Its icon is the first frame of the HUD's pixel-art hat (`ItemCatalog.Icon` falls back to it).
 - **Ownership:** `PropellerHat.Owned` is true if any of these is true:
   - the pockets hold an upgrade with `Upgrade.PropellerHat` (`PlayerUpgrades.Apply`);
   - the purchase is saved: the pockets don't carry between scenes yet, so a purchase from the shop is kept in the camp save (`CampSave.HasPropellerHat`), which New Game clears;
   - `PropellerHat.OwnedForTesting` is set. It is now `false`.
-- **Who wears it:** the player's body, the pockets-menu figure, the voyage figure, the drone-cam and boss-combo stand-ins (`PropellerHat.PlayerOwns`) and the ending's cockpit pilot. The opening and the Tutorial drag-out come before the shop, so they keep the cap.
-- **Dev menu:** a jump to any island after the Tutorial buys every Tutorial upgrade, hat included, without touching the save. The Wasteland's playtest loadout buys everything.
+- **Who wears it:** the player's body, the pockets-menu figure, the voyage figure, the drone-cam and boss-combo stand-ins (`PropellerHat.PlayerOwns`) and the ending's cockpit pilot. The opening, the Tutorial drag-out and anything before the desert come before the shop, so they keep the cap.
+- **Dev menu:** a jump buys the upgrades of the islands already passed, so a jump to the desert arrives without the hat (that shop sells it), and the Wasteland's playtest loadout buys everything, hat included. Neither touches the save.
 - **Possible follow-up:** tiers that change `flightSeconds` and `cooldownSeconds`. That needs new fields on `Upgrade`, applied in `PlayerUpgrades.Apply`.
 
 **Checked (12-06):** `tools/unity/HatShopSmoke.cs`, in batch Play mode in a copy of the project, passed all 23 checks:
@@ -73,6 +76,9 @@ Adam's request (12-06): Eugene sells the hat from the start of the game, cheaply
 - clearing the save takes it away.
 
 **Not checked:** the shop's on-screen row by eye, a dev-menu jump, and a hand play-through.
+
+**Checked (12-06, playtest round 2):** HatShopSmoke passed again (29 checks): only the desert's shop stocks it; the first desert open selects it and shows Eugene's line, saved as offered, and the second open doesn't; 8 s and 60 s; in first person every hat renderer, propeller included, is shadow-only. FinaleSmoke checks that a jump to the final boss has the hat.
+**Not checked:** Eugene's line on screen by eye, and the desert level played through by hand.
 
 ## Checked
 

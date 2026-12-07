@@ -36,9 +36,9 @@ namespace SignalLost.Player
 
         [Header("Timing")]
         [Tooltip("Seconds of powered flight before the hat runs out and the player glides down.")]
-        [SerializeField, Min(0.5f)] private float flightSeconds = 10f;
+        [SerializeField, Min(0.5f)] private float flightSeconds = 8f; // Adam, 12-06 (was 10)
         [Tooltip("Seconds to recharge, counted from landing after the glide.")]
-        [SerializeField, Min(0f)] private float cooldownSeconds = 40f;
+        [SerializeField, Min(0f)] private float cooldownSeconds = 60f; // Adam, 12-06 (was 40)
 
         [Header("Flight")]
         [Tooltip("Horizontal speed while flying (m/s). Sprint multiplies it by Sprint Scale.")]

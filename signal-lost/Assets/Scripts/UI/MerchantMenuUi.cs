@@ -50,6 +50,7 @@ namespace SignalLost.UI
         private int tab, openedFrame = -1;
         private bool showPurchased;
         private Upgrade selected;
+        private TextMeshProUGUI note;
         private float shownAt;
 
         /// <summary>The existing instance, or null. Use this in OnDisable/OnDestroy so nothing is created during unload.</summary>
@@ -97,7 +98,32 @@ namespace SignalLost.UI
             shownAt = Time.unscaledTime;
             openedFrame = Time.frameCount;
             ShowTab(0);
+            note.text = NoteText;
+            note.color = UiTheme.Muted;
+            OfferPropellerHat();
             UiMenus.Open(this, true);
+        }
+
+        private const string NoteText = "All sales final. Installation free. Claws optional.";
+
+        /// <summary>
+        /// The propeller hat (Adam, 12-06): the first time the desert's shop opens, Eugene points it out, in the same
+        /// words as its listing, and the shop opens on it, selected, one press from buying. Once per run (the save).
+        /// </summary>
+        private void OfferPropellerHat()
+        {
+            if (Region != UpgradeRegion.DesertDunes || SignalLost.Progression.CampSave.HatOffered || SignalLost.Progression.CampSave.HasPropellerHat) return;
+            Upgrade hat = UpgradeCatalog.All.FirstOrDefault(u => u.PropellerHat);
+            PlayerInventory inventory = PlayerInventory.Current;
+            if (hat == null || (inventory != null && inventory.Owns(hat.Id))) return;
+            SignalLost.Progression.CampSave.MarkHatOffered();
+            int suit = System.Array.FindIndex(Filters, f => f.slot == hat.Slot);
+            if (suit >= 0) ShowTab(suit);
+            selected = hat;
+            Refresh();
+            note.text = $"Eugene: \"{hat.Description}\"";
+            note.color = UiTheme.Accent;
+            SignalLost.Audio.Sfx.Play("ui_click", 0.6f);
         }
 
         public void Close()
@@ -270,9 +296,9 @@ namespace SignalLost.UI
             TextMeshProUGUI hint = UiTheme.Label("Hint", panel, 24f, UiTheme.Accent, TextAlignmentOptions.BottomRight, FontStyles.Bold);
             UiTheme.Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-UiTheme.PadLarge, UiTheme.PadLarge), new Vector2(900f, 34f));
             hint.text = $"[1]-[{Filters.Length}]  Filters     BUY, then CONFIRM     {KeyBindings.Hint("interact")} / [Esc]  Close";
-            TextMeshProUGUI note = UiTheme.Label("Note", panel, 22f, UiTheme.Muted, TextAlignmentOptions.BottomLeft, FontStyles.Italic);
+            note = UiTheme.Label("Note", panel, 22f, UiTheme.Muted, TextAlignmentOptions.BottomLeft, FontStyles.Italic);
             UiTheme.Place(note.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(UiTheme.PadLarge, UiTheme.PadLarge), new Vector2(600f, 34f));
-            note.text = "All sales final. Installation free. Claws optional.";
+            note.text = NoteText;
             root.SetActive(false);
         }
 

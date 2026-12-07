@@ -90,6 +90,8 @@ namespace SignalLost.Progression
             public List<int> stands = new List<int>();
             /// <summary>Bought from Eugene: worn in place of the cap for the rest of the run (12-06).</summary>
             public bool propellerHat;
+            /// <summary>Eugene has pointed the hat out in the desert's shop (once per run).</summary>
+            public bool hatOffered;
         }
 
         private static Data data;
@@ -160,7 +162,16 @@ namespace SignalLost.Progression
             Changed?.Invoke();
         }
 
-        /// <summary>New Game: forget every placed trophy, and the propeller hat.</summary>
+        public static bool HatOffered => Current.hatOffered;
+
+        public static void MarkHatOffered()
+        {
+            if (Current.hatOffered) return;
+            Current.hatOffered = true;
+            Write();
+        }
+
+        /// <summary>New Game: forget every placed trophy, the propeller hat and the once-per-run prompts.</summary>
         public static void Clear()
         {
             data = new Data();

@@ -96,7 +96,7 @@ public static class HatShopSmoke
     {
         foreach (bool _ in Wait(3)) yield return null;
         Upgrade hat = UpgradeCatalog.Find("propeller_hat");
-        Check(hat != null && hat.PropellerHat && hat.AnyShop && hat.Slot == UpgradeSlot.Suit, "The catalog has the Propeller Hat (Suit, every shop).");
+        Check(hat != null && hat.PropellerHat && hat.Region == UpgradeRegion.DesertDunes && hat.Slot == UpgradeSlot.Suit, "The catalog has the Propeller Hat (Suit, the desert's shop).");
         Check(hat.Description == "A propeller hat...?" && hat.Description.IndexOf("fl", StringComparison.OrdinalIgnoreCase) < 0,
             "Its description is just \"A propeller hat...?\" (no mention of flying).");
         Check(hat.Cost.Length == 1 && hat.Cost[0].Item1 == ScrapType.ScrapMetal && hat.Cost[0].Item2 == 5, "It costs 5 scrap metal.");
@@ -110,7 +110,24 @@ public static class HatShopSmoke
         Check(!HatShown(player), "The body wears the orange cap, not the hat.");
 
         foreach (UpgradeRegion region in Enum.GetValues(typeof(UpgradeRegion)))
-            Check(SuitListings(region).Contains(hat), $"The {region} shop stocks it.");
+            Check(SuitListings(region).Contains(hat) == (region == UpgradeRegion.DesertDunes),
+                region == UpgradeRegion.DesertDunes ? "The desert's shop stocks it." : $"The {region} shop doesn't.");
+
+        // The first time the desert's shop opens, Eugene points it out and the shop opens on it.
+        MerchantMenuUi shop = MerchantMenuUi.Instance;
+        shop.Region = UpgradeRegion.DesertDunes;
+        shop.Open(player.transform, player.transform);
+        foreach (bool _ in Wait(0.3)) yield return null;
+        var selected = typeof(MerchantMenuUi).GetField("selected", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop) as Upgrade;
+        var note = typeof(MerchantMenuUi).GetField("note", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop) as TMPro.TextMeshProUGUI;
+        Check(selected == hat && note != null && note.text.Contains("A propeller hat...?") && note.text.StartsWith("Eugene"),
+            $"First desert visit: the shop opens on the hat, selected, and Eugene says \"A propeller hat...?\" ({note?.text}).");
+        Check(CampSave.HatOffered, "...once per run (saved).");
+        shop.Close();
+        shop.Open(player.transform, player.transform);
+        selected = typeof(MerchantMenuUi).GetField("selected", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop) as Upgrade;
+        Check(selected == null && !note.text.Contains("propeller"), "Opened again: no pitch.");
+        shop.Close();
 
         var pockets = PlayerInventory.Current;
         pockets.AddScrap(ScrapType.ScrapMetal, 5);
@@ -120,7 +137,12 @@ public static class HatShopSmoke
         foreach (bool _ in Wait(0.5)) yield return null;
         Check(worn.Owned && PropellerHat.PlayerOwns, "The player owns the hat.");
         Check(HatShown(player), "The body wears the hat in place of the cap.");
-        Check(!SuitListings(UpgradeRegion.Tutorial).Contains(hat), "It's gone from the shop.");
+        Check(Mathf.Approximately(worn.FlightSeconds, 8f) && Mathf.Approximately(worn.CooldownSeconds, 60f), "8 s of flight, a 60 s cooldown (12-06).");
+        var hatField = typeof(PlayerBody).GetField("hatModel", BindingFlags.NonPublic | BindingFlags.Instance);
+        var hatModel = (Transform)hatField.GetValue(player.GetComponent<PlayerBody>());
+        Check(!PlayerBody.ThirdPerson && hatModel.GetComponentsInChildren<Renderer>().All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly),
+            "In first person the hat, propeller included, only casts its shadow (not seen looking up).");
+        Check(!SuitListings(UpgradeRegion.DesertDunes).Contains(hat), "It's gone from the shop.");
 
         // A later island: the pockets start empty there, but the hat stays.
         EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/Large Areas/Mudlands.unity", new LoadSceneParameters(LoadSceneMode.Single));
