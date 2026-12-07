@@ -134,3 +134,7 @@ Beating Cavendish earns an eleventh trophy, **Cavendish's White Flag** (`cavendi
 2. Add its angle to that level's array in `StandAngles` in `BaseCampBuilder.cs`. Later levels' slot numbers shift, so clear saves after.
 3. Set its `Level` in `Trophy.All`, and make `LevelOfStand` match its stand set.
 4. Rebuild the camps for that level and every level after it.
+
+## Placing any time (12-07)
+
+Since Adam's round-3 playtest, picking a trophy up is enough for the story to carry on. It goes on a stand whenever the player is back at camp; Cavendish reminds them the first time, and the boat won't sail while one is still in the pockets. See [Cavendish's radio](cavendish-radio.md).

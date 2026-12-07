@@ -475,7 +475,7 @@ namespace SignalLost.Mudlands
             if (bubble.AdvanceManual()) return true;
             string line = step switch
             {
-                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Read the handbook before the test. Trust me.",
+                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Five questions, no studying. How hard can it be?",
                 Step.Practical => "The haul road, past Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
                 Step.Kong => "Kart Kong's at the Banana Speedway, far north-west. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
@@ -572,13 +572,13 @@ namespace SignalLost.Mudlands
 
         private static bool Beaten(MudBossEncounter fight) => fight == null || fight.Current == MudBossEncounter.State.Defeated;
 
-        // The ship part is picked up and the trophy is on a stand (12-06; before, the key item only had to be picked up).
-        // A trophy that is neither lying there, carried nor placed was lost somehow: it doesn't hold the story up.
+        // The ship part and the trophy are picked up (round 3, 12-07: the trophy goes on a stand whenever the player is back
+        // at camp; the boat won't sail with one still in the pockets). A lost trophy doesn't hold the story up either.
         private bool LootTaken(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return fight == null || fight.Boss == null;
             bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || (!Carrying(found.Trophy) && !TrophyLying(fight));
+            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || !TrophyLying(fight);
             return part && trophy;
         }
 

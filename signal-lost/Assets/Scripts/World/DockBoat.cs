@@ -8,7 +8,8 @@ namespace SignalLost.World
     /// <summary>
     /// The boat moored at an <see cref="IslandDock"/>. It rocks gently on the water. At a departure dock, looking at it
     /// and pressing E starts the <see cref="IslandVoyage"/> to the next island, or says why it can't sail yet.
-    /// While a voyage is moving it, the voyage drives its transform and it stops rocking.
+    /// While a voyage is moving it, the voyage drives its transform and it stops rocking. It won't sail while a trophy is
+    /// still in the pockets (12-07): those go on the rack first.
     /// </summary>
     public sealed class DockBoat : MonoBehaviour, IInteractable
     {
@@ -79,6 +80,13 @@ namespace SignalLost.World
             if (!dock.IsOpen)
             {
                 MiniBossHud.Message(dock.LockedMessage, new Color(1f, 0.8f, 0.45f), 3f);
+                return true;
+            }
+            // Round 3 (12-07): trophies can wait in the pockets, but not past the island.
+            var unplaced = SignalLost.Progression.TrophyReminder.Unplaced(player.Gear != null ? player.Gear.Inventory : SignalLost.Inventory.PlayerInventory.Current);
+            if (unplaced.Count > 0 && !IslandDock.IgnoreRequirements)
+            {
+                MiniBossHud.Message($"Put {SignalLost.Progression.TrophyReminder.Names(unplaced)} on the trophy rack before you sail.", new Color(1f, 0.8f, 0.45f), 3.5f);
                 return true;
             }
             if (!dock.DestinationExists)

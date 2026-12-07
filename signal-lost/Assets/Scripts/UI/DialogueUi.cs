@@ -58,6 +58,13 @@ namespace SignalLost.UI
 
         /// <summary>The NPC (or other transform) the open popup belongs to.</summary>
         public Transform Owner { get; private set; }
+        /// <summary>The open popup is a radio call (<see cref="SignalLost.NPC.CavendishRadio"/>): it stays open at any distance.</summary>
+        public bool RadioCall => PopupOpen && radioCall;
+        private Transform radioOwner;
+        private bool radioCall;
+
+        /// <summary>The next popup <paramref name="owner"/> opens is a radio call (null: back to normal).</summary>
+        public void ExpectRadio(Transform owner) => radioOwner = owner;
         public bool PopupOpen => popupRoot != null && popupRoot.activeSelf;
         public string CurrentLine => PopupOpen ? lines[index] : "";
         public RectTransform BubbleLayer => bubbleLayer;
@@ -115,6 +122,7 @@ namespace SignalLost.UI
             CloseAll();
             if (dialogue == null || dialogue.Length == 0) return;
             Owner = owner;
+            radioCall = owner != null && owner == radioOwner;
             lines = dialogue;
             index = 0;
             completed = onCompleted;
@@ -125,7 +133,7 @@ namespace SignalLost.UI
             Color color = UiTheme.SpeakerColor(speaker);
             nameText.text = speaker;
             nameTagImage.color = color;
-            titleText.text = title ?? "";
+            titleText.text = (title ?? "") + (radioCall ? "  <size=70%><color=#9fdcff>(over the radio)</color></size>" : "");
             Vector2 tag = nameText.GetPreferredValues(speaker, 600f, 0f);
             nameTag.sizeDelta = new Vector2(tag.x + 48f, 58f);
 
@@ -158,6 +166,7 @@ namespace SignalLost.UI
             lines = null;
             completed = null;
             Owner = null;
+            radioCall = false;
             UiMenus.Close(this);
         }
 
@@ -179,7 +188,7 @@ namespace SignalLost.UI
             hintText.text = last ? $"<b>{KeyBindings.Hint("interact")}</b> / Click  -  {finishLabel}" : $"<b>{KeyBindings.Hint("interact")}</b> / Click  -  Next";
         }
 
-        private bool InRange() => Owner == null || player == null || Vector3.Distance(player.position, Owner.position) <= PopupRange;
+        private bool InRange() => radioCall || Owner == null || player == null || Vector3.Distance(player.position, Owner.position) <= PopupRange;
 
         private void Update()
         {

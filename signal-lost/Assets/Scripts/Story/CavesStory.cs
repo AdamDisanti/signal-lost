@@ -537,12 +537,15 @@ namespace SignalLost.Story
         private void UpdateLoot()
         {
             Job current = CurrentJob;
-            if (trophyPlaced && partRecovered)
+            // Round 3 (12-07): picking the trophy up is enough to carry on; it goes on the rack whenever the player is
+            // back at camp (the boat won't sail with a trophy still in the pockets).
+            if ((trophyPlaced || HasTrophy) && partRecovered)
             {
-                foreach (TrophyStand stand in rack) Signal(stand, false);
+                foreach (TrophyStand stand in rack) Signal(stand, HasTrophy && !trophyPlaced && stand.TrophyId == null);
                 SetStage(Stage.Report);
                 Signal(cavendish, true);
-                Quest(current.title, $"Take the {current.partName.ToLowerInvariant()} to Cavendish.");
+                Quest(current.title, $"Tell Cavendish you have the {current.partName.ToLowerInvariant()} ({CavendishRadio.Hint})."
+                    + (trophyPlaced ? "" : $"\nPut the {(Trophy.Find(current.trophyId)?.Name ?? "trophy").ToLowerInvariant()} on the rack at camp any time."));
                 return;
             }
             string name = Trophy.Find(current.trophyId)?.Name ?? "trophy";
@@ -569,7 +572,7 @@ namespace SignalLost.Story
                 else if (stage == Stage.Homecoming) UpdateHomecoming();
                 return;
             }
-            if (stage != Stage.Loot || CurrentJob == null || id != CurrentJob.trophyId) return;
+            if ((stage != Stage.Loot && stage != Stage.Report) || CurrentJob == null || id != CurrentJob.trophyId) return;
             trophyPlaced = true;
             UpdateLoot();
         }
