@@ -84,7 +84,7 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 
 ### The night before (Prologue)
 
-New Game plays the Prologue scene first. It then loads the Tutorial in black; a build without it goes straight to the Tutorial. The scene holds only the shared Player and GameSystems prefabs, a sun, and the director. The director builds space at runtime: stars, a planet, and the repaired ship with its clutter on and its thrusters lit. The ship sits still and the planet comes to meet it.
+New Game plays the Prologue scene first. It then loads the Tutorial in black; a build without it goes straight to the Tutorial. The scene holds only the shared Player and GameSystems prefabs, a sun, and the director. The director builds space at runtime: stars, the planet (the Blender world of our islands, `tools/blender/planet.py`, turned so Crash Meadow rolls round to face the ship as it nears), and the repaired ship with its clutter on and its thrusters lit. The ship sits still and the planet comes to meet it.
 
 1. **Outside, 8 s.** The GRS Rusty Wrench cruises with blue thrusters and space dust streaming past, the planet a speck ahead. "1 day ago..." types on, then "The GRS Rusty Wrench. One mechanic aboard. Autopilot engaged."
 2. **The cab camera, 15 s.** The dashcam's view of the mechanic at the controls, with corner brackets, REC, a clock and "AUTOPILOT: ON · PILOT: TECHNICALLY". They alternate burger bites (munching) with swigs from a green bottle (glug, hiccup), played on the rigged body (`CutsceneMechanic`, clips CabBite and CabSwig) from a wider dashcam up and to the right, so the cap stays clear of the face. The cockpit is a tip of bottles and fast food (the ship's clutter layer).
@@ -146,7 +146,7 @@ Hold Space skips it into the Tutorial.
    5. **The sky whale:** from the pilot's seat, the whale glides past the canopy. "Whoa! ...Hey there, big fella." / "Thanks for taking out the trash."
    6. **The clouds:** cloud banks rush past and white out the canopy. Out the top, it's black and full of stars.
    7. **Space:** "Space. Sweet, empty, capybara-free space." Then Cavendish's junk tumbles past: crates (one flying his white flag), barrels, plates, a pool float and a PROPERTY OF CAVENDISH sign. "...Mostly empty. Is that Cavendish's junk?!" / "He's been dumping it in orbit. Of course he has."
-   8. **The gravity turn:** she eases level as the sun rises over the planet's edge, with a flash as it crests. "...Now that's a sunrise."
+   8. **The gravity turn:** she eases level as the sun rises over the planet's edge (the same Blender planet, the Wasteland behind and below, the other islands ahead), with a flash as it crests. "...Now that's a sunrise."
    9. **The nav computer** plots a course to **the Lucky Comet**.
    10. **The warp:** "Warp drive charged." / "Hold on to your hat!" Blue and white streaks rush past, sparks crackle over the hull, the view widens, and it whites out.
    11. **Arrival:** out of the white, the Lucky Comet. "The Lucky Comet. Tonight, my luck changes."

@@ -129,8 +129,9 @@ namespace SignalLost.Story
             Vector3 ahead = ship != null ? ship.forward : Vector3.forward, up = ship != null ? ship.up : Vector3.up;
             Vector3 at = (ship != null ? ship.position : transform.position) + ahead * distance + up * distance * 0.06f;
             planet.position = at;
-            // It turns a little, so the coasts slide by.
-            planet.rotation = Quaternion.Euler(18f, Time.time * 0.6f, 0f);
+            // It turns a little, so the coasts slide by: Crash Meadow, where this ends, rolls round to face the ship.
+            Vector3 eye = ship != null ? ship.position : transform.position;
+            EndingProps.FaceIsland(planet, "Meadow", eye - at, Mathf.Lerp(55f, 0f, approach) + Mathf.Sin(Time.time * 0.05f) * 3f);
         }
 
         private void Update()

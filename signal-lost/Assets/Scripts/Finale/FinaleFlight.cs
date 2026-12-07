@@ -454,6 +454,8 @@ namespace SignalLost.Finale
             p.Own(BigStars(EndingProps.Stars(spaceAt, 7000f, 2200), 4f).gameObject);
             planet = EndingProps.Planet(planetAt, PlanetRadius, new Color(0.16f, 0.42f, 0.62f), new Color(0.55f, 0.47f, 0.3f));
             p.Own(planet.gameObject);
+            // Home, the Wasteland, below and behind; the other islands spread ahead toward the edge.
+            EndingProps.FaceIsland(planet, "Wasteland", (spaceAt - flightFront * 1200f) - planetAt, 0f, -flightFront);
             if (flyer != null) flyer.SetPositionAndRotation(spaceAt, Quaternion.LookRotation(flightFront) * Quaternion.Euler(-28f, 0f, 0f));
             if (flyerThrusters != null) { flyerThrusters.Main = 0.7f; flyerThrusters.Lift = 0f; }
             if (p.Drone != null && p.Drone.Camera != null)
