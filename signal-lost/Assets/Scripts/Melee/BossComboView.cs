@@ -133,6 +133,7 @@ namespace SignalLost.Melee
             body.SetParent(figureRoot, false);
             figure = MechanicModel.BuildFigure(body, Outfits.Paint, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, -10f), 1f, 1f,
                 Outfits.Mechanic(StageTheme.Current));
+            MechanicModel.WearPropellerHat(figure, SignalLost.Player.PropellerHat.PlayerOwns);
             if (fists != null && fists.KnuckleTier >= 1)
             {
                 MeleeGearModels.FitKnuckles(figure.HandR.Root, 1f, true);

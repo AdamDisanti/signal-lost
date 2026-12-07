@@ -25,7 +25,19 @@ namespace SignalLost.Inventory
         private static bool searched;
 
         public static GameObject Model(string id) => Find(id).model;
-        public static Sprite Icon(string id) => Find(id).icon;
+        public static Sprite Icon(string id) => Find(id).icon ?? (id == "propeller_hat" ? HatIcon() : null);
+
+        // The propeller hat has no generated icon: it uses the first frame of the HUD's pixel-art hat strip.
+        private static Sprite hatIcon;
+        private static Sprite HatIcon()
+        {
+            if (hatIcon != null) return hatIcon;
+            var strip = Resources.Load<Texture2D>("SignalLost/PropellerHatIcon");
+            if (strip == null || strip.height <= 0) return null;
+            hatIcon = Sprite.Create(strip, new Rect(0f, 0f, strip.height, strip.height), new Vector2(0.5f, 0.5f), 100f);
+            hatIcon.name = "Propeller Hat Icon";
+            return hatIcon;
+        }
 
         private static Entry Find(string id)
         {
@@ -41,6 +53,7 @@ namespace SignalLost.Inventory
         {
             loaded = null;
             searched = false;
+            hatIcon = null;
         }
     }
 }

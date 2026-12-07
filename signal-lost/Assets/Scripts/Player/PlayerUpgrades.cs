@@ -47,6 +47,7 @@ namespace SignalLost.Player
         private void OnPurchased(Upgrade upgrade)
         {
             if (!upgrade.OneOff) return;
+            if (upgrade.PropellerHat) SignalLost.Progression.CampSave.KeepPropellerHat();
             Apply();
             GameplayOverlay.Instance.ShowItemCard(upgrade.Name, upgrade.Description + "\nSee it on your gear in the pockets menu (Tab).",
                 UiTheme.Accent, "UPGRADE INSTALLED");

@@ -18,10 +18,10 @@ namespace SignalLost.Player
     /// like <see cref="PlayerDodge"/>, so no scene or prefab needs wiring.
     /// </para>
     /// <para>
-    /// <b>Purchasable later:</b> ownership is <see cref="Owned"/>. For testing the hat is owned from the start
-    /// (<see cref="OwnedForTesting"/>). To sell it, add an upgrade with <c>Upgrade.PropellerHat = true</c> to
-    /// <c>UpgradeCatalog</c> and set <see cref="OwnedForTesting"/> false; <see cref="PlayerUpgrades"/> already grants
-    /// the hat for any owned upgrade that has that flag.
+    /// <b>Bought from Eugene</b> (12-06): the <c>propeller_hat</c> upgrade, 5 scrap metal, in every shop until bought.
+    /// <see cref="PlayerUpgrades"/> grants the hat for any owned upgrade with <c>Upgrade.PropellerHat</c>, and the
+    /// purchase is kept in <see cref="SignalLost.Progression.CampSave"/> so the hat stays on in later islands and
+    /// cutscenes (<see cref="PlayerOwns"/>).
     /// </para>
     /// </summary>
     public sealed class PropellerHat : MonoBehaviour
@@ -29,10 +29,10 @@ namespace SignalLost.Player
         public enum Phase { Ready, Flying, Gliding, Cooldown }
 
         /// <summary>
-        /// TESTING (12-06): every player owns the hat until it is sold in the shop. Static so it can be switched off in
-        /// one place (or by a test) without touching the player prefab.
+        /// TESTING: set true (in code or by a test) to give every player the hat without buying it. Off since the hat
+        /// went on sale (12-06).
         /// </summary>
-        public static bool OwnedForTesting = true;
+        public static bool OwnedForTesting = false;
 
         [Header("Timing")]
         [Tooltip("Seconds of powered flight before the hat runs out and the player glides down.")]
@@ -90,7 +90,14 @@ namespace SignalLost.Player
         public bool Airborne => State == Phase.Flying || State == Phase.Gliding;
         /// <summary>True while the propeller still lifts (Jump climbs).</summary>
         public bool Powered => State == Phase.Flying;
-        public bool Owned => OwnedForTesting || grantedByUpgrade;
+        public bool Owned => OwnedForTesting || grantedByUpgrade || SignalLost.Progression.CampSave.HasPropellerHat;
+
+        /// <summary>
+        /// Whether the player has the hat right now (for cutscene figures and menus): bought on this run, or in the
+        /// current pockets.
+        /// </summary>
+        public static bool PlayerOwns =>
+            OwnedWith(SignalLost.Inventory.PlayerInventory.Current != null ? SignalLost.Inventory.PlayerInventory.Current.Upgrades : null);
         /// <summary>The spinning propeller (for the HUD's little icon): its current angle in degrees.</summary>
         public float PropellerAngle { get; private set; }
 
@@ -118,7 +125,7 @@ namespace SignalLost.Player
         /// </summary>
         public static bool OwnedWith(System.Collections.Generic.IEnumerable<string> upgrades)
         {
-            if (OwnedForTesting) return true;
+            if (OwnedForTesting || SignalLost.Progression.CampSave.HasPropellerHat) return true;
             if (upgrades == null) return false;
             foreach (string id in upgrades)
                 if (SignalLost.Inventory.UpgradeCatalog.Find(id) is SignalLost.Inventory.Upgrade upgrade && upgrade.PropellerHat) return true;

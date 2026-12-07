@@ -1,6 +1,6 @@
 # Propeller hat
 
-Lawson's request (12-06): a propeller hat item. When it isn't on cooldown, the player flies up into the air and moves around, with control over height and direction. Flight lasts a set time, then the player glides back to the ground and the hat goes on cooldown. The hat shows while in use, and its propeller spins. Every player has it for now so it can be tested. Later it will be an upgrade the player buys.
+Lawson's request (12-06): a propeller hat item. When it isn't on cooldown, the player flies up into the air and moves around, with control over height and direction. Flight lasts a set time, then the player glides back to the ground and the hat goes on cooldown. The hat shows while in use, and its propeller spins. Since 12-06 it is sold by Eugene (see [Buying it](#buying-it)); before that every player had it for testing.
 
 Lawson's second pass (12-06): the hat replaces the player's own hat on their model, in the world and in the menu, so the two never stack; less vertical control; a hard height limit the hat can reach; 10 s of flight and a 40 s cooldown; and a pixel-art icon drawn from the model.
 
@@ -50,21 +50,29 @@ Other things that end a flight:
 - `UI/GameHud.cs` draws the hat panel, in `UpdateHat`.
 - `Player/MechanicModel.cs` has `WearPropellerHat`, used by `UI/GearFigure.cs` (the pockets menu) and `World/IslandVoyage.cs` (the voyage body). `PropellerHat.OwnedWith(upgrades)` says whether those figures should wear it.
 
-## Making it an upgrade the player buys
+## Buying it
 
-Ownership is `PropellerHat.Owned`. It is true if either of these is true:
+Adam's request (12-06): Eugene sells the hat from the start of the game, cheaply. The shop never mentions flying, and once bought it replaces the orange cap for the rest of the game, cutscenes included.
 
-- `PropellerHat.OwnedForTesting` is set. It is a static flag and is currently `true`.
-- The player owns any upgrade with `Upgrade.PropellerHat = true`. `PlayerUpgrades.Apply` checks this after each purchase.
+- **The upgrade:** `propeller_hat`, "Propeller Hat", in the Suit tab, for 5 scrap metal. Its description is just "A propeller hat...?". It is flagged `Upgrade.AnyShop`, so every island's shop stocks it until it's bought, not just the Tutorial's. Its icon is the first frame of the HUD's pixel-art hat (`ItemCatalog.Icon` falls back to it).
+- **Ownership:** `PropellerHat.Owned` is true if any of these is true:
+  - the pockets hold an upgrade with `Upgrade.PropellerHat` (`PlayerUpgrades.Apply`);
+  - the purchase is saved: the pockets don't carry between scenes yet, so a purchase from the shop is kept in the camp save (`CampSave.HasPropellerHat`), which New Game clears;
+  - `PropellerHat.OwnedForTesting` is set. It is now `false`.
+- **Who wears it:** the player's body, the pockets-menu figure, the voyage figure, the drone-cam and boss-combo stand-ins (`PropellerHat.PlayerOwns`) and the ending's cockpit pilot. The opening and the Tutorial drag-out come before the shop, so they keep the cap.
+- **Dev menu:** a jump to any island after the Tutorial buys every Tutorial upgrade, hat included, without touching the save. The Wasteland's playtest loadout buys everything.
+- **Possible follow-up:** tiers that change `flightSeconds` and `cooldownSeconds`. That needs new fields on `Upgrade`, applied in `PlayerUpgrades.Apply`.
 
-To sell the hat:
+**Checked (12-06):** `tools/unity/HatShopSmoke.cs`, in batch Play mode in a copy of the project, passed all 23 checks:
+- the catalog entry, its cost and description, and the icon;
+- no hat and the cap on at the start;
+- the hat stocked in all four shops;
+- buying it takes the scrap, saves it, puts the hat on the body and takes it off the shelf;
+- in the Mudlands, loaded afterwards, the hat is still owned and worn, and that shop doesn't sell it;
+- a cutscene figure wears it;
+- clearing the save takes it away.
 
-1. Add a one-off upgrade to `UpgradeCatalog.Build` (`Scripts/Inventory/Upgrades.cs`). Give it a new Id (for example `propeller_hat`), a slot, a region, a cost and `PropellerHat = true`. See [upgrades](upgrades.md#adding-upgrades-desert-and-later).
-2. Set `PropellerHat.OwnedForTesting = false`.
-3. Nothing else is needed for the figures: the pockets menu and the voyage already wear the hat once an upgrade grants it.
-4. Optionally, add tiers that change `flightSeconds` and `cooldownSeconds`. That needs new fields on `Upgrade`, applied in `PlayerUpgrades.Apply`.
-
-Until step 2 is done, the HUD panel shows in every scene that has the shared player.
+**Not checked:** the shop's on-screen row by eye, a dev-menu jump, and a hand play-through.
 
 ## Checked
 

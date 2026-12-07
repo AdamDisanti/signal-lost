@@ -175,7 +175,8 @@ namespace SignalLost.UI
                 return inventory == null ? Enumerable.Empty<Upgrade>() : UpgradeCatalog.Installed(inventory.Upgrades).OrderBy(u => u.Slot);
             UpgradeSlot type = Filters[tab].slot;
             // Only the next tier of each upgrade: the first one not owned yet.
-            return UpgradeCatalog.All.Where(u => u.Slot == type && (u.Region == Region || !u.OneOff) &&
+            return UpgradeCatalog.All.Where(u => u.Slot == type && (u.Region == Region || !u.OneOff || u.AnyShop) &&
+                !(u.PropellerHat && SignalLost.Progression.CampSave.HasPropellerHat) &&
                 !(u.OneOff && inventory != null && (inventory.Owns(u.Id) || (u.Requires != null && !inventory.Owns(u.Requires)))) &&
                 (!stockedOnly || Stocked == null || Stocked(u)));
         }

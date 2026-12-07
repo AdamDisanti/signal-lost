@@ -88,6 +88,8 @@ namespace SignalLost.Progression
         {
             public List<string> trophies = new List<string>();
             public List<int> stands = new List<int>();
+            /// <summary>Bought from Eugene: worn in place of the cap for the rest of the run (12-06).</summary>
+            public bool propellerHat;
         }
 
         private static Data data;
@@ -143,7 +145,22 @@ namespace SignalLost.Progression
             Changed?.Invoke();
         }
 
-        /// <summary>New Game: forget every placed trophy.</summary>
+        /// <summary>
+        /// Whether the propeller hat has been bought on this run. The pockets don't carry between scenes yet, so the
+        /// hat's ownership is kept here, with the trophies; New Game clears it.
+        /// </summary>
+        public static bool HasPropellerHat => Current.propellerHat;
+
+        /// <summary>Remembers that the propeller hat was bought (from the shop's purchase).</summary>
+        public static void KeepPropellerHat()
+        {
+            if (Current.propellerHat) return;
+            Current.propellerHat = true;
+            Write();
+            Changed?.Invoke();
+        }
+
+        /// <summary>New Game: forget every placed trophy, and the propeller hat.</summary>
         public static void Clear()
         {
             data = new Data();

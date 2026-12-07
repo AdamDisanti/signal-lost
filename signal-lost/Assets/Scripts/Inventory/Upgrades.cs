@@ -36,9 +36,12 @@ namespace SignalLost.Inventory
         // Crystal Caves: the raised scanner reveals camouflaged enemies (Scanner.IScannerDisruptable).
         public bool DisruptsCamouflage;
 
-        // The propeller hat (docs/propeller-hat.md): owning this upgrade gives the player the hat. Nothing sells it yet;
-        // every player owns it for testing (Player.PropellerHat.OwnedForTesting).
+        // The propeller hat (docs/propeller-hat.md): owning this upgrade gives the player the hat, in place of the cap,
+        // for the rest of the run (Progression.CampSave remembers it between islands).
         public bool PropellerHat;
+
+        /// <summary>Stocked by every island's shop until bought, not just its own region's (the propeller hat, 12-06).</summary>
+        public bool AnyShop;
 
         // Supplies: what one use does.
         public int SoberUp;
@@ -197,6 +200,14 @@ namespace SignalLost.Inventory
                 Cost = new[] { (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 1) }, DisruptsCamouflage = true
             },
 
+            // ---------- Every shop (12-06) ----------
+            // The propeller hat: cheap and on the shelf from the start. The description never says it flies (Adam).
+            new Upgrade
+            {
+                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.Tutorial, AnyShop = true,
+                Description = "A propeller hat...?",
+                Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
+            },
             // ---------- Supplies ----------
             new Upgrade
             {
