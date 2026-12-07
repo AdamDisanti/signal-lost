@@ -3,8 +3,8 @@ using System;
 namespace SignalLost.Core
 {
     /// <summary>
-    /// TESTING TOOL (Lawson, 11-08): a cheat for testing, toggled with End (the "cheat" key binding). The other testing
-    /// tool is <see cref="SignalLost.Progression.StageSkip"/> (the arrow keys). While it is on:
+    /// TESTING TOOL (Lawson, 11-08): a cheat for testing, switched on and off in Settings &gt; Developer (12-06; it was the
+    /// End key until then, docs/dev-menu.md). The other testing tools are on the same page. While it is on:
     /// <list type="bullet">
     /// <item>every hit the player lands (laser bolts, the laser combo, slams, anything sourced from the player) does
     /// <see cref="Damage"/>, applied in <c>Health.TakeDamage</c>;</item>

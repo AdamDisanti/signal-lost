@@ -74,6 +74,21 @@ namespace SignalLost.Cutscenes
         public Cutscene Shot(Vector3 from, Vector3 at, float fieldOfView = 50f, bool glide = false, bool showPlayer = true) =>
             Shot(() => from, () => at, fieldOfView, glide, showPlayer);
 
+        /// <summary>
+        /// A camera inside something (a cockpit, a dashcam): locked where it's put, not lifted over the roof or pulled in
+        /// front of the walls the way an outdoor <see cref="Shot(Func{Vector3}, Func{Vector3}, float, bool, bool, float)"/> is.
+        /// </summary>
+        public Cutscene Inside(Func<Vector3> from, Func<Vector3> at, float fieldOfView = 60f, bool showPlayer = true) =>
+            Add(p =>
+            {
+                p.Camera(new DroneCam.Shot
+                {
+                    Position = from, Focus = at, FieldOfView = fieldOfView, Cut = true, Follow = 0f,
+                    ShowFigure = showPlayer, KeepAboveGround = false, Unscaled = false, Orbit = 0f,
+                });
+                return null;
+            });
+
         /// <summary>Circles <paramref name="focus"/> at a distance and height, <paramref name="degreesPerSecond"/> round.</summary>
         public Cutscene Orbit(Func<Vector3> focus, float distance, float height, float degreesPerSecond, float? startYaw = null, float fieldOfView = 50f, bool showPlayer = true) =>
             Add(p =>

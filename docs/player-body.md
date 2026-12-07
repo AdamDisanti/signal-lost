@@ -45,6 +45,10 @@ Every number below still needs play-testing.
 | HatDrag | 48 | yes | flying along: the body trails behind the hat, arms and legs streaming back |
 | HatGlide | 60 | yes | gliding down: arms drifting up, legs paddling |
 | HatLand | 21 | no | touching down after a glide |
+| CabIdle | 72 | yes | cutscene: sitting back in the cockpit, the right hand ready by the waist |
+| CabBite | 52 | no | cutscene: a bite of a burger, elbow bent, hand at the mouth (event `bite` at frame 14) |
+| CabSwig | 60 | no | cutscene: a swig from a bottle, fist at the mouth and head back (event `glug` at frame 14) |
+| Dragged | 48 | yes | cutscene: hauled by the wrists, arms overhead, head and legs limp and lagging |
 
 In flight, Unity also:
 
@@ -75,6 +79,7 @@ The old first-person hands (gloves built in code on the camera) are gone. The bo
   - The clips play through a small Playables mixer, so there's no Animator Controller asset. The clip choice is in `Choose`, the cross-fade in `Play`, and the facing and swing in `Steer`.
   - Tunable values are serialized fields: the fade time, the walk and run strides, and the swing strength and spring.
 - `Player/PropellerHat.cs` no longer builds a hat on the camera. It keeps the flight state and the propeller's spin (`PropellerAngle`), which the body and the HUD icon read.
+- `PlayerBody.BuildActor` builds the same dressed model, without the player, for cutscenes. `Cutscenes/CutsceneMechanic.cs` plays any clip on it, puts a burger, beer or scotch in the right hand (and aims the bottle's neck at the mouth during a swig), and can pin both hands to a moving point (Cavendish's mouth in the drag-out), laying the limp body out behind it. The opening cockpit, the ending cockpit and the Tutorial drag-out use it (12-06).
 - The pockets-menu figure and the voyage body are still built in code by `MechanicModel`. Swapping them for this model is a possible follow-up.
 
 ## Checked

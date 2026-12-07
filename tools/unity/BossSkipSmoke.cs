@@ -1,7 +1,7 @@
 // Copy-only smoke (never in the real project). Batch, without -nographics so it can take pictures:
 //   -executeMethod BossSkipSmoke.Start   (no -quit; it exits itself)
 // Plays DesertDunes.unity from the start and tries the 12-06 boss skips (Progression.BossSkip):
-// Page Down's skip to Pitchclaw from Act 1's welcome (Act 1, Act 2 and Cindermaw run through), then Page Up's skip to
+// The dev menu's skip to Pitchclaw (was Page Down) from Act 1's welcome (Act 1, Act 2 and Cindermaw run through), then the skip (was Page Up) to
 // Briarwing from there (Briarwing is beaten by then, so the desert reloads first). Each time it checks the boss is out
 // with its gauntlet cleared and the player near it, then renders the player's own camera looking at the boss and
 // checks the boss's skinned meshes match their bind poses and draw. Also checks the hat's propeller is shadow-only in

@@ -11,11 +11,11 @@ namespace SignalLost.UI
     /// Controls, Sound and Video settings, shared by the title screen and the pause menu (meeting notes 10-22).
     /// Controls (11-07): click a key, then press the new key or mouse button (Esc cancels); a key already in use swaps
     /// over. Bindings live in <see cref="KeyBindings"/>. The sound sliders and video options save through
-    /// <see cref="GameSettings"/>.
+    /// <see cref="GameSettings"/>. Developer (12-06): the testing tools' table of contents (<see cref="SignalLost.DevTools.DevMenuPage"/>).
     /// </summary>
     public sealed class SettingsPanel : MonoBehaviour
     {
-        public enum Page { Controls, Sound, Video }
+        public enum Page { Controls, Sound, Video, Developer }
 
         // Controls that can't be changed, listed after the rebindable ones.
         private static readonly (string action, string keys, string pad)[] FixedControls =
@@ -95,6 +95,10 @@ namespace SignalLost.UI
             qualityLabel = ButtonRow(video, 1, "Graphics quality", () => GameSettings.Quality = (GameSettings.Quality + 1) % QualitySettings.names.Length);
             SliderRow(video, 2, "Look sensitivity", GameSettings.LookSensitivity, v => GameSettings.LookSensitivity = v, 0.25f, 3f);
             Note(video, "Resolution, field of view and brightness are coming later.");
+
+            // Developer: the testing tools (the table of contents of the game, quest skips, god mode).
+            SignalLost.DevTools.DevMenuPage.Build((RectTransform)pages[Page.Developer].transform,
+                new Vector2(size.x - 2f * UiTheme.Pad, size.y - 2f * UiTheme.Pad - 72f));
             Show(Page.Controls);
         }
 

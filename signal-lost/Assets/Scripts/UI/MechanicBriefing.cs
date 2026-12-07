@@ -89,7 +89,7 @@ namespace SignalLost.UI
         private float readFor, shownAt;
         private float normalFixedStep = -1f;
         private Health guarded;
-        private DroneCam drone;
+        private BriefingCamera view;
 
         private void Awake()
         {
@@ -122,10 +122,11 @@ namespace SignalLost.UI
                 Hold();
                 ShowingChanged?.Invoke(true);
             }
-            // The big zoomed-out drone view behind the window (Adam, 12-06: the first-person camera bounced about
-            // depending on when the phase started, mid-jump or mid-combo).
-            if (drone == null) drone = DroneCam.ForPlayer();
-            if (drone != null) drone.Take(this, drone.WideShot(content.Focus, 22f, 13f));
+            // The big zoomed-out view behind the window, on a camera of its own (Adam, 12-06: the first-person camera
+            // bounced about depending on when the phase started, mid-jump or mid-combo, and the player's drone camera
+            // glitched badly when a boss combo ended the phase).
+            var life = FindFirstObjectByType<PlayerLife>();
+            view = BriefingCamera.Open(view, life != null ? life.transform : null, content.Focus);
         }
 
         // Slow the world, protect the player, free the cursor.
@@ -146,9 +147,9 @@ namespace SignalLost.UI
             if (normalFixedStep > 0f) Time.fixedDeltaTime = normalFixedStep;
             if (guarded != null) guarded.Unguard(this);
             guarded = null;
-            // Back to first person once the player's feet are on the ground.
-            if (drone != null) drone.ReleaseWhenGrounded(this);
-            drone = null;
+            // Back to the player's own camera, whatever it was doing.
+            if (view != null) view.Close();
+            view = null;
             UiMenus.Close(this);
         }
 

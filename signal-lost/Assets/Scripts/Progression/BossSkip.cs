@@ -8,8 +8,8 @@ namespace SignalLost.Progression
 {
     /// <summary>
     /// TESTING TOOL (Lawson, 12-06: "give me commands to skip directly to the scorpion and wyvern boss and bind it to
-    /// page up and page down"): Page Up ("cheat_briarwing") goes straight to Briarwing, Page Down ("cheat_pitchclaw")
-    /// straight to Pitchclaw. In the Desert Dunes, everything before the boss is done as if played
+    /// page up and page down"; since 12-06 the developer menu's Desert Dunes rows, with the other testing tools):
+    /// straight to Briarwing or straight to Pitchclaw. In the Desert Dunes, everything before the boss is done as if played
     /// (<see cref="DesertStory.BeginSkipToBoss"/>) and you're stood near it, its gauntlet cleared. From any other
     /// stage scene, or once that boss is already beaten, the desert loads fresh first (earlier islands count as finished,
     /// as with <see cref="StageSkip"/>) and the skip runs there.

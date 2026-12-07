@@ -38,6 +38,8 @@ namespace SignalLost.Story
         public State Current { get; private set; }
         public ChiefToad Toad => toad;
         public TrophyPickup Trophy { get; private set; }
+        /// <summary>The pond's middle: walking this close starts the fight (the developer menu's fast-forward walks there).</summary>
+        public Transform Pond => pondCentre;
         public event Action Started, Beaten;
 
         private PlayerLife player;

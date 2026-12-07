@@ -2183,7 +2183,7 @@ namespace SignalLost.Mudlands
             bike.localPosition = bikeOffset + turn * (lean * pitched + Vector3.up * (tyre + bikeLift + bob));
             frontEnd.localRotation = Quaternion.AngleAxis(steer, ForkAxis);
             frontSpin.localRotation = Quaternion.Euler(0f, frontRoll, 0f);
-            rearFan.localRotation = Quaternion.Euler(0f, rearRoll, 0f);
+            if (rearFan != null) rearFan.localRotation = Quaternion.Euler(0f, rearRoll, 0f); // gone if the landing gear was picked up during his fall
         }
 
         // A point on the bike, in his Visual's space (wherever the bike is).

@@ -1171,6 +1171,113 @@ Two lines above were written before the build settled. They are corrected here r
 - **Generated assets are not in the project yet.** The boss prefabs, materials, kit meshes, `DesertEnvironment.prefab` and `DesertDunes.unity` were built in a copy. To make them in the editor, run **Signal Lost > Desert Bosses > Build Briarwing, Cindermaw and Pitchclaw**, then **Install Desert Story**.
 - **Not checked:** Act 3 in the real scene (Pitchclaw's gauntlet, the leak skirmishes, the Storm Forge with the boss: no smoke covers Act 3), how either fight feels with a player, the gauntlet waves' difficulty, the Storm Forge's rods and the Briar Garden's hedges under a real fight, and frame rate with all the neon trails and lights. These need a hand play-through.
 
+## Developer menu (12-06)
+
+Adam asked for a developer menu in Settings that the professor can use during playtests: a table of contents with each level, jumps to the very start of a level (arriving on the boat, with its cutscenes), the loadout and quest items a playthrough would have given, and a way to fast-forward a quest with its map changes. Details are in [developer menu](dev-menu.md).
+
+Adam's answers before starting:
+
+- **Loadout on a jump:** "shop-complete". Every upgrade from the islands already passed is given at its top tier, with their key items, two of each supply and a little scrap. The island you land on adds nothing. The Wasteland keeps its own full loadout.
+- **Quest skips:** start at any quest; there is also a "Complete current quest" button.
+- **Visibility:** always shown, as a labelled Developer tab, on the title screen and in the pause menu.
+- **Cheats:** the existing ones go in the menu and come off the keyboard (End, the arrows, `]`), so players can't use them by accident.
+
+My calls (to confirm):
+
+- **Where a quest starts:** with its quest-giver ready to hand it over, so the briefing still plays. The previous quest's report pay comes with it, as in play. The Wasteland's "quests" are the final fight's phases and shields.
+- **Jumping back** to an earlier island forgets the later islands' progress, including their trophies on the camp stands (the camp save), so the state matches a real playthrough. The old arrow skip kept it.
+- **Fast-forwarding plays the quests** through the game's own code, rather than setting flags. A boss is brought down for real, so its defeat, drops and map changes run as usual. It runs at 2.5x speed behind a black screen and took 6-36 s per island in testing.
+- **The tutorial's first upgrade,** when skipped, is Padded Overalls I, paid with the scrap the cousins would have dropped.
+- **The caves' Crystal Disruptor,** when the Axolotl is skipped, is bought for you (the chamber needs it).
+- **Next / Previous island** go to the island's start by boat (with the loadout). The old arrow skip landed you without the voyage or the loadout.
+- **Sailing normally still loses the pockets.** Only the jumps fill them in; carrying them over is the save system's job.
+- **Crash Meadow's "Set Sail"** has no stage after it, so completing it boards the boat to the caves instead.
+
+## Ending, ship and opening (12-06)
+
+### Ending rework (12-06)
+
+Adam's ending fixes, built on the trophy pop-up branch. The scenes are described in [cutscenes](cutscenes.md#the-ending), and the new stand in [trophy stands](trophy-stands.md#the-finales-stand-12-06).
+
+- **Execute:** Cavendish dodges the beam and escapes on the raft. The mechanic shoots after him until the laser overheats, and the whale eats him anyway, reusing the spare branch's whale. The spare branch is unchanged, except that he hands over his flag.
+- **Away from the mech:** after "I yield", the mechanic marches Cavendish down toward the dock. The talk and the choice happen on open ground 13-28 m inland of the dock and at least 30 m from the wreck, chosen at runtime.
+- **The timelapse:** 18 s for three days and nights, in six shifts. The crew walk between jobs round the hull instead of flying in straight lines. The jobs are the ship, the mech heap and the camp.
+  - The mech's scattered parts are hauled into a heap beside the ship, and the heap shrinks every night.
+  - Every piece of wreckage on the island is gone by the end.
+  - The ship is repaired one part a day (wings and fin, then the dressing, then the hull) by swapping the burnt model's parts for the clean model's. The new repaired ship from Blender must keep the FBX part names `Hull Shell`, `Wings And Fin` and `Dressing` for this to keep working.
+- **The camp:** the crabs reuse the desert camp prefab, put where the ruined camp's fire pit was (the ruined camp is hidden). It shows every saved trophy and one new, empty stand.
+- **My calls (to confirm):**
+  - **The Cavendish trophy is his white flag.** It is also what he leaves behind in both branches. Eugene hands it over after the timelapse.
+  - **The flag gates the goodbyes.** Eugene's thanks only open once the flag is on its stand. That shows the new stand off and keeps the player from skipping it.
+  - **The finale stand is added at runtime** (slot 10, 100° and 7 m from the fire), not built into a scene, because the Wasteland camp only exists in the ending.
+- **Not changed here:** the repaired ship is still the existing clean model, and the take-off is still the old flight. Both are separate pieces of work.
+- **Checked** (Unity 6000.6.2f1, batch Play mode in a copy of the project): `tools/unity/EndingSmoke.cs` passes both branches, with no errors. It checks the parley at 103 m from the mech, 91-92 wreck pieces cleared and 11 stands, then the stills. `FinaleTrophyBuilder` was run in that copy, and its prefab and materials are committed.
+- **Not checked:** a hand play-through (timing, feel, how the timelapse reads at speed), and the dev menu's Wasteland "The ending" quest step against the new flag step (that is on another branch).
+
+### Repaired ship and thrusters (12-06)
+
+Adam asked for a fully repaired ship from Blender for the opening and the ending, with one ship, a full cockpit and a removable clutter layer. He also asked for blue sparking thrusters like the mining laser in place of the fire contrail. Details are in [repaired ship](repaired-ship.md).
+
+- **Same hull stations as the wreck.** The repaired ship lines up with the burnt one, so the timelapse swaps them part by part.
+- **Loaded at runtime from Resources**, like the sky whale. The shared wreck prefab and the scenes aren't rebuilt.
+- **My calls (to confirm):**
+  - **She stands level when the hull goes on.** The whole Hull, colliders included, turns upright on new landing legs instead of keeping the crash's nose-down roll.
+  - **No clutter after the rebuild.** The crabs cleaned it out.
+  - **The ending's "one for the road" is filmed from the dashcam**, a callback to the opening.
+  - **"Like the mining laser" read as the laser's charge-coil cyan**, with coils glowing in the engine throats and arcs crackling round the plumes.
+  - **Lift-off uses four belly ports**, so she can rise straight up before the mains take over.
+- **Checked:** `ShipSmoke` and `EndingSmoke` (both branches) in batch Play mode, in a copy of the project. **Not checked:** a hand play-through, and frame rate.
+
+### The take-off (12-06)
+
+Adam asked for a take-off "like Subnautica's ending", and chose a close adaptation. The beats are in [cutscenes](cutscenes.md#the-ending), and the code is in `Finale/FinaleFlight.cs`, which replaces the old take-off, cruise and space fade.
+
+- **Kept from Subnautica's launch:** the countdown, lift-off, the climb past a giant creature, punching through the clouds into black, a sunrise over the planet's curve, the warp, the white-out, and a joke bill after it.
+- **Our own:** the crabs waving her off, the flight over their camp, the sky whale (the one that ate Cavendish), Cavendish's junk in orbit, arrival at the Lucky Comet, and the casino's bar tab in place of a bill.
+- **My calls (to confirm):**
+  - **The bill is a bar tab.** It lists his scotch, karaoke damages, and Cavendish's tab, which he co-signed.
+  - **The Lucky Comet arrival stays** after the white-out, before the tab and credits.
+  - **The planet** is a big code-built sphere with flat continents. They were round lumps, which stood up like hills seen from orbit.
+- **Checked:** `EndingSmoke`, spare and execute, in batch Play mode in a copy of the project, with every beat and a still of each. **Not checked:** a hand play-through, timing and feel, and sound balance.
+
+### The Prologue and the fall (12-06)
+
+Adam asked for a new opening: the ship outside with "1 day ago..." (8 s), a 15 s dashcam of the mechanic eating burgers and drinking among bottles and old fast food, first person in the cockpit (the instruments, more bottles, a big scotch chugged, the planet getting closer, drunk vision, blackout), then the crash as the ship breaks apart and heats up, then the existing drag-out. He chose a new Prologue scene, with the Tutorial opening on the burning fall and impact. The beats are in [cutscenes](cutscenes.md#the-night-before-prologue).
+
+- **New Game loads the Prologue,** which loads the Tutorial. Its scene is in the build list straight after the title screen (`Editor/PrologueBuilder.cs`, `CoreSceneSetup.SetBuildScenes`).
+- **My calls (to confirm):**
+  - **The lines,** the cab camera's frame, and the ship's dry voice.
+  - **The planet is the island's,** blue and green. It comes to the ship rather than the ship flying to it.
+  - **The fall comes in along the trench's line,** from over the sea, and the wings go first, then the pods and legs.
+  - **The wreck isn't rebuilt.** The falling ship is a runtime copy of the repaired one, and the wreck and its fires are hidden until the impact.
+  - **The fog is off for the long-lens shot** of the fall, and only for that shot.
+- **On merging with the dev menu:** its first entry (`DevJump.IslandScene(0)`, the tutorial island) should start from the Prologue, or say it skips it.
+- **Checked:** `PrologueSmoke` (played through, and skipped) and `TutorialStorySmoke`, in batch Play mode in a copy of the project. **Not checked:** a hand play-through, timing and feel, sound balance, and the main menu's New Game button by hand.
+
+### Playtest fixes (12-06 night)
+
+Adam's playtest feedback on the combined build. Branch `feature/playtest-fixes`, one commit per item. The plan is in the project memory, and the details are in the linked docs.
+
+- **The repaired ship's wings are solid.** Every repaired part gets mesh colliders, swapped part by part with the burnt ones in the timelapse ([repaired ship](repaired-ship.md)).
+- **Eating and drinking are animated on the rigged body.** The new clips CabIdle, CabBite and CabSwig ([player body](player-body.md#animations)) are played by `CutsceneMechanic` in the opening and ending cockpit. The bottle's neck is aimed at the mouth, and the dashcam (`ShipModels.CabCamera`) sits wider, higher and to the right of the seat.
+- **The drag-out uses a limp rigged body.** The clip Dragged has the wrists overhead. Both hands are pinned to Cavendish's mouth, and the body lies out behind him, so there's no gap.
+- **My calls (to confirm):** the player's own body is hidden in those shots, and the cutscene body copies the current outfit. In the drag-out the body is dragged by the wrists, not the shoulders.
+- **Checked** (batch Play mode in a copy of the project): `PrologueSmoke`, `TutorialStorySmoke` (with stills) and `EndingSmoke` pass, with no script errors. Stills of the dashcam swig, the ending cockpit, the haul-out and the drag were reviewed. **Not checked:** a hand play-through, the motion between stills, and the editor's Game view.
+- **The propeller hat is sold by Eugene** (Adam, 12-06): 5 scrap metal, in the Suit tab of every shop until bought. The description is "A propeller hat...?". The purchase is saved, so the hat replaces the cap for the rest of the run, cutscenes included. Nobody gets it free any more. Dev-menu jumps past the Tutorial include it. Details are in [propeller hat](propeller-hat.md#buying-it).
+- **The planet is our islands, stylised** (Adam, 12-06): `tools/blender/planet.py` builds a low-poly ocean world with the five islands, islets, beaches, shallows, ice caps and a drifting cloud layer, in place of the sphere with flat discs. `EndingProps.Planet` loads it, and the old sphere is kept as a fallback. **My calls:** the planet has a soft glow of its own, so the opening, which sees its night side, still shows the islands. The atmosphere is a limb-only rim. The opening turns Crash Meadow toward the ship, and the ending puts the Wasteland behind and below. **Checked:** `PrologueSmoke` and `EndingSmoke` pass, and the planet stills were reviewed. **Not checked:** how it looks in motion, and the editor's Game view.
+- **Every fire is voxel fire** (Adam, 12-06; all fire and explosions, lava excepted): small glowing cubes in high quantity, white-hot to red, like the voxel smoke. That covers `FireEffect` and its prefabs, fireballs and explosions, the Meadow's campfire and electrical fires, the Jug Possum's jug, and the falling ship's re-entry, which was a glowing sphere. **My calls:** the cubes glow on their own (a new Voxel Fire shader), so they read in the dark, and fire smoke now starts above the flame tips so its blocks don't hide the fire. Details and checks are in [fire effect](fire-effect.md#how-it-is-built).
+
+### Playtest round 2 (12-06 late)
+
+More of Adam's playtest feedback, on the same branch, one commit per item.
+
+- **The last stand's wipe is a circle.** It is now a 32 m red circle round the mech, about half the island, in place of the 18 m strip. The fights are mostly melee, so the player has to run a long way out. Details are in [final boss](final-boss.md#playtest-round-2-12-06-late).
+- **The propeller hat is sold in the desert only.** The first time that shop opens, Eugene points it out: "A propeller hat...?". A jump to the final boss arrives with it. It flies for 8 s and then has a 60 s cooldown. In first person the propeller is no longer seen when looking up ([propeller hat](propeller-hat.md#buying-it)).
+- **The instruction windows have a camera of their own.** The wide slow-motion view behind them is now a separate `BriefingCamera`, not the player's drone camera. Before, a boss combo that ended a phase could leave that camera glitching.
+- **The boss-combo hint boxes show only until the first combo.** The "BOSS COMBO READY" and "SELECTED" boxes stop once the player has started a boss combo in the run (`CampSave.ComboUsed`) ([melee & rage](melee-rage.md)).
+- **The bar tab waits for a key.** The receipt at the end stays up until the player presses any key, with a faint "Press any key" under it, then the credits ([cutscenes](cutscenes.md)).
+- **My calls (to confirm):** the circle is centred on the mech where it stands at the warning, not following it. "Per run" means until New Game, like the trophies. The briefing camera sits 22 m back and 13 m up, behind the player and looking toward what the window is about.
+- **Checked** (batch Play mode in a copy of the project, the real camp save backed up and restored): `FinaleSmoke`, `HatShopSmoke` and `EndingSmoke` pass. FinaleSmoke's ending checks were out of date (the flag trophy step and the longer flight) and were brought up to date. **Not checked:** the combo hint boxes in a smoke test, a hand play-through, and how the circle and the briefing camera feel in play.
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
 
 Lawson's notes on the two reworked fights:

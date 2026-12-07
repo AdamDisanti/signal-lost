@@ -132,11 +132,12 @@ namespace SignalLost.UI
 
         // ---------- Actions ----------
 
-        // A new game starts with an empty camp: placed trophies are the only thing saved so far.
+        // A new game starts with an empty camp: placed trophies are the only thing saved so far. It opens on the
+        // Prologue (the night before the crash), which loads the Tutorial; straight to the Tutorial if a build lacks it.
         private void NewGame()
         {
             SignalLost.Progression.CampSave.Clear();
-            SceneManager.LoadScene(SceneNames.FirstLevel);
+            SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(SceneNames.Prologue) ? SceneNames.Prologue : SceneNames.FirstLevel);
         }
 
         private void OpenSettings()

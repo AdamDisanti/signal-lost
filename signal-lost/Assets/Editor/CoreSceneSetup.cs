@@ -145,10 +145,10 @@ namespace SignalLost.Editor
             Debug.Log("MAIN_MENU_CREATED");
         }
 
-        /// <summary>Title screen first, then the playable scenes (New Game loads "Tutorial").</summary>
+        /// <summary>Title screen first, then the Prologue and the playable scenes (New Game loads the Prologue, then the Tutorial).</summary>
         public static void SetBuildScenes()
         {
-            var paths = new List<string> { MainMenuPath, "Assets/Scenes/Tutorial/Tutorial Demo.unity", SandboxPath, DesertPath, MudlandsBuilder.ScenePath, CrystalCavesBuilder.ScenePath, FinaleBuilder.ScenePath, "Assets/Scenes/Initial Test Scenes/Prototype.unity" };
+            var paths = new List<string> { MainMenuPath, PrologueBuilder.ScenePath, "Assets/Scenes/Tutorial/Tutorial Demo.unity", SandboxPath, DesertPath, MudlandsBuilder.ScenePath, CrystalCavesBuilder.ScenePath, FinaleBuilder.ScenePath, "Assets/Scenes/Initial Test Scenes/Prototype.unity" };
             EditorBuildSettings.scenes = paths.Where(p => AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null)
                 .Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         }

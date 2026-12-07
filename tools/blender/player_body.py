@@ -456,6 +456,54 @@ clip("HatLand", [
     (12, merge(STAND, {"Root@": (0, 0.012, 0), "Spine": (-4, 0, 0), "ArmL": (-8, 0, 26), "ArmR": (-8, 0, -26)})),
     (21, STAND)])
 
+# ---- Cutscenes (Adam 12-06 playtest: the code-built figure's stiff one-piece arm missed his mouth and hit his head).
+# Cutscene/CutsceneMechanic.cs plays these on a copy of this body, with the burger or bottle in the right glove. The
+# arm angles were solved in Blender so the glove lands on the mouth (the body's arms are short: 0.44 m to the wrist),
+# with a real elbow bend: the right shoulder is at (-0.28, 0, 1.03), the mouth about (-0.02, -0.37, 1.2).
+HOLD = merge(STAND, {"ArmR": (-15, 20, 5), "ForearmR": (-80, 0, 0)})            # the burger or bottle in front of the chest
+BITE = merge(STAND, {"ArmR": (-110, 20, -30), "ForearmR": (-10, 0, 0), "Head": (8, 0, 0), "Spine": (3, 0, 0)})
+SWIG = merge(STAND, {"ArmR": (-120, 10, -35), "ForearmR": (-10, 0, 0), "Head": (-12, 0, 0), "Spine": (-6, 0, 0)})
+
+# CabIdle: at the controls, a bit worse for wear: a slow drunken sway, the head lolling, the snack held ready.
+clip("CabIdle", cycle(72, 8, lambda p: merge(HOLD, {
+    "Spine": (2 + 1.5 * S(p), 0, 3 * S(p)), "Head": (-2 + 2 * S(p + 1), 3 * S(p * 0.5), -4 * S(p + 0.6)),
+    "Pelvis": (0, 0, -1.5 * S(p)), "ArmL": (-4 + 2 * S(p), 0, 14 + 2 * S(p + 1)), "ForearmL": (-10, 0, 0)})), loop=True)
+
+# CabBite: up to the mouth, a big bite (the head dips to meet it), three chews as the burger comes back down.
+clip("CabBite", [
+    (0, HOLD),
+    (10, merge(BITE, {"Head": (2, 0, 0)})),
+    (14, merge(BITE, {"Head": (12, 0, 0), "Spine": (5, 0, 0)})),                       # chomp
+    (19, merge(BITE, {"ArmR": (-96, 20, -26), "ForearmR": (-26, 0, 0), "Head": (-4, 0, 0)})),   # tear it off
+    (25, merge(HOLD, {"ArmR": (-50, 20, -14), "ForearmR": (-64, 0, 0), "Head": (5, 0, 2)})),
+    (31, merge(HOLD, {"Head": (-3, 0, -2)})), (37, merge(HOLD, {"Head": (5, 0, 2)})),
+    (43, merge(HOLD, {"Head": (-3, 0, -2)})), (52, HOLD)], events={"bite": 14})
+
+# CabSwig: the bottle up, its neck to his lips, the head tipped back for a long pull, a shudder, then down.
+clip("CabSwig", [
+    (0, HOLD),
+    (12, SWIG),
+    (20, merge(SWIG, {"Head": (-16, 0, 0), "Spine": (-8, 0, 0)})),
+    (34, merge(SWIG, {"Head": (-17, 0, 2), "Spine": (-9, 0, 0)})),
+    (40, merge(SWIG, {"Head": (-10, 0, -3)})),
+    (48, merge(HOLD, {"Head": (6, 0, 0), "Spine": (4, 0, 0)})),                         # the shudder
+    (52, merge(HOLD, {"Head": (-4, 0, 3)})), (60, HOLD)], events={"glug": 14})
+
+
+def dragged(p):
+    """Hauled along on his back by the wrists (Unity lays him down; this is in standing space): both arms straight up
+    over the head where Cavendish holds them, the body limp, the head lolling, the legs bumping and flopping a beat
+    behind like a rag doll's (the propeller hat's dangle, on the ground)."""
+    lag, f = p - math.pi / 2, 2 * p
+    return merge(LIMP, {
+        "ArmL": (-172, 0, 10 + 2 * S(p)), "ForearmL": (-4, 0, 0), "ArmR": (-172, 0, -10 + 2 * S(p + 1)), "ForearmR": (-4, 0, 0),
+        "HandL": (10, 0, 0), "HandR": (10, 0, 0),
+        "Spine": (-4 + 2 * S(f), 3 * S(p), 0), "Pelvis": (0, 4 * S(lag), 2 * S(f)),
+        "Head": (10 + 6 * S(lag), 4 * S(p + 0.5), 14 * S(p * 0.5 + 0.4)),
+        "LegL": (-8 + 6 * S(f), -6, 8 + 4 * S(lag)), "ShinL": (18 + 12 * S(f + 0.9), 0, 0), "FootL": (34, 0, 0),
+        "LegR": (-4 + 6 * S(f + 2.1), 8, -10 + 4 * S(lag + 1.4)), "ShinR": (24 + 12 * S(f + 3.0), 0, 0), "FootR": (36, 0, 0)})
+clip("Dragged", cycle(48, 4, dragged), loop=True)
+
 # ------------------------------------------------------------ build: armature + one skinned mesh per group
 arm_data = bpy.data.armatures.new(b.name + "Armature")
 arm = bpy.data.objects.new(b.name + "Rig", arm_data)
@@ -560,7 +608,7 @@ shots = []
 side_cam, front_cam, at = (2.6, -2.2, 1.3), (0.9, -3.2, 1.2), (0, 0, 0.85)
 for name, frame in (("Idle", 0), ("Walk", 0), ("Walk", 8), ("Run", 0), ("Run", 5), ("CrouchIdle", 0), ("CrouchWalk", 9),
                     ("Jump", 14), ("Fall", 6), ("Slide", 0), ("HatLiftoff", 4), ("HatLiftoff", 10), ("HatDangle", 0),
-                    ("HatDangle", 36), ("HatDrag", 0), ("HatDrag", 12), ("HatGlide", 15), ("HatLand", 4)):
+                    ("HatDangle", 36), ("HatDrag", 0), ("HatDrag", 12), ("HatGlide", 15), ("HatLand", 4), ("CabIdle", 0), ("CabBite", 14), ("CabSwig", 20), ("Dragged", 0)):
     view = (3.0, -0.4, 1.3) if name in ("HatDrag", "Run", "Walk", "Slide", "CrouchWalk") else side_cam
     shots.append(("%s_%d" % (name, frame), name, frame, view, at))
 shots.append(("Rest_front", None, 0, front_cam, (0, 0, 0.95)))

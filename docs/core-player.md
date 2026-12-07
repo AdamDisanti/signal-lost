@@ -39,46 +39,36 @@ Tuning is on `FirstPersonController` ("Crouch and slide"). Upgrades can lengthen
 
 ## Testing tools
 
-Two tools for testing, not part of the game (Lawson, 11-08). Both are rebindable on the Controls page, listed as "Testing tool: …", and every banner they show starts "TESTING TOOL".
+Tools for testing, not part of the game (Lawson, 11-08). Since 12-06 they all live in **Settings > Developer** (the [developer menu](dev-menu.md)), and their keys (End, the left and right arrows, `]`) are gone so players can't set them off by accident. Every banner they show starts "TESTING TOOL".
 
-### Cheat mode (End)
+### God mode (was cheat mode, on End)
 
-Press **End** to switch cheat mode on or off. A banner says which, and "TESTING TOOL: CHEAT MODE" shows in the top-left corner while it is on.
+The **God mode** button on the Developer tab switches it on or off. "TESTING TOOL: GOD MODE" shows in the top-left corner while it is on.
 
 - **9999 damage:** every hit the player lands (bolts, the laser combo, the jump smash, anything else sourced from the player) does 9999. This is applied in `Health.TakeDamage`. Other sources, and the player's own hits on themselves, are unchanged. Friendly characters such as Eugene still can't be hurt.
 - **Flying:** no gravity and no collisions.
   - WASD moves where you look; Space rises; C sinks; Shift goes fast (40 m/s instead of 12).
   - The deep-water rescue is off while flying.
   - Turning it off drops you from wherever you are.
-- **God mode (12-06):** the player takes no damage at all while it is on, from anything, including the finale's reactor overload (`Health` refuses it). On a Mac keyboard without an End key, **fn + →** is End.
+- **No damage taken (12-06):** the player takes no damage at all while it is on, from anything, including the finale's reactor overload (`Health` refuses it).
 - It lasts for the play session (across scene loads) and is never saved.
 - Code: `Core/CheatMode.cs`, the flight in `FirstPersonController.Fly`.
 
-### Stage skip (left and right arrows)
+### Islands and quests (was the stage skip, on the arrows)
 
-**Right arrow** goes to the next stage and **left arrow** to the previous one, in the order the islands are sailed (final, 12-05): Crash Meadow (the tutorial), the Crystal Caves, the Mudlands, the Desert Dunes, then the Wasteland (the finale, kept last).
+The Developer tab lists every island and its quests. Jumping to one counts everything before it as played (stages cleared, parts, trophies, knuckle tiers, the permit, and a shop-complete loadout), forgets everything after it, and starts you at the island's arrival or at the quest's start. **Previous / Next island** replace the arrows. See the [developer menu](dev-menu.md).
 
-- **Earlier stages count as finished.** Arriving this way finishes every stage before the one you land in, the way playing it through would have left things:
-  - the stage is cleared, so its boat sails on;
-  - its bosses' ship parts are recovered, and its main ship part (the desert's Engine Core);
-  - its bosses' trophies are on the camp stands. Going to the desert puts the Chief Toad's crown up. The Chop Shop's three go on the desert rack (stands 4-6) and the fang on a boss stand.
-- **The stage you land in starts fresh,** with its own quests from the beginning.
-- **Going back to the tutorial** has nothing before it to finish, so it starts over (things already finished stay finished).
-- **Right arrow in the desert:** goes to the Wasteland (the finale) until the islands in between are added. **Right arrow in the Wasteland:** the ending isn't built, so it stays put with a message.
-- **Where it works:** only in a stage scene, not in test scenes or the menu.
-- **Saved:** the trophies it places are saved like real ones (New Game clears them). Everything else lasts for the play session.
-- **Not carried:** upgrades and pockets aren't carried between scenes for anyone yet, so the tool doesn't add them.
-- **The arrows:** the left and right arrows were a second set of strafe keys on `Player/Move`. They are removed from there so that walking with the arrows can't skip a stage. The up/down arrows and the UI's arrow navigation are unchanged.
-- Code: `Progression/StageSkip.cs` (the stage list and what each counts as finished), the key check in `FirstPersonController`, and `ShipPartDrop.Record`.
+- The left and right arrows were a second set of strafe keys on `Player/Move` before 11-08. They stay removed from there. The up/down arrows and the UI's arrow navigation are unchanged.
+- Code: `DevTools/` (the menu and the jumps); `Progression/StageSkip.cs` keeps the stage list and what each stage counts as finished.
 
-### Skip to a desert boss (Page Up and Page Down, 12-06)
+### Skip to a desert boss (12-06)
 
-**Page Up** goes straight to Briarwing (the wyvern) and **Page Down** straight to Pitchclaw (the scorpion).
+In the Developer tab, the Desert Dunes' quest list ends with two **Boss skip** rows: straight to Briarwing (the wyvern) or straight to Pitchclaw (the scorpion). They were Page Up and Page Down at first (Lawson); they moved into the menu with the other testing tools (Adam, 12-06), and work once you're in any island.
 
 - **In the Desert Dunes,** everything before that boss is done as if played, through the same steps as the desert's "]" skip to Act 2: the conversations are taken as heard, the fry-up is cooked, the snatch is skipped, Act 2 runs through, Cindermaw is brought down for real and the leaks are sealed. The boss's gauntlet is cleared, so the boss comes out at once. If you are more than 60 m from it, you are put on the ground 22 m from it, facing it.
 - **From another stage, or once that boss is beaten,** the desert loads fresh first (earlier islands count as finished, as with the arrows), then the skip runs.
 - Briarwing takes a few seconds (the snatch drops you at its Roost). Pitchclaw takes longer, because Cindermaw's entrance plays out on the way.
-- Code: `Progression/BossSkip.cs`, `DesertStory.BeginSkipToBoss`, and the key check in `FirstPersonController`.
+- Code: `Progression/BossSkip.cs`, `DesertStory.BeginSkipToBoss`, and the rows in `DevTools/DevMenuPage.cs`.
 
 ## Moving a scene to the shared player
 

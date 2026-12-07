@@ -37,6 +37,31 @@ namespace SignalLost.Cutscenes
                 case "EP_Glass": m = MudArt.Clear(new Color(0.47f, 0.75f, 0.9f, 0.5f), 0.3f); break;
                 case "EP_Felt": m = MudArt.Paint(new Color(0.12f, 0.47f, 0.27f), 0.05f); break;
                 case "EP_Pip": m = MudArt.Paint(new Color(0.08f, 0.08f, 0.09f), 0.3f); break;
+                // The planet (tools/blender/planet.py).
+                case "PL_Deep": m = PlanetPaint(new Color(0.09f, 0.24f, 0.44f), 0.7f); break;
+                case "PL_Sea": m = PlanetPaint(new Color(0.12f, 0.34f, 0.55f), 0.7f); break;
+                case "PL_Shallow": m = PlanetPaint(new Color(0.18f, 0.59f, 0.67f), 0.65f); break;
+                case "PL_Reef": m = PlanetPaint(new Color(0.38f, 0.77f, 0.75f), 0.6f); break;
+                case "PL_Sand": m = PlanetPaint(new Color(0.91f, 0.82f, 0.59f), 0.1f); break;
+                case "PL_Grass": m = PlanetPaint(new Color(0.4f, 0.66f, 0.27f), 0.1f); break;
+                case "PL_Forest": m = PlanetPaint(new Color(0.2f, 0.44f, 0.2f), 0.1f); break;
+                case "PL_Pond": m = PlanetPaint(new Color(0.24f, 0.55f, 0.67f), 0.6f); break;
+                case "PL_Dune": m = PlanetPaint(new Color(0.88f, 0.66f, 0.36f), 0.1f); break;
+                case "PL_DuneDark": m = PlanetPaint(new Color(0.77f, 0.53f, 0.27f), 0.1f); break;
+                case "PL_Mesa": m = PlanetPaint(new Color(0.69f, 0.32f, 0.2f), 0.1f); break;
+                case "PL_Rock": m = PlanetPaint(new Color(0.43f, 0.47f, 0.59f), 0.25f); break;
+                case "PL_RockDark": m = PlanetPaint(new Color(0.29f, 0.31f, 0.44f), 0.25f); break;
+                case "PL_Crystal": m = MudArt.Glow(new Color(0.62f, 0.45f, 1f), 1.6f); break;
+                case "PL_Mud": m = PlanetPaint(new Color(0.44f, 0.32f, 0.21f), 0.2f); break;
+                case "PL_Swamp": m = PlanetPaint(new Color(0.38f, 0.43f, 0.2f), 0.2f); break;
+                case "PL_Pool": m = PlanetPaint(new Color(0.17f, 0.23f, 0.16f), 0.6f); break;
+                case "PL_MudShore": m = PlanetPaint(new Color(0.55f, 0.44f, 0.3f), 0.15f); break;
+                case "PL_Rust": m = PlanetPaint(new Color(0.55f, 0.33f, 0.23f), 0.15f); break;
+                case "PL_Ash": m = PlanetPaint(new Color(0.33f, 0.31f, 0.3f), 0.1f); break;
+                case "PL_Scorch": m = PlanetPaint(new Color(0.16f, 0.13f, 0.13f), 0.1f); break;
+                case "PL_Ember": m = MudArt.Glow(new Color(1f, 0.43f, 0.12f), 2f); break;
+                case "PL_Ice": m = PlanetPaint(new Color(0.93f, 0.96f, 0.98f), 0.4f); break;
+                case "PL_Cloud": m = MudArt.Clear(new Color(1f, 1f, 1f, 0.78f), 0.55f); break;
                 default: return null;
             }
             materials[key] = m;
@@ -113,8 +138,102 @@ namespace SignalLost.Cutscenes
             return ps;
         }
 
-        /// <summary>A planet: a big sphere in ocean and land colours with a thin glowing atmosphere.</summary>
+        /// <summary>
+        /// The planet seen from space (Adam's 12-06 playtest: "our islands, stylised"): the Blender world from
+        /// tools/blender/planet.py, with the five islands, ice caps and a drifting cloud layer, scaled to
+        /// <paramref name="radius"/>, inside a thin glowing atmosphere. Turn an island toward the camera with
+        /// <see cref="FaceIsland"/>. If the model is missing, the old code-built sphere stands in
+        /// (<paramref name="sea"/> and <paramref name="land"/> colour it).
+        /// </summary>
         public static Transform Planet(Vector3 centre, float radius, Color sea, Color land)
+        {
+            var model = Resources.Load<GameObject>("SignalLostModels/Planet");
+            if (model == null)
+            {
+                Debug.LogWarning("[EndingProps] Resources/SignalLostModels/Planet is missing: run tools/blender/planet.py. Using the plain planet.");
+                return PlainPlanet(centre, radius, sea, land);
+            }
+            var root = new GameObject("Planet").transform;
+            root.position = centre;
+            GameObject copy = Object.Instantiate(model, root);
+            copy.name = "Planet Model";
+            copy.transform.localPosition = Vector3.zero;
+            // Radius 1 in Blender: measure the surface and scale it to the radius asked for.
+            Transform surface = Find(copy.transform, "Surface");
+            MeshFilter ground = surface != null ? surface.GetComponent<MeshFilter>() : null;
+            float modelRadius = ground != null && ground.sharedMesh != null
+                ? ground.sharedMesh.bounds.extents.x * surface.lossyScale.x / Mathf.Max(0.0001f, copy.transform.lossyScale.x) : 1f;
+            copy.transform.localScale *= radius / Mathf.Max(0.0001f, modelRadius);
+
+            var islands = root.gameObject.AddComponent<PlanetIslands>();
+            foreach (MeshFilter filter in copy.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!filter.name.StartsWith("Mark_") || filter.sharedMesh == null) continue;
+                Vector3 at = filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
+                islands.Local[filter.name.Substring(5)] = root.InverseTransformDirection((at - root.position).normalized);
+                filter.gameObject.SetActive(false);
+            }
+            islands.Clouds = Find(copy.transform, "Clouds");
+            foreach (Renderer r in copy.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] list = r.sharedMaterials;
+                for (int i = 0; i < list.Length; i++)
+                    if (list[i] != null) list[i] = MaterialFor(list[i].name) ?? list[i];
+                r.sharedMaterials = list;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // a world this size would fill the shadow cascades
+                r.receiveShadows = false;
+            }
+            // The atmosphere: a bright thin shell and a fainter wide one, drawn inside-out (back faces only), so they
+            // glow round the limb without fogging the face of the planet.
+            Atmosphere(root, radius * 2.04f, new Color(0.45f, 0.78f, 1f, 0.3f));
+            Atmosphere(root, radius * 2.09f, new Color(0.5f, 0.8f, 1f, 0.12f));
+            return root;
+        }
+
+        // Lit paint with a soft glow of its own, so the side of the planet facing away from the sun still reads (the
+        // opening sees it from its night side).
+        private static Material PlanetPaint(Color colour, float smoothness)
+        {
+            var m = new Material(MudArt.Paint(colour, smoothness)) { name = "Planet " + ColorUtility.ToHtmlStringRGB(colour), hideFlags = HideFlags.DontSave };
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", colour * 0.42f);
+            return m;
+        }
+
+        private static void Atmosphere(Transform root, float across, Color colour)
+        {
+            GameObject air = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(air.GetComponent<Collider>());
+            air.name = "Atmosphere";
+            air.transform.SetParent(root, false);
+            air.transform.localScale = Vector3.one * across;
+            Renderer r = air.GetComponent<Renderer>();
+            var rim = new Material(MudArt.Clear(colour, 1.2f)) { name = "Planet Atmosphere", hideFlags = HideFlags.DontSave };
+            rim.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Front);
+            r.sharedMaterial = rim;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>
+        /// Turns <paramref name="planet"/> so <paramref name="island"/> (Meadow, Desert, Caves, Mudlands, Wasteland)
+        /// faces <paramref name="toViewer"/> (from the planet's centre), its poles kept upright, then turned
+        /// <paramref name="spin"/> degrees on its axis (so it can roll into view). <paramref name="north"/>, if given, is
+        /// the way the north pole should lean (seen from above, say, put it behind the camera). Does nothing for the
+        /// plain planet.
+        /// </summary>
+        public static void FaceIsland(Transform planet, string island, Vector3 toViewer, float spin = 0f, Vector3? north = null)
+        {
+            var islands = planet != null ? planet.GetComponent<PlanetIslands>() : null;
+            if (islands == null || !islands.Local.TryGetValue(island, out Vector3 local) || toViewer.sqrMagnitude < 1e-6f) return;
+            Vector3 spun = Quaternion.AngleAxis(spin, Vector3.up) * local;
+            Vector3 up = north ?? Vector3.up;
+            if (Mathf.Abs(Vector3.Dot(toViewer.normalized, up.normalized)) > 0.98f) up = Vector3.Cross(toViewer, Vector3.right).sqrMagnitude > 0.01f ? Vector3.Cross(toViewer, Vector3.right) : Vector3.forward;
+            planet.rotation = Quaternion.LookRotation(toViewer, up) * Quaternion.Inverse(Quaternion.LookRotation(spun, Vector3.up))
+                * Quaternion.AngleAxis(spin, Vector3.up);
+        }
+
+        /// <summary>The planet before 12-06: a big sphere in ocean and land colours. Only used if the model is missing.</summary>
+        private static Transform PlainPlanet(Vector3 centre, float radius, Color sea, Color land)
         {
             var root = new GameObject("Planet").transform;
             root.position = centre;
@@ -130,8 +249,11 @@ namespace SignalLost.Cutscenes
                 Object.Destroy(patch.GetComponent<Collider>());
                 patch.transform.SetParent(root, false);
                 Vector3 dir = new Vector3((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() * 0.8f, (float)rng.NextDouble() - 0.5f).normalized;
-                patch.transform.localPosition = dir * radius * 0.93f;
-                patch.transform.localScale = Vector3.one * radius * (0.25f + (float)rng.NextDouble() * 0.3f);
+                // Flat continents lying on the sea (12-06: the round lumps stood up off it like hills seen from orbit).
+                patch.transform.localPosition = dir * radius * 0.995f;
+                patch.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
+                float across = radius * (0.35f + (float)rng.NextDouble() * 0.45f);
+                patch.transform.localScale = new Vector3(across, radius * 0.025f, across * (0.5f + (float)rng.NextDouble() * 0.5f));
                 patch.GetComponent<Renderer>().sharedMaterial = MudArt.Paint(land, 0.1f);
             }
             GameObject air = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -140,6 +262,20 @@ namespace SignalLost.Cutscenes
             air.transform.localScale = Vector3.one * radius * 2.06f;
             air.GetComponent<Renderer>().sharedMaterial = MudArt.Clear(new Color(0.45f, 0.75f, 1f, 0.18f), 0.6f);
             return root;
+        }
+    }
+
+    /// <summary>On the Blender planet: each island's direction from the centre (local), and the clouds, which drift.</summary>
+    public sealed class PlanetIslands : MonoBehaviour
+    {
+        public readonly Dictionary<string, Vector3> Local = new Dictionary<string, Vector3>();
+        public Transform Clouds;
+        [Tooltip("Degrees a second the clouds turn about the poles, against the ground.")]
+        public float CloudDrift = 0.35f;
+
+        private void Update()
+        {
+            if (Clouds != null) Clouds.Rotate(Vector3.up, CloudDrift * Time.deltaTime, Space.Self);
         }
     }
 }
