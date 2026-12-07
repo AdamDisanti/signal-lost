@@ -181,6 +181,17 @@ public static class EndingSmoke
             Check(repaired != null && repaired.gameObject.activeInHierarchy && SignalLost.Cutscenes.ShipModels.Part(repaired, "Hull Shell") != null,
                 "She's the Blender ship now (Model (Repaired)), hull and all.");
             Check(ending.ShipLevel, $"She stands level on her landing legs ({(repaired != null ? Vector3.Angle(repaired.up, Vector3.up) : -1f):0.0} degrees off upright).");
+            // 12-06 playtest: the wings had no colliders. Rays straight down at both wing tips must hit the ship.
+            Physics.SyncTransforms();
+            foreach (float x in new[] { -9.5f, 9.5f })
+            {
+                Vector3 tip = repaired.TransformPoint(new Vector3(x, 0f, -4.2f));
+                bool hit = Physics.RaycastAll(tip + Vector3.up * 20f, Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore)
+                    .Any(h => h.collider.transform.IsChildOf(repaired));
+                Check(hit, $"The {(x < 0 ? "port" : "starboard")} wing is solid (a ray down at x {x} hits it).");
+            }
+            Check(repaired.GetComponentsInChildren<Collider>().Where(c => c.enabled).All(c => !c.transform.IsChildOf(SignalLost.Cutscenes.ShipModels.Part(repaired, "Clutter"))),
+                "No colliders on the (cleared) clutter.");
             Transform clutter = SignalLost.Cutscenes.ShipModels.Part(repaired, "Clutter");
             Check(clutter != null && !clutter.gameObject.activeInHierarchy, "The crabs cleared out the bottles and burger boxes.");
             Check(ending.ScrapHeap == null || !ending.ScrapHeap.gameObject.activeSelf, "The mech has been taken apart, piece by piece.");

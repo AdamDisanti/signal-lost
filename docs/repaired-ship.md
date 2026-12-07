@@ -54,6 +54,7 @@ They all use the mining laser's charge-coil cyan.
     - the wreck's own insides (its bay, cockpit, glass and markings) are hidden, so the new cockpit and canopy show;
     - the whole Hull is set upright on its legs, instead of lying nose-down and rolled where it crashed;
     - the crabs have cleared out the clutter.
+  - **Collisions** (12-06 playtest: you could walk through the wings). The Blender ship comes without colliders, so each solid piece gets a mesh collider (not the clutter). They switch on with their part, as the burnt part's go off. When the hull goes on, the wreck's own hull colliders go too. The FBX imports with Read/Write on, which runtime mesh colliders need.
   - **"One for the road"** is shot from the dashcam, using a new `Cutscene.Inside` shot (a camera that isn't lifted over roofs or pulled in front of walls).
   - **The take-off** lifts on the belly ports, then the mains. The cruise and the orbit of the Lucky Comet burn blue. The old fireball trail is only a fallback if the model is missing.
 - **The opening:**

@@ -132,6 +132,10 @@ namespace SignalLost.Finale
         private TrophyStand flagStand;
         private readonly List<Renderer>[] burntParts = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         private readonly List<Renderer>[] cleanParts = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+        // What you bump into, part by part (12-06 playtest: you could walk through the new wings).
+        private readonly List<Collider>[] burntSolids = { new List<Collider>(), new List<Collider>(), new List<Collider>() };
+        private readonly List<Collider>[] cleanSolids = { new List<Collider>(), new List<Collider>(), new List<Collider>() };
+        private readonly List<Collider> wreckSolids = new List<Collider>();
 
         /// <summary>Cavendish's trophy, which Eugene hands over after the rebuild.</summary>
         public const string FlagTrophy = "cavendish_white_flag";
@@ -914,6 +918,18 @@ namespace SignalLost.Finale
                 foreach (Renderer r in burnt.parent.GetComponentsInChildren<Renderer>(true))
                     if (!(r is ParticleSystemRenderer) && !r.transform.IsChildOf(burnt) && !r.transform.IsChildOf(repaired) && (old == null || !r.transform.IsChildOf(old)))
                         wreckInsides.Add(r);
+                // The wreck's own hull colliders (its two skins) go when the new hull does; the old clean model's too.
+                wreckSolids.Clear();
+                foreach (Collider c in burnt.parent.GetComponentsInChildren<Collider>(true))
+                    if (!c.isTrigger && !c.transform.IsChildOf(burnt) && !c.transform.IsChildOf(repaired)) wreckSolids.Add(c);
+                // The Blender ship comes without colliders: a mesh collider on every solid piece (not the clutter).
+                Transform mess = ShipModels.Part(repaired, "Clutter");
+                foreach (MeshFilter mesh in repaired.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mesh.sharedMesh == null || (mess != null && mesh.transform.IsChildOf(mess)) || mesh.GetComponent<Collider>() != null) continue;
+                    var solid = mesh.gameObject.AddComponent<MeshCollider>();
+                    solid.sharedMesh = mesh.sharedMesh;
+                }
             }
             if (clean == null) return;
             clean.gameObject.SetActive(true);
@@ -934,6 +950,23 @@ namespace SignalLost.Finale
             }
             Sort(burnt, burntParts, true);
             Sort(clean, cleanParts, false);
+            void SortSolids(Transform model, List<Collider>[] into, bool on)
+            {
+                foreach (Collider c in model.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.isTrigger) continue;
+                    int part = ShipParts.Length - 1;
+                    for (Transform t = c.transform; t != null && t != model.parent; t = t.parent)
+                    {
+                        int found = System.Array.FindIndex(ShipParts, n => t.name.EndsWith(n));
+                        if (found >= 0) { part = found; break; }
+                    }
+                    into[part].Add(c);
+                    c.enabled = on;
+                }
+            }
+            SortSolids(burnt, burntSolids, true);
+            SortSolids(clean, cleanSolids, false);
         }
 
         /// <summary>
@@ -965,9 +998,12 @@ namespace SignalLost.Finale
             bool first = true;
             foreach (Renderer r in burntParts[part]) if (r != null) { r.enabled = false; if (first) { where = r.bounds; first = false; } else where.Encapsulate(r.bounds); }
             foreach (Renderer r in cleanParts[part]) if (r != null) r.enabled = true;
+            foreach (Collider c in burntSolids[part]) if (c != null) c.enabled = false;
+            foreach (Collider c in cleanSolids[part]) if (c != null) c.enabled = true;
             if (stage == ShipParts.Length)
             {
                 foreach (Renderer r in wreckInsides) if (r != null) r.enabled = false;
+                foreach (Collider c in wreckSolids) if (c != null) c.enabled = false;
                 LevelShip();
             }
             // A puff of white smoke and a shower of welding sparks as the new part goes on.
