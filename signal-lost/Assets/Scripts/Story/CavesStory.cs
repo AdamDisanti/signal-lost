@@ -720,7 +720,7 @@ namespace SignalLost.Story
                     else BeginJob(0);
                     break;
                 case Stage.Knuckles:
-                    if (!forge.IsDone && (interactor == null || !forge.Interact(interactor))) forge.Complete();
+                    if (!forge.IsDone) { forge.Complete(); forge.Equip(); } // forged straight onto the bench, then picked up
                     foreach (PunchPost post in posts)
                         if (post != null && !post.IsBroken)
                             using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee))
