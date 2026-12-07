@@ -14,18 +14,19 @@ A walk-through of the Crystal Caves level flow. **Built on `feature/crystal-cave
 
 ## The map
 
+**12-07 (Adam's playtest, round 3): the cave is cut down to its top ledge.** Everything now happens on one oval ledge just inside the mouth, about 156 x 112 m (centre (36, -95)). That is about 13% of the old cave floor: about a third of its width and length. It can't be smaller and still hold the Axolotl's 30 m arena. The deep level is still there as scenery, 16 m down, behind an invisible wall that runs round the ledge's edge from below the floor up into the ceiling. Nothing on the deep level is in play, and the ramp is gone. The mountain outside is unchanged. The table below is the new layout; the old one is in the git history.
+
 | Place | Position | Role |
 | --- | --- | --- |
 | Camp, cove and dock | South-east ledge. Camp (150, -166), dock about (140, -216) | Spawn and respawn point (the camp). Cavendish gives every job. Four trophy stands. The boat arrives and departs at this one dock |
-| Cave mouth | (118, -128), facing south | Only way in |
-| Upper level | Front of the cave (south of z -55) and a lobe round the Beetles | Floor about 18 m above sea level |
-| Beetles zone | (-150, -42), r 24 m, upper level | Job 1 |
-| The ramp | North edge of the Beetles lobe, about (-150, 20) down to (-150, 94) | The only way up from the deep level. The deep level can be dropped into from anywhere on the upper level |
-| Shard Mole zone | (15, 12), r 24 m, deep level | Job 2 |
-| Geode Bear zone | (134, 64), r 24 m, deep level | Job 3 |
-| Cave Axolotl chamber | (0, 138), 152 x 68 m ellipse, deep level | Finale. Nothing overlooks it |
+| Cave mouth | (118, -128), facing south | Only way in. The tunnel opens onto the ledge at about (96, -86) |
+| The ledge | Oval, centre (36, -95), radii 78 x 56 m | The whole playable cave. Floor about 18 m above sea level; an invisible wall at its edge (`Ledge Wall (invisible)` in the environment prefab) |
+| Beetles zone | (4, -118), r 24 m | Job 1, south-west |
+| Shard Mole zone | (48, -122), r 24 m | Job 2, south |
+| Geode Bear zone | (72, -76), r 24 m | Job 3, north-east, just inside the way in |
+| Cave Axolotl chamber | (0, -74), 64 x 52 m oval | Finale, north-west. Its four crystal pillars and seven hidden chamber chameleons stand there from the start |
 
-- The order follows the geography: the Beetles first, then the ramp, then the deep level.
+- The fights come one after another, so the zones can sit close together; only the chamber has things standing in it all the time.
 - Deep water costs 15 health and puts you back on land.
 - Nothing wanders the cave. Every enemy belongs to a fight zone, a route group or the Axolotl chamber.
 - Job 1's zone is about 270 m from camp. There is no shortcut, and every hand-in is at camp.
@@ -58,7 +59,7 @@ The caves' new gear, earned the way the Mudlands' Learner's Permit earns the car
 | 2. **Set in Stone** | Re-seat the crystals the Mole's digging knocked loose | Shard Mole | Antenna array | Mole Hide |
 | 3. **Bear with Me** | Restore power nodes | Geode Bear | Power cell | Bear Claw |
 
-Each job's tasks lead the player to its boss. Job 1's tickets are all on the upper level. Jobs 2 and 3 are on the deep level.
+Each job's tasks lead the player to its boss, all on the ledge (12-07). Each job's text tells the player to raise the scanner to find them; Set in Stone's says to use the scanner to find the red crystals.
 
 Job 2's loose crystals (12-06) are the size of the cave's own floor crystals, about 4 m long, and glow **red** (no cave crystal is red) while they lie fallen; re-seated, each stands up in the colour of the crystals around it.
 
@@ -66,11 +67,11 @@ Job 2's loose crystals (12-06) are the size of the cave's own floor crystals, ab
 
 | Job | Positions | Notes |
 | --- | --- | --- |
-| 1. Tickets | (30, -80), (-55, -72), (-105, -62) | All inside the cave, none in the tunnel. The last is about 49 m from the Beetles zone |
-| 2. Crystals | (-110, 72), (-65, 45), (-20, 28) | Trail from the ramp foot east to the Mole. The last is about 38 m from its zone centre |
-| 3. Nodes | (55, 0), (90, 30), (105, 88) | Trail east to the Bear. The last is about 38 m from its zone centre |
+| 1. Tickets | (80, -106), (48, -92), (22, -100) | From the way in west to the Beetles. The last is 25 m from their zone centre |
+| 2. Crystals | (-22, -110), (82, -122), (30, -148) | Round the south of the ledge; the last is 32 m from the Mole's zone centre |
+| 3. Nodes | (40, -60), (68, -46), (97, -95) | Round the Bear's corner. The last is 31 m from its zone centre |
 
-Every task is at least 38 m from its boss's zone centre, and clear of every other zone and the Axolotl chamber.
+Every task is outside every fight zone and the Axolotl chamber (12-07; before, at least 38 m from its boss's zone centre, which the ledge has no room for).
 
 **Task text and Cavendish's job dialogue:** drafted, see [How it was built](#how-it-was-built).
 
@@ -114,7 +115,7 @@ All three are pure duels, as in the desert, with no fodder during the fight. Dif
 
 ### Route fodder (Amanda's maps, 11-20)
 
-47 hand-placed enemies from Amanda's second marked map, under *Crystal Caves Story > Route Fodder*: 18 Quartz Bats, 5 Gem Rams, 14 Quill Porcupines, 10 Prism Snails (13 on the upper level, 34 on the deep level). The spots are `FodderSpots` in `Editor/CrystalCavesStory.cs`. *Signal Lost > Crystal Caves > Install Route Fodder* (batch: `CrystalCavesBuilder.InstallRouteFodderBatch`) replaces only that group, and the full story install places it too.
+**12-07: one** (a Quartz Bat by the way in, at (100, -114)). The ledge is mostly fight zones, and the gap to them was cut from 45 m to 28 m and to the chamber from 21 m to 8 m; two more spots were tried and left out (no clear ground). Before: 47 hand-placed enemies from Amanda's second marked map, under *Crystal Caves Story > Route Fodder*: 18 Quartz Bats, 5 Gem Rams, 14 Quill Porcupines, 10 Prism Snails (13 on the upper level, 34 on the deep level). The spots are `FodderSpots` in `Editor/CrystalCavesStory.cs`. *Signal Lost > Crystal Caves > Install Route Fodder* (batch: `CrystalCavesBuilder.InstallRouteFodderBatch`) replaces only that group, and the full story install places it too.
 
 - **Clear of the duels:** every one is at least 45 m from a mini-boss zone's centre (24 m zone plus the 14 m fodder territory, with a margin) and 21 m outside the Axolotl chamber. A spot drawn nearer is pushed straight out from the zone's centre.
 - **Toward the paths:** each is pulled toward its route (upper or deep): half the way, at most 15 m, stopping 6 m short of the path and 8 m from task spots. Enemies drawn in different groups (25 m or more apart) stay about 25 m apart, so groups don't merge. If the pulled spot is blocked, it backs off toward the drawn spot.
@@ -123,7 +124,7 @@ All three are pure duels, as in the desert, with no fodder during the fight. Dif
 
 ### Route Chameleons
 
-- **Count:** 3 to 5 on the upper level and 4 to 8 on the deep level, as many as reasonably fit.
+- **Count (12-07):** as many as fit on the ledge, at least one; the install places one. None on the deep level. (Before: 3 to 5 on the upper level and 4 to 8 on the deep level.) They keep 35 m apart (was 60 m), 12 m from tasks and 4 m outside the zones.
 - **Near routes**, so the player passes within 20 m of some. Never needed to progress.
 - **At least 60 m apart.**
 - **Not on or near** quest spots, the rack, boss drops or fight zones.

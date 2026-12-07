@@ -26,6 +26,11 @@ namespace SignalLost.NPC
         public bool IsSpeaking => lines != null && index < lines.Length;
         public bool IsManual => manual && lines != null;
         public bool Suppressed { get; set; }
+        /// <summary>
+        /// Lines said over the radio (<see cref="CavendishRadio"/>): subtitled at any distance and moving on by themselves.
+        /// Cleared when they run out.
+        /// </summary>
+        public bool Radio { get; set; }
         public string Speaker => speaker;
         public string CurrentLine => lines != null && index < lines.Length ? lines[index] : "";
 
@@ -76,12 +81,13 @@ namespace SignalLost.NPC
         private void LateUpdate()
         {
             if (viewer == null || !viewer.isActiveAndEnabled) viewer = Camera.main;
-            if (!manual && lines != null && Time.time >= nextLine)
+            if ((!manual || Radio) && lines != null && Time.time >= nextLine)
             {
                 index++;
                 nextLine = Time.time + lineSeconds;
                 if (index >= lines.Length) lines = null;
             }
+            if (lines == null) Radio = false;
             Refresh();
         }
 
@@ -102,9 +108,9 @@ namespace SignalLost.NPC
 
             // One subtitle per line, only while the player is close enough to hear it.
             if (string.IsNullOrEmpty(line) || line == subtitled || viewer == null) return;
-            if (Vector3.Distance(viewer.transform.position, transform.position) > subtitleDistance) return;
+            if (!Radio && Vector3.Distance(viewer.transform.position, transform.position) > subtitleDistance) return;
             subtitled = line;
-            ui.Subtitle(speaker, line, IsManual ? 6f : lineSeconds, warning);
+            ui.Subtitle(Radio ? speaker + " (radio)" : speaker, line, IsManual ? 6f : lineSeconds, warning);
         }
     }
 }

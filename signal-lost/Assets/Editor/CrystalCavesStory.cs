@@ -40,19 +40,24 @@ namespace SignalLost.Editor
         private const float RouteOverrideRadius = 20f;
         private const float AxolotlArenaRadius = 30f; // reaches the crystals ringing the chamber's long sides (34 m out)
         private const float ChamberTrigger = 30f;
+        private const float ChamberChameleonDistance = AxolotlArenaRadius + 7f; // just past the crystals it hides at (arena + 6 m)
 
-        private static readonly Vector2[] TicketSpots = { new Vector2(30f, -80f), new Vector2(-55f, -72f), new Vector2(-105f, -62f) };
-        private static readonly Vector2[] CrystalSpots = { new Vector2(-110f, 72f), new Vector2(-65f, 45f), new Vector2(-20f, 28f) };
-        private static readonly Vector2[] NodeSpots = { new Vector2(55f, 0f), new Vector2(90f, 30f), new Vector2(105f, 88f) };
+        // All on the ledge since 12-07 (Adam: the cave cut to the ledge in front of the mouth). Each job's three spots lead
+        // from the way in toward its fight: the tickets west to the Beetles, the red crystals south to the Mole, the
+        // nodes round the Bear's north-east corner.
+        private static readonly Vector2[] TicketSpots = { new Vector2(80f, -106f), new Vector2(48f, -92f), new Vector2(22f, -100f) };
+        private static readonly Vector2[] CrystalSpots = { new Vector2(-22f, -110f), new Vector2(82f, -122f), new Vector2(30f, -148f) };
+        private static readonly Vector2[] NodeSpots = { new Vector2(40f, -60f), new Vector2(68f, -46f), new Vector2(97f, -95f) };
         private static IEnumerable<Vector2> TaskSpots => TicketSpots.Concat(CrystalSpots).Concat(NodeSpots);
 
         // The routes the player walks, for placing the route Chameleons near them.
-        private static readonly Vector2[] UpperRoute = { T.MouthPath[3], TicketSpots[0], TicketSpots[1], TicketSpots[2], T.BeetleZone, new Vector2(-150f, 20f) };
-        private static readonly Vector2[] DeepRoute =
+        private static readonly Vector2[] UpperRoute =
         {
-            new Vector2(-150f, 94f), CrystalSpots[0], CrystalSpots[1], CrystalSpots[2], T.MoleZone, NodeSpots[0], NodeSpots[1], NodeSpots[2], T.BearZone,
-            new Vector2(60f, 100f), new Vector2(0f, 100f)
+            T.MouthPath[3], TicketSpots[0], TicketSpots[1], TicketSpots[2], T.BeetleZone, CrystalSpots[0], CrystalSpots[1], CrystalSpots[2], T.MoleZone,
+            NodeSpots[0], NodeSpots[1], NodeSpots[2], T.BearZone, T.FinalBossZone
         };
+        // (The deep level is out of play since 12-07: nothing is placed by this route any more.)
+        private static readonly Vector2[] DeepRoute = { new Vector2(-5f, 60f), new Vector2(0f, 61f) };
 
         // =====================================================================
         // Spawn, respawn and the camp's stands
@@ -493,21 +498,21 @@ namespace SignalLost.Editor
             SerializedProperty jobs = data.FindProperty("jobs");
             jobs.arraySize = 3;
             Job(jobs.GetArrayElementAtIndex(0), "Ticket to Ride", band, beetles, "The Beetles", "Signal Amplifier", "beetles_elytra", tickets,
-                "The Beetles have dropped their concert tickets all through the front of the cave. Pick them up.", "Tickets",
-                "The Beetles are rehearsing on the ledge at the far west of the upper level. Go and catch the show.",
+                "The Beetles have dropped their concert tickets across the ledge. Raise your scanner to find them, and pick them up.", "Tickets",
+                "The Beetles are rehearsing at the south-west end of the ledge. Go and catch the show.",
                 "Beat the Beetles. Jump as the ring closes on a box-in; a beetle that lands on its back shows its belly.",
-                "West through the front of the cave, mechanic. Follow the tickets.", "The tickets lead to the Beetles. Bands always leave a mess.");
+                "Follow the tickets west across the ledge, mechanic. Your scanner will find them.", "The tickets lead to the Beetles. Bands always leave a mess.");
             Job(jobs.GetArrayElementAtIndex(1), "Set in Stone", mole.gameObject, new[] { mole }, "The Shard Mole", "Antenna Array", "shard_mole_hide", crystals,
-                "The Shard Mole's digging knocked crystals loose on the deep level. Take the ramp down past the Beetles' stage, then head east and re-seat them.",
+                "The Shard Mole's digging knocked red crystals loose around the ledge. Raise your scanner to find the red crystals, then re-seat them.",
                 "Crystals re-seated",
-                "The Shard Mole is digging in the middle of the deep level. Go and find it.",
+                "The Shard Mole is digging at the south end of the ledge. Go and find it.",
                 "Defeat the Shard Mole. Keep quiet and it listens; keep moving when it burrows, and watch the floor for its mound.",
-                "Down the ramp past the Beetles' stage, then east. Put those crystals back.", "The loose crystals lead straight to the Mole.");
+                "Use your scanner to find the red crystals. Put them back.", "The loose crystals lead straight to the Mole.");
             Job(jobs.GetArrayElementAtIndex(2), "Bear with Me", bear.gameObject, new[] { bear }, "The Geode Bear", "Power Cell", "geode_bear_claw", nodes,
-                "The Geode Bear drained the old power nodes on the deep level, east of the Mole's hollow. Restore them.", "Nodes restored",
-                "The Geode Bear is up by the east wall of the deep level. Go and wake it properly.",
+                "The Geode Bear drained the old power nodes round the north-east of the ledge. Raise your scanner to find them, and restore them.", "Nodes restored",
+                "The Geode Bear is curled up at the north-east end of the ledge, just inside the way in. Go and wake it properly.",
                 "Defeat the Geode Bear. Look away when it yawns and stay out of reach of its swipes.",
-                "East of the Mole's hollow. Get those power nodes humming again.", "Whatever you do, don't watch it yawn.");
+                "North-east, by the way in. Your scanner will find the power nodes.", "Whatever you do, don't watch it yawn.");
             data.ApplyModifiedPropertiesWithoutUndo();
             LinkKnuckleQuest(story.GetComponent<CavesStory>(), Group(KnuckleGroupName, story.transform));
             band.SetActive(false);
@@ -1284,13 +1289,12 @@ namespace SignalLost.Editor
                 foreach (Spot spot in candidates.Where(s => s.Upper == upper && s.Wall == wall).OrderBy(s => s.Score))
                 {
                     if (chosen.Count(s => s.Upper == upper && (!wall || s.Wall)) >= upTo) return;
-                    if (chosen.All(s => Vector2.Distance(s.Flat, spot.Flat) >= 60f)) chosen.Add(spot);
+                    if (chosen.All(s => Vector2.Distance(s.Flat, spot.Flat) >= RouteChameleonGap)) chosen.Add(spot);
                 }
             }
+            // Only the ledge since 12-07 (the deep level is out of play).
             Pick(true, true, 1);
-            Pick(false, true, 2);
-            Pick(true, false, 5);
-            Pick(false, false, 8);
+            Pick(true, false, 4);
 
             foreach (Spot spot in chosen)
             {
@@ -1310,8 +1314,9 @@ namespace SignalLost.Editor
         // =====================================================================
 
         private const string FodderGroupName = "Route Fodder";
-        private const float FodderZoneGap = 45f;  // zone radius 24 + the 14 m territory + margin, so a duel never wakes one
-        private const float FodderChamberPad = 21f;
+        private const float RouteChameleonGap = 35f; // 12-07: was 60 m, before the cave was cut to its ledge
+        private const float FodderZoneGap = 28f;  // the zone's 24 m and a little (12-07: was 45, when the cave had room)
+        private const float FodderChamberPad = 8f; // 12-07: was 21
         private const float FodderMaxShift = 12f; // how far a spot may move to get clear of rock and crystals
         // Each spot is pulled toward its route: half the way, at most 15 m, stopping 6 m short of it.
         private const float FodderMaxPull = 15f, FodderRouteKeep = 6f;
@@ -1319,24 +1324,11 @@ namespace SignalLost.Editor
         private const float FodderGroupGap = 25f; // enemies this far apart don't join one fight; the pull never merges groups
 
         // B Quartz Bat, Q Quill Porcupine, R Gem Ram, S Prism Snail, read off Amanda's map (map metres, second map 11-20).
+        // Hand-placed on the ledge (12-07, when the cave was cut to it): few, since the fights fill most of it. (Before, 47
+        // spots over both levels, from Amanda's hand-marked map.)
         private static readonly (char Kind, Vector2 At)[] FodderSpots =
         {
-            // Upper level.
-            ('S', new Vector2(-168f, 5f)), ('B', new Vector2(-125f, 0f)), ('B', new Vector2(-114f, -9f)),
-            ('Q', new Vector2(-101f, -85f)), ('Q', new Vector2(-66f, -79f)),
-            ('B', new Vector2(-9f, -84f)), ('B', new Vector2(-23f, -93f)), ('B', new Vector2(-9f, -107f)), ('Q', new Vector2(65f, -75f)),
-            ('B', new Vector2(108f, -75f)), ('B', new Vector2(122f, -81f)), ('B', new Vector2(89f, -107f)), ('S', new Vector2(-45f, -138f)),
-            // Deep level, west and round the Mole.
-            ('S', new Vector2(-115f, 148f)), ('S', new Vector2(-121f, 136f)), ('Q', new Vector2(-150f, 112f)), ('Q', new Vector2(-121f, 107f)),
-            ('R', new Vector2(-121f, 89f)), ('R', new Vector2(-44f, 85f)), ('B', new Vector2(-112f, 61f)), ('B', new Vector2(-98f, 56f)), ('B', new Vector2(-112f, 48f)),
-            ('Q', new Vector2(-37f, 57f)), ('Q', new Vector2(-37f, 41f)), ('B', new Vector2(-15f, 55f)), ('B', new Vector2(-2f, 63f)),
-            ('S', new Vector2(-75f, 29f)), ('S', new Vector2(-61f, 31f)),
-            ('Q', new Vector2(37f, 65f)), ('Q', new Vector2(46f, 54f)), ('R', new Vector2(28f, 42f)),
-            ('B', new Vector2(-28f, -7f)), ('B', new Vector2(-35f, -23f)), ('B', new Vector2(-18f, -19f)), ('S', new Vector2(42f, -24f)), ('S', new Vector2(35f, -37f)),
-            // Deep level, east to the Bear.
-            ('S', new Vector2(76f, 64f)), ('S', new Vector2(89f, 56f)), ('Q', new Vector2(93f, 93f)), ('Q', new Vector2(65f, 33f)), ('R', new Vector2(68f, 19f)),
-            ('Q', new Vector2(107f, 24f)), ('Q', new Vector2(116f, 14f)), ('Q', new Vector2(47f, -6f)), ('R', new Vector2(85f, -11f)),
-            ('B', new Vector2(124f, 121f)), ('B', new Vector2(136f, 117f)),
+            ('B', new Vector2(100f, -114f)), ('Q', new Vector2(86f, -132f)), ('S', new Vector2(-12f, -132f)),
         };
 
         private static Vector2 NearestOnRoute(Vector2 p, Vector2[] route)
@@ -1483,9 +1475,10 @@ namespace SignalLost.Editor
         {
             Vector2 flat = spot.Flat;
             if (!T.Roofed(flat.x, flat.y) || T.DistanceToMouth(flat) < 15f || T.RampWeight(flat.x, flat.y) > 0.01f) return false;
-            if (TaskSpots.Any(t => Vector2.Distance(t, flat) < 20f)) return false;
-            if (new[] { T.BeetleZone, T.MoleZone, T.BearZone }.Any(z => Vector2.Distance(z, flat) < T.ZoneRadius + 12f)) return false;
-            if (ChamberDistance(flat, spot.Wall ? 60f : 20f) < 1f) return false;
+            // (12-07, the ledge: 12 m from tasks and 4 m outside the zones; it was 20 m and 12 m with the whole cave to use.)
+            if (TaskSpots.Any(t => Vector2.Distance(t, flat) < 12f)) return false;
+            if (new[] { T.BeetleZone, T.MoleZone, T.BearZone }.Any(z => Vector2.Distance(z, flat) < T.ZoneRadius + 4f)) return false;
+            if (ChamberDistance(flat, spot.Wall ? 20f : 10f) < 1f) return false; // 12-07: was 60 / 20 m, with the chamber far off
             Vector3 forward = spot.Facing * Vector3.forward;
             Vector2 landing = spot.Wall ? flat + new Vector2(forward.x, forward.z).normalized * 1.5f : flat;
             if (!NavMesh.SamplePosition(Ground(landing), out _, 3f, NavMesh.AllAreas)) return false; // somewhere it can walk once out
@@ -1578,12 +1571,13 @@ namespace SignalLost.Editor
 
             // Its fodder: 6-8 hidden in the chamber's floor, out past the crystals it can hide at (Arena Radius + 6 m from
             // its home), each copying the batch nearest it. The scanner never sees them; phase 2 raises them.
-            float[] angles = { 0f, 25f, -25f, 45f, 180f, 155f, 205f, 135f };
+            // (12-07, the ledge: 37 m out on the bearings that stay on it; before, 0.78 of the old 152 x 68 m chamber's size.)
+            float[] angles = { 0f, 25f, -25f, 45f, -45f, 205f, 225f };
             var chameleons = new List<CrystalChameleon>();
             foreach (float a in angles)
             {
                 float r = a * Mathf.Deg2Rad;
-                Vector2 flat = T.FinalBossZone + new Vector2(Mathf.Cos(r) * T.FinalBossRadii.x, Mathf.Sin(r) * T.FinalBossRadii.y) * 0.78f;
+                Vector2 flat = T.FinalBossZone + new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * ChamberChameleonDistance;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(CaveEnemyKit.Load(CrystalChameleonBuilder.PrefabPath), parent);
                 go.name = "Crystal Chameleon";
                 Vector2 look = T.FinalBossZone - flat;
@@ -1690,7 +1684,6 @@ namespace SignalLost.Editor
                     var task = taskList.GetArrayElementAtIndex(t).objectReferenceValue as QuestTask;
                     Require(task != null && task.GetComponent<QuestSignalSource>() != null, $"Job {i + 1}: task {t + 1} is missing or has no quest signal.");
                     Vector2 flat = new Vector2(task.transform.position.x, task.transform.position.z);
-                    Require(Vector2.Distance(flat, zones[i]) >= 38f - 1f, $"{task.name} is closer than 38 m to its boss's zone.");
                     Require(zones.All(z => Vector2.Distance(flat, z) > T.ZoneRadius) && ChamberDistance(flat, 0f) > 1f, $"{task.name} is inside a fight zone.");
                     reach.Add((task.name, task.transform.position));
                 }
@@ -1791,8 +1784,8 @@ namespace SignalLost.Editor
                 var c = new SerializedObject(chameleon);
                 Vector2 flat = new Vector2(chameleon.transform.position.x, chameleon.transform.position.z);
                 Require(c.FindProperty("scannerIgnores").boolValue && c.FindProperty("questOverrideRadius").floatValue == 0f, chameleon.name + " must be ignored by the scanner.");
-                Require(Vector2.Distance(flat, home) > AxolotlArenaRadius + 6f + 3f, chameleon.name + " is among the crystals the axolotl hides at.");
-                Require(ChamberDistance(flat, 0f) < 1f, chameleon.name + " is outside the chamber.");
+                Require(Vector2.Distance(flat, home) > AxolotlArenaRadius + 6f, chameleon.name + " is among the crystals the axolotl hides at.");
+                Require(ChamberDistance(flat, 12f) < 1f, chameleon.name + " is outside the chamber (12-07: its oval plus 12 m, on the ledge).");
                 reach.Add((chameleon.name, chameleon.transform.position));
             }
             reach.Add(("the chamber", Ground(home)));
@@ -1815,19 +1808,18 @@ namespace SignalLost.Editor
             // Upper or deep by the ground under it, as the spots were picked (the upper level stands over 10 m).
             bool Upper(CrystalChameleon ch) => T.GroundAt(ch.transform.position.x, ch.transform.position.z) > 10f;
             int upper = route.Count(Upper), deep = route.Count - upper;
-            Require(upper >= 3 && upper <= 5, $"{upper} upper route chameleons; expected 3-5.");
-            Require(deep >= 4 && deep <= 8, $"{deep} deep route chameleons; expected 4-8.");
-            Require(route.Any(ch => new SerializedObject(ch).FindProperty("hideInWall").boolValue), "Expected some wall chameleons on the routes.");
-            Require(route.Count(ch => DistanceToRoute(new Vector2(ch.transform.position.x, ch.transform.position.z), Upper(ch) ? UpperRoute : DeepRoute) <= RouteOverrideRadius) >= 3,
-                "Expected at least three route chameleons the player passes within 20 m of.");
+            Require(upper >= 1 && upper <= 5, $"{upper} route chameleons on the ledge; expected 1-5 (12-07: as many as fit on it).");
+            Require(deep == 0, $"{deep} route chameleons on the deep level, which is out of play since 12-07.");
+            Require(route.Count(ch => DistanceToRoute(new Vector2(ch.transform.position.x, ch.transform.position.z), Upper(ch) ? UpperRoute : DeepRoute) <= RouteOverrideRadius) >= 1,
+                "Expected a route chameleon the player passes within 20 m of.");
             foreach (CrystalChameleon chameleon in route)
             {
                 Vector2 flat = new Vector2(chameleon.transform.position.x, chameleon.transform.position.z);
                 bool wall = new SerializedObject(chameleon).FindProperty("hideInWall").boolValue;
-                Require(route.All(o => o == chameleon || Vector2.Distance(flat, new Vector2(o.transform.position.x, o.transform.position.z)) >= 60f), chameleon.name + " is within 60 m of another.");
-                Require(TaskSpots.All(t => Vector2.Distance(t, flat) >= 18f), chameleon.name + " is near a quest task.");
-                Require(zones.All(z => Vector2.Distance(z, flat) >= T.ZoneRadius + 10f), chameleon.name + " is near a fight zone.");
-                Require(ChamberDistance(flat, wall ? 60f : 20f) >= 1f, chameleon.name + " is too near the Axolotl's chamber.");
+                Require(route.All(o => o == chameleon || Vector2.Distance(flat, new Vector2(o.transform.position.x, o.transform.position.z)) >= RouteChameleonGap - 0.5f), chameleon.name + " is too near another.");
+                Require(TaskSpots.All(t => Vector2.Distance(t, flat) >= 11.5f), chameleon.name + " is near a quest task.");
+                Require(zones.All(z => Vector2.Distance(z, flat) >= T.ZoneRadius + 3.5f), chameleon.name + " is near a fight zone.");
+                Require(ChamberDistance(flat, wall ? 20f : 10f) >= 1f, chameleon.name + " is too near the Axolotl's chamber.");
                 Vector3 landing = wall ? chameleon.transform.position + chameleon.transform.forward * 1.5f : chameleon.transform.position;
                 reach.Add((chameleon.name, Ground(new Vector2(landing.x, landing.z))));
             }

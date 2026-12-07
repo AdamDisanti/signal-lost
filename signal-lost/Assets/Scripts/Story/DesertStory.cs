@@ -1376,6 +1376,13 @@ namespace SignalLost.Story
         private void UpdateLoot()
         {
             Job current = CurrentJob;
+            // Round 3 (12-07): picking the trophy up is enough to carry on; it goes on the rack whenever the player is
+            // back at camp (the boat won't sail with a trophy still in the pockets).
+            if (HasTrophy && !trophyPlaced)
+            {
+                OnTrophyHome();
+                return;
+            }
             Trophy trophy = Trophy.Find(current.trophyId);
             string name = trophy != null ? trophy.Name : "trophy";
             string trophyLine = trophyPlaced ? $"[x] {name} on the rack"
@@ -1399,7 +1406,7 @@ namespace SignalLost.Story
 
         private void OnTrophyPlaced(string id)
         {
-            if (stage == Stage.Loot && CurrentJob != null && id == CurrentJob.trophyId)
+            if ((stage == Stage.Loot || stage == Stage.Report) && CurrentJob != null && id == CurrentJob.trophyId)
             {
                 trophyPlaced = true;
                 OnTrophyHome();
@@ -1413,7 +1420,8 @@ namespace SignalLost.Story
 
         private void OnTrophyHome()
         {
-            foreach (TrophyStand stand in rack) Signal(stand, false);
+            bool carrying = HasTrophy && !trophyPlaced;
+            foreach (TrophyStand stand in rack) Signal(stand, carrying && stand.TrophyId == null);
             if (job >= jobs.Length - 1)
             {
                 EnterWormWaiting(true);
@@ -1421,7 +1429,10 @@ namespace SignalLost.Story
             }
             SetStage(Stage.Report);
             Signal(cavendish, true);
-            Quest(CurrentJob.title, $"The {Trophy.Find(CurrentJob.trophyId)?.Name.ToLowerInvariant() ?? "trophy"} is on the rack. Report to Cavendish.");
+            string name = Trophy.Find(CurrentJob.trophyId)?.Name.ToLowerInvariant() ?? "trophy";
+            Quest(CurrentJob.title, carrying
+                ? $"You have the {name}. Report to Cavendish ({CavendishRadio.Hint}).\nPut the {name} on the rack at camp any time."
+                : $"The {name} is on the rack. Report to Cavendish ({CavendishRadio.Hint}).");
         }
 
         // ---------- The Core Worm ----------
@@ -1432,7 +1443,9 @@ namespace SignalLost.Story
             SetStage(Stage.WormWaiting);
             if (wormAmbush != null) wormAmbush.Arm();
             Quest(WormTitle, first
-                ? "The Chop Shop's trophies are all on the rack. Wait... the ground is shaking."
+                ? (CampSave.IsPlaced(jobs[jobs.Length - 1].trophyId)
+                    ? "The Chop Shop's trophies are all on the rack. Wait... the ground is shaking."
+                    : "The Chop Shop is beaten. Take the last trophy to the rack at camp.")
                 : "The Core Worm is lurking under the camp again. Go back to the trophy rack when you're ready.");
         }
 

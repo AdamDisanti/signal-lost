@@ -1285,6 +1285,33 @@ More of Adam's playtest feedback, on the same branch, one commit per item.
 - **The bar tab waits for a key.** The receipt at the end stays up until the player presses any key, with a faint "Press any key" under it, then the credits ([cutscenes](cutscenes.md)).
 - **My calls (to confirm):** the circle is centred on the mech where it stands at the warning, not following it. "Per run" means until New Game, like the trophies. The briefing camera sits 22 m back and 13 m up, behind the player and looking toward what the window is about.
 - **Checked** (batch Play mode in a copy of the project, the real camp save backed up and restored): `FinaleSmoke`, `HatShopSmoke` and `EndingSmoke` pass. FinaleSmoke's ending checks were out of date (the flag trophy step and the longer flight) and were brought up to date. **Not checked:** the combo hint boxes in a smoke test, a hand play-through, and how the circle and the briefing camera feel in play.
+
+### Playtest round 3 (12-07)
+
+Adam's third playtest, on `feature/playtest-round3`, one commit per item. Questions were asked first; the answers are in the items.
+
+- **Cavendish by radio, everywhere.** R (rebindable) talks to him from anywhere, as E does in person; a HUD hint says when he has news. He never hands over anything physical, so every talk works by radio; the boat still needs a visit. This reverses Christian's earlier choice to keep the walk back to Cavendish as the Mudlands' loop ([Cavendish's radio](cavendish-radio.md)).
+- **Trophies any time, before sailing.** In the caves, the desert and the Mudlands a job carries on once its trophy is picked up. The first return to camp with one prompts placing it, and the boat won't sail while one is still in the pockets. Ship parts are handed over in the next talk, radio included. The islands' closing talks still want the last trophy on the rack.
+- **Scanner:** the arrow is back on top of the in-hand scanner (the bar is unchanged), and in the car a scanner panel shows at the bottom right with no beeps ([scanner](scanner-prototype.md)).
+- **Propeller hat:** on sale in the tutorial's shop once the Chief Toad is beaten, still 5 scrap metal, with Eugene's pitch ([propeller hat](propeller-hat.md)).
+- **Rage** builds from hits on any enemy, game-wide: every 2 hits is a stack. Kills give nothing extra, and hits hold off the drain ([melee & rage](melee-rage.md)).
+- **Tutorial:** Pond Life is 12 frogs in three waves of four, from the open north-east bank, with the scrap scaled so the total stays the same ([tutorial](tutorial.md)).
+- **Crystal Caves:**
+  - The forge strikes on a left click (or the pad's A or right trigger), with on-screen cues.
+  - The quests say to raise the scanner to find the mining spots and the red crystals.
+  - The crystals sealing the mouth have no health bar and can't be broken until Cavendish has seen the knuckles ([Knuckle Down](caves-knuckle-quest.md)).
+  - **The cave is cut to its top ledge** (about 13% of the old floor, a third of its width and length; it can't be smaller and hold the Axolotl's arena). An invisible wall runs round the ledge's edge, and every fight and task is on the ledge ([crystal caves flow](crystal-caves-flow.md#the-map)).
+- **Mudlands:** the DMV quiz has no cheat sheet; it asks 5 random questions of the 12 and always passes. The Practical reads "Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades" ([Mudlands](mudlands.md)). Merged with main's quest-text fixes: main's drink key and directions, Adam's wording for the Practical.
+- **Not changed (to confirm with Adam):** the flask. The one picked up in the tutorial, the one the crab carries and the one the mechanic drinks from are all the same `AlcoholFlask` prefab.
+- **My calls (to confirm):**
+  - The radio hint sits at the right of the HUD.
+  - The camp reminder triggers within 18 m of a stand, once per trophy per session.
+  - The cave's fodder is cut to one Quartz Bat by the way in, and the route Chameleons to one. The fights fill most of the ledge, and the gaps around them were cut to fit.
+- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored):
+  - Pass: `CavendishRadioSmoke`, `CavesLedgeSmoke` (the wall holds on 15 bearings, on the tunnel's sides and against a 12 m-high flight), `CrystalCavesStorySmoke` (the whole caves story on the new ledge), `DesertAct2Smoke`, `ScannerArrowSmoke`, `HatShopSmoke`, `TutorialStorySmoke` and `FinaleSmoke`.
+  - FinaleSmoke had been failing since the Croak Pulse started needing the Toad Gland. The final boss's test loadout now gives it.
+  - `MudStorySmoke` gets past the DMV, the Practical, Kart Kong and Silt, then sticks at Lights Out. It does the same on main (the lamplighters; see the save-and-load notes below).
+- **Not checked:** a hand play-through of any of it, and how the smaller cave feels to play.
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
 
 Lawson's notes on the two reworked fights:

@@ -18,9 +18,10 @@ namespace SignalLost.Story
     /// <see cref="Ready"/> (the three parts gathered), E lends the <see cref="ForgeHammer"/>, holds the player at the anvil
     /// and runs an attempt: six targets, one at a time, two over each of three knuckle areas, never the same area twice in
     /// a row. Each target is two dashed circles with a solid ring that closes onto the inner one and opens out again, over
-    /// and over. The player pushes the dot (it follows the cursor) into the dashed circles: the ring's size at that moment
-    /// is the grade (between the dashed circles a Perfect, a little wider a Great, wider still a Good), and the hammer
-    /// comes down. The grades fill the heat bar (25 %, 20 %, 15 %); 10 s without a push is a miss. A full bar forges the knuckles (<see cref="Done"/>). Short of it, the heat is gone: the
+    /// and over. The player moves the dot (it follows the cursor) onto the target and clicks (since 12-07; it was a push
+    /// into the dashed circles): the ring's size at the click is the grade (between the dashed circles a Perfect, the
+    /// ring shown green, a little wider a Great, wider still a Good), and the hammer comes down. A cue under the target
+    /// says what to press. The grades fill the heat bar (25 %, 20 %, 15 %); 10 s without a strike is a miss. A full bar forges the knuckles (<see cref="Done"/>). Short of it, the heat is gone: the
     /// bellows (<see cref="ForgeBellows"/>, E) heat the blank again for a new attempt.
     /// </summary>
     public sealed class ForgeBench : MonoBehaviour, IInteractable, ForgeHammer.ITarget
@@ -62,7 +63,6 @@ namespace SignalLost.Story
         private readonly List<Grade> grades = new List<Grade>();
         private readonly List<int> order = new List<int>();
         private float countdown, circleClock, forced = -1f;
-        private bool primed; // the dot has been outside the dashed circles this circle, so pushing it in counts
         private Vector2 ringCentre, marker, aim; // ring in 1080p pixels from the centre; marker and aim in screen pixels
         private PlayerInteractor player;
         private Transform eyes;
@@ -246,7 +246,6 @@ namespace SignalLost.Story
                 ringCentre = areas[order[i]] + UnityEngine.Random.insideUnitCircle * jitter;
                 circleClock = 0f;
                 forced = -1f;
-                primed = false;
                 Grade grade = Grade.Miss;
                 Current = Phase.Circle;
                 while (circleClock < circleTime)
@@ -257,10 +256,12 @@ namespace SignalLost.Story
                     float dt = Time.deltaTime;
                     circleClock += dt;
                     Steer(dt, s);
-                    // Pushed in: the dot's middle crosses the outer dashed circle, having come from outside it.
-                    bool inside = Vector2.Distance(marker, ScreenAt(ringCentre, s)) <= dashOuter * s;
-                    if (!inside) primed = true;
-                    else if (primed) { grade = GradeFor(Radius); break; }
+                    // A click strikes (Adam, 12-07: pushing the dot in was hard to time and it wasn't clear what to
+                    // press). The dot has to be on the target, anywhere inside the ring's widest reach; the ring's size
+                    // at the click is the grade. A click off the target is no strike, just a reminder.
+                    if (!StrikePressed()) continue;
+                    if (Vector2.Distance(marker, ScreenAt(ringCentre, s)) <= (startRadius + markerRadius) * s) { grade = GradeFor(Radius); break; }
+                    Sfx.Play("ui_click", 0.4f, 0.7f); // the cue under the target says "move the dot here"
                 }
                 grades.Add(grade);
                 Bar += Fills[(int)grade];
@@ -316,6 +317,15 @@ namespace SignalLost.Story
                 for (int i = 1; i < order.Count; i++) apart &= order[i] != order[i - 1];
                 if (apart) return;
             }
+        }
+
+        // The strike: left click, or the pad's A / right trigger.
+        private static bool StrikePressed()
+        {
+            Mouse mouse = Mouse.current;
+            Gamepad pad = Gamepad.current;
+            return (mouse != null && mouse.leftButton.wasPressedThisFrame) ||
+                   (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame));
         }
 
         // The dot catches up with the cursor; the right stick moves where it is heading.
@@ -493,6 +503,12 @@ namespace SignalLost.Story
                 Dashed(centre, dashInner * s, 3f * s, Color.white);
                 Ring(centre, radius * s, 9f * s, new Color(0.05f, 0.05f, 0.08f, 0.9f));
                 Ring(centre, radius * s, 5.5f * s, now == Grade.Perfect ? UiTheme.Good : now == Grade.Great ? new Color(1f, 0.85f, 0.3f) : Color.white);
+                // The cue: what to press, under the target, lit up while the ring is green.
+                bool onTarget = Vector2.Distance(marker, centre) <= (startRadius + markerRadius) * s;
+                GUI.color = now == Grade.Perfect && onTarget ? UiTheme.Good : new Color(1f, 1f, 1f, 0.75f);
+                GUI.Label(new Rect(centre.x - 200f * s, centre.y + startRadius * s + 6f * s, 400f * s, 34f * s),
+                    onTarget ? (now == Grade.Perfect ? "CLICK!" : "click when green") : "move the dot here", small);
+                GUI.color = Color.white;
                 float left = Mathf.Max(0f, circleTime - circleClock);
                 GUI.color = left <= 3f ? UiTheme.Warning : UiTheme.Text; // red for the last 3 s
                 GUI.Label(new Rect(centre.x - 100f * s, centre.y - startRadius * s - 40f * s, 200f * s, 34f * s), $"{left:0.0} s", small);
@@ -510,6 +526,7 @@ namespace SignalLost.Story
             {
                 GUI.color = new Color(1f, 0.85f, 0.4f);
                 GUI.Label(new Rect(0f, Screen.height * 0.35f, Screen.width, 100f * s), Mathf.CeilToInt(countdown).ToString(), big);
+                GUI.Label(new Rect(0f, Screen.height * 0.35f + 100f * s, Screen.width, 40f * s), "Dot on the circle, LEFT CLICK when the ring turns green", small);
                 GUI.color = Color.white;
             }
             // The grade pops over the target just hit and fades out before the next one shows; never over a live target.
@@ -530,7 +547,7 @@ namespace SignalLost.Story
             GUI.Label(new Rect(panel.x, panel.y + 12f * s, panel.width, 40f * s),
                 Current == Phase.Countdown ? "FORGE  -  GET READY" : $"FORGE  -  SHAPE THE KNUCKLES  ({Mathf.Max(1, shown)} / {circles})", title);
             GUI.Label(new Rect(panel.x + 20f * s, panel.y + 50f * s, panel.width - 40f * s, 30f * s),
-                "Push the dot into the dashed circles while the ring is <color=#8fe6a8>between them</color>.", body);
+                "Move the dot onto the circle, then <b>LEFT CLICK</b> when the ring turns <color=#8fe6a8>green</color> (between the dashed lines).", body);
             Knuckles(new Rect(panel.x + 40f * s, panel.y + 92f * s, 260f * s, 110f * s), s);
             var bar = new Rect(panel.x + 340f * s, panel.y + 118f * s, 460f * s, 36f * s);
             Fill(bar, new Color(0.22f, 0.22f, 0.24f));

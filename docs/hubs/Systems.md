@@ -19,6 +19,7 @@ Back to [Home](../Home.md). The player and the gameplay systems shared by every 
 - [Scanner prototype](../scanner-prototype.md): the scanner, target detection and its HUD and audio.
 - [Scrap, upgrades and the shop](../upgrades.md): scrap, the upgrades, Bucket & Barter and the pockets menu.
 - [Trophy stands](../trophy-stands.md): showing off what the player has collected.
+- [Cavendish's radio](../cavendish-radio.md): talking to Cavendish from anywhere (R), and placing trophies any time before sailing.
 
 ## Effects
 

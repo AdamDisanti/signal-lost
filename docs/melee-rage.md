@@ -142,16 +142,15 @@ Adam: "make it more clear when the player can select the boss for the combo ... 
 
 | Rule | Value |
 | --- | --- |
-| Kill (any weapon, the car included) | +1 stack |
-| Melee kill (fists: punches, pounds, smashes) | +2 |
+| Hits on enemies (any weapon, the car included; since 12-07) | every 2 hits +1 stack. Kills give nothing extra. The same enemy counts again after 0.25 s, so ticking damage isn't a flurry; each enemy caught in a blast counts |
 | Maximum | 10 stacks |
 | Per stack | +6% damage on **every** hit the player deals (bosses included) and +3% run speed |
 | At 10 stacks | +60% damage, +30% speed; the meter pulses white-hot |
 | Lightning and shockwaves | +5% reach per stack, and one more lightning jump per 3 stacks |
-| Drain | After 6 s without a kill, one stack every 1.2 s |
+| Drain | After 6 s without a hit, one stack every 1.2 s |
 | Death | Clears it |
 
-Kills by chain lightning count as ordinary kills (+1).
+Adam's playtest (12-07): rage built from kills only, so it came slowly; now it builds from hitting any enemy, 2 hits a stack (`RageMeter.HitsPerStack`). Chain lightning hits count like any other.
 
 **HUD:** a meter just above the status bar, with ten pips, the current bonus and a bar running down to the drain.
 

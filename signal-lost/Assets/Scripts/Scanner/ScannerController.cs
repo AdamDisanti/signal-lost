@@ -80,13 +80,20 @@ namespace SignalLost.Scanner
             }
         }
 
+        /// <summary>
+        /// Scans with the scanner lowered, for a HUD readout (12-07: the car's scanner panel, <see cref="CarScannerHud"/>).
+        /// Only the target, direction and strength update: no croak, no disruptor, and the audio stays quiet (it only
+        /// plays while the scanner is raised).
+        /// </summary>
+        public bool HudScan { get; set; }
+
         private void Update()
         {
             bool raised = scannerToggle.IsRaised && !Silenced;
             if (raised && CroakPulse && ((!wasRaised && Time.time - lastCroak >= CroakOnRaiseCooldown) || Time.time - lastCroak >= CroakRepeat))
                 Croak();
             wasRaised = raised;
-            if (!scannerToggle.IsRaised || Silenced)
+            if ((!scannerToggle.IsRaised && !HudScan) || Silenced)
             {
                 SetCurrentTarget(null);
                 signalStrength01 = 0f;
@@ -97,7 +104,7 @@ namespace SignalLost.Scanner
             if (Time.time >= nextScanTime)
             {
                 nextScanTime = Time.time + config.UpdateInterval;
-                if (disruptsCamouflage) DisruptNearby();
+                if (disruptsCamouflage && scannerToggle.IsRaised) DisruptNearby();
                 ScanForNearestTarget();
             }
 

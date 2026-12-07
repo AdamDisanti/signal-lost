@@ -145,7 +145,7 @@ namespace SignalLost.Melee
             }
             if (rage.Stacks == 0) return false;
             Set($"RAGE {Mathf.Min(rage.Stacks, combo.RageNeeded)} / {combo.RageNeeded}",
-                rage.Stacks >= combo.RageNeeded ? "Rage full" : "Defeat enemies to build rage for a boss combo",
+                rage.Stacks >= combo.RageNeeded ? "Rage full" : "Hit enemies to build rage for a boss combo",
                 new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.8f), rage.Stacks / (float)combo.RageNeeded,
                 new Color(0.45f, 0.55f, 0.7f));
             return true;

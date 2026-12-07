@@ -22,8 +22,8 @@ namespace SignalLost.Mudlands
     /// pile at camp, a change out in the world) and he hands over the next job in the same conversation. Ten quests in
     /// four acts:
     /// <list type="number">
-    /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the haul road's plated
-    /// barricades and still with the car, against the clock), Kart Kong.</item>
+    /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the barricades on the road
+    /// past the DMV, then the moonshine distillery past them, with the car, against the clock), Kart Kong.</item>
     /// <item><b>Sinkmire Bog:</b> Three Gongs (rung in order, each raising a third of the Spirit Road), Break the Dam
     /// (explosions only), Silt the Mudbender.</item>
     /// <item><b>Lantern Road:</b> Lights Out (five pole lanterns), Hex Lanterns (the curse jumps to three rooftops),
@@ -478,7 +478,7 @@ namespace SignalLost.Mudlands
             if (bubble.AdvanceManual()) return true;
             string line = step switch
             {
-                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Read the handbook before the test. Trust me.",
+                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Five questions, no studying. How hard can it be?",
                 Step.Practical => "The haul road runs south-west out of Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
                 Step.Kong => "Kart Kong's at the Banana Speedway, far north, past Rotwood. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
@@ -575,13 +575,13 @@ namespace SignalLost.Mudlands
 
         private static bool Beaten(MudBossEncounter fight) => fight == null || fight.Current == MudBossEncounter.State.Defeated;
 
-        // The ship part is picked up and the trophy is on a stand (12-06; before, the key item only had to be picked up).
-        // A trophy that is neither lying there, carried nor placed was lost somehow: it doesn't hold the story up.
+        // The ship part and the trophy are picked up (round 3, 12-07: the trophy goes on a stand whenever the player is back
+        // at camp; the boat won't sail with one still in the pockets). A lost trophy doesn't hold the story up either.
         private bool LootTaken(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return fight == null || fight.Boss == null;
             bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || (!Carrying(found.Trophy) && !TrophyLying(fight));
+            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || !TrophyLying(fight);
             return part && trophy;
         }
 
@@ -619,7 +619,7 @@ namespace SignalLost.Mudlands
                     bool par = courseTime <= PracticalPar;
                     MudHud.Toast($"Course time {Clock(courseTime)}{(par ? ": under par!" : $" (par {PracticalPar:0} s)")}", par ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.75f, 0.5f), 4f);
                 }
-                else MudHud.Toast($"{(piece == still ? "Moonshine still blown" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
+                else MudHud.Toast($"{(piece == still ? "Distillery destroyed" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
                     new Color(1f, 0.85f, 0.5f), 2.2f);
             }
             Refresh();
@@ -871,15 +871,14 @@ namespace SignalLost.Mudlands
                 {
                     int waiting = kiosk != null && kiosk.Line != null ? kiosk.Line.Count : 0;
                     string queue = waiting > 0 ? $" {waiting} in line ahead of you." : "";
-                    return kiosk != null && kiosk.Failures > 0
-                        ? "Failed! Back of the line. Get to the front of the DMV line again and retake the test with Speedy." + queue
-                        : "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
+                    return "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
                 }
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
-                    string text = $"Smash the barricades and moonshine still with the car, on the haul road: the dead-end logging road south-west out of Rotwood. " +
-                                  $"Barricades {down} / {barricades.Length}, moonshine still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
+                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing.
+                    string text = $"Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades. " +
+                                  $"Barricades {down} / {barricades.Length}, distillery {(still != null && still.IsBroken ? "destroyed" : "standing")}. Par {PracticalPar:0} s.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north past Rotwood. Break his go-kart first.";

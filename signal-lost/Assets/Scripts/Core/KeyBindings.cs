@@ -70,6 +70,8 @@ namespace SignalLost.Core
             new Binding { Id = "fists", Label = "Fists / knuckles", Action = "Player/EquipFists", Default = "<Keyboard>/3", Gamepad = "D-pad right" },
             new Binding { Id = "drink", Label = "Drink from the flask", Action = "Player/Drink", Default = "<Keyboard>/f", Gamepad = "D-pad up" },
             new Binding { Id = "interact", Label = "Talk / pick up / next line", Action = "Player/Interact", Default = "<Keyboard>/e", Gamepad = "Y" },
+            // 12-07 (Adam's playtest): talk to Cavendish from anywhere (docs/cavendish-radio.md).
+            new Binding { Id = "radio", Label = "Radio Cavendish", Action = null, Default = "<Keyboard>/r", Gamepad = "-" },
             new Binding { Id = "inventory", Label = "Pockets (inventory)", Action = null, Default = "<Keyboard>/tab", Gamepad = "View" },
             new Binding { Id = "call_crew", Label = "Call Eugene's crew (final boss)", Action = null, Default = "<Keyboard>/g", Gamepad = "-" },
             // 12-06: the propeller hat (docs/propeller-hat.md). Jump climbs and Crouch sinks while it flies.

@@ -15,7 +15,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Scratch-project-only smoke test (12-06): the propeller hat sold by Eugene. Not shipped in the user's Assets.
-// Buys it in the Tutorial, then loads the Mudlands and checks it is still worn there and gone from the shop.
+// Since 12-07 it's on the tutorial's shelf once the Chief Toad is beaten: checks that, Eugene's pitch, buying it, then
+// loads the Mudlands and checks it is still worn there and gone from the shop.
 [InitializeOnLoad]
 public static class HatShopSmoke
 {
@@ -96,7 +97,7 @@ public static class HatShopSmoke
     {
         foreach (bool _ in Wait(3)) yield return null;
         Upgrade hat = UpgradeCatalog.Find("propeller_hat");
-        Check(hat != null && hat.PropellerHat && hat.Region == UpgradeRegion.DesertDunes && hat.Slot == UpgradeSlot.Suit, "The catalog has the Propeller Hat (Suit, the desert's shop).");
+        Check(hat != null && hat.PropellerHat && hat.Region == UpgradeRegion.Tutorial && hat.Slot == UpgradeSlot.Suit, "The catalog has the Propeller Hat (Suit, the tutorial's shop).");
         Check(hat.Description == "A propeller hat...?" && hat.Description.IndexOf("fl", StringComparison.OrdinalIgnoreCase) < 0,
             "Its description is just \"A propeller hat...?\" (no mention of flying).");
         Check(hat.Cost.Length == 1 && hat.Cost[0].Item1 == ScrapType.ScrapMetal && hat.Cost[0].Item2 == 5, "It costs 5 scrap metal.");
@@ -109,19 +110,30 @@ public static class HatShopSmoke
         foreach (bool _ in Wait(0.5)) yield return null;
         Check(!HatShown(player), "The body wears the orange cap, not the hat.");
 
-        foreach (UpgradeRegion region in Enum.GetValues(typeof(UpgradeRegion)))
-            Check(SuitListings(region).Contains(hat) == (region == UpgradeRegion.DesertDunes),
-                region == UpgradeRegion.DesertDunes ? "The desert's shop stocks it." : $"The {region} shop doesn't.");
-
-        // The first time the desert's shop opens, Eugene points it out and the shop opens on it.
+        var story = UnityEngine.Object.FindAnyObjectByType<SignalLost.Story.TutorialStory>();
+        Check(story != null && story.Current < SignalLost.Story.TutorialStory.Stage.ToadBeaten && !MerchantMenuUi.HatOnSale && !SuitListings(UpgradeRegion.Tutorial).Contains(hat),
+            "Before the Chief Toad is beaten, the tutorial's shop doesn't sell it.");
         MerchantMenuUi shop = MerchantMenuUi.Instance;
-        shop.Region = UpgradeRegion.DesertDunes;
+        shop.Region = UpgradeRegion.Tutorial;
+        shop.Open(player.transform, player.transform);
+        foreach (bool _ in Wait(0.3)) yield return null;
+        Check(!CampSave.HatOffered, "...and Eugene doesn't pitch it yet.");
+        shop.Close();
+        // The Chief Toad beaten (the stage only: the fight has its own smoke).
+        typeof(SignalLost.Story.TutorialStory).GetField("stage", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(story, SignalLost.Story.TutorialStory.Stage.ToadBeaten);
+        Check(MerchantMenuUi.HatOnSale, "The Chief Toad beaten: the hat goes on sale.");
+        foreach (UpgradeRegion region in Enum.GetValues(typeof(UpgradeRegion)))
+            Check(SuitListings(region).Contains(hat) == (region == UpgradeRegion.Tutorial),
+                region == UpgradeRegion.Tutorial ? "The tutorial's shop stocks it." : $"The {region} shop doesn't.");
+
+        // The first time the shop opens after the fight, Eugene points it out and the shop opens on it.
+        shop.Region = UpgradeRegion.Tutorial;
         shop.Open(player.transform, player.transform);
         foreach (bool _ in Wait(0.3)) yield return null;
         var selected = typeof(MerchantMenuUi).GetField("selected", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop) as Upgrade;
         var note = typeof(MerchantMenuUi).GetField("note", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop) as TMPro.TextMeshProUGUI;
         Check(selected == hat && note != null && note.text.Contains("A propeller hat...?") && note.text.StartsWith("Eugene"),
-            $"First desert visit: the shop opens on the hat, selected, and Eugene says \"A propeller hat...?\" ({note?.text}).");
+            $"First visit after the toad: the shop opens on the hat, selected, and Eugene says \"A propeller hat...?\" ({note?.text}).");
         Check(CampSave.HatOffered, "...once per run (saved).");
         shop.Close();
         shop.Open(player.transform, player.transform);
@@ -142,7 +154,7 @@ public static class HatShopSmoke
         var hatModel = (Transform)hatField.GetValue(player.GetComponent<PlayerBody>());
         Check(!PlayerBody.ThirdPerson && hatModel.GetComponentsInChildren<Renderer>().All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly),
             "In first person the hat, propeller included, only casts its shadow (not seen looking up).");
-        Check(!SuitListings(UpgradeRegion.DesertDunes).Contains(hat), "It's gone from the shop.");
+        Check(!SuitListings(UpgradeRegion.Tutorial).Contains(hat), "It's gone from the shop.");
 
         // A later island: the pockets start empty there, but the hat stays.
         EditorSceneManager.LoadSceneInPlayMode("Assets/Scenes/Large Areas/Mudlands.unity", new LoadSceneParameters(LoadSceneMode.Single));
