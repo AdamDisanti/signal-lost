@@ -43,9 +43,9 @@ namespace SignalLost.Mudlands
             new Question { Text = "The road dips into bog water. You:", Answers = new[] { "Go round it.", "Floor it. The car can swim.", "Honk at the water." }, Right = 0,
                 Rule = "The car does not swim. Bog water stalls it.", Cheer = "Correct. The car does not swim." },
             new Question { Text = "How do you start the car?", Answers = new[] { "Chug your flask.", "Turn the key.", "Hot-wire it." }, Right = 0,
-                Rule = "Your flask is the ignition. Hold F, chug, and the car arrives.", Cheer = "Correct. Bottoms up." },
-            new Question { Text = "How do you get out of a moving car?", Answers = new[] { "Press F.", "Wait until it stops.", "Open the door politely." }, Right = 0,
-                Rule = "To leave a moving car, press F. The car won't survive. You will.", Cheer = "Correct. Tuck and roll." },
+                Rule = "Your flask is the ignition. Hold {drink}, chug, and the car arrives.", Cheer = "Correct. Bottoms up." },
+            new Question { Text = "How do you get out of a moving car?", Answers = new[] { "Press {drink}.", "Wait until it stops.", "Open the door politely." }, Right = 0,
+                Rule = "To leave a moving car, press {drink}. The car won't survive. You will.", Cheer = "Correct. Tuck and roll." },
             new Question { Text = "Where may you park at camp?", Answers = new[] { "Nowhere. Everyone's sleeping.", "By the fire.", "On Cavendish." }, Right = 0,
                 Rule = "No parking at camp. Everyone's sleeping.", Cheer = "Correct. Shh." },
             new Question { Text = "A red light means:", Answers = new[] { "Finish your drink first.", "Stop.", "The light is broken." }, Right = 0,
@@ -199,10 +199,13 @@ namespace SignalLost.Mudlands
         private static void ShowHandbook()
         {
             var text = new System.Text.StringBuilder();
-            for (int i = 0; i < Pool.Length; i++) text.Append(i + 1).Append(". ").AppendLine(Pool[i].Rule);
+            for (int i = 0; i < Pool.Length; i++) text.Append(i + 1).Append(". ").AppendLine(Keys(Pool[i].Rule));
             text.Append($"Test: {Asked} questions, {PassMark} right to pass. Ask Speedy when you're ready.");
             GameplayOverlay.Instance.ShowItemCard("Driver's Handbook", text.ToString(), new Color(1f, 0.78f, 0.34f), "READ BEFORE THE TEST");
         }
+
+        // "{drink}" in the handbook text becomes the player's drink key (it also bails out of the car).
+        private static string Keys(string text) => text.Replace("{drink}", SignalLost.Core.KeyBindings.Display("drink"));
 
         // The answers in a random order (the right one isn't always first).
         private int[] shuffle = Array.Empty<int>();
@@ -213,7 +216,7 @@ namespace SignalLost.Mudlands
             shuffle = new[] { 0, 1, 2 };
             for (int i = 2; i > 0; i--) { int j = Random.Range(0, i + 1); (shuffle[i], shuffle[j]) = (shuffle[j], shuffle[i]); }
             var answers = new string[3];
-            for (int i = 0; i < 3; i++) answers[i] = q.Answers[shuffle[i]];
+            for (int i = 0; i < 3; i++) answers[i] = Keys(q.Answers[shuffle[i]]);
             MudHud.Ask($"BAYOU DMV  -  SPEEDY  -  QUESTION {question + 1} OF {Asked}", q.Text, answers, Answered);
         }
 
@@ -229,7 +232,7 @@ namespace SignalLost.Mudlands
             }
             else
             {
-                MudHud.Toast("Wrong! Rule: " + q.Rule, new Color(1f, 0.55f, 0.45f), 3.2f);
+                MudHud.Toast("Wrong! Rule: " + Keys(q.Rule), new Color(1f, 0.55f, 0.45f), 3.2f);
                 Sfx.PlayAt("electric_sizzle", transform.position + Vector3.up * 1.5f, 0.5f, 1.4f, 20f);
             }
             question++;
@@ -255,10 +258,11 @@ namespace SignalLost.Mudlands
             var pockets = PlayerInventory.Current;
             if (pockets != null) pockets.AddKeyItem(KeyItems.LearnersPermit);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, transform.position + Vector3.up * 1.5f, Vector3.up, 30, 0.08f, 3f, 70f, new Color(1f, 0.85f, 0.4f));
+            string drink = Keys("{drink}");
             GameplayOverlay.Instance.ShowItemCard("Learner's Permit",
                 "\"Everyone passes. Eventually.\" The photo is a thumb.\n" +
-                "<b>Hold F</b>  chug your scotch flask dry, and a car drops out of the sky. Drive it until it blows up.\n" +
-                "<b>WASD</b> drive, <b>Space</b> handbrake, <b>click</b> horn, <b>F</b> bail out.\n" +
+                $"<b>Hold {drink}</b>  chug from your scotch flask, and a car drops out of the sky. Drive it until it blows up.\n" +
+                $"<b>WASD</b> drive, <b>Space</b> handbrake, <b>click</b> horn, <b>{drink}</b> bail out.\n" +
                 "Run over small critters and smash through wood. Hit anything big or solid head-on and it explodes, stunning everything nearby.\n" +
                 "Costs 2 drinks (no healing), then 30 s before the next car.",
                 new Color(1f, 0.78f, 0.34f), "NEW ABILITY: DRUNK DRIVING");
