@@ -213,14 +213,15 @@ namespace SignalLost.Inventory
             },
 
             // ---------- The Chief Toad's reward (docs/upgrades.md) ----------
-            // In every island's shop (AnyShop), listed as needing the Toad Gland until the Chief Toad drops it. Most
-            // useful in the desert, against Snorkel Eels.
+            // Sold with the tutorial's stock (which Eugene also carries in the desert, where it's most useful) once the
+            // Chief Toad's Toad Gland is in the pockets.
             new Upgrade
             {
                 Id = "croak_pulse", Name = "Croak Pulse", Slot = UpgradeSlot.Scanner, Region = UpgradeRegion.Tutorial, KeyItem = KeyItems.ToadGland,
                 Description = "The Chief Toad's gland, wired into the scanner. Raising it lets out a sonar croak that shows buried creatures through the sand.",
-                Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 3) }, CroakPulse = true, AnyShop = true
+                Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 3) }, CroakPulse = true
             },
+
             // ---------- Supplies ----------
             new Upgrade
             {
