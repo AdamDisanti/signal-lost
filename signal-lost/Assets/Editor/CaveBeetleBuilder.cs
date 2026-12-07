@@ -157,6 +157,10 @@ namespace SignalLost.Editor
                 beetles[i] = item.GetComponent<CaveBeetle>();
             }
             ConfigureBand(band, beetles, zone);
+            // Enable the new moves in the test scene; the Crystal Caves level has its own scene toggle.
+            var bandData = new SerializedObject(band);
+            bandData.FindProperty("newMoves").boolValue = true;
+            bandData.ApplyModifiedPropertiesWithoutUndo();
 
             CaveEnemyKit.AddCorePlayer(scene, new Vector3(0f, 0.05f, -30f), 0f);
             new GameObject("Mini-Boss HUD").AddComponent<MiniBossHud>();
@@ -204,6 +208,7 @@ namespace SignalLost.Editor
             Require(Count<CaveBeetle>() == 4 && Count<BeetleBand>() == 1, ScenePath + ": expected the four beetles and their band.");
             var band = new SerializedObject(All<BeetleBand>()[0]);
             Require(band.FindProperty("members").arraySize == 4 && band.FindProperty("ringMaterial").objectReferenceValue != null, ScenePath + ": the band needs its four members and ring material.");
+            Require(band.FindProperty("newMoves").boolValue, ScenePath + ": the test scene shows the new moves (tick the band's New Moves).");
             foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
                     Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject) == 0, ScenePath + ": missing script on " + item.name);
@@ -234,6 +239,7 @@ namespace SignalLost.Editor
             SetLines(data.FindProperty("boxInLines"), "From the top, lads! Five, six, seven, EIGHT!", "Box formation! Like we rehearsed!", "Big finish! Everybody in!", "Harmonies, boys! Close ranks!");
             SetLines(data.FindProperty("dodgedLines"), "OW! Who was on tempo?!", "That's why we need a manager!", "My SHELL! My beautiful shell!", "Who choreographed this?!");
             SetLines(data.FindProperty("landedLines"), "Nailed the landing! Encore!", "And THAT'S how you hit the big note!", "Did you see that? We were tight!");
+            SetLines(data.FindProperty("pyroLines"), "Hit the pyro, lads!", "Light 'em up! Big finish!", "Cue the pyrotechnics!");
             SetLines(data.FindProperty("memberDownLines"), "We're down a member! The show must go on!", "Keep playing! Keep PLAYING!", "No! The band's breaking up!");
             data.ApplyModifiedPropertiesWithoutUndo();
         }

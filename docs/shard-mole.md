@@ -53,6 +53,16 @@ Menu **Signal Lost > Crystal Caves Enemies > Shard Mole**:
 | 2-3 | **Claw flurry** | Right swipe, left swipe (20 each), then both hands raised high and **held**, which catches an early dodge, then a two-handed rake down the middle (34, a 4 m shove). | Dodge the rake late. |
 | 3 | **Ceiling shards** | It rears up and slams both claws into the floor. Five cyan rings appear: the first where you're heading, the rest within 6 m of you. Each ring gets a crystal falling from the ceiling 1.3 s later (26 damage within 1.6 m). They land in quick succession. The aimed shard lands wherever you are; the others stay inside the arena. | Keep moving out of the rings. |
 
+### New move (12-07, enabled in Crystal Caves)
+
+Amanda's 12-07 addition, tied to its blind hearing and the antenna. It only runs when the mole's **New Moves** box is ticked: ticked on the mole in `ShardMoleTest.unity` and on its prefab instance in `CrystalCaves.unity`; off on the prefab.
+
+| Phase | Move | What happens | Counter |
+| --- | --- | --- | --- |
+| 2-3 | **Sonar Ping** | At any range, **once per phase** at most (so twice a fight), from phase 2. It takes the listening pose turned on you (head cocked, dish sweeping), a red light blinks over its antenna and a rising chirp plays (0.8 s, the warning). Then a cyan pulse ring spreads across the floor to 18 m at 12 m/s. If you're **making noise** as the ring passes you (moving, jumping, the laser swinging, charging or firing, punching), you're **tagged**: a roar, a red light with red sparks over your head, and its claws blaze (no banner). Then its **deaf rage** for 8 s: it never stops to listen (standing still won't calm it), always knows where you are (its burrow hunts you, not the last sound), and chains its attacks with **no pause** between them. It uses only its usual moves for the phase, at their usual strength. Quiet as the ring passes: nothing happens. (12-07 playtests: a tagged burrow ambush was too like the normal one, so Amanda picked the rage; a rush-in claw flurry version was tried and dropped; final: 8 s, no banner, the phase's own moves only, the ping from phase 2 and once per phase.) | Freeze, weapon quiet, as the ring reaches you. Tagged: keep moving and dodge until the rage ends. |
+
+The ping reuses the Listen and Startle clips (the pulse goes out on the startle's head snap). Shared code: `DuelBoss.BreatherScale` (a virtual, 1 by default) scales the pause between attacks; the mole sets it to 0 during the rage. Every other boss is unchanged.
+
 | Phase | Health | Title | What changes |
 | --- | --- | --- | --- |
 | 1 | 100-66% | Listening | The swipe, swoop and burrow. |

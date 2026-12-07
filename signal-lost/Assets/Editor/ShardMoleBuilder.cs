@@ -70,6 +70,10 @@ namespace SignalLost.Editor
             var mole = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             mole.name = "Shard Mole";
             mole.transform.SetPositionAndRotation(Home, Quaternion.Euler(0f, 180f, 0f));
+            // The new moves show in the test scene first; the level keeps them off until they're approved.
+            var moleData = new SerializedObject(mole.GetComponent<ShardMole>());
+            moleData.FindProperty("newMoves").boolValue = true;
+            moleData.ApplyModifiedPropertiesWithoutUndo();
 
             CaveEnemyKit.AddCorePlayer(scene, new Vector3(0f, 0.05f, -26f), 0f);
             new GameObject("Mini-Boss HUD").AddComponent<MiniBossHud>();
@@ -113,6 +117,7 @@ namespace SignalLost.Editor
             Require(Count<Camera>() == 1 && Count<AudioListener>() == 1, ScenePath + ": expected one camera and listener.");
             Require(Count<NavMeshSurface>() == 1 && Count<NavMeshBaker>() == 1, ScenePath + ": expected one NavMeshSurface with a NavMeshBaker.");
             Require(Count<ShardMole>() == 1 && Count<MiniBossHud>() == 1, ScenePath + ": expected one Shard Mole and the mini-boss HUD.");
+            Require(new SerializedObject(All<ShardMole>()[0]).FindProperty("newMoves").boolValue, ScenePath + ": the test scene shows the new moves (tick the mole's New Moves).");
             foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
                     Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject) == 0, ScenePath + ": missing script on " + item.name);

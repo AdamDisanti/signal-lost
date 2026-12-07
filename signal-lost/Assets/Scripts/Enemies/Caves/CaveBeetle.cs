@@ -27,7 +27,7 @@ namespace SignalLost.Enemies.Caves
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
-        private enum Stage { None, Gather, Brace, Charge }
+        private enum Stage { None, Gather, Brace, Charge, Pyro }
 
         [Header("Voice")]
         [Tooltip("Said in order, one per hit (when no one else is talking), so the band's story carries on through the fight.")]
@@ -46,6 +46,18 @@ namespace SignalLost.Enemies.Caves
         [SerializeField, Range(0f, 1f)] private float diveTracking = 0.6f;
         [Tooltip("Its own crystal colour: the stomp's shockwave.")]
         [SerializeField] private Material crystalMaterial;
+
+        [Header("New moves (only when the band's New Moves is ticked)")]
+        [Tooltip("Head Toss: a bandmate flipped up off its head lands here within Toss Radius.")]
+        [SerializeField, Min(0f)] private float tossDamage = 26f;
+        [SerializeField, Min(0.5f)] private float tossRadius = 2.2f;
+        [Tooltip("Seconds the landing ring follows the player, then the seconds it stays locked before the throw.")]
+        [SerializeField, Min(0f)] private float tossTracking = 1f;
+        [SerializeField, Min(0f)] private float tossLock = 0.3f;
+        [SerializeField, Min(0.2f)] private float tossFlight = 0.9f;
+        [Tooltip("Pyro Line: the tail jet down its lane.")]
+        [SerializeField, Min(0f)] private float pyroDamage = 22f;
+        [SerializeField, Min(0f)] private float pyroShove = 2.5f;
 
         [Header("Box-in charge")]
         [SerializeField, Min(1f)] private float chargeSpeed = 14f;
@@ -78,7 +90,10 @@ namespace SignalLost.Enemies.Caves
         /// <summary>Free to be called into a box-in: between moves, not roaring or flipped.</summary>
         public bool ReadyForFormation => !IsDead && Engaged && !InPhaseShift && !Busy;
         /// <summary>In one of its own attacks (only one beetle attacks at a time).</summary>
-        public bool Attacking => CurrentMove == "Headbutt" || CurrentMove == "Stomp" || CurrentMove == "StageDive";
+        public bool Attacking => CurrentMove == "Headbutt" || CurrentMove == "Stomp" || CurrentMove == "StageDive" || CurrentMove == "HeadToss";
+        /// <summary>Waiting on a bandmate's head to be tossed, or flying.</summary>
+        public bool HeldForToss => CurrentMove == "Tossed";
+        public bool Flying { get; private set; }
         public bool Flipped { get; private set; }
         public bool PassedUnder { get; private set; }
         public bool Bumped { get; private set; }
@@ -86,6 +101,12 @@ namespace SignalLost.Enemies.Caves
         // Box-in and flips run as moves; hyper armour so a stagger can't knock a beetle out of formation.
         private readonly Attack boxInMove = new Attack { Name = "BoxIn", HyperArmor = true };
         private readonly Attack flipMove = new Attack { Name = "Flipped", HyperArmor = true };
+        private readonly Attack tossedMove = new Attack { Name = "Tossed", HyperArmor = true };
+        private readonly Attack pyroMove = new Attack { Name = "PyroLine", HyperArmor = true };
+        private CaveBeetle thrower;
+        private bool launched, perched;
+        private Vector3 tossTarget, laneDirection;
+        private float laneAt = -1f, laneWarn, laneJet, laneWidth, laneLength, tossTime;
         private Stage stage;
         private Vector3 slot, chargeAt;
         private float currentChargeSpeed, calmUntil;
@@ -141,6 +162,8 @@ namespace SignalLost.Enemies.Caves
             Attacks.Add(new Attack { Name = "Headbutt", Run = Headbutt, MaxRange = 3.8f, MaxAngle = 45f, Weight = 3f, Cooldown = 1.4f, When = myTurn });
             Attacks.Add(new Attack { Name = "Stomp", Run = Stomp, MaxRange = 9f, MinPhase = 2, Weight = 1.6f, Cooldown = 7f, When = myTurn, HyperArmor = true });
             Attacks.Add(new Attack { Name = "StageDive", Run = StageDive, MinRange = 4f, MaxRange = 16f, MinPhase = 3, Weight = 2f, Cooldown = 9f, When = myTurn, HyperArmor = true });
+            Attacks.Add(new Attack { Name = "HeadToss", Run = HeadToss, MinRange = 5f, MaxRange = 14f, MinPhase = 2, Weight = 1.8f, Cooldown = 10f,
+                When = () => myTurn() && Band != null && Band.TossPartner(this) != null, HyperArmor = true });
         }
 
         // ---------- The band ----------
@@ -226,6 +249,9 @@ namespace SignalLost.Enemies.Caves
         protected override void OnMoveEnded()
         {
             stage = Stage.None;
+            launched = perched = false;
+            Flying = false;
+            laneAt = -1f;
             IgnorePlayer(false);
             SetFlipped(false);
         }
@@ -324,6 +350,265 @@ namespace SignalLost.Enemies.Caves
         }
 
         private Vector3 Spot(Vector3 point) => Band != null ? GroundBelow(Band.KeepInZone(point), 4f) : ClampToArena(point, 2f);
+
+        // ---------- New move: Head Toss (phase 2+) ----------
+
+        /// <summary>
+        /// Gets its head under a bandmate (they have no horns: it's the head), holds there while a red ring follows the
+        /// player and then locks, and flips the bandmate up and over onto the ring. The bandmate lands for Toss Damage;
+        /// a miss leaves it on its back, belly open. The landing never hurts the thrown beetle.
+        /// </summary>
+        private IEnumerator HeadToss()
+        {
+            CaveBeetle partner = Band != null ? Band.TossPartner(this) : null;
+            if (partner == null || !partner.HoldForToss(this)) yield break;
+            // Behind the bandmate, on the far side from the player.
+            Play("Run", 0.15f, false);
+            float giveUp = Time.time + 2.5f;
+            while (true)
+            {
+                if (partner.IsDead || !partner.HeldForToss || Time.time > giveUp)
+                {
+                    partner.ReleaseToss();
+                    yield break;
+                }
+                Vector3 away = partner.transform.position - (Target != null ? Target.position : transform.position);
+                away.y = 0f;
+                Vector3 spot = partner.transform.position + (away.sqrMagnitude > 0.01f ? away.normalized : -partner.transform.forward) * 1.7f;
+                if (FlatDistance(spot) < 0.5f) break;
+                Chase(spot, RunSpeed);
+                TurnToward(spot, 540f * Time.deltaTime);
+                yield return null;
+            }
+            Halt();
+
+            // Head down under the bandmate (the head-butt's low point, held), which is lifted onto it.
+            Play("Headbutt");
+            yield return Until("hit", 0, () => TurnToward(partner.transform.position, 540f * Time.deltaTime));
+            if (Anim != null) Anim.speed = 0f;
+            partner.Perch(true);
+            Sfx.PlayAt("chain_swish", transform.position, 0.7f, 0.5f, 40f);
+            Vector3 target = Spot(BossFx.PlayerFeet);
+            GroundMarker ring = Marker(target, tossRadius);
+            float hold = tossTracking + tossLock, t = 0f;
+            while (t < hold)
+            {
+                if (partner.IsDead || !partner.HeldForToss) yield break;
+                t += Time.deltaTime;
+                if (t < tossTracking) target = Spot(BossFx.PlayerFeet); // follows the player, then locks
+                ring.MoveTo(target);
+                ring.Progress = t / hold;
+                yield return null;
+            }
+
+            if (Anim != null) Anim.speed = Tempo; // the flick
+            Sfx.PlayAt("chain_swish", transform.position, 1f, 0.7f, 50f);
+            partner.Launch(target, tossFlight);
+            while (!partner.IsDead && partner.Flying)
+            {
+                ring.Progress = 1f; // the ring stays until it lands
+                yield return null;
+            }
+            Play("Idle", 0.2f, false);
+            yield return Seconds(0.3f);
+        }
+
+        /// <summary>Picked up by a bandmate for its head toss: stand still and wait to be flipped (false if busy).</summary>
+        public bool HoldForToss(CaveBeetle by)
+        {
+            if (!ReadyForFormation) return false;
+            thrower = by;
+            Run(Tossed(), "Tossed", tossedMove);
+            return true;
+        }
+
+        /// <summary>The toss was called off before the throw.</summary>
+        public void ReleaseToss()
+        {
+            if (HeldForToss && !Flying) CancelMove();
+        }
+
+        /// <summary>The thrower's head is under it: it's lifted a little, waiting to fly.</summary>
+        public void Perch(bool on) => perched = on;
+
+        public void Launch(Vector3 target, float flight)
+        {
+            tossTarget = target;
+            tossTime = flight;
+            launched = Flying = true;
+        }
+
+        private IEnumerator Tossed()
+        {
+            LookDuringMove(false);
+            Play("Idle", 0.15f, false);
+            float giveUp = Time.time + 6f, lift = 0f;
+            Vector3 ground = transform.position;
+            while (!launched)
+            {
+                if (thrower == null || thrower.IsDead || thrower.CurrentMove != "HeadToss" || Time.time > giveUp) yield break;
+                if (perched && !Airborne)
+                {
+                    SetAirborne(true);
+                    ground = transform.position;
+                }
+                if (Airborne)
+                {
+                    lift = Mathf.MoveTowards(lift, 0.4f, 2f * Time.deltaTime);
+                    transform.position = ground + Vector3.up * lift;
+                }
+                yield return null;
+            }
+
+            // Up and over: a full flip, head over tail, with a red light trail along the arc.
+            SetAirborne(true);
+            IgnorePlayer(true);
+            Vector3 from = transform.position, target = tossTarget;
+            Vector3 face = target - from;
+            face.y = 0f;
+            Quaternion heading = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : transform.rotation;
+            const float centre = 0.7f; // spins about its middle, not its feet
+            float flight = Mathf.Max(0.2f, tossTime), t = 0f;
+            Vector3 last = from;
+            while (t < 1f)
+            {
+                t = Mathf.Min(1f, t + Time.deltaTime / flight);
+                Vector3 p = Vector3.Lerp(from, target, t);
+                p.y += Mathf.Sin(t * Mathf.PI) * 4.5f;
+                Quaternion spin = heading * Quaternion.Euler(-360f * t, 0f, 0f);
+                transform.SetPositionAndRotation(p + Vector3.up * centre - spin * Vector3.up * centre, spin);
+                int puffs = Emit("toss trail", 50f);
+                if (puffs > 0)
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, p + Vector3.up * centre, last - p, puffs * 3, 0.1f, 1.5f, 25f, new Color(1f, 0.2f, 0.1f));
+                last = p;
+                yield return null;
+            }
+            transform.rotation = heading;
+            Flying = false;
+            SetAirborne(false);
+            IgnorePlayer(false);
+            Sfx.PlayAt("car_explode", target, 0.7f, 0.8f, 60f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, target + Vector3.up * 0.3f, Vector3.up, 22, 1.4f, 5.5f, 70f, new Color(0.42f, 0.43f, 0.5f));
+            if (Strike(target + Vector3.up, tossRadius, tossDamage, 3f))
+            {
+                Play("Idle", 0.15f, false);
+                yield return Seconds(0.4f);
+                yield break;
+            }
+            yield return OnBack(); // missed: it topples onto its back
+        }
+
+        // ---------- New move: Pyro Line (driven by BeetleBand) ----------
+
+        /// <summary>Run to a place in the row, tail toward the player.</summary>
+        public void BeginPyro(Vector3 place, Vector3 lane)
+        {
+            slot = place;
+            laneDirection = lane;
+            laneAt = -1f;
+            Run(PyroLine(), "PyroLine", pyroMove);
+        }
+
+        public void UpdatePyro(Vector3 place, Vector3 lane)
+        {
+            slot = place;
+            laneDirection = lane;
+        }
+
+        /// <summary>The row is set: this beetle's lane warns after <paramref name="delay"/> seconds, then its tail fires.</summary>
+        public void FireLane(float delay, float warn, float jet, float width, float length)
+        {
+            laneAt = Time.time + delay;
+            laneWarn = warn;
+            laneJet = jet;
+            laneWidth = width;
+            laneLength = length;
+        }
+
+        private IEnumerator PyroLine()
+        {
+            stage = Stage.Pyro;
+            LookDuringMove(false);
+            Play("Run", 0.15f, false);
+            bool running = true;
+            while (stage == Stage.Pyro && laneAt < 0f)
+            {
+                bool there = FlatDistance(slot) < 0.8f;
+                if (there && running)
+                {
+                    Halt();
+                    Play("Idle", 0.2f, false);
+                    running = false;
+                }
+                else if (!there)
+                {
+                    Chase(slot, RunSpeed);
+                    if (!running) Play("Run", 0.15f, false);
+                    running = true;
+                }
+                // In place, it turns its tail down the lane (it faces away from the player).
+                TurnToward(there ? transform.position - laneDirection : slot, 540f * Time.deltaTime);
+                yield return null;
+            }
+            if (stage != Stage.Pyro) yield break;
+            Halt();
+            if (running) Play("Idle", 0.15f, false);
+            Vector3 dir = laneDirection; // locked
+            while (stage == Stage.Pyro && Time.time < laneAt)
+            {
+                TurnToward(transform.position - dir, 540f * Time.deltaTime);
+                yield return null;
+            }
+            if (stage != Stage.Pyro) yield break;
+            transform.rotation = Quaternion.LookRotation(-dir);
+
+            // The warning: its lane lights up orange on the floor, filling as it gets closer, and its tail glows.
+            Vector3 tail = GroundBelow(transform.position + dir * 1.1f);
+            SignalLost.Finale.Telegraph strip = Temp(SignalLost.Finale.Telegraph.Spawn(SignalLost.Finale.Telegraph.Shape.Strip, tail, Quaternion.LookRotation(dir), new Vector2(laneWidth, laneLength), new Color(1f, 0.45f, 0.08f, 0.45f)));
+            Play("Brace", 0.12f, false);
+            Sfx.PlayAt("magic_charge", tail, 0.6f, 1.3f, 40f);
+            float end = Time.time + laneWarn;
+            while (Time.time < end)
+            {
+                strip.Progress = 1f - (end - Time.time) / laneWarn;
+                int glow = Emit("tail glow", 30f);
+                if (glow > 0) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, tail + Vector3.up * 0.7f, dir + Vector3.up * 0.6f, glow, 0.3f, 1.5f, 35f);
+                yield return null;
+            }
+
+            // The jet: a stream of fire down the lane. Anyone in it is hit once and shoved along it.
+            Play("Charge", 0.08f, false);
+            Sfx.PlayAt("fire_crackle", tail, 1f, 1.2f, 50f);
+            Sfx.PlayAt("rev", tail, 0.6f, 1.6f, 50f);
+            bool hit = false;
+            Vector3 nozzle = tail + Vector3.up * 0.6f;
+            end = Time.time + laneJet;
+            while (Time.time < end)
+            {
+                strip.Progress = 1f;
+                int puffs = Emit("jet", 70f);
+                if (puffs > 0) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, nozzle, dir, puffs, 1f, laneLength / 0.55f, 5f);
+                if (!hit && InLane(tail, dir) && Hurt(pyroDamage))
+                {
+                    hit = true;
+                    ShovePlayer(dir, pyroShove);
+                }
+                if (AgentReady) Agent.Move(-dir * (2f * Time.deltaTime)); // the kick nudges it forward
+                yield return null;
+            }
+            Play("Idle", 0.2f, false);
+            yield return Seconds(0.3f);
+        }
+
+        private bool InLane(Vector3 origin, Vector3 dir)
+        {
+            if (!TargetAlive) return false;
+            Vector3 offset = BossFx.PlayerFeet - origin;
+            offset.y = 0f;
+            float along = Vector3.Dot(offset, dir);
+            float across = Mathf.Abs(Vector3.Dot(offset, Vector3.Cross(Vector3.up, dir)));
+            return along >= -0.5f && along <= laneLength && across <= laneWidth * 0.5f + 0.35f;
+        }
 
         // ---------- Flipped onto its back ----------
 
@@ -480,6 +765,8 @@ namespace SignalLost.Enemies.Caves
                     color = Mathf.Sin(Time.time * rate) > 0f ? new Color(1f, 0.7f, 0.1f) : new Color(0.25f, 0.15f, 0.02f);
                 }
                 else if (stage == Stage.Charge) color = new Color(1f, 0.1f, 0.05f);
+                else if (stage == Stage.Pyro) color = new Color(1f, 0.4f, 0.05f);
+                else if (HeldForToss && !Flying) color = Mathf.Sin(Time.time * 14f) > 0f ? new Color(1f, 0.08f, 0.05f) : new Color(0.25f, 0.02f, 0.02f);
                 else if (Flipped) color = Mathf.Sin(Time.time * 6f) > 0f ? new Color(0.2f, 0.3f, 1f) : Color.black;
                 micLight.SetColor(BaseColor, color);
                 micLight.SetColor(EmissionColor, color * 3f);

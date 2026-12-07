@@ -28,6 +28,9 @@ public static class CaveBeetlesSmoke
     private static CaveBeetle subject;
     private static float subjectHealth;
     private static Vector3 boxCentre;
+    private static readonly List<(float amount, GameObject source)> hitFrom = new List<(float, GameObject)>();
+    private static CaveBeetle partner;
+    private static float pyroFireAt;
 
     static CaveBeetlesSmoke()
     {
@@ -95,12 +98,15 @@ public static class CaveBeetlesSmoke
                 case 0:
                     if (t < 2.5f) return;
                     foreach (CaveBeetle beetle in beetles) Require(!beetle.Engaged, beetle.name + " should ignore the player outside its zone.");
+                    Require(NewMoves(band), "The test scene should have the band's New Moves ticked.");
+                    SetNewMoves(band, false); // the original checks first, without the new moves getting in the way
                     Teleport(player, band.transform.position + new Vector3(0f, 0.05f, -8f));
                     playerHealth.Damaged += (_, amount, source) =>
                     {
                         if (source == null || source.GetComponent<CaveBeetle>() == null) return;
                         if (Formation(band) == "Charge") chargeHits++;
                         hits.Add(amount);
+                        hitFrom.Add((amount, source));
                     };
                     Next();
                     break;
@@ -277,17 +283,164 @@ public static class CaveBeetlesSmoke
                     if (subject.Flipped) { report += "dive miss -> flipped; "; Next(); }
                     else Require(stageTime < 6f, "A missed stage dive should leave the beetle on its back.");
                     break;
-                case 13: // defeat them one by one: the part and one scrap pile only from the last
+                // ---------- New moves (the band's New Moves on) ----------
+                case 13: // Pyro Line with all four: the player standing still in front of the row is hit
+                    if (stageTime < 3.5f || !AllFree(beetles)) { Require(stageTime < 15f, "The beetles never settled after the stage dive."); return; }
+                    if (!NewMoves(band))
+                    {
+                        SetNewMoves(band, true);
+                        Teleport(player, band.transform.position + Vector3.up * 0.05f);
+                    }
+                    if (!band.DebugStartPyro()) { Require(stageTime < 15f, "The pyro line would not start with four free beetles."); return; }
+                    hits.Clear();
+                    hitFrom.Clear();
+                    pyroFireAt = 0f;
+                    Next();
+                    break;
+                case 14:
+                    if (pyroFireAt == 0f && Formation(band) == "PyroFire")
+                    {
+                        pyroFireAt = Time.time;
+                        int lanes = Array.FindAll(beetles, b => b.CurrentMove == "PyroLine").Length;
+                        Require(lanes == 4, "All four beetles should be in the pyro line, got " + lanes);
+                        Require(Object.FindObjectsByType<SignalLost.Finale.Telegraph>(FindObjectsSortMode.None).Length >= 1, "The first lane should light up on the floor.");
+                    }
+                    if (pyroFireAt > 0f && Formation(band) == "None")
+                    {
+                        float length = Time.time - pyroFireAt;
+                        Require(hits.Contains(22f), "A jet should hit the player standing in its lane for 22. Hits: " + string.Join(",", hits));
+                        Require(length <= 5f, "The pyro line should be short; it took " + length.ToString("F1") + " s.");
+                        report += "pyro line x4 hit 22, " + length.ToString("F1") + " s; ";
+                        Next();
+                    }
+                    else Require(stageTime < 10f, "The pyro line did not fire and finish in time (formation " + Formation(band) + ").");
+                    break;
+                case 15: // Pyro Line, dodged: out of every lane when they start firing -> no jet hits
+                    if (stageTime < 1f || !AllFree(beetles)) { Require(stageTime < 12f, "The beetles never settled after the pyro line."); return; }
+                    if (mark >= 0f)
+                    {
+                        if (!band.DebugStartPyro()) { Require(stageTime < 12f, "The second pyro line would not start."); return; }
+                        hits.Clear();
+                        mark = -2f;
+                        return;
+                    }
+                    if (mark == -2f && Formation(band) == "PyroFire")
+                    {
+                        // Behind the row (the lanes run from the tails toward where the player was).
+                        Vector3 away = band.FormationCentre - player.transform.position;
+                        away.y = 0f;
+                        Teleport(player, band.FormationCentre + away.normalized * 4f + Vector3.up * 0.05f);
+                        mark = -3f;
+                    }
+                    if (mark == -3f && Formation(band) == "None")
+                    {
+                        Require(!hits.Contains(22f), "A dodged pyro line should not hit. Hits: " + string.Join(",", hits));
+                        report += "pyro line dodged, no hit; ";
+                        mark = 0f;
+                        Next();
+                    }
+                    else Require(stageTime < 12f, "The dodged pyro line did not finish.");
+                    break;
+                case 16: // Head Toss, standing still: the tossed bandmate lands on the player for 26, and isn't hurt
+                    if (stageTime < 1f || !AllFree(beetles)) { Require(stageTime < 12f, "The beetles never settled before the head toss."); return; }
+                    if (subject == null || mark == 0f)
+                    {
+                        subject = beetles[0];
+                        Teleport(player, subject.transform.position + subject.transform.forward * 9f + Vector3.up * 0.05f);
+                        hitFrom.Clear();
+                        partner = null;
+                        Require(subject.DebugRunAttack("HeadToss"), "No HeadToss move.");
+                        mark = 1f;
+                        return;
+                    }
+                    if (partner == null && (partner = Array.Find(beetles, b => b.HeldForToss)) != null) subjectHealth = partner.GetComponent<Health>().Current;
+                    if (partner != null && hitFrom.Exists(h => h.amount == 26f && h.source == partner.gameObject))
+                    {
+                        Require(Mathf.Approximately(partner.GetComponent<Health>().Current, subjectHealth), partner.name + " was hurt by its own landing.");
+                        Require(!partner.Flipped, "A head toss that landed should not flip the thrown beetle.");
+                        report += "head toss hit 26 (" + subject.name + " tossed " + partner.name + "); ";
+                        mark = 0f;
+                        Next();
+                    }
+                    else Require(stageTime < 10f, "The head toss never landed on the player. Partner " + (partner != null ? partner.name : "none") + ", thrower move " + subject.CurrentMove);
+                    break;
+                case 17: // Head Toss, player leaves the locked ring: it misses and the thrown beetle lands on its back
+                    if (stageTime < 1.5f || !AllFree(beetles)) { Require(stageTime < 12f, "The beetles never settled after the head toss."); return; }
+                    if (mark == 0f)
+                    {
+                        Teleport(player, subject.transform.position + subject.transform.forward * 9f + Vector3.up * 0.05f);
+                        hitFrom.Clear();
+                        partner = null;
+                        Require(subject.DebugRunAttack("HeadToss"), "No HeadToss move.");
+                        mark = 1f;
+                        return;
+                    }
+                    if (partner == null) partner = Array.Find(beetles, b => b.HeldForToss);
+                    if (mark == 1f && partner != null && partner.Flying)
+                    {
+                        Vector3 side = Vector3.Cross(Vector3.up, player.transform.position - subject.transform.position).normalized;
+                        Teleport(player, player.transform.position + side * 7f);
+                        mark = 2f;
+                    }
+                    if (mark == 2f && partner.Flipped)
+                    {
+                        Require(!hitFrom.Exists(h => h.source == partner.gameObject), "A missed head toss should not hit the player.");
+                        report += "head toss miss -> " + partner.name + " on its back; ";
+                        mark = 0f;
+                        Next();
+                    }
+                    else Require(stageTime < 10f, "A missed head toss should leave the thrown beetle on its back.");
+                    break;
+                case 18: // two beetles left: the pyro line still runs with two lanes; with one, it can't start
                 {
+                    if (stageTime < 4f || !AllFree(beetles)) { Require(stageTime < 15f, "The beetles never settled after the missed toss."); return; }
+                    if (mark == 0f)
+                    {
+                        for (int i = 0; i < 2; i++)
+                        {
+                            float anger = band.SpeedScale;
+                            beetles[i].GetComponent<Health>().TakeDamage(99999f, player.gameObject);
+                            Require(band.SpeedScale > anger, "The band should get angrier when a member falls.");
+                            Require(Object.FindObjectsByType<ShipPartDrop>(FindObjectsSortMode.None).Length == 0, "Only the last beetle should drop the signal amplifier.");
+                        }
+                        Teleport(player, band.transform.position + Vector3.up * 0.05f);
+                        mark = 1f;
+                        return;
+                    }
+                    if (mark == 1f)
+                    {
+                        if (!band.DebugStartPyro()) { Require(stageTime < 15f, "The pyro line should still start with two beetles."); return; }
+                        hits.Clear();
+                        mark = 2f;
+                        return;
+                    }
+                    if (mark == 2f && Formation(band) == "PyroFire")
+                    {
+                        int lanes = Array.FindAll(beetles, b => !b.IsDead && b.CurrentMove == "PyroLine").Length;
+                        Require(lanes == 2, "Two beetles should make a two-lane pyro line, got " + lanes);
+                        mark = 3f;
+                    }
+                    if (mark == 3f && Formation(band) == "None")
+                    {
+                        report += "pyro line with two; ";
+                        mark = 0f;
+                        Next();
+                    }
+                    else Require(stageTime < 15f, "The two-beetle pyro line did not run.");
+                    break;
+                }
+                case 19: // defeat them one by one: the part and one scrap pile only from the last
+                {
+                    if (stageTime < 1f || !AllFree(beetles)) { Require(stageTime < 12f, "The beetles never settled."); return; }
                     int scrapBefore = Object.FindObjectsByType<ScrapPickup>(FindObjectsSortMode.None).Length;
-                    for (int i = 0; i < 3; i++)
                     {
                         float anger = band.SpeedScale;
-                        beetles[i].GetComponent<Health>().TakeDamage(99999f, player.gameObject);
+                        beetles[2].GetComponent<Health>().TakeDamage(99999f, player.gameObject);
                         Require(band.SpeedScale > anger, "The band should get angrier when a member falls.");
                         Require(Object.FindObjectsByType<ShipPartDrop>(FindObjectsSortMode.None).Length == 0, "Only the last beetle should drop the signal amplifier.");
                         Require(Object.FindObjectsByType<ScrapPickup>(FindObjectsSortMode.None).Length == scrapBefore, "Only the last beetle should drop scrap.");
                     }
+                    Require(!band.DebugStartPyro(), "The pyro line needs at least two beetles.");
                     Require(Bars().Contains(band), "The bar should stay while a beetle is left.");
                     beetles[3].GetComponent<Health>().TakeDamage(99999f, player.gameObject);
                     Require(Object.FindObjectsByType<ShipPartDrop>(FindObjectsSortMode.None).Length == 1, "The last beetle should drop the signal amplifier.");
@@ -335,6 +488,12 @@ public static class CaveBeetlesSmoke
                 Require(between.magnitude > spacing - 1.6f, "Box-in: " + live[i].name + " and " + live[j].name + " are only " + between.magnitude.ToString("F1") + " m apart (even spacing is " + spacing.ToString("F1") + ")." + where);
             }
     }
+
+    private static bool AllFree(CaveBeetle[] beetles) => Array.TrueForAll(beetles, b => b.IsDead || (b.CurrentMove == null && !b.Flipped));
+
+    private static FieldInfo NewMovesField => typeof(BeetleBand).GetField("newMoves", BindingFlags.NonPublic | BindingFlags.Instance);
+    private static bool NewMoves(BeetleBand band) => (bool)NewMovesField.GetValue(band);
+    private static void SetNewMoves(BeetleBand band, bool on) => NewMovesField.SetValue(band, on);
 
     private static void SetFlag(object target, string property, bool value) =>
         target.GetType().GetProperty(property).SetValue(target, value);

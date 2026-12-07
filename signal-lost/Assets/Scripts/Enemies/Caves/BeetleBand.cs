@@ -32,7 +32,9 @@ namespace SignalLost.Enemies.Caves
     {
         [Tooltip("The name on the shared boss bar and the banners.")]
         [SerializeField] private string bandName = "The Beetles";
-        private enum Formation { None, Gather, Brace, Charge }
+        [Tooltip("The new moves (Head Toss, Pyro Line). On in the test scene and Crystal Caves level.")]
+        [SerializeField] private bool newMoves;
+        private enum Formation { None, Gather, Brace, Charge, PyroGather, PyroFire }
 
         [SerializeField] private CaveBeetle[] members = new CaveBeetle[0];
         [Tooltip("The beetles stay inside this radius around the band (their fight zone).")]
@@ -57,6 +59,26 @@ namespace SignalLost.Enemies.Caves
         [Tooltip("After the player escapes the box before the charge, seconds the beetles chase without attacking.")]
         [SerializeField, Min(0f)] private float calmAfterEscape = 2.5f;
 
+        [Header("Pyro Line (new move)")]
+        [SerializeField, Min(0f)] private float firstPyro = 12f;
+        [Tooltip("Seconds between pyro lines with the full band; each fallen member takes Pyro Per Fallen off.")]
+        [SerializeField, Min(3f)] private float pyroInterval = 14f;
+        [SerializeField, Min(0f)] private float pyroPerFallen = 1.5f;
+        [Tooltip("How far from the player the row of beetles lines up.")]
+        [SerializeField, Min(2f)] private float pyroDistance = 7f;
+        [SerializeField, Min(1f)] private float laneSpacing = 2.6f;
+        [SerializeField, Min(0.5f)] private float laneWidth = 2.4f;
+        [SerializeField, Min(2f)] private float laneLength = 13f;
+        [Tooltip("Seconds between one lane's warning and the next (left to right, as the player sees it). Longer than the jet " +
+                 "plus its fire's flight (about 1 s), so the lane that just fired is clear before the next one goes off.")]
+        [SerializeField, Min(0.1f)] private float laneGap = 1.1f;
+        [Tooltip("Each lane's warning in phase 1 (Rehearsal), then from phase 2 on.")]
+        [SerializeField, Min(0.1f)] private float laneWarnFirst = 0.7f;
+        [SerializeField, Min(0.1f)] private float laneWarn = 0.5f;
+        [SerializeField, Min(0.05f)] private float jetTime = 0.35f;
+        [SerializeField, Min(0.5f)] private float pyroGatherTimeout = 3f;
+        [SerializeField] private string[] pyroLines = { "Hit the pyro!" };
+
         [Header("Voice")]
         [Tooltip("Lines are subtitled only while the player is this close.")]
         [SerializeField, Min(1f)] private float hearingDistance = 40f;
@@ -70,6 +92,7 @@ namespace SignalLost.Enemies.Caves
         public float BraceProgress => formation == Formation.Brace ? Mathf.Clamp01(formationTime / CurrentBrace) : formation == Formation.Charge ? 1f : 0f;
         public float SpeedScale => 1f + angerPerFallen * Fallen;
         public int Fallen { get; private set; }
+        public bool NewMoves => newMoves;
 
         // ---------- The shared boss bar ----------
 
@@ -132,7 +155,8 @@ namespace SignalLost.Enemies.Caves
         private readonly Dictionary<CaveBeetle, int> nextLine = new Dictionary<CaveBeetle, int>();
         private readonly Dictionary<CaveBeetle, float> slotAngle = new Dictionary<CaveBeetle, float>();
         private Formation formation = Formation.None;
-        private float formationTime, nextBoxIn = float.PositiveInfinity, nextVoice;
+        private float formationTime, nextBoxIn = float.PositiveInfinity, nextPyro = float.PositiveInfinity, nextVoice;
+        private Vector3 laneDirection, rowRight;
         private bool playerHit, opened;
         private FirstPersonController player;
         private GroundMarker ring;
@@ -185,6 +209,14 @@ namespace SignalLost.Enemies.Caves
             {
                 case Formation.None:
                     if (Time.time >= nextBoxIn) TryStartBoxIn();
+                    else if (newMoves && Time.time >= nextPyro) TryStartPyro();
+                    break;
+                case Formation.PyroGather:
+                    PlaceRow(false);
+                    if (AllInPlace() || formationTime >= pyroGatherTimeout) StartFiring();
+                    break;
+                case Formation.PyroFire:
+                    if (formationTime >= PyroLength()) EndFormation();
                     break;
                 case Formation.Gather:
                     TrackPlayer();
@@ -253,6 +285,99 @@ namespace SignalLost.Enemies.Caves
             Say(boxing[Random.Range(0, boxing.Count)], Pick(boxInLines), true);
         }
 
+        // ---------- Pyro Line (new move) ----------
+
+        /// <summary>
+        /// Bombardier-beetle stage pyro: the band lines up in a row facing the player, tails toward them, and each tail
+        /// fires a jet down its lane in turn, left to right. Each lane lights up on the floor first; the lane that just
+        /// fired is the safe gap. Needs at least two beetles.
+        /// </summary>
+        private void TryStartPyro()
+        {
+            boxing.Clear();
+            foreach (CaveBeetle member in members)
+            {
+                if (member == null || member.IsDead || !member.Engaged) continue;
+                if (!member.ReadyForFormation) return; // wait until no one is busy
+                boxing.Add(member);
+            }
+            if (boxing.Count < 2)
+            {
+                boxing.Clear();
+                nextPyro = Time.time + 2f;
+                return;
+            }
+            formation = Formation.PyroGather;
+            formationTime = 0f;
+            PlaceRow(true);
+            foreach (CaveBeetle member in boxing) member.BeginPyro(Slot(member), laneDirection);
+            // Leave room for the whole show before the next box-in.
+            nextBoxIn = Mathf.Max(nextBoxIn, Time.time + pyroGatherTimeout + PyroLength() + 3f);
+            Say(boxing[Random.Range(0, boxing.Count)], Pick(pyroLines), true);
+        }
+
+        /// <summary>For tests: starts a pyro line now (false with fewer than two beetles or one busy).</summary>
+        public bool DebugStartPyro()
+        {
+            if (formation != Formation.None) return false;
+            TryStartPyro();
+            return formation == Formation.PyroGather;
+        }
+
+        // The row stands Pyro Distance from the player, on the side the band already is, across the line to them; the
+        // lanes run from the tails back through the player's side. The side and the beetles' left-to-right order are
+        // set when it starts (so nobody crosses over); while they gather, the row only follows the player.
+        private void PlaceRow(bool start)
+        {
+            if (start)
+            {
+                Vector3 middle = Vector3.zero;
+                foreach (CaveBeetle member in Live(boxing)) middle += Flat(member.transform.position);
+                middle /= Mathf.Max(1, boxing.Count);
+                Vector3 toBand = middle - Flat(player.transform.position);
+                if (toBand.sqrMagnitude < 0.01f) toBand = Flat(transform.position - player.transform.position);
+                if (toBand.sqrMagnitude < 0.01f) toBand = Vector3.forward;
+                laneDirection = -toBand.normalized;
+                rowRight = Vector3.Cross(Vector3.up, -laneDirection); // the player's right, looking at the band
+                Vector3 mid = middle;
+                boxing.Sort((a, b) => Vector3.Dot(a.transform.position - mid, rowRight).CompareTo(Vector3.Dot(b.transform.position - mid, rowRight)));
+                slotAngle.Clear();
+                for (int i = 0; i < boxing.Count; i++) slotAngle[boxing[i]] = (i - (boxing.Count - 1) * 0.5f) * laneSpacing;
+            }
+            FormationCentre = KeepInZone(player.transform.position - laneDirection * pyroDistance);
+            foreach (CaveBeetle member in Live(boxing)) member.UpdatePyro(Slot(member), laneDirection);
+        }
+
+        private void StartFiring()
+        {
+            formation = Formation.PyroFire;
+            formationTime = 0f;
+            float warn = DisplayPhase <= 1 ? laneWarnFirst : laneWarn;
+            for (int i = 0; i < boxing.Count; i++)
+                if (boxing[i] != null && !boxing[i].IsDead) boxing[i].FireLane(i * laneGap, warn, jetTime, laneWidth, laneLength);
+        }
+
+        /// <summary>Seconds from the first lane's warning to the last jet ending, plus a beat.</summary>
+        private float PyroLength() =>
+            (boxing.Count - 1) * laneGap + (DisplayPhase <= 1 ? laneWarnFirst : laneWarn) + jetTime + 0.4f;
+
+        // ---------- Head Toss (new move) ----------
+
+        /// <summary>The bandmate a beetle can toss: the nearest one free to be picked up, within 10 m.</summary>
+        public CaveBeetle TossPartner(CaveBeetle thrower)
+        {
+            if (!newMoves || formation != Formation.None) return null;
+            CaveBeetle best = null;
+            float bestDistance = 100f;
+            foreach (CaveBeetle member in Live(members))
+            {
+                if (member == thrower || !member.Engaged || !member.ReadyForFormation) continue;
+                float distance = (Flat(member.transform.position) - Flat(thrower.transform.position)).sqrMagnitude;
+                if (distance < bestDistance) { bestDistance = distance; best = member; }
+            }
+            return best;
+        }
+
         private void TrackPlayer()
         {
             FormationCentre = player.transform.position;
@@ -262,9 +387,12 @@ namespace SignalLost.Enemies.Caves
 
         // Evenly round the player (a cross with four, a triangle with three), never pulled in by the zone edge, which
         // used to bunch them up; a slot may lie up to Box Radius outside the zone.
+        // In a pyro line the slot value is the beetle's place along the row instead (metres right of its middle).
         private Vector3 Slot(CaveBeetle member)
         {
-            Vector3 at = FormationCentre + Quaternion.Euler(0f, slotAngle.TryGetValue(member, out float angle) ? angle : 0f, 0f) * Vector3.forward * boxRadius;
+            float value = slotAngle.TryGetValue(member, out float found) ? found : 0f;
+            bool row = formation == Formation.PyroGather || formation == Formation.PyroFire;
+            Vector3 at = row ? FormationCentre + rowRight * value : FormationCentre + Quaternion.Euler(0f, value, 0f) * Vector3.forward * boxRadius;
             return NavMesh.SamplePosition(at, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : at;
         }
 
@@ -348,16 +476,25 @@ namespace SignalLost.Enemies.Caves
             formation = Formation.None;
             formationTime = 0f;
             nextBoxIn = Time.time + Mathf.Max(3f, boxInInterval - intervalPerFallen * Fallen);
+            nextPyro = Mathf.Max(nextPyro, Time.time + 4f);
         }
 
         private void EndFormation()
         {
+            bool pyro = formation == Formation.PyroGather || formation == Formation.PyroFire;
             foreach (CaveBeetle member in Live(boxing)) member.EndFormation();
             boxing.Clear();
             ClearRing();
             formation = Formation.None;
             formationTime = 0f;
+            if (pyro)
+            {
+                nextPyro = Time.time + Mathf.Max(5f, pyroInterval - pyroPerFallen * Fallen);
+                nextBoxIn = Mathf.Max(nextBoxIn, Time.time + 3f);
+                return;
+            }
             nextBoxIn = Time.time + Mathf.Max(3f, boxInInterval - intervalPerFallen * Fallen);
+            nextPyro = Mathf.Max(nextPyro, Time.time + 4f);
         }
 
         private void ClearRing()
@@ -438,6 +575,7 @@ namespace SignalLost.Enemies.Caves
             opened = true;
             MiniBossHud.Register(this);
             nextBoxIn = Time.time + firstBoxIn;
+            nextPyro = Time.time + firstPyro;
             Say(members.Length > 0 && members[0] != null ? members[0] : beetle, Pick(openingLines), true);
         }
 
@@ -468,7 +606,7 @@ namespace SignalLost.Enemies.Caves
                 if (member != null && !member.IsDead && member.Engaged) return;
             // The whole band went home: the next fight starts with the opening line and a fresh box-in timer again.
             opened = false;
-            nextBoxIn = float.PositiveInfinity;
+            nextBoxIn = nextPyro = float.PositiveInfinity;
             MiniBossHud.Unregister(this);
         }
 

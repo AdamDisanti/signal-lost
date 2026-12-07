@@ -110,6 +110,9 @@ public static class ShardMoleSmoke
         Require(mole != null && mole.GetComponentInChildren<Animator>() != null, "No Shard Mole with an Animator.");
         hp.Damaged += (_, amount, source) => { if (source == mole.gameObject) damage += amount; };
         Vector3 home = mole.transform.position;
+        var newMoves = typeof(ShardMole).GetField("newMoves", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Require((bool)newMoves.GetValue(mole), "The test scene should have the mole's New Moves ticked.");
+        newMoves.SetValue(mole, false); // the original checks first, without the sonar ping getting in the way
 
         // Walk in: it engages (boss bar), roars, then hunts.
         Place(home + new Vector3(0f, 0.05f, -10f));
@@ -163,6 +166,62 @@ public static class ShardMoleSmoke
                     Require(!r.enabled, "The hidden antenna array showed after the burrow.");
             }
             report += $" {attack} {damage - before:0};";
+        }
+
+        // ---------- New move: Sonar Ping (phase 2+) ----------
+        newMoves.SetValue(mole, true);
+        hp.Restore();
+        mole.DebugEnterPhase(2);
+        yield return Wait(4f);
+        Require(mole.DuelPhase == 2, "Phase 2 should start for the sonar ping (got " + mole.DuelPhase + ").");
+        // Standing still and quiet as the pulse passes: not tagged, no ambush.
+        foreach (bool moving in new[] { false, true })
+        {
+            yield return Wait(0.2f, () => { });
+            while (mole.CurrentMove != null && !mole.IsListening) yield return null;
+            hp.Restore();
+            Vector3 front = mole.transform.position + mole.transform.forward * 8f;
+            Place(new Vector3(front.x, home.y + 0.05f, front.z));
+            yield return Wait(0.5f, Shuffle);
+            if (!moving) yield return Wait(0.4f); // settled and quiet before it starts
+            before = damage;
+            Require(mole.DebugRunAttack("SonarPing"), "No attack SonarPing");
+            bool tagged = false;
+            float end = Time.time + 12f;
+            while (mole.CurrentMove == "SonarPing" && Time.time < end)
+            {
+                if (moving) Shuffle();
+                tagged |= mole.PlayerTagged;
+                yield return null;
+            }
+            if (moving)
+            {
+                Require(tagged, "A player moving as the ping passed should be tagged.");
+                // Deaf rage: standing still now doesn't make it listen, and it chains attacks with no pause.
+                int moves = 0;
+                string last = null;
+                bool listened = false;
+                yield return Wait(6f, () =>
+                {
+                    hp.Restore();
+                    listened |= mole.IsListening;
+                    if (mole.CurrentMove != null && mole.CurrentMove != last) moves++;
+                    last = mole.CurrentMove;
+                });
+                Require(!listened, "In its deaf rage it should never stop to listen.");
+                Require(moves >= 2, "In its deaf rage it should chain attacks; it started " + moves + ".");
+                float rageEnd = Time.time + 8f;
+                while (mole.PlayerTagged && Time.time < rageEnd) { hp.Restore(); yield return null; }
+                Require(!mole.PlayerTagged, "The rage should end after its time.");
+                var pinged = (int)typeof(ShardMole).GetField("pingedInPhase", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(mole);
+                Require(pinged == mole.DuelPhase, "The ping should be used up for this phase.");
+                report += $" sonar ping: moving -> tagged, deaf rage ({moves} moves, no listening);";
+            }
+            else
+            {
+                Require(!tagged && damage == before, "A still, quiet player should not be tagged by the ping (tagged=" + tagged + ").");
+                report += " sonar ping: still -> not tagged;";
+            }
         }
 
         // Phase change (the player stays silent so it isn't attacking meanwhile).

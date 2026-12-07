@@ -6777,6 +6777,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8595681179853054477, guid: 0b7bc3181e4ecf84b91d1993f2aa309d, type: 3}
+      propertyPath: newMoves
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8595681179853054477, guid: 0b7bc3181e4ecf84b91d1993f2aa309d, type: 3}
       propertyPath: arenaRadius
       value: 24
       objectReference: {fileID: 0}
@@ -12797,6 +12801,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Enemies.Caves.BeetleBand
   bandName: The Beetles
+  newMoves: 1
   members:
   - {fileID: 52416337}
   - {fileID: 480042895}
