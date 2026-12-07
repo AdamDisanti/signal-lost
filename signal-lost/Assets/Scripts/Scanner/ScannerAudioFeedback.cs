@@ -17,6 +17,9 @@ namespace SignalLost.Scanner
         private void Awake()
         {
             audioSource = GetComponent<AudioSource>();
+            // The player's own gear: as high a priority as their other sounds (Audio.Sfx.PlayerPriority), so a busy
+            // scene never drops the beeps (they took turns with the music at the default priority, 12-07).
+            audioSource.priority = 16;
             
             if (scanner == null || scannerToggle == null || config == null)
             {
