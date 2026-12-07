@@ -302,7 +302,7 @@ Adam's requests after reading how the mirrors work. Planned with him first.
   - The moment it starts, the game drops to 10% speed for 3 s of real time and the drone camera climbs high over the arena to show the strip, the mech and the player. The warning reads "LAST STAND BEAM! Get out of the red zone before it fires!". The player can't be hurt meanwhile.
   - Then full speed and first person (once their feet are on the ground), and 5 s until it fires. Anyone still in the strip is wiped, cover or not; god mode still survives. The phase restarts through the usual retry, and its beams come again.
   - It can't be climbed with the boss combo while it charges, and it waits if the player is already climbing it.
-- **The drone view for every instruction window:** while a window is open, the camera leaves the player's eyes and slowly circles high over what the window is about (the kneeling mech, the mote bank, the arena's mirrors). The first-person camera used to bounce about when a phase started mid-jump or mid-combo. When the window closes, first person comes back once the player's feet are on the ground (`DroneCam.ReleaseWhenGrounded`). `DroneCam` is the shared third-person view, also used by the Sand Worm's grab and the cutscenes.
+- **The drone view for every instruction window** (replaced by its own camera in playtest round 2, below): while a window is open, the camera leaves the player's eyes and slowly circles high over what the window is about (the kneeling mech, the mote bank, the arena's mirrors). The first-person camera used to bounce about when a phase started mid-jump or mid-combo. When the window closes, first person comes back once the player's feet are on the ground (`DroneCam.ReleaseWhenGrounded`). `DroneCam` is the shared third-person view, also used by the Sand Worm's grab and the cutscenes.
 - **Tests:** `FinaleSmoke` checks:
   - no scrap from a horde robot;
   - the zoom-out (10% speed, the drone, the player immune) and the strip running through the player;
@@ -353,3 +353,12 @@ Adam's overnight request: a reusable cutscene system, a drone-footage intro and 
 - Do crew pinches count for anything beyond chip damage (for example, interrupting an attack)?
 - ~~Should the shield phases have a time limit (an enrage)?~~ Yes: a hard wipe after 2:30 (12-06).
 - Where the approach's enemies come from, once each island's enemies exist.
+
+## Playtest round 2 (12-06 late)
+
+- **The last stand is a circle** (Adam: "make it a 32m radius circle around the boss because we use melee attacks a lot so the player needs to run far away"). `CavendishMech.lastStandRadius` (32 m) replaces the 18 m strip, about half the island.
+  - The red disc is centred on the mech where it stands at the warning. A glowing red ring follows the ground round its edge.
+  - When it fires, the beam goes down into the ground in front of the mech, a glowing ring sweeps out to the edge, and explosions roll outward. Anyone inside the circle (`CavendishMech.InCircle`) is wiped. God mode still survives.
+  - The zoom-out frames the whole circle with the player in it, and the warning reads "Run! Get out of the red circle before it fires!".
+- **Instruction windows get a camera of their own** (`Player/BriefingCamera.cs`). A boss combo that ended a phase could leave the camera glitching badly when the window took over the drone camera. The briefing camera is a separate camera, not attached to the player. It is placed once when the window opens, 22 m back and 13 m up from the player, looking past them toward what the window is about. It drifts slowly round on unscaled time and pulls in in front of walls. It draws over the player's camera, whatever that is doing. Meanwhile the player's whole body draws and the tools at the eyes are hidden. Closing the window destroys it, and the player's own view is just there again.
+- **Tests:** `FinaleSmoke` checks the circle (the player inside it at the warning, safe beyond the edge, wiped inside it) and the briefing camera: it isn't a child of the player, it draws over the main camera, and it is gone after closing, with first person back.

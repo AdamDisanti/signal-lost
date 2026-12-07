@@ -509,37 +509,37 @@ namespace SignalLost.Finale
         /// <summary>True while the last stand beam's slow-motion zoom-out is showing.</summary>
         public bool LastStandZoom { get; private set; }
 
-        private void OnLastStand(Vector3 origin, Vector3 direction, float length, float width, float seconds)
+        private void OnLastStand(Vector3 origin, float radius, float seconds)
         {
             Say("Cavendish: If I can't leave this rock, NEITHER CAN YOU! Everything into the reactor!", 4f);
-            StartCoroutine(LastStandZoomOut(origin, direction, length));
+            StartCoroutine(LastStandZoomOut(origin, radius));
         }
 
         // Adam, 12-06: "a quick time 3rd person zoom out slow motion view telling the player what is about to happen":
-        // the game drops to a tenth of its speed, the drone climbs high over the arena to show the whole red strip and
+        // the game drops to a tenth of its speed, the drone climbs high over the arena to show the whole red circle and
         // where the player stands in it, and the warning says to get out. The player can't be hurt meanwhile. Then full
-        // speed, first person (once their feet are down), and a few seconds to clear the strip.
-        private IEnumerator LastStandZoomOut(Vector3 origin, Vector3 direction, float length)
+        // speed, first person (once their feet are down), and a few seconds to run clear of the circle.
+        private IEnumerator LastStandZoomOut(Vector3 origin, float radius)
         {
             if (player == null) yield break;
             LastStandZoom = true;
-            Vector3 middle = origin + direction * length * 0.45f;
-            Vector3 side = Vector3.Cross(Vector3.up, direction);
-            // Off to the side of the strip, so it runs across the shot, and the player's side of it.
-            float playerSide = Mathf.Sign(Vector3.Dot(player.transform.position - origin, side));
-            if (playerSide == 0f) playerSide = 1f;
+            // Behind the player, looking back across the circle at the mech, high enough to see the whole rim.
+            Vector3 away = player.transform.position - origin;
+            away.y = 0f;
+            away = away.sqrMagnitude > 1f ? away.normalized : Vector3.forward;
+            Vector3 middle = origin + away * radius * 0.3f;
             DroneCam drone = DroneCam.For(player);
             drone.Take(this, new DroneCam.Shot
             {
-                Focus = () => Vector3.Lerp(middle, player.transform.position, 0.35f),
-                Position = () => middle + side * playerSide * length * 0.5f - direction * length * 0.2f + Vector3.up * length * 0.42f,
+                Focus = () => Vector3.Lerp(middle, player.transform.position, 0.3f),
+                Position = () => origin + away * radius * 1.55f + Vector3.up * radius * 1.25f,
                 FieldOfView = 60f,
                 Follow = 2.2f,
             });
             player.Health.Guard(this);
             float normalFixed = Time.fixedDeltaTime;
             MiniBossHud.Message("LAST STAND BEAM!", new Color(1f, 0.25f, 0.2f), LastStandZoomSeconds * LastStandSlow + 3f,
-                "Get out of the red zone before it fires!");
+                "Run! Get out of the red circle before it fires!");
             for (float t = 0f; t < LastStandZoomSeconds; )
             {
                 // (The pause menu sets the speed to 0; the clock waits for it.)
