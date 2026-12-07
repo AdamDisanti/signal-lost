@@ -158,6 +158,8 @@ Hold Space skips it into the Tutorial.
        - Interest, three years: yes
 
        Total: 67,490 cr + yes, stamped OVERDUE. "Please do not land on the roulette tables again."
+
+       It stays on screen until the player presses any key (or a mouse button, or the pad's A or Start). A faint, pulsing "Press any key" fades in under it 1.2 s after it finishes writing out. Then the credits (Adam, playtest round 2, 12-06). `FinaleEnding.ReceiptWaiting` and `ContinueFromReceipt()` are there for tests.
 6. **Credits:** a fade to black reading **[insert credits]**. Any key then goes back to the main menu.
 
 ## Testing

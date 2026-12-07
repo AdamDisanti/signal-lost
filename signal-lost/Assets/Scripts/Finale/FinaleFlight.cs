@@ -27,6 +27,23 @@ namespace SignalLost.Finale
         /// </summary>
         public string FlightBeat { get; private set; } = "";
 
+        /// <summary>The bar tab is up, waiting for any key before the credits.</summary>
+        public bool ReceiptWaiting { get; private set; }
+        private bool continueFromReceipt;
+
+        /// <summary>Testing: as if a key were pressed on the bar tab.</summary>
+        public void ContinueFromReceipt() => continueFromReceipt = true;
+
+        private static bool AnyKeyDown()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            return (keyboard != null && keyboard.anyKey.wasPressedThisFrame) ||
+                   (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) ||
+                   (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame));
+        }
+
         private Transform flyer;
         private Vector3 launchPad, flightFront = Vector3.forward, flightSide = Vector3.right, spaceAt, planetAt, sunDir = Vector3.forward;
         private bool lifted, climbing, coasting;
@@ -760,7 +777,19 @@ namespace SignalLost.Finale
             Sfx.Play("gong", 0.7f, 1.2f);
             yield return p.WaitStep(0.8f);
             footer.enabled = true;
-            yield return p.WaitStep(3.6f);
+            yield return p.WaitStep(1.2f);
+            // It stays up until any key (Adam, 12-06), with a faint hint fading in under the slip.
+            TextMeshProUGUI press = UiTheme.Label("Press Any Key", root, 26f, new Color(1f, 1f, 1f, 0f), TextAlignmentOptions.Center);
+            UiTheme.Place(press.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(600f, 40f));
+            press.text = "Press any key";
+            ReceiptWaiting = true;
+            continueFromReceipt = false;
+            for (float t = 0f; !p.Skipping && !continueFromReceipt && !AnyKeyDown(); t += Time.unscaledDeltaTime)
+            {
+                press.color = new Color(1f, 1f, 1f, Mathf.Clamp01(t / 1.5f) * (0.45f + 0.15f * Mathf.Sin(t * 2.5f)));
+                yield return null;
+            }
+            ReceiptWaiting = false;
             Destroy(canvas.gameObject);
         }
     }

@@ -260,7 +260,12 @@ public static class EndingSmoke
             yield return 7f;
             Check(GameObject.Find("Bar Tab") != null, "...itemised, with Cavendish's tab on it.");
             yield return CaptureUi("Ending_BarTab", Cam());
-            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 20f, "Then the credits.");
+            yield return 6f;
+            Check(ending.ReceiptWaiting && GameObject.Find("Bar Tab") != null && ending.Current != FinaleEnding.Stage.Credits,
+                "The bar tab stays up, waiting for a key (12-06).");
+            yield return CaptureUi("Ending_BarTabWaiting", Cam());
+            ending.ContinueFromReceipt();
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "A key: on to the credits.");
             yield return 1.5f;
             Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
             yield return CaptureUi("Ending_Credits", Cam());
