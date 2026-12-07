@@ -33,7 +33,8 @@ namespace SignalLost.Story
         private readonly Transform hull;
         private readonly Vector3 end, back, side;
         private readonly Quaternion endTurn;
-        private Transform puppet, plasma;
+        private Transform puppet;
+        private ParticleSystem reentry, shock;
         private float progress;
         private bool landed, hidden, fogWas, fogOff;
         private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
@@ -129,15 +130,11 @@ namespace SignalLost.Story
                 lump.transform.localScale = new Vector3(6f, 12f, 5f);
                 lump.GetComponent<Renderer>().sharedMaterial = MudArt.Glow(Hot, 2f);
             }
-            // The re-entry glow round the nose, stretched back along the hull.
-            GameObject sheath = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(sheath.GetComponent<Collider>());
-            sheath.name = "Re-entry Glow";
-            sheath.transform.SetParent(puppet, false);
-            sheath.transform.localPosition = new Vector3(0f, 2.4f, 7f);
-            sheath.GetComponent<Renderer>().sharedMaterial = MudArt.Clear(new Color(1f, 0.52f, 0.16f, 0.32f), 2.5f);
-            sheath.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            plasma = sheath.transform;
+            // The re-entry fire (12-06 playtest: it was a big glowing blob): voxel fire, thousands of small glowing cubes
+            // shed off the nose and the hull, left behind in the air as she falls, so they stream back along her in a
+            // long burning tail. A white-hot shell of short-lived cubes hugs the nose.
+            reentry = ReentryFire("Re-entry Fire", new Vector3(0f, 2.4f, 4f), 8.5f, 1400f, new Vector2(0.35f, 0.75f), new Vector2(0.35f, 0.9f), 2600, false);
+            shock = ReentryFire("Re-entry Shock", new Vector3(0f, 2.4f, 8.5f), 5f, 700f, new Vector2(0.08f, 0.16f), new Vector2(0.3f, 0.6f), 400, true);
             Pose(0f);
 
             Canvas canvas = UiTheme.CreateCanvas("Impact Flash", 81);
@@ -152,6 +149,47 @@ namespace SignalLost.Story
             Sfx.AddLoop(sound, "amb_wind", 1f, false);
             Sfx.AddLoop(sound, "fire_crackle", 0.8f, false);
             Sfx.Play("warp_in", 0.8f, 0.45f);
+        }
+
+        private ParticleSystem ReentryFire(string name, Vector3 at, float across, float rate, Vector2 life, Vector2 size, int most, bool white)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(puppet, false);
+            go.transform.localPosition = at;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World; // left behind as she falls: the tail streams back
+            main.maxParticles = most;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life.x, life.y);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
+            main.startRotation = 0f;
+            main.startColor = white ? new Color(1f, 1f, 0.9f) : Color.white;
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere; // the front half: the hull ploughing into the air
+            shape.radius = across * 0.5f;
+            shape.radiusThickness = white ? 0.2f : 1f;
+            shape.scale = white ? new Vector3(1f, 0.8f, 0.7f) : new Vector3(1f, 0.8f, 2.4f);
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelFireSize(1.2f));
+            var colourOverLife = ps.colorOverLifetime;
+            colourOverLife.enabled = true;
+            colourOverLife.color = EffectMaterials.VoxelFireAge();
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 2.5f;
+            noise.frequency = 0.4f;
+            noise.scrollSpeed = 1.5f;
+            EffectMaterials.MakeVoxelFire(go.GetComponent<ParticleSystemRenderer>());
+            ps.Play();
+            return ps;
         }
 
         // Everything at the crash site (the wreck, its fires and lamp, the wreckage, the pickups) out of sight.
@@ -213,12 +251,16 @@ namespace SignalLost.Story
                 entry.material.SetColor("_BaseColor", Color.Lerp(entry.colour, Hot, heat * 0.35f));
                 entry.material.SetColor("_EmissionColor", Hot * heat * heat * 0.9f);
             }
-            if (plasma != null)
+            // Far off (the long lens) the cubes are bigger, so the streak still reads; hotter, the fire grows thicker.
+            float far = Mathf.Lerp(2.2f, 1f, Mathf.InverseLerp(0.2f, 0.4f, t));
+            foreach (ParticleSystem fire in new[] { reentry, shock })
             {
-                float flicker = 0.9f + Mathf.PerlinNoise(Time.time * 13f, 0.4f) * 0.25f;
-                // Far off it's mostly glow (a fireball on the long lens), closing to a sheath round the nose.
-                float far = Mathf.Lerp(1.9f, 1f, Mathf.InverseLerp(0.2f, 0.4f, t));
-                plasma.localScale = new Vector3(9f, 7f, 20f) * Mathf.Lerp(0.6f, 1.15f, heat) * far * flicker;
+                if (fire == null) continue;
+                var main = fire.main;
+                float k = far * Mathf.Lerp(0.7f, 1.1f, heat);
+                main.startSize = fire == shock ? new ParticleSystem.MinMaxCurve(0.3f * k, 0.6f * k) : new ParticleSystem.MinMaxCurve(0.35f * k, 0.9f * k);
+                var emission = fire.emission;
+                emission.rateOverTimeMultiplier = (fire == shock ? 700f : 1400f) * Mathf.Lerp(0.5f, 1f, heat);
             }
         }
 
