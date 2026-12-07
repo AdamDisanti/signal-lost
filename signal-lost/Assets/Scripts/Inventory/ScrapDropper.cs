@@ -27,6 +27,12 @@ namespace SignalLost.Inventory
 
         private Health health;
 
+        /// <summary>
+        /// Scales every drop (1 = as set). Fractions round up or down at random, so the average holds: the pond's frogs
+        /// drop 5/3 as much since there are 12 of them, not 20 (12-07).
+        /// </summary>
+        public float Scale { get; set; } = 1f;
+
         private void Awake() => health = GetComponent<Health>();
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
@@ -36,7 +42,8 @@ namespace SignalLost.Inventory
             Vector3 origin = transform.position + Vector3.up * popHeight;
             foreach (Drop drop in drops)
             {
-                int count = Random.Range(drop.min, Mathf.Max(drop.min, drop.max) + 1);
+                float scaled = Random.Range(drop.min, Mathf.Max(drop.min, drop.max) + 1) * Mathf.Max(0f, Scale);
+                int count = Mathf.FloorToInt(scaled) + (Random.value < scaled - Mathf.Floor(scaled) ? 1 : 0);
                 for (int i = 0; i < count; i++)
                 {
                     Vector2 spread = Random.insideUnitCircle * 2.2f;
