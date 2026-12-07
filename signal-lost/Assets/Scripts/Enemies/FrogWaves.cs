@@ -15,7 +15,7 @@ namespace SignalLost.Enemies
     /// frogs drop no scrap, so a boss fight cannot be farmed.
     /// </summary>
     [RequireComponent(typeof(CombatZone))]
-    public sealed class FrogWaves : MonoBehaviour
+    public sealed partial class FrogWaves : MonoBehaviour
     {
         [SerializeField] private MortarFrog frogPrefab;
         [Tooltip("Frogs in each wave.")]

@@ -11,7 +11,7 @@ using UnityEngine.AI;
 namespace SignalLost.NPC
 {
     [RequireComponent(typeof(HermitCrab), typeof(Health), typeof(NavMeshAgent))]
-    public sealed class MerchantCrab : MonoBehaviour
+    public sealed partial class MerchantCrab : MonoBehaviour
     {
         [SerializeField] private Transform returnPoint;
         [Tooltip("Where it settles once home (on a camp log). Empty: it stays at the return point.")]

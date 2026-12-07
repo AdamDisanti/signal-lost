@@ -22,7 +22,7 @@ namespace SignalLost.Story
     /// Beating him leaves a pile of loot: his cooling system (the stage part), scrap, and his crown, the camp trophy.
     /// Space skips the cutscene.
     /// </summary>
-    public sealed class ChiefToadEncounter : MonoBehaviour
+    public sealed partial class ChiefToadEncounter : MonoBehaviour
     {
         [SerializeField] private ChiefToad toad;
         [SerializeField] private FrogWaves frogs;

@@ -26,7 +26,7 @@ namespace SignalLost.Enemies.Desert
     /// is on (the desert's story arms it when the last Chop Shop trophy goes on the rack) and Return After Core is off
     /// (the lair's roof caves in instead). The worm hides under the exit's own sand even when its arena is far below.
     /// </summary>
-    public sealed class DesertStageExit : MonoBehaviour
+    public sealed partial class DesertStageExit : MonoBehaviour
     {
         private enum Stage { Waiting, Cutscene, Fighting, Defeated, Cleared }
 

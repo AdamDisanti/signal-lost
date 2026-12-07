@@ -86,6 +86,7 @@ namespace SignalLost.Progression
         /// </summary>
         public static void ResetTo(int target)
         {
+            SignalLost.SaveLoad.SaveRuntime.ForgetCarried(); // save/load: the pockets don't come along on a jump (DevLoadout fills them)
             StageProgress.ResetAll();
             ShipPartDrop.ForgetAll();
             SignalLost.Mudlands.MudlandsProgress.RestoreFlags(null);

@@ -12,7 +12,7 @@ namespace SignalLost.Story
     /// is on, so the scanner leads to it. Doing it puffs some dust, puts out its fires and particles, hides what should
     /// go (the feather, the spray) and shows what should appear (a patch of sand, a clamp), then raises <see cref="Done"/>.
     /// </summary>
-    public sealed class QuestTask : MonoBehaviour, IInteractable
+    public sealed partial class QuestTask : MonoBehaviour, IInteractable
     {
         [Tooltip("Shown under the crosshair, e.g. \"Smother the fire\".")]
         [SerializeField] private string prompt = "Do it";

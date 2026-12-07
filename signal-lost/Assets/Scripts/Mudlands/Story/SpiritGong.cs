@@ -18,7 +18,7 @@ namespace SignalLost.Mudlands
     /// breath until it's rung, steady after) with a small light on the gong's face; once the quest is over the numeral
     /// is just carved bronze.
     /// </summary>
-    public sealed class SpiritGong : MonoBehaviour, IInteractable
+    public sealed partial class SpiritGong : MonoBehaviour, IInteractable
     {
         [SerializeField] private GameObject guards;
         [SerializeField] private Transform disc;

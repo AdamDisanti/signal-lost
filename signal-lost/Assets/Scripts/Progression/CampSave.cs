@@ -93,7 +93,7 @@ namespace SignalLost.Progression
     /// every level, so every level's camp shows them. Saved as a small JSON file in the player's data folder; New Game
     /// clears it. This is the first thing that is really saved; the rest of the game's save is still to come.
     /// </summary>
-    public static class CampSave
+    public static partial class CampSave
     {
         [Serializable]
         private sealed class Data

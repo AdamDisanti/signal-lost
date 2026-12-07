@@ -33,7 +33,7 @@ namespace SignalLost.Finale
     /// <item><b>The intro and the end (12-06):</b> cutscenes (<see cref="FinaleCutscenes"/>, <see cref="FinaleEnding"/>).</item>
     /// </list>
     /// </summary>
-    public sealed class FinaleEncounter : MonoBehaviour
+    public sealed partial class FinaleEncounter : MonoBehaviour
     {
         public struct Add
         {
@@ -162,6 +162,7 @@ namespace SignalLost.Finale
             FinaleHud.Ensure(this);
             if (arena != null) mech.SetArena(transform.position, arena.Radius - 4f);
             GameplayOverlay.Instance.SetQuest("Safe Keeping", "Cavendish is waiting at the wreck.");
+            SignalLost.SaveLoad.SaveLevel.Attach(this); // save/load (SaveLoad/FinaleEncounter.Save.cs): saves before the fight
         }
 
         private void OnDestroy()

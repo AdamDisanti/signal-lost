@@ -20,7 +20,7 @@ namespace SignalLost.Mudlands
     /// explosion hurts it, and driving into it crashes the car).
     /// </summary>
     [RequireComponent(typeof(Health))]
-    public sealed class Destructible : MonoBehaviour, IIgnitable
+    public sealed partial class Destructible : MonoBehaviour, IIgnitable
     {
         public enum Substance { Wood, Hay, Metal, Glass }
 

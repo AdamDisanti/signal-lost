@@ -13,7 +13,7 @@ namespace SignalLost.Inventory
     /// Play session. There is no save/load yet.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerInventory : MonoBehaviour
+    public sealed partial class PlayerInventory : MonoBehaviour
     {
         private readonly HashSet<PlayerItem> items = new HashSet<PlayerItem>();
         private readonly int[] scrap = new int[ScrapInfo.All.Length];

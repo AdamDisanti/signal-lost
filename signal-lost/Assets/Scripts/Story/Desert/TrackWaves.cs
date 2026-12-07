@@ -25,7 +25,7 @@ namespace SignalLost.Story
     /// or leaving the track calls it off: the enemies go and the count drops back to the start of the tier it was in.
     /// Done, the lights go red and stay red (<see cref="RedLights"/>): the story brings Cindermaw on.
     /// </summary>
-    public sealed class TrackWaves : MonoBehaviour
+    public sealed partial class TrackWaves : MonoBehaviour
     {
         [Serializable]
         public sealed class Group

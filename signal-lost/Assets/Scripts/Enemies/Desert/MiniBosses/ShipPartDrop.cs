@@ -15,7 +15,7 @@ namespace SignalLost.Enemies.Desert
     /// PLACEHOLDER reward: there is no inventory or ship-repair system yet, so recovering a part only records its
     /// name. Whether these parts are progression items is an open design question.
     /// </summary>
-    public sealed class ShipPartDrop : MonoBehaviour
+    public sealed partial class ShipPartDrop : MonoBehaviour
     {
         /// <summary>Names of the parts recovered since Play started.</summary>
         public static readonly List<string> Recovered = new List<string>();

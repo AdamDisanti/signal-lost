@@ -18,7 +18,7 @@ namespace SignalLost.Progression
     /// knuckles), the Mudlands (the car), the Desert Dunes, then the Wasteland (the finale). <see cref="StageSkip"/> lists the same order; the docks are linked
     /// by the level builders and by Signal Lost &gt; Islands &gt; Link Stage Order.
     /// </summary>
-    public static class StageProgress
+    public static partial class StageProgress
     {
         public const string Tutorial = "Tutorial";
         /// <summary>The third stage (12-05): the car is earned here, so it is there on every stage after.</summary>

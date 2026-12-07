@@ -37,7 +37,7 @@ namespace SignalLost.Mudlands
     /// of the Mudlands' four stands at camp. The three upgrades Eugene used to build from those drops (Mud Tires,
     /// Shockwave Shocks, Bigger Boom) go on his shelves when their trophy goes on a stand (<see cref="TrophyUpgrades"/>).
     /// </summary>
-    public sealed class MudlandsStory : MonoBehaviour, INpcStory
+    public sealed partial class MudlandsStory : MonoBehaviour, INpcStory
     {
         public enum Step
         {
@@ -332,6 +332,7 @@ namespace SignalLost.Mudlands
             foreach (GameObject lamp in relitLanterns) if (lamp != null) lamp.SetActive(false);
             Setup(step);
             UpdateObjectives();
+            AttachSave(); // save/load (SaveLoad/MudlandsStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void OnDestroy()

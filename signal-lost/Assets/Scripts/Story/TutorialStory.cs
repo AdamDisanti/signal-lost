@@ -33,7 +33,7 @@ namespace SignalLost.Story
     /// NPCs ask this story what to say (<see cref="INpcStory"/>); quest signals steer the scanner and the tracker
     /// shows the current objective. Space skips the opening.
     /// </summary>
-    public sealed class TutorialStory : MonoBehaviour, INpcStory
+    public sealed partial class TutorialStory : MonoBehaviour, INpcStory
     {
         public enum Stage { Opening, Greeting, SearchGear, Fight, MerchantComing, MerchantIntro, FirstUpgrade, ShowCavendish, Frogs, FrogsDone, ChiefToad,
             ToadFight, ToadBeaten, TrophyPlaced, DemoComplete }
@@ -191,6 +191,7 @@ namespace SignalLost.Story
             Signal(merchant, false);
             Signal(laserPickup, false);
             Timer.Begin();
+            if (LoadSaveInstead()) return; // save/load (SaveLoad/TutorialStory.Save.cs): a loaded save skips the opening
             if (playOpening && droneOpening) DroneOpening();
             else if (playOpening) StartCoroutine(Opening());
             else BeginGreeting();

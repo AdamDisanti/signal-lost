@@ -20,7 +20,7 @@ namespace SignalLost.Player
     /// Items not owned yet stay unusable; collecting one shows its "new gear" card.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
-    public sealed class PlayerGear : MonoBehaviour
+    public sealed partial class PlayerGear : MonoBehaviour
     {
         public enum Held { Nothing, Laser, Scanner, Fists }
 

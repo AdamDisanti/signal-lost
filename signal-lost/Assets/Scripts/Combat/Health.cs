@@ -9,7 +9,7 @@ namespace SignalLost.Combat
     /// Other systems listen to its events instead of checking health every frame.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class Health : MonoBehaviour
+    public sealed partial class Health : MonoBehaviour
     {
         [SerializeField, Min(1f)] private float maxHealth = 100f;
         [Tooltip("Optional Inspector hook that runs once when health reaches zero.")]

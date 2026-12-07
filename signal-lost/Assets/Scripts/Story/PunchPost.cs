@@ -16,7 +16,7 @@ namespace SignalLost.Story
     /// fists. Each punch shows more of its cracks; broken, it crumbles, hides and raises <see cref="Broken"/>; it stays broken.
     /// </summary>
     [RequireComponent(typeof(Health))]
-    public sealed class PunchPost : MonoBehaviour
+    public sealed partial class PunchPost : MonoBehaviour
     {
         [Tooltip("Hidden when it breaks (the stone and its cracks).")]
         [SerializeField] private GameObject model;

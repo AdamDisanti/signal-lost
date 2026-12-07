@@ -43,7 +43,7 @@ namespace SignalLost.Story
     /// and the tracker shows the current objective. Progress is for the current Play session only (there is no save
     /// system yet), apart from the trophies, which the camp remembers.
     /// </summary>
-    public sealed class DesertStory : MonoBehaviour, INpcStory
+    public sealed partial class DesertStory : MonoBehaviour, INpcStory
     {
         public enum Stage { Welcome, Tasks, Hunt, Fight, Loot, Report, WormWaiting, WormFight, WormLoot, Collapse, Climb, Homecoming, Done,
             Eggs, ReportEggs, Cooking, Breakfast,
@@ -365,6 +365,7 @@ namespace SignalLost.Story
             SetStage(Stage.Welcome);
             Signal(cavendish, true);
             Quest("Breakfast", "Talk to Cavendish at his camp by the dock.");
+            AttachSave(); // save/load (SaveLoad/DesertStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void Update()

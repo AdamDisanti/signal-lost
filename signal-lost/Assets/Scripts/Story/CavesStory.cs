@@ -25,7 +25,7 @@ namespace SignalLost.Story
     /// </list>
     /// Progress is for the current Play session only, apart from the trophies, which the camp remembers.
     /// </summary>
-    public sealed class CavesStory : MonoBehaviour, INpcStory
+    public sealed partial class CavesStory : MonoBehaviour, INpcStory
     {
         /// <summary>The Cave Axolotl's trophy (dropped by this story, like the mini-bosses').</summary>
         public const string AxolotlTrophyId = "cave_axolotl_gill";
@@ -207,6 +207,7 @@ namespace SignalLost.Story
             SetStage(Stage.Welcome);
             Signal(cavendish, true);
             Quest(StoryTitle, "Talk to Cavendish at his camp by the dock.");
+            AttachSave(); // save/load (SaveLoad/CavesStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void Update()
