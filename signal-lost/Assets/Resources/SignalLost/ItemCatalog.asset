@@ -34,6 +34,12 @@ MonoBehaviour:
   - id: slick_kneepads
     model: {fileID: 3308217728924534030, guid: 15e936fc4e35c4b51a3f5aeddf61c51b, type: 3}
     icon: {fileID: 7912985942011535253, guid: 3c158346e4f6849d4b73e6cfdc91ff3e, type: 3}
+  - id: crystal_disruptor
+    model: {fileID: 3317447038397851703, guid: b9c6e96e0a7c43e4f9f40818eeb552ab, type: 3}
+    icon: {fileID: -368811184628341141, guid: 47ce1266ca30c3a4696fc54c2d6bf9f1, type: 3}
+  - id: croak_pulse
+    model: {fileID: 1449697041659774937, guid: 5ca6b4844daabb142bb2d7512db34b9d, type: 3}
+    icon: {fileID: -373709716073721308, guid: 1c034eb9f727d1e4cb6af0a07f494e61, type: 3}
   - id: hangover_pills
     model: {fileID: 5766076857454781045, guid: ac12beee7c2a44b77ae06c9fc6eeb3b1, type: 3}
     icon: {fileID: 3261322502446747787, guid: 401ae6d56d80346ad911aa7d95814dd5, type: 3}

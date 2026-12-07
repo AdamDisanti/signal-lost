@@ -185,6 +185,12 @@ namespace SignalLost.Story
             Vector3 at = toad.transform.position;
             Vector3 side = Vector3.Cross(Vector3.up, (player != null ? player.transform.position - at : Vector3.forward).Flattened().normalized);
             Trophy = TrophyPickup.Create("chief_toad_crown", Ground(at + side * 2f));
+            // His gland: the key item for the Croak Pulse scanner upgrade (docs/upgrades.md), on the other side.
+            SignalLost.Mudlands.KeyItemPickup.Create(KeyItems.ToadGland, Ground(at - side * 2f) + Vector3.up * 0.6f, k =>
+            {
+                k.Ball(Vector3.zero, new Vector3(0.22f, 0.17f, 0.2f), Quaternion.identity, new Color(0.45f, 0.85f, 0.35f), 1, 1.2f);
+                k.Ball(new Vector3(0.05f, 0.06f, 0.08f), 0.07f, new Color(0.85f, 1f, 0.55f), 1, 2f);
+            });
             for (int i = 0; i < 14; i++)
             {
                 ScrapType type = i < 6 ? ScrapType.ScrapMetal : i < 10 ? ScrapType.Wiring : i < 12 ? ScrapType.CircuitBoards : ScrapType.FuelCells;

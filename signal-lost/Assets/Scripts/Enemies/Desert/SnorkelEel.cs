@@ -14,7 +14,7 @@ namespace SignalLost.Enemies.Desert
     /// yanked out and left stunned on the surface. Otherwise dodge the burst (step out of the bulge) and hit it
     /// while it is exposed. All numbers are placeholders.
     /// </summary>
-    public sealed class SnorkelEel : DesertFodder
+    public sealed class SnorkelEel : DesertFodder, SignalLost.Scanner.ICroakRevealable
     {
         private enum State { Idle, Burrowed, Surfacing, Exposed, Diving, Stunned }
 
@@ -65,6 +65,9 @@ namespace SignalLost.Enemies.Desert
             snorkel = SignalLost.Audio.Sfx.AddLoop(gameObject, "eel_snorkel", 0.55f, true, 1.5f, 20f, childName: "Snorkel Sound");
             if (snorkel != null) snorkel.Level = 0f;
         }
+
+        /// <summary>Under the sand (the Croak Pulse scanner upgrade shows it).</summary>
+        public bool IsHiddenUnderground => !IsDead && (state == State.Idle || state == State.Burrowed || state == State.Surfacing);
 
         // Sound: wheezing through its pipe while it swims under the sand.
         private SignalLost.Audio.SfxLoop snorkel;

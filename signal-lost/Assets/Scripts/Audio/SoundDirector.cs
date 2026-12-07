@@ -105,6 +105,10 @@ namespace SignalLost.Audio
             music.playOnAwake = false;
             music.spatialBlend = 0f;
             music.ignoreListenerPause = true;
+            // Music always keeps its voice. At the default priority (128, the same as every world sound) Unity drops it
+            // first when the scene runs short of voices, because it's quiet, and it came and went with the scanner's
+            // beeps (12-07).
+            music.priority = MusicLayer.Priority;
             // Camp, fight and final boss music: more 2D loops that fade in and out. The camp music always picks up where it
             // left off; the fight tracks start from the top again after a long break.
             camp = new MusicLayer(transform, "Camp Music", CampTrack, CampMusicLevel, float.PositiveInfinity);

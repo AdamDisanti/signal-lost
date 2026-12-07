@@ -65,7 +65,7 @@ Detection currently has no line-of-sight or occlusion filtering. Burrow/emergenc
 - Unity **6000.6.2f1** compilation and three consecutive isolated Play Mode entries passed with normal domain/scene reload. Synthetic Q/LB bindings, simultaneous movement/sprint input, repeated raising/lowering, imported model renderers, target acquisition, and disable/re-enable cleanup were checked using [ScannerPlayModeSmoke.cs](../tools/unity/ScannerPlayModeSmoke.cs).
 - `dotnet build signal-lost/Assembly-CSharp.csproj --no-restore` completed successfully. This checks the generated C# project; it is not a Unity Editor compile, Play Mode test, or player build.
 - Feature-author Play Mode checks reported successful: the buried test crab emerges, remains a scanner target while underground, and the scanner moves off a defeated enemy to another eligible target.
-- Crystal Disruptor (11-12): a Play Mode smoke check in a disposable copy ([CrystalChameleonSmoke.cs](../tools/unity/CrystalChameleonSmoke.cs)) passed. Without the upgrade the raised scanner ignores a hidden chameleon. With it, the scanner selects it from 8 m, and at 2 m reveals it (red crystals, emerges, fights, drops scrap). Not checked by hand: the feel of the 4 m reveal distance, a reveal sound or hint (none exists), and the model swap (no upgraded model exists yet).
+- Crystal Disruptor (11-12): a Play Mode smoke check in a disposable copy ([CrystalChameleonSmoke.cs](../tools/unity/CrystalChameleonSmoke.cs)) passed. Without the upgrade the raised scanner ignores a hidden chameleon. With it, the scanner selects it from 8 m, and at 2 m reveals it (red crystals, emerges, fights, drops scrap). Not checked by hand: the feel of the 4 m reveal distance. Since 11-29 there is a reveal sound and hint (see below); the in-hand model swap still needs an upgraded scanner model.
 - Continue verifying in Unity: quest priority; meter response within and beyond effective range; beep cadence, pitch, and volume; buried target tracking; exclusion and handoff on enemy death; and the one-shot reached event. Check the Console and assigned Inspector references as part of those tests.
 
 ### Input-state errors when entering Play Mode
@@ -74,12 +74,17 @@ The reported Editor log contained `Map/Control/Binding index out of range` and `
 
 A fresh temporary session also passed with the old fast-mode settings; the exact previously corrupted Editor state was not reproduced. This is a defensive Editor-configuration fix, not a demonstrated Input System package repair. The regression check uses the same project assets/settings and runs three Play Mode cycles. To repeat, copy the harness into `Assets/Editor` of a disposable project under the system temp directory and run `Unity.exe -batchmode -nographics -projectPath <temporary-project> -executeMethod ScannerPlayModeSmoke.Start -logFile <log-path>` (omit `-quit`). `-scannerFastPlayMode` compares the old settings in that temporary project only. Test-only background/focus settings allow synthetic input in batch mode; when the application is unfocused, the harness checks action bindings and invokes the existing visual toggle directly. These are not physical keyboard/controller tests; no runtime focus restrictions are removed. Run without `-nographics` and with `-force-d3d11` to additionally capture the bar at empty/half/full values from three angles under ignored `Logs/ScannerBar_*.png`.
 
+## Croak Pulse upgrade
+
+The Chief Toad's reward (see [upgrades](upgrades.md#the-chief-toads-reward-croak-pulse-11-29)). Owning it sets `ScannerController.CroakPulse`. Raising the scanner croaks (`croak_pulse`), at most every 3 s from raising and then every 8 s while it's up, and `CroakPulse.Pulse` marks every buried creature within 40 m for 5 s (`CroakMarker`: a pulsing green ring on the ground that follows it, plus a soft `scanner_ping` at its spot). To make an enemy that hides underground in its own way show up, implement `Scanner.ICroakRevealable` (`IsHiddenUnderground`); `SnorkelEel` is the example. Enemies using `BurrowEmerge` already count, through `EnemySignalSource.IsBuried`.
+
 ## Crystal Disruptor upgrade
 
 The Crystal Caves scanner upgrade (see [upgrades](upgrades.md#crystal-caves-upgrade)). Owning it sets `ScannerController.DisruptsCamouflage`, which `PlayerUpgrades.Apply` does.
 
 - **Without it:** enemies disguised as crystals are skipped as scanner targets, even though their `EnemySignalSource` is on.
 - **With it:** they're ordinary targets, so the scanner beeps toward them (quest signals still come first). While the scanner is raised, each scan also checks every disguised enemy, and any whose fake crystal is within its reveal radius of the scan origin gets `Disrupt()` called.
+- **Sound and hint (11-29):** when the scanner locks onto a disguised creature it plays `disruptor_lock` (a crystal ping), and the first time it shows "Crystal signal! ... Get close with the scanner up to shake it loose." Shaking one loose plays `disruptor_zap` from the scanner. Route chameleons that a quest leads past still get no tell (they're picked through the quest branch).
 
 ### Making an enemy disruptable (the chameleon and the cave axolotl)
 

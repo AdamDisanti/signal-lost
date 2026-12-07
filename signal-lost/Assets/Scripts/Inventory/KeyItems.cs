@@ -20,6 +20,7 @@ namespace SignalLost.Inventory
         /// <summary>Desert, after Cindermaw: Vrenn signs his wrecked Skimmer over with its keycard; Eugene repairs it for this and scrap.</summary>
         public const string KartTitle = "kart_title";
         public const string GaussKnuckles = "gauss_knuckles";
+        public const string ToadGland = "toad_gland"; // the Chief Toad's drop: unlocks the Croak Pulse
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
@@ -27,7 +28,8 @@ namespace SignalLost.Inventory
             [PitPass] = "Pit Pass",
             [TrackChampionCard] = "Cindermaw's Bounty Tag",
             [KartTitle] = "Skimmer Keycard",
-            [GaussKnuckles] = "Gaussian Brass Knuckles"
+            [GaussKnuckles] = "Gaussian Brass Knuckles",
+            [ToadGland] = "Toad Gland"
         };
 
         public static string Name(string id)

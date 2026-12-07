@@ -10,6 +10,12 @@ namespace SignalLost.Audio
     /// </summary>
     public sealed class MusicLayer
     {
+        /// <summary>
+        /// The highest priority (0): music is never the sound Unity drops when it runs short of voices. At the default
+        /// (128) quiet music lost its voice to world sounds, and took turns with the scanner's beeps (12-07).
+        /// </summary>
+        public const int Priority = 0;
+
         public AudioSource Source { get; }
         /// <summary>0 to 1: how far faded in.</summary>
         public float Fade { get; private set; }
@@ -30,6 +36,7 @@ namespace SignalLost.Audio
             Source.playOnAwake = false;
             Source.spatialBlend = 0f;
             Source.volume = 0f;
+            Source.priority = Priority;
             Source.clip = Sfx.Clip(clip);
         }
 

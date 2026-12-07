@@ -35,6 +35,8 @@ namespace SignalLost.Inventory
 
         // Crystal Caves: the raised scanner reveals camouflaged enemies (Scanner.IScannerDisruptable).
         public bool DisruptsCamouflage;
+        // The Chief Toad's reward: raising the scanner croaks and shows buried creatures (Scanner.CroakPulse).
+        public bool CroakPulse;
 
         // The propeller hat (docs/propeller-hat.md): owning this upgrade gives the player the hat, in place of the cap,
         // for the rest of the run (Progression.CampSave remembers it between islands).
@@ -209,6 +211,17 @@ namespace SignalLost.Inventory
                 Description = "A propeller hat...?",
                 Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
             },
+
+            // ---------- The Chief Toad's reward (docs/upgrades.md) ----------
+            // Sold with the tutorial's stock (which Eugene also carries in the desert, where it's most useful) once the
+            // Chief Toad's Toad Gland is in the pockets.
+            new Upgrade
+            {
+                Id = "croak_pulse", Name = "Croak Pulse", Slot = UpgradeSlot.Scanner, Region = UpgradeRegion.Tutorial, KeyItem = KeyItems.ToadGland,
+                Description = "The Chief Toad's gland, wired into the scanner. Raising it lets out a sonar croak that shows buried creatures through the sand.",
+                Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 3) }, CroakPulse = true
+            },
+
             // ---------- Supplies ----------
             new Upgrade
             {

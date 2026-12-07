@@ -46,7 +46,7 @@ The Mudlands adds a **Car** slot (a Car filter in Bucket & Barter, a Car group i
 | --- | --- | --- | --- |
 | Crystal Disruptor (`crystal_disruptor`) | Scanner | The scanner beeps at enemies disguised as crystals. Raising it within reach of one (4 m for a chameleon) makes it burst out to fight. | 8 wiring, 4 boards, 1 cell (placeholder) |
 
-It's a one-off upgrade, sold only in the caves, with no key item. It's required for the [cave axolotl](cave-axolotl.md) stage boss: its fight won't start without it, since the axolotl hides as a crystal many times and only this upgrade brings it back up. The caves scene has a `ShopRegion` set to Crystal Caves, so Eugene stocks it there. The scanner side is in [scanner-prototype.md](scanner-prototype.md#crystal-disruptor-upgrade). It has no worn part or icon yet; see that section for how to add one. To try it without buying it, put `StartingUpgrades` (a testing component) on the player with the Id `crystal_disruptor`; the chameleon and axolotl test scenes do.
+It's a one-off upgrade, sold only in the caves, with no key item. It's required for the [cave axolotl](cave-axolotl.md) stage boss: its fight won't start without it, since the axolotl hides as a crystal many times and only this upgrade brings it back up. The caves scene has a `ShopRegion` set to Crystal Caves, so Eugene stocks it there. The scanner side is in [scanner-prototype.md](scanner-prototype.md#crystal-disruptor-upgrade). Its worn part is a small tuning fork holding a crystal, on top of the scanner, with a matching shop icon (11-29). Locking onto a disguised creature plays a crystal ping (with a one-time hint), and shaking one loose plays a zap; see that section. To try it without buying it, put `StartingUpgrades` (a testing component) on the player with the Id `crystal_disruptor`; the chameleon and axolotl test scenes do.
 
 ## Adding upgrades (desert and later)
 
@@ -68,9 +68,17 @@ The shop shows only the current region's upgrades (`MerchantMenuUi.Region`); sup
 
 The 3D view (`UI/GearFigure.cs`) is built at runtime from boxes and the player's own tool models, on a hidden stage on layer 30, rendered only while the Gear tab is open.
 
-## Ideas for the Chief Toad reward (not built)
+## The Chief Toad's reward: Croak Pulse (11-29)
 
-The Chief Toad will drop a key item (say, a **Toad Gland**) that unlocks one water-themed upgrade, useful in Desert Dunes:
+| Upgrade | Fits | Effect | Cost |
+| --- | --- | --- | --- |
+| Croak Pulse (`croak_pulse`) | Scanner | Raising the scanner lets out a sonar croak (again every 8 s while it's up; at most every 3 s from raising it). Every buried creature within 40 m shows for 5 s: a glowing green ring on the sand above it that follows it, and a soft ping where it is. | 6 wiring, 3 boards + the **Toad Gland** (placeholder) |
+
+The Chief Toad drops the **Toad Gland** (a key item) beside his crown. Croak Pulse is part of the tutorial's stock, which Eugene also sells in Desert Dunes, where it matters most: it shows Snorkel Eels swimming under the sand. Buried means an `EnemySignalSource` marked buried (anything using `BurrowEmerge`) or an enemy implementing `Scanner.ICroakRevealable` (the Snorkel Eel). Crystal-disguised creatures are left to the Crystal Disruptor. The code is `Scanner/CroakPulse.cs`, started by `ScannerController`; the worn part is the toad's green throat sac in a copper band on top of the scanner. The first reveal says "Something's moving under the sand!". There's no buried scrap in the game yet, so it only reveals creatures. To try it, add `croak_pulse` to a `StartingUpgrades` component on the player.
+
+### The other ideas (not built)
+
+The Toad Gland was pitched as unlocking one of these water-themed upgrades; Croak Pulse is the one built:
 
 1. **Gland Canteen** (flask): every sip also gives 6 s of "Hydrated": heat and sun damage halved, no slowdown in sand.
 2. **Bubble Bolt** (laser): full-charge bolts burst into a puddle that slows enemies and puts out fires (Burnout's oil fires, burning fodder).

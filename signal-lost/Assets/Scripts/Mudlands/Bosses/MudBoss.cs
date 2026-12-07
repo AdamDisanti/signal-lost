@@ -421,8 +421,12 @@ namespace SignalLost.Mudlands
             if (pockets == null) return false;
             pockets.AddKeyItem(id);
             Sfx.Play("item_pickup", 0.9f);
+            // Which shop filter its upgrade is under (the Mudlands' are Car upgrades; the Toad Gland's is a Scanner one).
+            string filter = "Car";
+            foreach (Upgrade upgrade in UpgradeCatalog.All)
+                if (upgrade.KeyItem == id) { filter = upgrade.Slot == UpgradeSlot.Suit ? "Player" : upgrade.Slot.ToString(); break; }
             GameplayOverlay.Instance.ShowItemCard(KeyItems.Name(id),
-                "A rare part. Eugene can build it into an upgrade at Bucket & Barter (Car filter).", new Color(1f, 0.8f, 0.4f), "KEY ITEM");
+                $"A rare part. Eugene can build it into an upgrade at Bucket & Barter ({filter} filter).", new Color(1f, 0.8f, 0.4f), "KEY ITEM");
             PickedUp?.Invoke(id);
             Destroy(gameObject);
             return true;
