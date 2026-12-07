@@ -9,7 +9,7 @@ namespace SignalLost.NPC
     /// Makes an NPC talkable with E (<see cref="IInteractable"/>). The scene's story (<see cref="INpcStory"/>) gets
     /// the first say; without one (or when it has nothing to add), Cavendish makes small talk and the friendly
     /// merchant crab opens its shop. The hostile merchant cannot be talked to until it surrenders. A <see cref="Role.Local"/>
-    /// is anyone else living on an island (the desert's Doris, Marshal Mo and Old Gus, 11-22): always talkable, small talk
+    /// is anyone else living on an island (the desert's Doris, Old Gus and Vrenn, 11-22): always talkable, small talk
     /// under its own name when the story has nothing for it.
     /// </summary>
     public sealed class NpcActor : MonoBehaviour, IInteractable

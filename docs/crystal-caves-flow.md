@@ -1,15 +1,16 @@
 # Crystal Caves: level flow
 
-The Crystal Caves version of [desert-dunes-flow.md](desert-dunes-flow.md). **Built on `feature/crystal-caves` (11-15)**, apart from the route fodder (skipped for now). See [How it was built](#how-it-was-built) at the end. The world itself is in [crystal-caves.md](crystal-caves.md). Positions are map metres (480 x 480 m, +Z north, centre 0,0).
+A walk-through of the Crystal Caves level flow. **Built on `feature/crystal-caves` (11-15)**, apart from the route fodder (skipped for now). See [How it was built](#how-it-was-built) at the end. The world itself is in [crystal-caves.md](crystal-caves.md). Positions are map metres (480 x 480 m, +Z north, centre 0,0).
 
 ## At a glance
 
 1. Arrive by boat at the dock and meet Cavendish at camp.
-2. Do three jobs in a fixed order. Each is: three tasks, a mini-boss duel, a trophy on the rack, then a talk with Cavendish, who takes the boss's ship part.
-3. Buy the **Crystal Disruptor** from Eugene whenever you can afford it.
-4. When Cavendish holds all three ship parts, and you own the Disruptor, enter the deep chamber and fight the Cave Axolotl.
-5. It drops the **Flight Control Module**, which clears the stage.
-6. Walk out of the cave on your own with the module and the Axolotl's gill frond, and set the frond on the rack. Then Cavendish at camp says you are done with the caves and can depart on the boat.
+2. **Knuckle Down:** assemble the Gaussian Brass Knuckles (tier I) at the gauss forge below the camp, punch away three cracked stones half-blocking the cave mouth, and report back.
+3. Do three jobs in a fixed order. Each is: three tasks, a mini-boss duel, a trophy on the rack, then a talk with Cavendish, who takes the boss's ship part.
+4. Buy the **Crystal Disruptor** from Eugene whenever you can afford it.
+5. When Cavendish holds all three ship parts, and you own the Disruptor, enter the deep chamber and fight the Cave Axolotl.
+6. It drops the **Flight Control Module**, which clears the stage.
+7. Walk out of the cave on your own with the module and the Axolotl's gill frond, and set the frond on the rack. Then Cavendish at camp says you are done with the caves and can depart on the boat.
 
 ## The map
 
@@ -32,6 +33,17 @@ The Crystal Caves version of [desert-dunes-flow.md](desert-dunes-flow.md). **Bui
 ## Quests
 
 The model is the desert's `DesertStory` and `QuestTask`.
+
+### Knuckle Down (before job 1, 12-02)
+
+The caves' new gear, earned the way the Mudlands' Learner's Permit earns the car: learn it, then prove it. Amanda's decisions: tier I only, a quest of its own before the jobs, carried to later stages, no key binding changes. The full write-up (art, how the stones break, carry-over, checks) is in [Knuckle Down](caves-knuckle-quest.md).
+
+1. Cavendish's welcome ends by sending you to the **gauss forge**, a metal bench with an anvil beside it, at the ledge's west end, (102, -188): about 43 m from the cave mouth and 53 m from camp, off the dock-camp and camp-cave sight lines. The terrain levels the ground there itself (`CrystalCavesTerrain.ForgePad`: flat within 3.5 m, easing back into the slope by 9 m, at the ground's own height), so it looks like the rest of the ledge, and the environment keeps bushes, rocks and trees 6 m clear of it. The scanner wakes up here (it used to wake on job 1) and points at the forge, and the respawn moves to the camp fire.
+2. **E at the forge:** the key item `gauss_knuckles` goes in the pockets, with an item card for the controls (2 for fists, 1 laser, Q scanner, the wheel cycles; left click punches; punching an enemy within 9 m flings you onto it). From then on the fists are on 2 with **Knuckles I** and no Moon Shoes.
+3. **Three cracked stones** half-blocking the cave mouth, just outside the portal at x 114, 119.5 and 125 (z about -152), with gaps of 2-3 m between them. Each is a cluster of pale blue-grey faceted slabs (a tall leaning one, a mid one and two low blocks, after Amanda's reference, 12-02), unlike the cave's own rock and crystal. Only punches break them (`PunchPost`, 30 health): a laser bolt does nothing and says to punch it. They show thin cracks from the start, and each punch adds more (three crack sets), so the third Knuckles I punch breaks one. Counter on the HUD.
+4. **Report** to Cavendish: the scanner leads back to him (the caves' Cavendish gets a quest signal when the story starts; he had none, so this and every hand-in pointed at the nearest creature). He pays 5 scrap metal and sends you to the Beetles (the line that used to end the welcome).
+
+**Carry over:** `KnuckleUnlock` attaches to every scene's player and adds `MeleeLoadout` at Knuckles I, Moon Shoes 0, once the pockets hold the knuckles or `MudlandsProgress.KnucklesFlag` is set (the session flag, as `PermitFlag` keeps the car). The finale's `FinaleLoadout` still raises both to III. Nothing changed in the key bindings.
 
 - **Order:** fixed. Each boss stays hidden and inactive until its job's tasks are done.
 - **Tasks:** all three of a job's tasks are active at once, in any order, with a count on the HUD. Each is an E press. The scanner tracks the nearest.
@@ -145,7 +157,9 @@ The Axolotl fight's fodder. They are separate from the route Chameleons.
 
 | Piece | Where |
 | --- | --- |
-| The story (jobs, hand-ins, finale, homecoming) | `Scripts/Story/CavesStory.cs` |
+| The story (Knuckle Down, jobs, hand-ins, finale, homecoming) | `Scripts/Story/CavesStory.cs` |
+| Knuckle Down: punch-only cracked stones, the knuckles unlock | `Scripts/Story/PunchPost.cs`, `Scripts/Melee/KnuckleUnlock.cs` |
+| Knuckle Down on its own (adds or replaces only the forge and the stones, keeps the rest of the scene; the forge's flat ground is in the terrain, so a moved forge needs `ForgePad` changed and **Rebuild Crystal Caves Environment**) | *Signal Lost > Crystal Caves > Install Knuckle Down Quest* (`CrystalCavesBuilder.InstallKnuckleQuest`); the full install builds it too |
 | Placement, task props, Chameleon placement, validation | `Editor/CrystalCavesStory.cs` (part of `CrystalCavesBuilder`) |
 | Axolotl gate (parts handed in) and chamber Chameleons rising | `AxolotlLair.PartCount`, `chamberChameleons` |
 | Chameleon override | `ScannerController.ScanForNearestTarget`, `CrystalChameleon.questOverrideRadius` (20 m on route Chameleons only) |

@@ -57,7 +57,7 @@ namespace SignalLost.Mudlands
         public DrunkCar Car => car;
         /// <summary>
         /// The permit is in the pockets, or was earned earlier this session (<see cref="MudlandsProgress.PermitFlag"/>):
-        /// the Mudlands is the second stage, so the car comes along to every stage after it (11-22).
+        /// the car comes along to every stage after the Mudlands (the third stage in the final order, 12-05).
         /// </summary>
         public bool Unlocked => (pockets != null && pockets.HasKeyItem(KeyItems.LearnersPermit)) || MudlandsProgress.Has(MudlandsProgress.PermitFlag);
         public float CooldownRemaining => Mathf.Max(0f, cooldownUntil - Time.time);
@@ -87,7 +87,7 @@ namespace SignalLost.Mudlands
         /// <summary>Whether the current or next ride costs nothing (the boss chase, or a one-off free ride).</summary>
         public bool Free => FreeRides || freeRide;
 
-        // The chug's pose, read by FirstPersonHands: raise 0-1 brings the flask to the mouth, gulps counts swallows.
+        // The chug's pose, read by PlayerArms (the FlaskChug and FlaskGulp arm clips): raise 0-1 brings the flask to the mouth, gulps counts swallows.
         public bool ChugActive => Current == State.Chugging;
         public float ChugRaise { get; private set; }
         public float ChugGulps { get; private set; }

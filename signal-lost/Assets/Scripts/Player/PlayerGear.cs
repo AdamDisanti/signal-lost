@@ -10,15 +10,17 @@ using UnityEngine;
 namespace SignalLost.Player
 {
     /// <summary>
-    /// The player's three items and what is in their right hand (meeting notes 10-22): the mining laser OR the
-    /// scanner, swapped with Q (the scanner's own toggle). In the scenes that hand out melee gear (the final boss level
-    /// and the melee arena, <see cref="MeleeLoadout"/>), Q cycles laser, scanner and bare fists (<see cref="AddFists"/>).
+    /// The player's three items and what is in their right hand (meeting notes 10-22). Since 12-05 every player has
+    /// fists (<see cref="MeleeLoadout"/>, added by <see cref="SignalLost.Melee.KnuckleUnlock"/>), usable once the laser
+    /// is found. Picking (game-wide; Christian 12-06): <b>1</b> the laser, <b>2</b> the scanner, <b>3</b> the fists
+    /// (knuckles). The mouse wheel cycles them: up goes 1, 2, 3 (and round), down goes back 3, 2, 1. 2 with the scanner
+    /// already out does nothing.
     /// The flask is drunk with the left hand (<see cref="PlayerFlask"/>).
     /// Other systems put the tools away while they need the hands (drinking, respawning) with <see cref="Holster"/>.
     /// Items not owned yet stay unusable; collecting one shows its "new gear" card.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
-    public sealed class PlayerGear : MonoBehaviour
+    public sealed partial class PlayerGear : MonoBehaviour
     {
         public enum Held { Nothing, Laser, Scanner, Fists }
 
@@ -34,7 +36,10 @@ namespace SignalLost.Player
         private readonly HashSet<object> holsters = new HashSet<object>();
         private bool scannerWasRaised, fistsOut;
         private PlayerFists fists;
-        private UnityEngine.InputSystem.InputAction swap; // Q, read here only while there is no scanner to read it
+        private UnityEngine.InputSystem.InputActionAsset actions;
+        private UnityEngine.InputSystem.InputAction scannerKey, laserKey, fistsKey, wheel;
+        private float nextWheelStep;
+        private const float WheelStepGap = 0.15f; // one item per wheel flick, even from a trackpad's long swipe
 
         public PlayerInventory Inventory => inventory;
         public MiningLaser Laser => laser;
@@ -42,7 +47,7 @@ namespace SignalLost.Player
         public bool ScannerRaised => scanner != null && scanner.isActiveAndEnabled && scanner.IsRaised;
         public bool Holstered => holsters.Count > 0;
         public PlayerFists Fists => fists;
-        /// <summary>Bare fists are in the Q cycle (where a scene added them) once the laser is found.</summary>
+        /// <summary>Bare fists can be held (where a scene added them) once the laser is found.</summary>
         public bool CanUseFists => fists != null && Has(PlayerItem.MiningLaser);
 
         /// <summary>What the right hand is holding right now.</summary>
@@ -58,30 +63,40 @@ namespace SignalLost.Player
             if (laser == null) laser = GetComponent<MiningLaser>();
             if (scanner == null) scanner = GetComponentInChildren<ScannerToggle>(true);
             foreach (PlayerItem item in startingItems) inventory.Add(item);
+            BindKeys();
             Refresh();
         }
 
+        private void BindKeys()
+        {
+            var source = laser != null ? laser.InputActions : null;
+            if (source == null) return;
+            actions = Instantiate(source);
+            SignalLost.Core.KeyBindings.Register(actions);
+            scannerKey = actions.FindAction("Player/ToggleScanner", true);
+            laserKey = actions.FindAction("Player/EquipLaser", true);
+            fistsKey = actions.FindAction("Player/EquipFists", true);
+            wheel = actions.FindAction("Player/CycleGear", true);
+            scannerKey.Enable();
+            laserKey.Enable();
+            fistsKey.Enable();
+            wheel.Enable();
+            // The scanner reads Q itself; it hands every press to us and never toggles on its own.
+            if (scanner != null) scanner.SwapPressed = () => true;
+        }
+
         /// <summary>
-        /// Adds bare fists to the Q cycle (laser, scanner, fists). Only <see cref="MeleeLoadout"/> calls this, so the
-        /// rest of the game keeps the plain laser/scanner swap.
+        /// Adds bare fists (3, and the wheel's cycle). Only <see cref="MeleeLoadout"/> calls this.
         /// </summary>
         public void AddFists(PlayerFists added)
         {
             fists = added;
-            if (swap == null && laser != null && laser.InputActions != null)
-            {
-                var actions = Instantiate(laser.InputActions);
-                SignalLost.Core.KeyBindings.Register(actions);
-                swap = actions.FindAction("Player/ToggleScanner", true);
-                swap.Enable();
-            }
-            if (scanner != null) scanner.SwapPressed = OnSwapPressed;
             Refresh();
         }
 
         private void OnDestroy()
         {
-            if (swap != null) Destroy(swap.actionMap.asset);
+            if (actions != null) Destroy(actions);
         }
 
         /// <summary>Puts the fists up (true) or back to the laser (false), lowering the scanner.</summary>
@@ -93,22 +108,65 @@ namespace SignalLost.Player
             Refresh();
         }
 
-        // Q with fists: laser -> scanner -> fists -> laser. Returns true if it handled the press.
-        private bool OnSwapPressed()
+        /// <summary>Whether <paramref name="item"/> can be taken in hand now (owned, and for the fists, the laser found).</summary>
+        public bool CanHold(Held item) => item switch
         {
-            if (!CanUseFists || Holstered) return false;
-            if (ScannerRaised) { SetFistsOut(true); return true; } // scanner -> fists
-            if (fistsOut) { SetFistsOut(false); return true; }     // fists -> laser
-            return false;                                           // laser -> scanner (the scanner raises itself)
+            Held.Laser => Has(PlayerItem.MiningLaser) && laser != null,
+            Held.Scanner => Has(PlayerItem.Scanner) && scanner != null,
+            Held.Fists => CanUseFists,
+            _ => false
+        };
+
+        /// <summary>Takes <paramref name="item"/> in hand, putting the others away. False if it can't be held now.</summary>
+        public bool Select(Held item)
+        {
+            if (Holstered || !CanHold(item)) return false;
+            switch (item)
+            {
+                case Held.Scanner:
+                    fistsOut = false;
+                    if (!scanner.enabled) Refresh();
+                    if (scanner.enabled) scanner.SetRaised(true);
+                    break;
+                case Held.Fists:
+                    SetFistsOut(true);
+                    break;
+                case Held.Laser:
+                    if (scanner != null && scanner.IsRaised) scanner.SetRaised(false);
+                    fistsOut = false;
+                    break;
+            }
+            Refresh();
+            return true;
+        }
+
+        private static readonly Held[] Cycle = { Held.Laser, Held.Scanner, Held.Fists };
+
+        // The wheel: the next (or previous) item that can be held, in the order laser (1), scanner (2), fists (3).
+        private void Step(int direction)
+        {
+            int at = Array.IndexOf(Cycle, InHand);
+            if (at < 0) at = 0;
+            for (int i = 1; i < Cycle.Length; i++)
+            {
+                Held next = Cycle[((at + direction * i) % Cycle.Length + Cycle.Length) % Cycle.Length];
+                if (Select(next)) return;
+            }
         }
 
         private void Update()
         {
-            // No scanner yet (or it can't be used): Q swaps the laser and the fists here instead.
-            bool scannerReadsQ = scanner != null && scanner.isActiveAndEnabled;
-            if (swap == null || scannerReadsQ || !CanUseFists || Holstered) return;
+            if (actions == null || Holstered) return;
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked) return;
-            if (swap.WasPressedThisFrame()) SetFistsOut(!fistsOut);
+            if (scannerKey.WasPressedThisFrame() && !ScannerRaised) Select(Held.Scanner); // 2 again: nothing (Adam, 12-06)
+            if (laserKey.WasPressedThisFrame()) Select(Held.Laser);
+            if (fistsKey.WasPressedThisFrame()) Select(Held.Fists);
+            float scroll = wheel.ReadValue<float>();
+            if (Mathf.Abs(scroll) > 0.01f && Time.unscaledTime >= nextWheelStep)
+            {
+                nextWheelStep = Time.unscaledTime + WheelStepGap;
+                Step(scroll > 0f ? 1 : -1); // wheel up: next (1, 2, 3); wheel down: back (3, 2, 1)
+            }
         }
 
         public bool Has(PlayerItem item) => inventory.Has(item);
@@ -134,7 +192,7 @@ namespace SignalLost.Player
             if (holsters.Remove(key)) Refresh();
         }
 
-        // Q is read by the ScannerToggle itself; this only follows it, after it has handled this frame's press.
+        // Follows the scanner being raised or lowered from anywhere.
         private void LateUpdate()
         {
             if (ScannerRaised == scannerWasRaised) return;
@@ -176,7 +234,7 @@ namespace SignalLost.Player
             {
                 overlay.ShowItemCard("Scanner",
                     "Sniffs out ship junk, critters and anyone with a job for you.\n" +
-                    "<b>Q</b>  swap between the scanner and the laser.\n" +
+                    $"<b>{SignalLost.Core.KeyBindings.Display("swap")}</b>  scanner, <b>{SignalLost.Core.KeyBindings.Display("laser")}</b>  laser, or the mouse wheel.\n" +
                     "It locks onto your current objective; the bar fills and the beeps quicken as you get close.",
                     UiTheme.SpeakerColor("Cavendish"));
             }

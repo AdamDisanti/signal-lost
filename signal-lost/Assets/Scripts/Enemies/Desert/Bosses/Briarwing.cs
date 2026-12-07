@@ -1,6 +1,7 @@
 using System.Collections;
 using SignalLost.Audio;
 using SignalLost.Combat;
+using SignalLost.Effects;
 using UnityEngine;
 
 namespace SignalLost.Enemies.Desert
@@ -24,6 +25,17 @@ namespace SignalLost.Enemies.Desert
     /// it climbs at a heavy flyer's pace, it flies where it is heading and banks into its turns and pitches with its
     /// climb (<see cref="Lean"/>), it glides when it is up to speed and hovers when it holds still, it stoops with its
     /// wings folding, and if it loses its prey in the air it flares and lands (<see cref="Landing"/>).
+    ///
+    /// The bloom wyvern (12-06, Lawson: more visually interesting, more than its three main attacks, neon; see
+    /// docs/desert-boss-rework.md). Neon veins run along its wing fingers and spine, green, then violet, then magenta,
+    /// and its wingtips trail light in the air. Five more moves, all of which work the Roost: the Briar Wall (it drives
+    /// its wings into the sand and roars hedges up round you: a corridor, then a cage), the Wing Gust (three huge beats
+    /// that throw you back into the hedges; hedges and wrecks shelter you, and the gust blows its spores along), the
+    /// Spore Bloom (phase 2+: pods that burst into stinging neon clouds and then into thorns; shoot them first), the
+    /// Strafe Run (phase 2+: a low, fast pass along a line, raking thorns) and the Tail Spear (it turns its back and
+    /// spears its tail out at you; from phase 2 a hedge grows along it). Its Roost blooms and withers with it
+    /// (<see cref="BriarwingArena"/>). Before the fight it circles overhead while its brood is fought
+    /// (<see cref="BossGauntlet"/>), then dives in.
     /// </summary>
     public sealed class Briarwing : DuelBoss
     {
@@ -50,6 +62,29 @@ namespace SignalLost.Enemies.Desert
         [Tooltip("Most it can bank in a turn, degrees.")]
         [SerializeField, Range(0f, 60f)] private float maxBank = 35f;
 
+        [Header("Bloom (12-06)")]
+        [Tooltip("Unlit, tinted at runtime: its wingtip trails, hedge vines and spore pods.")]
+        [SerializeField] private Material neonLine;
+        [SerializeField, Min(0f)] private float wallDamage = 10f;
+        [SerializeField, Min(0f)] private float gustDamage = 10f;
+        [Tooltip("Metres the strongest gust throws you back.")]
+        [SerializeField, Min(0f)] private float gustShove = 7f;
+        [SerializeField, Min(0f)] private float sporeDamage = 6f;
+        [SerializeField, Min(0f)] private float sporeBurstDamage = 12f;
+        [SerializeField, Min(0f)] private float strafeDamage = 28f;
+        [SerializeField, Min(0f)] private float spearDamage = 30f;
+        [Tooltip("How high it circles over the Roost while its brood fights (the gauntlet).")]
+        [SerializeField, Min(4f)] private float circleHeight = 15f;
+
+        private static readonly Color[] PhaseNeon = { new Color(0.3f, 1f, 0.45f), new Color(0.8f, 0.35f, 1f), new Color(1f, 0.2f, 0.7f) };
+        private Material neonGlow;
+        private Light throatLight;
+        private TrailRenderer[] trails = new TrailRenderer[0];
+        private BriarwingArena arena;
+        private bool fromSky;
+        private float neonFlare;
+        private Color Neon => PhaseNeon[Mathf.Clamp(DuelPhase - 1, 0, PhaseNeon.Length - 1)];
+
         private Material thornGlow;
         private bool barraging;
         private Color glow;
@@ -68,6 +103,44 @@ namespace SignalLost.Enemies.Desert
                 foreach (Material m in r.materials)
                     if (m.name.StartsWith("BriarwingThorn")) thornGlow = m;
             SetGlow(Color.black);
+            foreach (Renderer r in GetComponentsInChildren<Renderer>())
+                foreach (Material m in r.materials)
+                    if (m.name.StartsWith("BriarwingNeon")) neonGlow = m;
+            Transform mouth = Bone("Mouth");
+            if (mouth != null)
+            {
+                var go = new GameObject("Throat Glow");
+                go.transform.SetParent(mouth, false);
+                throatLight = go.AddComponent<Light>();
+                throatLight.type = LightType.Point;
+                throatLight.range = 7f;
+                throatLight.intensity = 2f;
+                throatLight.shadows = LightShadows.None;
+            }
+            var made = new System.Collections.Generic.List<TrailRenderer>();
+            // The 12-06 model has sockets at the finger tips (Finger3End) and a club bone (Tail6); older builds don't.
+            foreach (string[] names in new[] { new[] { "Finger3EndL", "Finger3L" }, new[] { "Finger3EndR", "Finger3R" }, new[] { "Tail6", "Tail5" } })
+            {
+                string bone = names[1];
+                Transform b = Bone(names[0]);
+                if (b == null) b = Bone(names[1]);
+                if (b == null || neonLine == null) continue;
+                var go = new GameObject("Neon Trail");
+                go.transform.SetParent(b, false);
+                var trail = go.AddComponent<TrailRenderer>();
+                trail.time = 0.45f;
+                trail.minVertexDistance = 0.2f;
+                trail.widthMultiplier = bone == "Tail5" ? 0.18f : 0.28f;
+                trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trail.receiveShadows = false;
+                trail.emitting = false;
+                made.Add(trail);
+            }
+            trails = made.ToArray();
+            arena = BriarwingArena.Near(Home);
+            if (arena != null) arena.Wake(gameObject);
+            SetNeon(Neon);
         }
 
         protected override void DefineAttacks()
@@ -78,27 +151,215 @@ namespace SignalLost.Enemies.Desert
             Attacks.Add(new Attack { Name = "Barrage", Run = Barrage, MinRange = 9f, MaxRange = 32f, Weight = 2f, Cooldown = 10f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "SpinDive", Run = SpinDive, MinRange = 7f, MaxRange = 26f, MinPhase = 2, Weight = 2.2f, Cooldown = 9f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "DiveBomb", Run = DiveBomb, MinRange = 0f, MinPhase = 3, Weight = 2.5f, Cooldown = 15f, HyperArmor = true });
+            // 12-06, the bloom wyvern.
+            Attacks.Add(new Attack { Name = "BriarWall", Run = BriarWall, MinRange = 4f, MaxRange = 26f, Weight = 2.2f, Cooldown = 12f, HyperArmor = true,
+                When = () => BriarHedge.All.Count < 40 });
+            Attacks.Add(new Attack { Name = "Gust", Run = Gust, MaxRange = 15f, MaxAngle = 70f, Weight = 2.4f, Cooldown = 9f, HyperArmor = true });
+            Attacks.Add(new Attack { Name = "TailSpear", Run = TailSpear, MinRange = 4f, MaxRange = 11f, MaxAngle = 40f, Weight = 2f, Cooldown = 7f });
+            Attacks.Add(new Attack { Name = "SporeSpit", Run = SporeSpit, MinRange = 6f, MaxRange = 30f, MinPhase = 2, Weight = 2f, Cooldown = 11f });
+            Attacks.Add(new Attack { Name = "Strafe", Run = StrafeRun, MinRange = 8f, MaxRange = 40f, MinPhase = 2, Weight = 2f, Cooldown = 13f, HyperArmor = true });
         }
 
         protected override void OnDuelPhase(int phase)
         {
             SetGlow(phase >= 3 ? new Color(0.6f, 1.6f, 0.35f) : phase == 2 ? new Color(0.3f, 0.8f, 0.18f) : Color.black);
+            SetNeon(Neon);
+            neonFlare = 1f;
+            if (arena != null) arena.OnPhase(phase, gameObject);
         }
 
         protected override void OnDuelReset()
         {
             SetGlow(Color.black);
             Level();
+            SetNeon(PhaseNeon[0]);
+            if (arena != null) arena.ResetArena(gameObject);
+        }
+
+        protected override void OnDuelDeath()
+        {
+            if (arena != null) arena.Calm();
+            SetNeon(Color.black);
+            foreach (TrailRenderer t in trails)
+                if (t != null) t.emitting = false;
+        }
+
+        // ---------- Neon ----------
+
+        private void SetNeon(Color colour)
+        {
+            if (neonGlow != null)
+            {
+                neonGlow.EnableKeyword("_EMISSION");
+                neonGlow.SetColor("_EmissionColor", colour * 3f);
+            }
+            if (throatLight != null) throatLight.color = colour;
+            Material line = neonLine != null ? StormFx.Tint(neonLine, colour) : null;
+            foreach (TrailRenderer t in trails)
+                if (t != null && line != null) t.sharedMaterial = line;
+        }
+
+        protected override void AnimateBoss(float dt)
+        {
+            base.AnimateBoss(dt);
+            if (IsDead) return;
+            neonFlare = Mathf.MoveTowards(neonFlare, 0f, dt * 1.5f);
+            float pulse = 0.8f + 0.2f * Mathf.Sin(Time.time * (DuelPhase >= 3 ? 9f : 4f)) + neonFlare * 2f;
+            if (neonGlow != null) neonGlow.SetColor("_EmissionColor", Neon * (3f * pulse));
+            if (throatLight != null) throatLight.intensity = (barraging ? 6f : 2f) * pulse;
+            bool flying = Airborne || CurrentMove == "Circling" || CurrentMove == "Strafe";
+            foreach (TrailRenderer t in trails)
+                if (t != null) t.emitting = flying;
         }
 
         protected override void OnMoveEnded()
         {
+            if (circling && !fromSky && !Airborne && Agent != null && !Agent.enabled)
+            {
+                // Circling was cut short (a reset, not the dive in): back down onto the NavMesh.
+                circling = false;
+                SetAirborne(true);
+                SetAirborne(false);
+            }
             barraging = false;
             SetGlow(glow);
             Level();
         }
 
         protected override float OnPartHit(int part, float amount, GameObject source) => amount * (barraging ? 2f : 1.25f);
+
+        // ---------- Held: circling over its brood (the gauntlet), then the dive in ----------
+
+        private bool circling;
+
+        protected override void UpdateHeld(float dt)
+        {
+            if (!Busy && Table != null && !IsDead) Run(Circle(), "Circling", null);
+        }
+
+        protected override void OnHeldChanged(bool isHeld)
+        {
+            if (isHeld) return;
+            fromSky = circling && transform.position.y > GroundBelow(transform.position).y + 3f;
+            Engage();
+        }
+
+        /// <summary>
+        /// Wide, slow circles high over the Roost while its brood fights, wingtips trailing neon, now and then spitting
+        /// three thorns down at the player. Flown by hand with the agent off, but not "airborne": cutting it short for the
+        /// dive in must not snap it to the ground (<see cref="OnMoveEnded"/> puts it down otherwise).
+        /// </summary>
+        private IEnumerator Circle()
+        {
+            circling = true;
+            if (transform.position.y < GroundBelow(transform.position).y + 2f)
+            {
+                Play("Takeoff");
+                yield return Until("launch", 0, () => Track(120f));
+                Sfx.PlayAt("chain_swish", transform.position, 1f, 0.35f, 70f);
+            }
+            if (Agent != null && Agent.enabled)
+            {
+                if (AgentReady) Halt();
+                Agent.enabled = false;
+            }
+            Play("Flap", 0.25f);
+            string flight = "Flap";
+            float radius = Mathf.Max(6f, Mathf.Min(14f, ArenaRadius - 4f));
+            Vector3 from = transform.position - Home;
+            float angle = Mathf.Atan2(from.z, from.x), speed = 2f, sinceSwitch = 0f;
+            float nextVolley = Time.time + Random.Range(6f, 9f);
+            while (true)
+            {
+                float high = GroundBelow(Home).y + circleHeight;
+                angle += flySpeed * 0.6f / radius * Time.deltaTime;
+                Vector3 aim = Home + new Vector3(Mathf.Cos(angle + 0.6f), 0f, Mathf.Sin(angle + 0.6f)) * radius;
+                sinceSwitch += Time.deltaTime;
+                string want = transform.position.y < high - 1.5f ? "Flap" : "Glide";
+                if (want != flight && sinceSwitch > 1.2f)
+                {
+                    Play(want, 0.35f);
+                    flight = want;
+                    sinceSwitch = 0f;
+                }
+                float climb = (high - transform.position.y) * 1.2f;
+                climb = flight == "Glide" ? Mathf.Min(climb, 0.5f) : (climb + 0.3f) * BeatLift();
+                speed = Fly(aim, flySpeed * 0.6f, 4f, 70f, climb, speed);
+                if (Time.time >= nextVolley)
+                {
+                    nextVolley = Time.time + Random.Range(9f, 13f);
+                    if (Target != null && TargetAlive)
+                    {
+                        Vector3 mouth = BonePosition("Mouth");
+                        Vector3 dir = (BossFx.PlayerChest - mouth).normalized;
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            Vector3 d = Quaternion.AngleAxis(i * 6f, Vector3.up) * dir;
+                            Keep(ThornShot.Fire(spikeMesh, thornMaterial, mouth + d * 1.2f, d, 24f, thornDamage * 0.7f, gameObject, 4f));
+                        }
+                        Sfx.PlayAt("laser_shot_weak", mouth, 1f, 0.45f, 90f);
+                    }
+                }
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// The fight starts. Released from circling it glides in and stoops onto the sand near the player (its shadow
+        /// marks where), spikes bursting from the impact, then roars; otherwise it just roars.
+        /// </summary>
+        protected override IEnumerator Intro()
+        {
+            if (!fromSky)
+            {
+                if (arena != null) arena.Land(transform.position, gameObject);
+                yield return Roar(false);
+                yield break;
+            }
+            fromSky = false;
+            SetAirborne(true);
+            Vector3 away = transform.position - (Target != null ? Target.position : Home);
+            away.y = 0f;
+            Vector3 land = ClampToArena(Target != null ? Target.position + away.normalized * 7f : Home, 4f);
+            GroundMarker marker = Marker(land, 4.8f, true);
+            Play("Glide", 0.3f);
+            Sfx.PlayAt("magic_charge", transform.position, 1f, 0.5f, 120f);
+            float speed = flySpeed * 0.6f, t = 0f;
+            Vector3 flat = transform.position - land;
+            flat.y = 0f;
+            float start = Mathf.Max(1f, flat.magnitude);
+            while (t < 4f)
+            {
+                flat = transform.position - land;
+                flat.y = 0f;
+                if (flat.magnitude < 1.5f) break;
+                t += Time.deltaTime;
+                float climb = (land.y + 7f - transform.position.y) * 0.8f;
+                speed = Fly(land, flySpeed * 1.4f, 10f, 140f, climb, speed);
+                marker.Progress = Mathf.Clamp01(1f - flat.magnitude / start) * 0.9f;
+                yield return null;
+            }
+            Play("Plunge", 0.08f);
+            Level();
+            Vector3 ground = GroundBelow(transform.position);
+            float fall = 4f;
+            while (transform.position.y > ground.y + 0.05f)
+            {
+                fall = Mathf.Min(36f, fall + 55f * Time.deltaTime);
+                transform.position = Vector3.MoveTowards(transform.position, ground, fall * Time.deltaTime);
+                yield return null;
+            }
+            SetAirborne(false);
+            circling = false;
+            Sfx.PlayAt("car_explode", ground, 1f, 0.6f, 90f);
+            Strike(ground + Vector3.up, 4.8f, bombDamage * 0.6f, 6f);
+            Keep(SpikeRing.Spawn(spikeMesh, thornMaterial, ground, 3f, 12f, 9f, spikeDamage * 0.6f, gameObject));
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, ground + Vector3.up * 0.5f, Vector3.up, 30, 2.5f, 7f, 80f);
+            Play("Impact", 0.05f);
+            if (arena != null) arena.Land(ground, gameObject);
+            yield return Seconds(0.6f / Tempo);
+            yield return Roar(false);
+        }
 
         private void SetGlow(Color color, bool remember = true)
         {
@@ -239,6 +500,279 @@ namespace SignalLost.Enemies.Desert
                 Keep(ThornShot.Fire(spikeMesh, thornMaterial, from + d * 1.2f, d, 28f, thornDamage, gameObject, DuelPhase >= 3 ? 6f : 4f));
             }
             Sfx.PlayAt("laser_shot_weak", from, 1f, 0.45f, 60f);
+        }
+
+        // ---------- Briar Wall (12-06) ----------
+
+        // Rears, drives both wing-knuckles into the sand and roars hedges up round the player: in phase 1 a corridor that
+        // funnels them back towards it, from phase 2 a cage with two ways out. They stand a while, sting, and can be shot down.
+        private IEnumerator BriarWall()
+        {
+            LookDuringMove(false);
+            Play("BriarCall");
+            yield return Until("slam", 0, () => Track(160f));
+            Vector3 knuckles = GroundBelow(transform.position + transform.forward * 2.6f);
+            Strike(knuckles + Vector3.up, 3.2f, wallDamage * 1.5f, 4f);
+            Sfx.PlayAt("laser_slam", knuckles, 1f, 0.5f, 60f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, knuckles + Vector3.up * 0.4f, Vector3.up, 30, 2.5f, 6f, 80f);
+            yield return Until("roar");
+            Sfx.PlayAt("kong_roar", transform.position, 1f, 1.15f, 90f);
+            neonFlare = 1f;
+            yield return Until("grow");
+            Vector3 p = BossFx.PlayerFeet;
+            Vector3 toward = p - transform.position;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 0.01f) toward = transform.forward;
+            toward.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, toward);
+            float life = DuelPhase >= 2 ? 15f : 12f;
+            var walls = new System.Collections.Generic.List<(Vector3 centre, Vector3 along, float length)>();
+            if (DuelPhase == 1)
+            {
+                walls.Add((p + side * 3.2f, toward, 10f));
+                walls.Add((p - side * 3.2f, toward, 10f));
+                walls.Add((p + toward * 4.5f, side, 7f));
+            }
+            else
+            {
+                int gapA = Random.Range(0, 6), gapB = (gapA + 3) % 6;
+                for (int i = 0; i < 6; i++)
+                {
+                    if (i == gapA || i == gapB) continue;
+                    float a = i * 60f + Random.Range(-6f, 6f);
+                    Vector3 out_ = Quaternion.AngleAxis(a, Vector3.up) * toward;
+                    walls.Add((p + out_ * 6.5f, Vector3.Cross(Vector3.up, out_), 6.2f));
+                }
+            }
+            foreach ((Vector3 centre, Vector3 along, float length) in walls)
+            {
+                Keep(BriarHedge.Spawn(spikeMesh, thornMaterial, neonLine, Neon, GroundBelow(centre), along, length, life, wallDamage, 60f, gameObject));
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, GroundBelow(centre) + Vector3.up, Vector3.up, 10, 1.5f, 3f, 90f, Neon);
+                yield return Seconds(0.07f);
+            }
+            Sfx.PlayAt("wood_smash", p, 1f, 0.6f, 60f);
+            yield return Finish(() => Track(60f));
+            // Thornstorm: caged, then shot at.
+            if (DuelPhase >= 3 && Random.value < 0.5f && Target != null && FlatDistance(Target.position) > 8f) yield return Barrage();
+        }
+
+        // ---------- Wing Gust (12-06) ----------
+
+        // Rises into a hover and hammers the air forward three times. Each gust throws the player back (into the hedges,
+        // ideally), stings up close and blows its spores along; from phase 2 it carries thorns. Anything solid between
+        // you and it (a hedge, the skiff, a rock) shelters you.
+        private IEnumerator Gust()
+        {
+            LookDuringMove(false);
+            Play("Gust");
+            yield return Until("launch", 0, () => Track(150f));
+            Sfx.PlayAt("chain_swish", transform.position, 1f, 0.35f, 60f);
+            float[] gusts = Table.Times(Playing, "gust");
+            for (int i = 0; i < gusts.Length; i++)
+            {
+                yield return UntilTime(gusts[i], () => Track(70f));
+                GustBeat(i, i == gusts.Length - 1);
+            }
+            yield return Finish();
+        }
+
+        private void GustBeat(int index, bool last)
+        {
+            Vector3 origin = transform.position + Vector3.up * 3f;
+            Vector3 forward = transform.forward;
+            Sfx.PlayAt("chain_swish", origin, 1f, 0.25f + index * 0.05f, 70f);
+            for (int k = 1; k <= 3; k++)
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sand, GroundBelow(transform.position + forward * (k * 4f)) + Vector3.up * 0.6f, forward, 14, 1.8f, 14f, 30f);
+            // Its spores ride the wind.
+            foreach (SporeBloom bloom in FindObjectsByType<SporeBloom>(FindObjectsSortMode.None))
+            {
+                Vector3 d = bloom.transform.position - transform.position;
+                d.y = 0f;
+                if (d.magnitude < 18f && Vector3.Angle(forward, d) < 45f) bloom.transform.position = BossFx.Ground(bloom.transform.position + forward * 3f);
+            }
+            if (DuelPhase >= 2)
+                for (int t = -2; t <= 2; t++)
+                {
+                    Vector3 d = Quaternion.AngleAxis(t * 9f + Random.Range(-3f, 3f), Vector3.up) * forward;
+                    Keep(ThornShot.Fire(spikeMesh, thornMaterial, origin + d * 1.5f - Vector3.up * 1.6f, (d - Vector3.up * 0.04f).normalized, 24f, thornDamage * 0.8f, gameObject, 4f));
+                }
+            if (Target == null) return;
+            Vector3 to = Target.position - transform.position;
+            to.y = 0f;
+            float distance = to.magnitude;
+            if (distance > 18f || Vector3.Angle(forward, to) > 40f) return;
+            if (Sheltered(origin, BossFx.PlayerChest))
+            {
+                MiniBossHud.Message("Sheltered from the gust", new Color(0.7f, 1f, 0.75f), 1f);
+                return;
+            }
+            ShovePlayer(to, gustShove * Mathf.Clamp01(1.15f - distance / 20f) * (last && DuelPhase >= 3 ? 1.5f : 1f));
+            if (distance < 7f) Hurt(gustDamage);
+        }
+
+        // True if something solid stands between the gust and the player.
+        private bool Sheltered(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            foreach (RaycastHit hit in Physics.RaycastAll(from, d.normalized, d.magnitude - 0.6f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider is CharacterController) continue;
+                if (hit.collider.GetComponentInParent<DesertFodder>() != null) continue;
+                return true;
+            }
+            return false;
+        }
+
+        // ---------- Spore Bloom (12-06) ----------
+
+        // The throat swells and three pods arc out: one at the player, two to their sides. Each bursts into a pulsing neon
+        // cloud that stings, then bursts again into thorns. Shoot a cloud to pop it harmlessly.
+        private IEnumerator SporeSpit()
+        {
+            LookDuringMove(true);
+            Play("Spit");
+            barraging = true; // the throat is open: its weak spot
+            float[] spits = Table.Times(Playing, "spit");
+            for (int i = 0; i < spits.Length; i++)
+            {
+                yield return UntilTime(spits[i], () => Track(120f));
+                Vector3 aim = BossFx.PlayerFeet;
+                if (BossFx.PlayerBody != null) aim += BossFx.PlayerBody.velocity * 0.6f;
+                Vector3 side = Vector3.Cross(Vector3.up, (aim - transform.position).normalized);
+                aim += side * (i == 1 ? 0f : i == 0 ? -3.5f : 3.5f) + (Vector3)(Random.insideUnitCircle * 1.2f).XZ();
+                SpitPod(GroundBelow(aim));
+            }
+            barraging = false;
+            yield return Finish();
+        }
+
+        private void SpitPod(Vector3 target)
+        {
+            Vector3 from = BonePosition("Mouth");
+            const float gravity = 18f, time = 1f;
+            Vector3 v = (target - from) / time + Vector3.up * (0.5f * gravity * time);
+            Color colour = DuelPhase >= 3 ? PhaseNeon[2] : PhaseNeon[1];
+            Material pod = neonLine != null ? StormFx.Tint(neonLine, colour) : thornMaterial;
+            int thorns = DuelPhase >= 3 ? 10 : 7;
+            Keep(BossPuff.Spawn(puffMesh, pod, from, v, 3f, 0.5f, 0.7f, gravity, landed =>
+                SporeBloom.Spawn(puffMesh, neonLine != null ? neonLine : thornMaterial, spikeMesh, thornMaterial, colour, landed, 2.6f,
+                    DuelPhase >= 3 ? 2.6f : 3.2f, sporeDamage, sporeBurstDamage, thorns, gameObject)));
+            Sfx.PlayAt("flask_glug", from, 1f, 0.5f, 50f);
+        }
+
+        // ---------- Strafe Run (12-06) ----------
+
+        // Takes off, climbs, then makes a low, fast pass along a line through the player (shown on the ground first),
+        // raking thorns into the sand behind it. Twice in phase 3. Then it lands.
+        private IEnumerator StrafeRun()
+        {
+            Play("Takeoff");
+            yield return Until("launch", 0, () => Track(200f));
+            SetAirborne(true);
+            Sfx.PlayAt("chain_swish", transform.position, 1f, 0.35f, 70f);
+            float high = GroundBelow(transform.position).y + 6.5f, speed = 2f, since = Time.time;
+            bool flapping = false;
+            while (transform.position.y < high - 0.4f && Time.time - since < 3f)
+            {
+                if (!flapping && ClipTime >= Table.Length("Takeoff") - 0.2f)
+                {
+                    Play("Flap", 0.25f);
+                    flapping = true;
+                }
+                Vector3 away = Target != null ? transform.position + (transform.position - Target.position) : transform.position + transform.forward;
+                speed = Fly(away, 4f, 3f, 60f, climbSpeed * Tempo * BeatLift(), speed);
+                yield return null;
+            }
+            int passes = DuelPhase >= 3 ? 2 : 1;
+            for (int pass = 0; pass < passes && Target != null; pass++)
+            {
+                // Line up: turn to face along the pass and show where it will rake.
+                Vector3 p = BossFx.PlayerFeet;
+                Vector3 along = p - transform.position;
+                along.y = 0f;
+                along.Normalize();
+                Vector3 end = ClampToArena(p + along * 12f, 2f);
+                LineRenderer line = Temp(new GameObject("Strafe Line").AddComponent<LineRenderer>());
+                line.sharedMaterial = neonLine != null ? StormFx.Tint(neonLine, Neon) : markerMaterial;
+                line.positionCount = 2;
+                line.SetPosition(0, GroundBelow(transform.position) + Vector3.up * 0.15f);
+                line.SetPosition(1, end + Vector3.up * 0.15f);
+                line.widthMultiplier = 0.5f;
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Play("Hover", 0.25f);
+                Sfx.PlayAt("magic_charge", transform.position, 1f, 0.7f, 80f);
+                yield return Seconds(0.6f / Tempo, () =>
+                {
+                    speed = Fly(transform.position + along, 0f, 10f, 200f, (high - transform.position.y) * 1.5f * BeatLift(), speed);
+                    line.widthMultiplier = 0.3f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 20f));
+                });
+                Play("Strafe", 0.1f);
+                Sfx.PlayAt("kong_roar", transform.position, 0.8f, 1.3f, 80f);
+                Vector3 from = transform.position;
+                Vector3 to = end + Vector3.up * 2.2f;
+                float length = Vector3.Distance(from, to), travelled = 0f, nextThorn = 2f, pace = 10f;
+                bool hit = false;
+                while (travelled < length)
+                {
+                    pace = Mathf.Min(26f * Tempo, pace + 50f * Time.deltaTime);
+                    travelled = Mathf.Min(length, travelled + pace * Time.deltaTime);
+                    transform.position = Vector3.Lerp(from, to, travelled / length);
+                    Lean(0f, -3f);
+                    if (!hit && Strike(transform.position + Vector3.down * 0.6f, 2.6f, strafeDamage, 5f)) hit = true;
+                    if (travelled >= nextThorn)
+                    {
+                        nextThorn += 1.6f;
+                        Vector3 g = GroundBelow(transform.position);
+                        Keep(GroundThorn.Spawn(spikeMesh, thornMaterial, g + Vector3.up * 0.2f, (Vector3.down + Random.insideUnitSphere * 0.5f).normalized,
+                            DuelPhase >= 3 ? 8f : 6f, 8f, gameObject, 1.3f));
+                    }
+                    yield return null;
+                }
+                if (line != null) Destroy(line.gameObject);
+                if (pass + 1 < passes)
+                {
+                    // Bank round and climb back for the next pass.
+                    Play("Flap", 0.25f);
+                    float t = 0f;
+                    while (t < 1.2f)
+                    {
+                        t += Time.deltaTime;
+                        Vector3 round = Target != null ? Target.position + Vector3.Cross(Vector3.up, along) * 10f : Home;
+                        speed = Fly(round, flySpeed * Tempo, 10f, 160f, (high - transform.position.y) * 2f * BeatLift(), speed);
+                        yield return null;
+                    }
+                }
+            }
+            yield return Landing();
+        }
+
+        // ---------- Tail Spear (12-06) ----------
+
+        // Faces you, swings round to put its back to you (the clip spins it), coils the tail up over its hips like a
+        // scorpion and spears it straight out: long and narrow, so step aside. The tail sticks a beat (an opening); from
+        // phase 2 a hedge grows along the spear's line.
+        private IEnumerator TailSpear()
+        {
+            LookDuringMove(false);
+            Play("TailSpear");
+            yield return Until("turn", 0, () => Track(220f));
+            Sfx.PlayAt("chain_swish", transform.position, 0.9f, 0.6f, 40f);
+            float hit = Moment("hit");
+            yield return UntilTime(hit - 0.05f, () => Track(25f));
+            Sfx.PlayAt("crab_snip", transform.position, 1f, 0.4f, 50f);
+            Vector3 dir = transform.forward;
+            for (float d = 1.5f; d <= 10f; d += 1.1f)
+                if (Strike(transform.position + dir * d + Vector3.up * 1.3f, 1.05f, spearDamage, 5f)) break;
+            Vector3 tip = GroundBelow(transform.position + dir * 10f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, tip + Vector3.up * 0.3f, Vector3.up, 20, 1.2f, 5f, 70f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, tip + Vector3.up * 0.5f, -dir, 12, 1f, 6f, 60f, Neon);
+            Keep(GroundThorn.Spawn(spikeMesh, thornMaterial, tip + Vector3.up * 0.3f, (Vector3.down + dir * 0.3f).normalized, 6f, 10f, gameObject, 2f));
+            if (DuelPhase >= 2)
+                Keep(BriarHedge.Spawn(spikeMesh, thornMaterial, neonLine, Neon, GroundBelow(transform.position + dir * 6.5f), dir, 6f, 9f, wallDamage, 50f, gameObject));
+            DamageTakenMultiplier = 1.3f;
+            yield return Until("free");
+            DamageTakenMultiplier = 1f;
+            yield return Finish();
         }
 
         // ---------- Flight ----------

@@ -1,0 +1,366 @@
+{
+ "model": "PlayerBody",
+ "clips": [
+  {
+   "name": "Idle",
+   "length": 2.4,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "Walk",
+   "length": 1.0667,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "Run",
+   "length": 0.6667,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "CrouchIdle",
+   "length": 2.0,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "CrouchWalk",
+   "length": 1.2,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "Jump",
+   "length": 0.4667,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "Fall",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "Slide",
+   "length": 0.6667,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "HatLiftoff",
+   "length": 0.7333,
+   "loop": false,
+   "events": [
+    {
+     "name": "limp",
+     "times": [
+      0.5333
+     ]
+    }
+   ]
+  },
+  {
+   "name": "HatDangle",
+   "length": 2.4,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "HatDrag",
+   "length": 1.6,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "HatGlide",
+   "length": 2.0,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "HatLand",
+   "length": 0.7,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "CabIdle",
+   "length": 2.4,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "CabBite",
+   "length": 1.7333,
+   "loop": false,
+   "events": [
+    {
+     "name": "bite",
+     "times": [
+      0.4667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CabSwig",
+   "length": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "glug",
+     "times": [
+      0.4667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Dragged",
+   "length": 1.6,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "RestR",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "RunR",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "RestL",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "RunL",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "LaserHold",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "LaserCharge",
+   "length": 0.3333,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "LaserJab",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "LaserBash",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.35
+     ]
+    }
+   ]
+  },
+  {
+   "name": "LaserSlam",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.55
+     ]
+    }
+   ]
+  },
+  {
+   "name": "LaserSmashRaised",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "LaserSmashLand",
+   "length": 0.3333,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "LaserRun",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "ScannerHold",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "GuardR",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "GuardL",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "FistJab",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistCross",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistHook",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistPound",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistFinisher",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.55
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistMagnet",
+   "length": 0.0333,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "FlaskSwig",
+   "length": 2.0,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "FlaskChug",
+   "length": 0.5,
+   "loop": false,
+   "events": []
+  },
+  {
+   "name": "FlaskGulp",
+   "length": 0.5,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "FistPoundL",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.45
+     ]
+    }
+   ]
+  },
+  {
+   "name": "FistFinisherL",
+   "length": 1.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "hit",
+     "times": [
+      0.55
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GuardRunR",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "GuardRunL",
+   "length": 0.8,
+   "loop": true,
+   "events": []
+  }
+ ]
+}

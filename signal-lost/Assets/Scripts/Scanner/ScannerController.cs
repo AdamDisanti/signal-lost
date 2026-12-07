@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using SignalLost.Combat;
 
@@ -118,8 +119,12 @@ namespace SignalLost.Scanner
         // Every disguised enemy whose fake crystal is within its reveal radius of the raised scanner drops the act.
         private void DisruptNearby()
         {
-            foreach (EnemySignalSource candidate in FindObjectsByType<EnemySignalSource>())
+            // Backwards by index: a disrupted enemy may switch its source off, which takes it out of the list.
+            IReadOnlyList<EnemySignalSource> live = EnemySignalSource.Live;
+            for (int i = live.Count - 1; i >= 0; i--)
             {
+                if (i >= live.Count) continue;
+                EnemySignalSource candidate = live[i];
                 IScannerDisruptable hider = Disguised(candidate);
                 if (hider != null && candidate.IsActive && !IsDefeated(candidate) &&
                     (hider.DisguisePosition - scanOrigin.position).sqrMagnitude <= hider.RevealRadius * hider.RevealRadius)
@@ -144,7 +149,7 @@ namespace SignalLost.Scanner
             float maxRange = Range;
             float nearestDistanceSquared = maxRange * maxRange;
 
-            foreach (EnemySignalSource candidate in FindObjectsByType<EnemySignalSource>())
+            foreach (EnemySignalSource candidate in EnemySignalSource.Live)
             {
                 if (!candidate.IsActive || IsDefeated(candidate) || (!disruptsCamouflage && Disguised(candidate) != null))
                 {
@@ -198,7 +203,7 @@ namespace SignalLost.Scanner
         {
             EnemySignalSource best = null;
             float bestSquared = float.MaxValue;
-            foreach (EnemySignalSource candidate in FindObjectsByType<EnemySignalSource>())
+            foreach (EnemySignalSource candidate in EnemySignalSource.Live)
             {
                 IScannerDisruptable hider = Disguised(candidate);
                 if (hider == null || hider.QuestOverrideRadius <= 0f || !candidate.IsActive || IsDefeated(candidate)) continue;

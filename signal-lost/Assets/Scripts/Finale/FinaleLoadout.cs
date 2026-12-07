@@ -25,7 +25,7 @@ namespace SignalLost.Finale
             var listeners = new System.Collections.Generic.List<Behaviour>();
             foreach (Behaviour b in new Behaviour[] { GetComponent<SignalLost.Player.PlayerUpgrades>(), GetComponent<SignalLost.Mudlands.DrunkDriving>() })
                 if (b != null && b.enabled) { b.enabled = false; listeners.Add(b); }
-            foreach (string item in new[] { KeyItems.LearnersPermit, KeyItems.KartWheel, KeyItems.MudstoneBead, KeyItems.WitchEmber })
+            foreach (string item in new[] { KeyItems.LearnersPermit, KeyItems.KartTitle })
                 pockets.AddKeyItem(item);
             foreach (ScrapType type in System.Enum.GetValues(typeof(ScrapType))) pockets.AddScrap(type, 9999);
 
@@ -54,7 +54,10 @@ namespace SignalLost.Finale
             }
             foreach (Behaviour b in listeners) b.enabled = true;
             // The melee update (11-10), kept to this level and the melee arena: fists on Q, Knuckles III, Moon Shoes III, rage.
-            if (GetComponent<SignalLost.Melee.MeleeLoadout>() == null) gameObject.AddComponent<SignalLost.Melee.MeleeLoadout>();
+            var melee = GetComponent<SignalLost.Melee.MeleeLoadout>();
+            if (melee == null) melee = gameObject.AddComponent<SignalLost.Melee.MeleeLoadout>();
+            melee.KnuckleTier = 3; // the caves' KnuckleUnlock may have added it first at tier I
+            melee.ShoeTier = 3;
             var life = GetComponent<SignalLost.Player.PlayerLife>();
             if (life != null) life.Health.Restore();
         }

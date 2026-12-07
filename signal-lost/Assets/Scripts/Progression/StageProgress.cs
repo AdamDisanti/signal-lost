@@ -14,14 +14,14 @@ namespace SignalLost.Progression
     /// system from the Chief Toad); the Engine Core, one of the main parts needed to finish the game, is recorded here
     /// when the desert stage boss drops it.
     ///
-    /// The islands are sailed in this order (11-22): Crash Meadow (the tutorial), the Mudlands, the Desert Dunes, the
-    /// Crystal Caves, then the Wasteland (the finale). <see cref="StageSkip"/> lists the same order; the docks are linked
+    /// The islands are sailed in this order (final order, Adam 12-05): Crash Meadow (the tutorial), the Crystal Caves (the
+    /// knuckles), the Mudlands (the car), the Desert Dunes, then the Wasteland (the finale). <see cref="StageSkip"/> lists the same order; the docks are linked
     /// by the level builders and by Signal Lost &gt; Islands &gt; Link Stage Order.
     /// </summary>
-    public static class StageProgress
+    public static partial class StageProgress
     {
         public const string Tutorial = "Tutorial";
-        /// <summary>The second stage since 11-22 (the user: the car is earned here, so it is there on every stage after).</summary>
+        /// <summary>The third stage (12-05): the car is earned here, so it is there on every stage after.</summary>
         public const string Mudlands = "Mudlands";
         public const string Desert = "Desert";
         public const string CrystalCaves = "CrystalCaves";
@@ -46,6 +46,17 @@ namespace SignalLost.Progression
             MainParts.Clear();
             StageUnlocked = null;
             MainPartRecovered = null;
+        }
+
+        /// <summary>
+        /// Testing tool (the developer menu): forgets every cleared and unlocked stage and main part, as at the start of
+        /// a run, so a jump back to an earlier island doesn't keep the later islands' progress. Listeners stay subscribed.
+        /// </summary>
+        public static void ResetAll()
+        {
+            Cleared.Clear();
+            Unlocked.Clear();
+            MainParts.Clear();
         }
 
         public static IReadOnlyList<string> MainShipParts => MainParts;

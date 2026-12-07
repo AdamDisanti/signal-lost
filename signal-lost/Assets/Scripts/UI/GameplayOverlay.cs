@@ -35,6 +35,15 @@ namespace SignalLost.UI
         private readonly System.Collections.Generic.Queue<(string title, string body, Color color, string kicker)> cards =
             new System.Collections.Generic.Queue<(string, string, Color, string)>();
 
+        /// <summary>
+        /// How far down from the top of the screen (reference pixels) the quest tracker reaches, including its margin;
+        /// 0 while it is hidden. Side panels (the finale's shield panel) sit under it.
+        /// </summary>
+        public static float TrackerBottom =>
+            instance != null && instance.TrackerShown ? 36f + instance.trackerPanel.sizeDelta.y : 0f;
+
+        private bool TrackerShown => !string.IsNullOrEmpty(trackedKey) && !trackedKey.StartsWith("|");
+
         /// <summary>True while a card waits to be dismissed.</summary>
         public bool CardOpen => cardOpen;
 
@@ -121,7 +130,7 @@ namespace SignalLost.UI
             float now = Time.unscaledTime;
             // Full-screen menus (inventory, shop) get the whole screen; the HUD steps aside.
             rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, UiMenus.FullScreenOpen ? 0f : 1f, Time.unscaledDeltaTime * 8f);
-            bool trackerVisible = !string.IsNullOrEmpty(trackedKey) && !trackedKey.StartsWith("|");
+            bool trackerVisible = TrackerShown;
             trackerGroup.alpha = Mathf.MoveTowards(trackerGroup.alpha, trackerVisible ? 1f : 0f, Time.unscaledDeltaTime * 5f);
             trackerPanel.localScale = Vector3.one * Mathf.LerpUnclamped(0.92f, 1f, UiTheme.Pop((now - trackerChanged) / 0.35f));
 
@@ -177,6 +186,11 @@ namespace SignalLost.UI
             UiTheme.Place(cardKicker.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UiTheme.Pad, -UiTheme.Pad), new Vector2(540f - 2f * UiTheme.Pad, 30f));
             cardTitle = UiTheme.Label("Title", cardPanel, 40f, UiTheme.Accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
             UiTheme.Place(cardTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(UiTheme.Pad, -UiTheme.Pad - 28f), new Vector2(540f - 2f * UiTheme.Pad, 50f));
+            // One line, shrinking to fit: a long name ("Gaussian Brass Knuckles") wrapped into the body below.
+            cardTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            cardTitle.enableAutoSizing = true;
+            cardTitle.fontSizeMin = 24f;
+            cardTitle.fontSizeMax = 40f;
             cardBody = UiTheme.Label("Body", cardPanel, 26f, UiTheme.Text, TextAlignmentOptions.TopLeft);
             cardBody.rectTransform.anchorMin = Vector2.zero;
             cardBody.rectTransform.anchorMax = Vector2.one;

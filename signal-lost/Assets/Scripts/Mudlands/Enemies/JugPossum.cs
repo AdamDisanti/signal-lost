@@ -88,7 +88,8 @@ namespace SignalLost.Mudlands
                 k.Ball(new Vector3(-0.15f, 0.13f, -0.02f), new Vector3(0.08f, 0.1f, 0.03f), Quaternion.identity, MudPalette.Black, 0);
                 k.Ball(new Vector3(0.15f, 0.13f, -0.02f), new Vector3(0.08f, 0.1f, 0.03f), Quaternion.identity, MudPalette.Black, 0);
             });
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.05f, 0.14f), 0.075f, 0.035f, MudPalette.Black, MudPalette.Black, "possum");
+            // Dark faceted beads set half into the head, above the muzzle (12-06).
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.067f, 0.16f), 0.077f, new Vector3(0.03f, 0.027f, 0.022f), MudPalette.Black, "possum_bead");
             EyeL = l;
             EyeR = r;
             tongue = MudArt.Part(Head, "Tongue", new Vector3(0.02f, -0.08f, 0.3f), Quaternion.Euler(50f, 0f, 0f), "possum_tongue",
@@ -268,10 +269,8 @@ namespace SignalLost.Mudlands
             glow.range = 6f;
             glow.intensity = 3f;
             glow.shadows = LightShadows.None;
-            Transform fireTrail = Trail(model, "Fire Trail", EffectMaterials.Additive(EffectMaterials.Look.Flame), 0.45f, 0.35f,
-                new Color(1f, 0.75f, 0.3f, 1f), new Color(1f, 0.25f, 0.05f, 0f));
-            Transform smokeTrail = Trail(model, "Smoke Trail", EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke), 2.4f, 0.5f,
-                new Color(0.35f, 0.33f, 0.3f, 0.55f), new Color(0.35f, 0.33f, 0.3f, 0f));
+            Transform fireTrail = FireEffect.Trail(model, 0.07f, 140f).transform; // voxel fire, like every fire (12-06)
+            Transform smokeTrail = SmokeTrail(model, new Color(0.35f, 0.33f, 0.3f, 0.55f));
             ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, from, Vector3.up, 3, 0.2f, 0.5f);
             Say(Random.value < 0.5f ? "CATCH!" : "HUP!", new Color(1f, 0.7f, 0.3f), 0.8f, 3.2f);
             GameObject owner = gameObject;
@@ -293,32 +292,52 @@ namespace SignalLost.Mudlands
             Sfx.PlayAt("chain_swish", from, 0.4f, 0.8f, 25f);
         }
 
-        private static Transform Trail(Transform parent, string name, Material material, float seconds, float width, Color head, Color tail)
+        // Voxel smoke puffing off the flying canister (12-05: blocks, like all the game's smoke), left behind in the air.
+        private static Transform SmokeTrail(Transform parent, Color colour)
         {
-            var holder = new GameObject(name).transform;
+            var holder = new GameObject("Smoke Trail").transform;
             holder.SetParent(parent, false);
-            var trail = holder.gameObject.AddComponent<TrailRenderer>();
-            trail.sharedMaterial = material;
-            trail.time = seconds;
-            trail.minVertexDistance = 0.12f;
-            trail.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, width * 0.15f));
-            var colours = new Gradient();
-            colours.SetKeys(new[] { new GradientColorKey(head, 0f), new GradientColorKey(tail, 1f) },
-                new[] { new GradientAlphaKey(head.a, 0f), new GradientAlphaKey(tail.a, 1f) });
-            trail.colorGradient = colours;
-            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            trail.receiveShadows = false;
+            var smoke = holder.gameObject.AddComponent<ParticleSystem>();
+            smoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = smoke.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.2f, 0.36f);
+            main.startRotation = 0f;
+            main.startColor = EffectMaterials.VoxelSmokeColour(colour);
+            main.gravityModifier = -0.05f;
+            main.maxParticles = 120;
+            var emission = smoke.emission;
+            emission.rateOverTime = 0f;
+            emission.rateOverDistance = 4f;
+            var shape = smoke.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.08f;
+            var size = smoke.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelSmokeSize(1.6f));
+            var age = smoke.colorOverLifetime;
+            age.enabled = true;
+            age.color = EffectMaterials.VoxelSmokeAge();
+            EffectMaterials.MakeVoxelSmoke(holder.GetComponent<ParticleSystemRenderer>());
+            smoke.Play();
             return holder;
         }
 
-        // The canister is gone; its trail stays where it is and fades out.
+        // The canister is gone; its trails stay where they are and fade out (the smoke blocks shrink away).
         private static void LetTrailFade(Transform holder)
         {
             if (holder == null) return;
             holder.SetParent(null, true);
             var trail = holder.GetComponent<TrailRenderer>();
             if (trail != null) trail.emitting = false;
-            Destroy(holder.gameObject, trail != null ? trail.time + 0.1f : 0.1f);
+            var smoke = holder.GetComponent<ParticleSystem>();
+            if (smoke != null) smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            float linger = trail != null ? trail.time : smoke != null ? smoke.main.startLifetime.constantMax : 0f;
+            Destroy(holder.gameObject, linger + 0.1f);
         }
 
         // ---------- Reactions ----------

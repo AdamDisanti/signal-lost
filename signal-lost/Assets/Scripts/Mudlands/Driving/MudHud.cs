@@ -9,8 +9,8 @@ namespace SignalLost.Mudlands
     /// The Mudlands' on-screen extras, drawn with IMGUI like the mini-boss bar (<see cref="SignalLost.Enemies.Desert.MiniBossHud"/>)
     /// so the shared HUD prefab is untouched:
     /// <list type="bullet">
-    /// <item>the Drunk Driving pip above the status bar (ready / cooldown), the chug bar, and while driving the bottle,
-    /// the car's health and the controls;</item>
+    /// <item>the chug bar, and while driving the bottle, the car's health and the controls (the car's ready / recharge
+    /// panel is in <see cref="SignalLost.UI.GameHud"/>, next to the propeller hat's);</item>
     /// <item>short toasts ("Spilled it!", "Too drunk to drive"), big shouts ("MY GO-KART!!!");</item>
     /// <item>cinematic letterbox bars and boss name cards for the entrances;</item>
     /// <item>the boss chase banner and timer, little bars over creatures (Kart Kong's banana), and the driving-test quiz.</item>
@@ -240,20 +240,7 @@ namespace SignalLost.Mudlands
                 Meter(bar, driving.ChugProgress, new Color(0.9f, 0.6f, 0.2f), "CHUG!", scale);
                 return;
             }
-            // The pip: ready, or the cooldown draining.
-            var pip = new Rect(24 * scale, statusTop - 50 * scale, 230 * scale, 40 * scale);
-            Fill(pip, new Color(0.05f, 0.07f, 0.08f, 0.65f));
-            float cooling = driving.Free ? 0f : driving.CooldownRemaining;
-            if (cooling > 0f)
-            {
-                Fill(new Rect(pip.x, pip.y, pip.width * (1f - cooling / driving.CooldownLength), pip.height), new Color(0.3f, 0.45f, 0.45f, 0.6f));
-                Label(new Rect(pip.x + 10 * scale, pip.y, pip.width, pip.height), $"CAR  {cooling:0} s", small, new Color(1f, 1f, 1f, 0.75f));
-            }
-            else
-            {
-                Fill(new Rect(pip.x, pip.y, 6 * scale, pip.height), new Color(1f, 0.7f, 0.25f));
-                Label(new Rect(pip.x + 14 * scale, pip.y, pip.width, pip.height), "CAR READY  hold F", small, new Color(1f, 0.85f, 0.55f));
-            }
+            // The car's ready / recharge panel is in the GameHud now, laid out like the propeller hat's (12-06).
         }
 
         private void Meter(Rect rect, float fraction, Color color, string label, float scale)

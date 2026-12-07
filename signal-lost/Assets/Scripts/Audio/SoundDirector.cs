@@ -199,8 +199,14 @@ namespace SignalLost.Audio
 
         // ---------- Finding things to add sound to ----------
 
+        private int scans;
+
         private void Scan()
         {
+            // 12-06 optimisation pass: the sweeps over every renderer and particle system only add sound to
+            // scenery that has newly appeared, so after a scene's first seconds they run on every fourth scan (~12 s),
+            // not every 3 s, where they were a regular hitch in the big scenes.
+            bool sweep = Time.unscaledTime - sceneStarted < 6f || scans++ % 4 == 0;
             var fps = FindAnyObjectByType<FirstPersonController>();
             if (fps != null && fps.GetComponent<PlayerAudio>() == null) fps.gameObject.AddComponent<PlayerAudio>();
             player = fps != null ? fps.transform : null;
@@ -232,8 +238,8 @@ namespace SignalLost.Audio
                 if (story != null) story.StageChanged += OnStageChanged;
             }
 
-            AddFireSounds();
-            AddWaterSounds();
+            AddFireSounds(sweep);
+            if (sweep) AddWaterSounds();
 
             // The scanner's own beep is a plain generated tone; swap in the ping. Its timing, pitch and volume logic stay.
             foreach (ScannerAudioFeedback feedback in FindObjectsByType<ScannerAudioFeedback>(FindObjectsInactive.Include))
@@ -249,10 +255,11 @@ namespace SignalLost.Audio
         /// <summary>True the first time an object is seen this scene.</summary>
         private bool Hook(Object target) => target != null && hooked.Add(target);
 
-        private void AddFireSounds()
+        private void AddFireSounds(bool sweep)
         {
             // Particle fires placed by the level builders: "Campfire", "Reactor Bay Fire", "Trench Fire 3", "Cockpit Sparks"...
-            foreach (ParticleSystem particles in FindObjectsByType<ParticleSystem>())
+            ParticleSystem[] all = sweep ? FindObjectsByType<ParticleSystem>() : System.Array.Empty<ParticleSystem>();
+            foreach (ParticleSystem particles in all)
             {
                 Transform effect = particles.transform.parent;
                 if (effect == null) continue;
@@ -359,10 +366,9 @@ namespace SignalLost.Audio
                 lastHit = Time.time;
                 return;
             }
-            // Smashing barrels and crates, the training dummy and the finale's shield conduits aren't fights either.
+            // Smashing barrels and crates and the training dummy aren't fights either.
             if (victim.GetComponentInParent<SignalLost.Mudlands.Destructible>() != null ||
-                victim.GetComponentInParent<TrainingDummy>() != null ||
-                victim.GetComponentInParent<SignalLost.Finale.ShieldConduit>() != null) return;
+                victim.GetComponentInParent<TrainingDummy>() != null) return;
             if (Vector3.Distance(victim.transform.position, player.position) < FightRadius) lastHit = Time.time;
         }
 

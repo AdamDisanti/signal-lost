@@ -24,12 +24,13 @@ namespace SignalLost.Editor
     /// arena south of the wreck where Cavendish's mech waits. The island keeps the tutorial's shape (its ground height
     /// is the tutorial's, with the pond drained and the arena levelled), so players recognise it; everything on it is
     /// ruined: ash and cracked earth, dead trees and stumps, scattered wreckage, smoke on the horizon, and the old camp
-    /// knocked flat. The arena has cover (boulders and hull chunks) and seven hiding spots for the shield conduits.
+    /// knocked flat. The arena has cover (boulders and hull chunks) and seven heaps of scrap round its edge. (The shield
+    /// conduits once hidden in them were removed 12-06; the shield tasks build themselves at runtime, see ShieldTasks.cs.)
     /// The approach, its enemies and the cutscenes aren't built yet: the player starts at the arena's south edge.
     /// Like the other level builders it replaces the scene: make edits here, not in the scene.
     /// Menu: Signal Lost > Finale > Build Wasteland Arena.
     /// </summary>
-    internal static class FinaleBuilder
+    internal static partial class FinaleBuilder
     {
         public const string ScenePath = "Assets/Scenes/Large Areas/Wasteland.unity";
         private const string Folder = "Assets/Prefabs/Enviornment objects/Wasteland";
@@ -66,6 +67,66 @@ namespace SignalLost.Editor
 
         private static Func<float, float, float> shipBed;
         private static float arenaLevel;
+
+        /// <summary>
+        /// Removes the old shield conduits from the open Wasteland scene without rebuilding it (12-06: the conduit task
+        /// was replaced by the motes and the light beam, built at runtime). Menu: Signal Lost > Finale > Remove Shield Conduits.
+        /// </summary>
+        [MenuItem("Signal Lost/Finale/Remove Shield Conduits")]
+        public static void RemoveConduits()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (!scene.path.EndsWith("Wasteland.unity"))
+                scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath);
+            int removed = 0;
+            foreach (GameObject root in scene.GetRootGameObjects())
+                foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                    if (t != null && t.name == "Shield Conduits")
+                    {
+                        Object.DestroyImmediate(t.gameObject);
+                        removed++;
+                    }
+            // Re-save the encounter so its old conduit lists drop out of the file.
+            foreach (FinaleEncounter fight in Object.FindObjectsByType<FinaleEncounter>(FindObjectsInactive.Include))
+                EditorUtility.SetDirty(fight);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[FinaleBuilder] Removed {removed} shield conduit group(s) from {scene.path}.");
+        }
+
+        public static void RemoveConduitsBatch()
+        {
+            RemoveConduits();
+            EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// The Wasteland's wreck shows the burnt Blender model (Adam, 12-06: the Wasteland gets a burnt, more broken
+        /// version), set on the placed ship without rebuilding the island.
+        /// </summary>
+        [MenuItem("Signal Lost/Finale/Burn Wasteland Wreck")]
+        public static void BurnWreck()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (!scene.path.EndsWith("Wasteland.unity"))
+                scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath);
+            int burnt = 0;
+            foreach (GameObject root in scene.GetRootGameObjects())
+                foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                    if (PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject) &&
+                        PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) == CrashSiteWreckBuilder.ShipPath &&
+                        CrashSiteWreckBuilder.UseBurntModel(t.gameObject))
+                        burnt++;
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[FinaleBuilder] Burnt {burnt} wreck(s) in {scene.path}.");
+        }
+
+        public static void BurnWreckBatch()
+        {
+            BurnWreck();
+            EditorApplication.Exit(0);
+        }
 
         [MenuItem("Signal Lost/Finale/Build Wasteland Arena")]
         public static void BuildFromMenu()
@@ -111,6 +172,7 @@ namespace SignalLost.Editor
                 BuildShore(level, clear);
                 BuildRuinedCamp(level, clear);
                 Transform arena = BuildArena(level, ship, random, out List<Vector3> hideSpots);
+                BuildLandmarks(level, clear, new System.Random(20261206));
                 BuildScenery(level, clear, random);
                 Physics.SyncTransforms();
                 BakeNavigation(level);
@@ -217,7 +279,7 @@ namespace SignalLost.Editor
 
         private static GameObject MeshObject(Transform level, string name, MeshKit kit, string meshName)
         {
-            Mesh mesh = SaveMesh(kit.Build(meshName), Folder + "/Meshes/" + meshName + ".asset");
+            Mesh mesh = SaveMesh(WithGroundUvs(kit.Build(meshName)), Folder + "/Meshes/" + meshName + ".asset");
             var go = new GameObject(name);
             go.transform.SetParent(level, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -240,6 +302,7 @@ namespace SignalLost.Editor
             }
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", 0.05f);
+            TextureGround(material, color);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -265,6 +328,7 @@ namespace SignalLost.Editor
             site.SetParent(level, false);
             Vector2 forward = TutorialLevelBuilder.ShipForward;
             var ship = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CrashSiteWreckBuilder.ShipPath), site);
+            CrashSiteWreckBuilder.UseBurntModel(ship); // burnt and more broken than the tutorial's
             ship.transform.SetPositionAndRotation(GroundAt(TutorialLevelBuilder.Ship) + Vector3.down * 0.4f, Quaternion.LookRotation(new Vector3(forward.x, 0f, forward.y)));
             Physics.SyncTransforms();
             // Still smouldering: smoke from the stripped engine bays.
@@ -334,7 +398,7 @@ namespace SignalLost.Editor
                     Place(CrashSiteWreckBuilder.DebrisPath("Strut"), arena, at + new Vector2(1.8f, -1.4f), Quaternion.Euler(0f, Range(random, 0f, 360f), 0f), 1f);
                 }
             }
-            // Hiding spots for the shield conduits, round the edge, each tucked into a heap of scrap.
+            // Heaps of scrap round the edge (they hid the shield conduits until 12-06).
             hideSpots = new List<Vector3>();
             string[] heap = { "HullPanel", "Crate", "Barrel", "Pipe", "CableBundle", "Gear", "BrokenWing" };
             for (int i = 0; i < 7; i++)
@@ -570,8 +634,8 @@ namespace SignalLost.Editor
             hp.FindProperty("maxHealth").floatValue = 6000f;
             hp.ApplyModifiedPropertiesWithoutUndo();
             var agent = mech.AddComponent<NavMeshAgent>();
-            agent.radius = 3f;
-            agent.height = 12f;
+            agent.radius = 4f;
+            agent.height = 20f;
             agent.speed = 3.4f;
             agent.acceleration = 8f;
             agent.angularSpeed = 0f;
@@ -579,25 +643,9 @@ namespace SignalLost.Editor
             agent.enabled = false;
             var boss = mech.AddComponent<CavendishMech>();
             var data = new SerializedObject(boss);
+            data.FindProperty("model").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CavendishMechImport.ModelPath);
             data.FindProperty("pilotPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(CavendishPath);
             data.ApplyModifiedPropertiesWithoutUndo();
-
-            // The conduits: three for phase 1 every 120 degrees or so, four for the phase 2 placeholder.
-            var conduitRoot = new GameObject("Shield Conduits").transform;
-            conduitRoot.SetParent(gameplay, false);
-            var phaseOne = new List<ShieldConduit>();
-            var phaseTwo = new List<ShieldConduit>();
-            int[] firstSet = { 0, 2, 5 };
-            for (int i = 0; i < hideSpots.Count; i++)
-            {
-                var go = new GameObject("Conduit " + (i + 1));
-                go.transform.SetParent(conduitRoot, false);
-                go.transform.SetPositionAndRotation(hideSpots[i], Quaternion.Euler(0f, i * 51f, 0f));
-                go.AddComponent<Health>();
-                go.AddComponent<QuestSignalSource>().enabled = false;
-                ShieldConduit conduit = go.AddComponent<ShieldConduit>();
-                (Array.IndexOf(firstSet, i) >= 0 ? phaseOne : phaseTwo).Add(conduit);
-            }
 
             // The encounter: the arena's fight zone, the adds, Eugene's crew.
             var encounter = new GameObject("Finale Encounter");
@@ -609,8 +657,6 @@ namespace SignalLost.Editor
             var e = new SerializedObject(fight);
             e.FindProperty("mech").objectReferenceValue = boss;
             e.FindProperty("arena").objectReferenceValue = zone;
-            Fill(e.FindProperty("conduits"), phaseOne.ToArray());
-            Fill(e.FindProperty("phaseTwoConduits"), phaseTwo.ToArray());
             var adds = new List<Object>();
             foreach (string path in AddPaths)
             {

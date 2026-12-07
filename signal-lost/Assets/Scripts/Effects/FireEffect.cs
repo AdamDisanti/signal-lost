@@ -16,8 +16,9 @@ namespace SignalLost.Effects
     }
 
     /// <summary>
-    /// A general-purpose fire made of particles: licking flame tongues, a white-hot core, a glowing bed (ground fires),
-    /// rising embers, smoke and a flickering light. It is built entirely in code, so there is nothing to set up: add it
+    /// A general-purpose fire made of particles, in voxels (12-06): a column of small glowing cubes (white-hot low down,
+    /// then yellow, orange and red as they rise and shrink away), a white-hot core, a bed of coals (ground fires), cube
+    /// embers, voxel smoke and a flickering light. It is built entirely in code, so there is nothing to set up: add it
     /// to any GameObject (or drop in one of the prefabs in Prefabs/Effects, or use GameObject > Signal Lost > Fire)
     /// and set its size. It previews live in the Scene view.
     ///
@@ -131,6 +132,43 @@ namespace SignalLost.Effects
             fire.smokeAmount = 0.35f;
             go.SetActive(true);
             return fire;
+        }
+
+        /// <summary>
+        /// A burning streak behind something moving (a thrown fire jug): voxel fire cubes shed in world space, so they hang
+        /// in the air behind it, white-hot to red, and shrink away. Stop it (and destroy it after its lifetime) when done.
+        /// </summary>
+        /// <param name="cube">Edge of one cube in metres.</param>
+        public static ParticleSystem Trail(Transform parent, float cube, float rate = 120f, float seconds = 0.45f)
+        {
+            var go = new GameObject("Voxel Fire Trail");
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(seconds * 0.5f, seconds);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(cube * 0.7f, cube * 1.3f);
+            main.startRotation = 0f;
+            main.maxParticles = Mathf.CeilToInt(rate * seconds * 1.5f) + 10;
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = cube * 1.5f;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelFireSize());
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = EffectMaterials.VoxelFireAge();
+            EffectMaterials.MakeVoxelFire(go.GetComponent<ParticleSystemRenderer>());
+            ps.Play();
+            return ps;
         }
 
         /// <summary>A flame height that looks right for a patch of this radius.</summary>
@@ -270,71 +308,92 @@ namespace SignalLost.Effects
             ApplyStrength();
         }
 
+        // Voxel fire (Adam's 12-06 playtest): every flame is hundreds of small glowing cubes, white-hot low down, then
+        // yellow, orange and red as they rise, shrinking away at the top, with cube embers and voxel smoke above.
+
+        /// <summary>The edge of one flame cube for a fire this size: small, so there are many of them.</summary>
+        public static float VoxelSize(float radius) => Mathf.Clamp(0.055f + radius * 0.09f, 0.05f, 0.3f);
+
         private void BuildGround()
         {
             float r = radius, h = height;
             float life = Mathf.Clamp(0.35f + 0.32f * h, 0.45f, 1.5f);
             float rise = h / life;
-            float tongue = Mathf.Clamp(r * 0.75f + 0.25f, 0.3f, 2.2f);
+            float vox = VoxelSize(r);
 
-            // Flame tongues: tall, licking, shrinking and reddening as they rise.
-            ParticleSystem flames = NewSystem("Flames", EffectMaterials.Additive(EffectMaterials.Look.Flame), 220, 2,
-                Mathf.Clamp(14f + 30f * r, 10f, 110f), tongue);
+            // The flames: a dense column of cubes that shrink away as they rise and cool, so the fire tapers to ragged tips.
+            float rate = Mathf.Clamp(110f + 330f * r * Mathf.Sqrt(h), 90f, 900f);
+            ParticleSystem flames = NewSystem("Voxel Flames", EffectMaterials.VoxelFire(), Mathf.CeilToInt(rate * life * 1.3f) + 20, 2, rate, vox);
             var main = flames.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.65f, life);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.55f, rise * 0.95f);
-            main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(tongue * 0.7f, tongue * 1.1f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(tongue * 1.3f, tongue * 2f);
-            main.startSizeZ = 1f;
-            main.startRotation = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.55f, life);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.5f, rise * 1.0f);
+            main.startSize = new ParticleSystem.MinMaxCurve(vox * 0.7f, vox * 1.25f);
+            main.startRotation = 0f;
             main.startColor = tint;
-            UpCone(flames, r * 0.85f, 4f);
-            SizeOverLife(flames, new Keyframe(0f, 0.45f), new Keyframe(0.2f, 1f), new Keyframe(0.7f, 0.6f), new Keyframe(1f, 0.1f));
-            ColorOverLife(flames, FlameGradient());
-            Noise(flames, 0.25f + r * 0.15f, 1.3f, 1.4f);
-            SetupRenderer(flames, ParticleSystemRenderMode.VerticalBillboard, 2);
+            UpCone(flames, r * 0.9f, 3f);
+            SizeOverLife(flames, EffectMaterials.VoxelFireSize().keys);
+            ColorOverLife(flames, EffectMaterials.VoxelFireAge());
+            Noise(flames, 0.2f + r * 0.2f, 1.6f, 1.6f);
+            EffectMaterials.MakeVoxelFire(SetupRenderer(flames, ParticleSystemRenderMode.Mesh, 2));
             longestLife = Mathf.Max(longestLife, life);
 
-            // White-hot core low in the fire.
-            float coreSize = tongue * 0.75f;
-            ParticleSystem core = NewSystem("Core", EffectMaterials.Additive(EffectMaterials.Look.Flame), 120, 3,
-                Mathf.Clamp(10f + 20f * r, 8f, 70f), coreSize);
+            // White-hot heart low in the fire: short-lived, tightly packed.
+            float coreRate = Mathf.Clamp(50f + 140f * r, 40f, 360f);
+            ParticleSystem core = NewSystem("Voxel Core", EffectMaterials.VoxelFire(), Mathf.CeilToInt(coreRate * life * 0.6f) + 10, 3, coreRate, vox);
             main = core.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.35f, life * 0.55f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.25f, life * 0.45f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.3f, rise * 0.55f);
-            main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(coreSize * 0.7f, coreSize);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(coreSize * 1.1f, coreSize * 1.6f);
-            main.startSizeZ = 1f;
-            main.startColor = tint;
-            UpCone(core, r * 0.55f, 2f);
-            SizeOverLife(core, new Keyframe(0f, 0.6f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.2f));
+            main.startSize = new ParticleSystem.MinMaxCurve(vox * 0.8f, vox * 1.3f);
+            main.startRotation = 0f;
+            main.startColor = tint * new Color(1f, 1f, 0.95f, 1f);
+            UpCone(core, r * 0.5f, 2f);
+            SizeOverLife(core, new Keyframe(0f, 0.6f), new Keyframe(0.2f, 1f), new Keyframe(1f, 0.25f));
             ColorOverLife(core, CoreGradient());
-            SetupRenderer(core, ParticleSystemRenderMode.VerticalBillboard, 3);
+            EffectMaterials.MakeVoxelFire(SetupRenderer(core, ParticleSystemRenderMode.Mesh, 3));
 
             if (groundGlow)
             {
-                // A flickering bed of coals: big soft glows lying flat on the ground.
-                float bed = r * 2.6f + 0.4f;
-                ParticleSystem glow = NewSystem("Glow", EffectMaterials.Additive(EffectMaterials.Look.Glow), 16, 1, 7f, bed);
+                // A bed of coals: cubes lying on the ground that glow, dim and glow again.
+                float coalRate = Mathf.Clamp(14f + 50f * r * r, 10f, 160f);
+                ParticleSystem coals = NewSystem("Voxel Coals", EffectMaterials.VoxelFire(), Mathf.CeilToInt(coalRate * 1.4f) + 10, 1, coalRate, vox);
+                coals.transform.localPosition = Vector3.up * vox * 0.35f;
+                main = coals.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.3f);
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(vox * 0.8f, vox * 1.5f);
+                main.startRotation = 0f;
+                main.startColor = tint;
+                var bed = coals.shape;
+                bed.enabled = true;
+                bed.shapeType = ParticleSystemShapeType.Circle;
+                bed.radius = r * 1.05f;
+                bed.radiusThickness = 1f;
+                bed.rotation = new Vector3(-90f, 0f, 0f);
+                SizeOverLife(coals, new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f));
+                ColorOverLife(coals, CoalGradient());
+                EffectMaterials.MakeVoxelFire(SetupRenderer(coals, ParticleSystemRenderMode.Mesh, 1));
+
+                // And a faint warm light on the ground round it.
+                float glowSize = r * 2.6f + 0.4f;
+                ParticleSystem glow = NewSystem("Glow", EffectMaterials.Additive(EffectMaterials.Look.Glow), 16, 0, 7f, glowSize);
                 glow.transform.localPosition = Vector3.up * 0.04f;
                 main = glow.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(bed * 0.85f, bed * 1.05f);
+                main.startSize = new ParticleSystem.MinMaxCurve(glowSize * 0.85f, glowSize * 1.05f);
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-                main.startColor = tint * new Color(1f, 0.42f, 0.12f, 0.45f);
+                main.startColor = tint * new Color(1f, 0.42f, 0.12f, 0.25f);
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
                 var shapeModule = glow.shape;
                 shapeModule.shapeType = ParticleSystemShapeType.Sphere;
                 shapeModule.radius = 0.01f;
                 ColorOverLife(glow, Fade(0.3f, 0.7f));
-                SetupRenderer(glow, ParticleSystemRenderMode.HorizontalBillboard, 1);
+                SetupRenderer(glow, ParticleSystemRenderMode.HorizontalBillboard, 0);
             }
 
             if (embers) BuildEmbers(r, rise, 1f);
-            if (smoke && smokeAmount > 0f) BuildSmoke(r, h, rise, Vector3.up * h * 0.55f, false);
+            // The smoke starts above the flame tips, so its solid blocks don't hide the fire (12-06, with the voxel flames).
+            if (smoke && smokeAmount > 0f) BuildSmoke(r, h, rise, Vector3.up * (h + SmokeBlock(r) * 0.5f), false);
         }
 
         private void BuildJet()
@@ -342,36 +401,39 @@ namespace SignalLost.Effects
             float r = radius, length = height;
             float life = Mathf.Clamp(0.12f + 0.08f * length, 0.15f, 0.5f);
             float speed = length / life;
-            float puff = Mathf.Clamp(r * 2.2f, 0.15f, 2f);
+            float vox = Mathf.Clamp(r * 0.35f, 0.04f, 0.35f);
 
-            // The flame: puffs that leave the nozzle small and bright, swell and redden, then vanish.
-            ParticleSystem flames = NewSystem("Jet Flame", EffectMaterials.Additive(EffectMaterials.Look.Glow), 260, 2,
-                Mathf.Clamp(50f + 60f * r * length, 40f, 220f), puff);
+            // The flame: a stream of cubes that leave the nozzle white-hot, spread a little, redden and shrink away.
+            float rate = Mathf.Clamp(160f + 260f * r * length, 140f, 900f);
+            ParticleSystem flames = NewSystem("Voxel Jet", EffectMaterials.VoxelFire(), Mathf.CeilToInt(rate * life * 1.3f) + 20, 2, rate, vox);
             var main = flames.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.7f, life);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.85f, speed * 1.1f);
-            main.startSize = new ParticleSystem.MinMaxCurve(puff * 0.7f, puff * 1.1f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.8f, speed * 1.1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(vox * 0.7f, vox * 1.3f);
+            main.startRotation = 0f;
             main.startColor = tint;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            ForwardCone(flames, r * 0.6f, 7f);
-            SizeOverLife(flames, new Keyframe(0f, 0.35f), new Keyframe(0.5f, 1.15f), new Keyframe(1f, 1.5f));
-            ColorOverLife(flames, FlameGradient());
-            SetupRenderer(flames, ParticleSystemRenderMode.Billboard, 2);
+            ForwardCone(flames, r * 0.6f, 8f);
+            SizeOverLife(flames, new Keyframe(0f, 0.6f), new Keyframe(0.35f, 1.25f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f));
+            ColorOverLife(flames, EffectMaterials.VoxelFireAge());
+            Noise(flames, 0.15f + r * 0.3f, 2f, 1.5f);
+            EffectMaterials.MakeVoxelFire(SetupRenderer(flames, ParticleSystemRenderMode.Mesh, 2));
             longestLife = Mathf.Max(longestLife, life);
 
-            // A blue-white cone right at the nozzle.
-            ParticleSystem core = NewSystem("Jet Core", EffectMaterials.Additive(EffectMaterials.Look.Glow), 80, 3,
-                Mathf.Clamp(40f + 30f * r, 30f, 120f), puff * 0.6f);
+            // A pale-hot cone right at the nozzle.
+            float coreRate = Mathf.Clamp(60f + 60f * r, 50f, 200f);
+            ParticleSystem core = NewSystem("Voxel Jet Core", EffectMaterials.VoxelFire(), Mathf.CeilToInt(coreRate * life * 0.5f) + 10, 3, coreRate, vox);
             main = core.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.25f, life * 0.4f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.2f, life * 0.35f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed * 0.8f);
-            main.startSize = new ParticleSystem.MinMaxCurve(puff * 0.45f, puff * 0.6f);
-            main.startColor = tint * new Color(0.85f, 0.92f, 1f, 1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(vox * 0.8f, vox * 1.2f);
+            main.startRotation = 0f;
+            main.startColor = tint * new Color(0.92f, 0.96f, 1f, 1f);
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             ForwardCone(core, r * 0.35f, 3f);
-            ColorOverLife(core, Fade(0.05f, 0.4f));
-            SetupRenderer(core, ParticleSystemRenderMode.Billboard, 3);
+            SizeOverLife(core, new Keyframe(0f, 1f), new Keyframe(1f, 0.3f));
+            ColorOverLife(core, CoreGradient());
+            EffectMaterials.MakeVoxelFire(SetupRenderer(core, ParticleSystemRenderMode.Mesh, 3));
 
             if (embers) BuildEmbers(r, speed * 0.4f, 0.6f, true);
             if (smoke && smokeAmount > 0f) BuildSmoke(r, length, speed * 0.25f, Vector3.forward * length * 0.8f, true);
@@ -379,45 +441,47 @@ namespace SignalLost.Effects
 
         private void BuildEmbers(float r, float speed, float amount, bool forward = false)
         {
-            ParticleSystem sparks = NewSystem("Embers", EffectMaterials.Additive(EffectMaterials.Look.Glow), 80, 4,
-                Mathf.Clamp((4f + 10f * r) * amount, 2f, 40f), 0.06f);
+            // Tiny cubes that drift up out of the fire on the hot air and wink out.
+            ParticleSystem sparks = NewSystem("Voxel Embers", EffectMaterials.VoxelFire(), 160, 4,
+                Mathf.Clamp((8f + 22f * r) * amount, 4f, 90f), 0.05f);
             var main = sparks.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.9f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed * 1.3f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.08f);
-            main.startColor = tint * new Color(1f, 0.75f, 0.35f, 1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.065f);
+            main.startRotation = 0f;
+            main.startColor = tint * new Color(1f, 0.8f, 0.45f, 1f);
             main.gravityModifier = forward ? 0.15f : -0.05f;
             if (forward) ForwardCone(sparks, r * 0.5f, 18f);
-            else UpCone(sparks, radius * 0.8f, 12f);
+            else UpCone(sparks, radius * 0.8f, 14f);
+            SizeOverLife(sparks, new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0f));
             ColorOverLife(sparks, EmberGradient());
             Noise(sparks, 0.9f, 1.8f, 0.8f);
-            ParticleSystemRenderer renderer = SetupRenderer(sparks, ParticleSystemRenderMode.Stretch, 4);
-            renderer.velocityScale = 0.04f;
-            renderer.lengthScale = 1.5f;
+            EffectMaterials.MakeVoxelFire(SetupRenderer(sparks, ParticleSystemRenderMode.Mesh, 4));
             longestLife = Mathf.Max(longestLife, 1.9f);
         }
 
+        private static float SmokeBlock(float r) => Mathf.Clamp(r * 1.4f + 0.4f, 0.4f, 3f) * 0.65f;
+
         private void BuildSmoke(float r, float h, float rise, Vector3 offset, bool trailing)
         {
-            float puff = Mathf.Clamp(r * 1.4f + 0.4f, 0.4f, 3f);
-            ParticleSystem smokeSystem = NewSystem("Smoke", EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke), 90, 0,
+            // Voxel smoke (12-05): unrotated blocks that pop in, swell as they rise and shrink away. A cube fills its whole
+            // size, so the blocks are smaller than the soft puffs they replaced.
+            float puff = SmokeBlock(r);
+            ParticleSystem smokeSystem = NewSystem("Smoke", EffectMaterials.PlainVoxelSmoke(), 90, 0,
                 Mathf.Clamp((3f + 7f * r) * smokeAmount * 2f, 1f, 30f), puff);
             smokeSystem.transform.localPosition = offset;
             var main = smokeSystem.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(trailing ? 0.2f : rise * 0.25f, trailing ? 0.6f : rise * 0.45f);
             main.startSize = new ParticleSystem.MinMaxCurve(puff * 0.8f, puff * 1.2f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = smokeColor;
+            main.startRotation = 0f;
+            main.startColor = EffectMaterials.VoxelSmokeColour(smokeColor);
             main.gravityModifier = -0.04f; // keeps drifting up
             UpCone(smokeSystem, r * 0.6f, 10f);
-            SizeOverLife(smokeSystem, new Keyframe(0f, 0.5f), new Keyframe(1f, 1.9f));
-            ColorOverLife(smokeSystem, Fade(0.15f, 1f));
-            var spin = smokeSystem.rotationOverLifetime;
-            spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            SizeOverLife(smokeSystem, EffectMaterials.VoxelSmokeSize(1.8f).keys);
+            ColorOverLife(smokeSystem, EffectMaterials.VoxelSmokeAge());
             Noise(smokeSystem, 0.35f, 0.6f, 0.4f);
-            SetupRenderer(smokeSystem, ParticleSystemRenderMode.Billboard, 0).sortMode = ParticleSystemSortMode.OldestInFront;
+            EffectMaterials.MakeVoxelSmoke(SetupRenderer(smokeSystem, ParticleSystemRenderMode.Mesh, 0));
             longestLife = Mathf.Max(longestLife, 2.8f);
         }
 
@@ -574,24 +638,26 @@ namespace SignalLost.Effects
 
         // ---------- Colours ----------
 
-        private static Gradient FlameGradient() => Make(
-            new[]
-            {
-                new GradientColorKey(new Color(1f, 0.93f, 0.7f), 0f),
-                new GradientColorKey(new Color(1f, 0.62f, 0.18f), 0.25f),
-                new GradientColorKey(new Color(0.92f, 0.28f, 0.06f), 0.6f),
-                new GradientColorKey(new Color(0.4f, 0.07f, 0.02f), 1f),
-            },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.75f, 0.55f), new GradientAlphaKey(0f, 1f) });
-
+        // The white-hot heart: white, then yellow. Solid (cubes shrink away rather than fade).
         private static Gradient CoreGradient() => Make(
             new[]
             {
                 new GradientColorKey(new Color(1f, 1f, 0.92f), 0f),
-                new GradientColorKey(new Color(1f, 0.85f, 0.45f), 0.5f),
-                new GradientColorKey(new Color(1f, 0.55f, 0.15f), 1f),
+                new GradientColorKey(new Color(1f, 0.92f, 0.6f), 0.5f),
+                new GradientColorKey(new Color(1f, 0.78f, 0.3f), 1f),
             },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.2f), new GradientAlphaKey(0f, 1f) });
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+
+        // Coals: dark red, glowing up to orange, and back.
+        private static Gradient CoalGradient() => Make(
+            new[]
+            {
+                new GradientColorKey(new Color(0.5f, 0.09f, 0.03f), 0f),
+                new GradientColorKey(new Color(1f, 0.45f, 0.08f), 0.45f),
+                new GradientColorKey(new Color(0.85f, 0.22f, 0.04f), 0.7f),
+                new GradientColorKey(new Color(0.35f, 0.06f, 0.02f), 1f),
+            },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
 
         private static Gradient EmberGradient() => Make(
             new[]
@@ -600,7 +666,7 @@ namespace SignalLost.Effects
                 new GradientColorKey(new Color(1f, 0.45f, 0.1f), 0.5f),
                 new GradientColorKey(new Color(0.6f, 0.1f, 0.03f), 1f),
             },
-            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
 
         /// <summary>White, fading in by <paramref name="fadeIn"/> and out from <paramref name="fadeOutFrom"/>.</summary>
         private static Gradient Fade(float fadeIn, float fadeOutFrom) => Make(

@@ -7,8 +7,9 @@ using Random = UnityEngine.Random;
 namespace SignalLost.Mudlands
 {
     /// <summary>
-    /// Pressure enemy: a big alien boar (lilac hide, glowing back spines, pipe-stub tusks) in denim overalls with a
-    /// club made from a bent strut off the crashed ship, a show-off who flexes and kisses his
+    /// Pressure enemy: a big alien boar (lilac hide, glowing back spines, pipe-stub tusks, dark bead eyes) in a hide belt
+    /// with a scrap-plate buckle (his one clothing item), with a club made from a bent strut off the crashed ship, a
+    /// show-off who flexes and kisses his
     /// biceps when idle and argues with any other brute nearby. He paws the ground and snorts steam (1 s, aim
     /// tracking until 70%), then shoulder-charges in a line (22 and a shove); charging into mud gets him stuck for
     /// 2 s. Up close he raises the club overhead over a ring (0.75 s) and slams (18). He belly-laughs when he hurts
@@ -24,7 +25,7 @@ namespace SignalLost.Mudlands
 
         // Alien colours: lilac hide, a pink-violet snout and a row of glowing teal spines down his back.
         private static readonly Color Hide = new Color(0.6f, 0.45f, 0.66f), Snout = new Color(0.86f, 0.62f, 0.86f),
-            Denim = new Color(0.25f, 0.38f, 0.6f), Bristle = new Color(0.3f, 0.2f, 0.36f), Spine = new Color(0.35f, 1f, 0.8f);
+            Belt = new Color(0.3f, 0.21f, 0.15f), Bristle = new Color(0.3f, 0.2f, 0.36f), Spine = new Color(0.35f, 1f, 0.8f);
 
         private State state = State.Idle;
         private float stateTime, nextCharge, flex;
@@ -41,15 +42,9 @@ namespace SignalLost.Mudlands
             {
                 k.Ball(new Vector3(0f, 0.15f, 0.05f), new Vector3(0.62f, 0.62f, 0.55f), Quaternion.identity, Hide, 1);
                 k.Ball(new Vector3(0f, 0.55f, -0.05f), new Vector3(0.55f, 0.35f, 0.45f), Quaternion.identity, Hide, 1);
-                // Overalls: bib, straps, buttons.
-                k.Box(new Vector3(0f, -0.05f, 0.4f), new Vector3(0.72f, 0.6f, 0.3f), Quaternion.Euler(-8f, 0f, 0f), Denim);
-                k.Box(new Vector3(0f, -0.3f, 0.02f), new Vector3(1.18f, 0.4f, 1.0f), Denim);
-                foreach (float x in new[] { -0.26f, 0.26f })
-                {
-                    k.Plank(new Vector3(x, 0.25f, 0.5f), new Vector3(x * 1.1f, 0.85f, -0.1f), 0.1f, 0.04f, Denim);
-                    k.Ball(new Vector3(x, 0.22f, 0.56f), 0.05f, MudPalette.Metal, 0);
-                }
-                k.Box(new Vector3(0.12f, -0.02f, 0.56f), new Vector3(0.2f, 0.16f, 0.02f), new Color(0.2f, 0.3f, 0.5f)); // pocket
+                // His one clothing item (12-06, was denim overalls): a thick hide belt under the belly with a scrap-plate buckle.
+                k.Prism(new Vector3(0f, -0.37f, 0.05f), Quaternion.identity, 0.44f, 0.5f, 0.13f, 9, Belt);
+                k.ScrapPanel(new Vector3(0f, -0.3f, 0.56f), new Vector3(0.2f, 0.15f, 0.04f), Quaternion.Euler(20f, 0f, 0f), MudPalette.HullDark, false);
                 // Glowing spines down his back (where the bristles were), set on the curve of the body.
                 float[] spineY = { 0.82f, 0.68f, 0.52f, 0.36f, 0.2f }, spineZ = { -0.3f, -0.43f, -0.46f, -0.43f, -0.46f };
                 for (int i = 0; i < 5; i++)
@@ -77,7 +72,8 @@ namespace SignalLost.Mudlands
                 k.Ball(new Vector3(-0.06f, 0f, 0f), new Vector3(0.035f, 0.05f, 0.02f), Quaternion.identity, MudPalette.Black, 0);
                 k.Ball(new Vector3(0.06f, 0f, 0f), new Vector3(0.035f, 0.05f, 0.02f), Quaternion.identity, MudPalette.Black, 0);
             });
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.13f, 0.3f), 0.12f, 0.045f, MudPalette.White, MudPalette.Black, "hog");
+            // Dark faceted beads set half into the head, under the brow and above the snout (12-06).
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.151f, 0.35f), 0.146f, new Vector3(0.04f, 0.036f, 0.03f), MudPalette.Black, "hog_bead");
             EyeL = l;
             EyeR = r;
             armL = Arm(torso, -1f);
@@ -115,7 +111,7 @@ namespace SignalLost.Mudlands
             Transform hip = MudArt.Pivot(visual, side < 0 ? "Leg L" : "Leg R", new Vector3(0.3f * side, 0.6f, 0f));
             MudArt.Part(hip, "Leg", Vector3.zero, Quaternion.identity, "hog_leg", k =>
             {
-                k.Rod(Vector3.zero, new Vector3(0f, -0.5f, 0f), 0.17f, 6, Denim, 0f, 0.15f);
+                k.Rod(Vector3.zero, new Vector3(0f, -0.5f, 0f), 0.17f, 6, Hide, 0f, 0.15f);
                 k.Box(new Vector3(0f, -0.55f, 0.06f), new Vector3(0.24f, 0.14f, 0.32f), MudPalette.Black); // hooves
             });
             return hip;

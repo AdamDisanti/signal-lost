@@ -308,6 +308,13 @@ namespace SignalLost.Editor
                     Place(MeadowAssetBuilder.PrefabPath(kind), plants, Ground(p), Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Vector3.one * Range(rng, 0.8f, 1.5f));
                 }
             }
+            // Knuckle Down's forge pad stays open. Removed after placing, so the random draws (and everything else) don't move.
+            foreach (Transform scatter in new[] { formations, rocks, pines, plants })
+                for (int i = scatter.childCount - 1; i >= 0; i--)
+                {
+                    Vector3 at = scatter.GetChild(i).position;
+                    if (Vector2.Distance(new Vector2(at.x, at.z), T.ForgePad) < T.ForgePadClearRadius) Object.DestroyImmediate(scatter.GetChild(i).gameObject);
+                }
         }
 
         // Pines, bushes, grass and rocks on the sea cliffs' terraces and along the cliff top, like the reference (11-10), so
@@ -711,8 +718,8 @@ namespace SignalLost.Editor
             island.FindProperty("merchantSeat").objectReferenceValue = Mark("Merchant Seat", new Vector3(log.x, 0f, log.z) * (1f - 1.3f / new Vector2(log.x, log.z).magnitude));
             island.FindProperty("cavendishStand").objectReferenceValue = Mark("Cavendish Stand", new Vector3(1.9f, 0f, -1.3f));
             island.FindProperty("merchantStand").objectReferenceValue = Mark("Merchant Stand", new Vector3(2.6f, 0f, -2.6f));
-            // The tutorial's stand comes with the base camp; every level sailed before the caves (the Mudlands, then the
-            // desert, 11-22) and the caves' own set join it round the fire.
+            // The tutorial's stand comes with the base camp, and the caves' own set joins it round the fire (the caves are
+            // the second island in the final order, 12-05, so no other level's stands come before them).
             var order = new System.Collections.Generic.List<Transform> { Child("Fire Pit"), cavendishLog, otherLog, Child("Tent"), Child("Cavendish's Supplies"), Child("Barrel"), Child("Trophy Stands") };
             foreach (BaseCampBuilder.StandSet set in BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Caves))
                 order.Add(BaseCampBuilder.AddStands(camp.transform, set));
@@ -897,7 +904,7 @@ namespace SignalLost.Editor
             IslandDock dock = EnemyTestBuilder.All<IslandDock>().SingleOrDefault();
             EnemyTestBuilder.Require(dock != null && dock.DockRole == IslandDock.Role.Arrival && dock.Boat != null, "Expected one arrival dock with its boat.");
             EnemyTestBuilder.Require(EnemyTestBuilder.Count<CaveLighting>() == 1, "Expected one CaveLighting.");
-            EnemyTestBuilder.Require(EnemyTestBuilder.Count<TrophyStand>() == 10, "Expected the tutorial's stand, the Mudlands' one, the desert's four and the caves' four.");
+            EnemyTestBuilder.Require(EnemyTestBuilder.Count<TrophyStand>() == StageOrderLinker.Expected(BaseCampBuilder.StandSet.Caves).Length, "Expected the tutorial's stand and the caves' four (the caves are the second island, 12-05).");
             IslandCamp camp = EnemyTestBuilder.All<IslandCamp>().SingleOrDefault();
             EnemyTestBuilder.Require(camp != null && camp.Cavendish != null && camp.Merchant != null && camp.CavendishSeat != null && camp.MerchantSeat != null,
                 "Expected Cavendish's camp with Cavendish, Eugene and their seats.");

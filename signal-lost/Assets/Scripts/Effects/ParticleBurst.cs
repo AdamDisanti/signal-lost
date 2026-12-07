@@ -4,8 +4,8 @@ using UnityEngine.Rendering;
 namespace SignalLost.Effects
 {
     /// <summary>
-    /// One-shot particle bursts built in code, for hits and attacks: a spray of sand, a puff of smoke, a shower of
-    /// sparks, a fireball, falling water droplets and drifting water mist. Uses the same textures and materials as
+    /// One-shot particle bursts built in code, for hits and attacks: a spray of sand, a puff of voxel smoke, a shower of
+    /// sparks, a fireball of voxel fire cubes, falling water droplets and drifting water mist. Uses the same textures and materials as
     /// <see cref="FireEffect"/>.
     ///
     /// There is one long-lived particle system per kind, and each burst is emitted into it. (Creating and destroying a
@@ -32,6 +32,20 @@ namespace SignalLost.Effects
             float cone = Mathf.Clamp(spread, 0f, 89f);
             Vector2 lifetime = Lifetime(kind);
             Color tint = color ?? DefaultColor(kind);
+            // Smoke is voxel blocks (12-05): solid-ish cubes, unrotated so they line up, a little smaller than the soft
+            // puffs they replace (a cube fills its whole size) and a few more of them.
+            bool voxel = kind == Kind.Smoke;
+            if (voxel)
+            {
+                tint = EffectMaterials.VoxelSmokeColour(tint);
+                size *= 0.75f;
+                count = Mathf.CeilToInt(count * 1.3f);
+            }
+            // Fire is voxel cubes too (Adam's 12-06 playtest: "small voxels in high quantity"): each fireball puff is a
+            // cluster of small glowing blocks filling the puff's volume, flying out together.
+            bool fire = kind == Kind.Fireball;
+            float cube = Mathf.Clamp(size * 0.16f, 0.04f, 0.7f);
+            int perPuff = fire ? Mathf.Clamp(Mathf.RoundToInt(Mathf.Pow(size / cube, 1.5f)), 4, 18) : 1;
             var emit = new ParticleSystem.EmitParams();
             count = Mathf.Max(1, count);
             for (int i = 0; i < count; i++)
@@ -52,11 +66,27 @@ namespace SignalLost.Effects
                     Vector2 disc = Random.insideUnitCircle * Mathf.Max(0.02f, size * 0.2f);
                     offset = aim * new Vector3(disc.x, disc.y, 0f);
                 }
+                if (fire)
+                {
+                    Vector3 velocity = heading * Random.Range(speed * 0.55f, speed);
+                    float life = Random.Range(lifetime.x, lifetime.y);
+                    for (int c = 0; c < perPuff; c++)
+                    {
+                        emit.position = position + offset + Random.insideUnitSphere * size * 0.45f;
+                        emit.velocity = velocity + Random.insideUnitSphere * speed * 0.18f;
+                        emit.startSize = cube * Random.Range(0.7f, 1.3f);
+                        emit.startLifetime = life * Random.Range(0.75f, 1.1f);
+                        emit.rotation = 0f;
+                        emit.startColor = tint;
+                        system.Emit(emit, 1);
+                    }
+                    continue;
+                }
                 emit.position = position + offset;
                 emit.velocity = heading * Random.Range(speed * 0.55f, speed);
                 emit.startSize = Random.Range(size * 0.6f, size);
                 emit.startLifetime = Random.Range(lifetime.x, lifetime.y);
-                emit.rotation = Random.Range(0f, 360f);
+                emit.rotation = voxel ? 0f : Random.Range(0f, 360f);
                 emit.startColor = tint;
                 system.Emit(emit, 1);
             }
@@ -121,7 +151,7 @@ namespace SignalLost.Effects
             main.loop = true;
             main.duration = 1f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = MaxParticlesPerKind;
+            main.maxParticles = kind == Kind.Fireball ? MaxParticlesPerKind * 2 : MaxParticlesPerKind;
             main.startSpeed = 0f;
             var emission = system.emission;
             emission.enabled = false;
@@ -150,10 +180,11 @@ namespace SignalLost.Effects
                     renderer.sortingOrder = 0;
                     break;
                 case Kind.Smoke:
-                    renderer.sharedMaterial = EffectMaterials.AlphaBlended(EffectMaterials.Look.Smoke);
+                    // Voxel smoke: blocks that pop in, swell as they rise and shrink away (12-05).
+                    EffectMaterials.MakeVoxelSmoke(renderer);
                     main.gravityModifier = -0.08f;
-                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2f));
-                    colorOverLife.color = Fade(0.1f, 0.4f);
+                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelSmokeSize(1.6f));
+                    colorOverLife.color = EffectMaterials.VoxelSmokeAge();
                     Drag(system, 2.5f);
                     renderer.sortingOrder = 0;
                     break;
@@ -188,11 +219,11 @@ namespace SignalLost.Effects
                     Drag(system, 3f);
                     renderer.sortingOrder = 1;
                     break;
-                default: // Fireball
-                    renderer.sharedMaterial = EffectMaterials.Additive(EffectMaterials.Look.Glow);
+                default: // Fireball: voxel fire (12-06), glowing cubes that swell a little and shrink away as they cool
+                    EffectMaterials.MakeVoxelFire(renderer);
                     main.gravityModifier = -0.15f;
-                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.25f, 1f), new Keyframe(1f, 1.3f)));
-                    colorOverLife.color = FireballGradient();
+                    sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, EffectMaterials.VoxelFireSize(1.25f));
+                    colorOverLife.color = EffectMaterials.VoxelFireAge();
                     Drag(system, 3f);
                     renderer.sortingOrder = 3;
                     break;
@@ -222,21 +253,6 @@ namespace SignalLost.Effects
                     new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, fadeIn),
                     new GradientAlphaKey(1f, Mathf.Max(fadeIn + 0.01f, fadeOutFrom)), new GradientAlphaKey(0f, 1f),
                 });
-            return gradient;
-        }
-
-        private static Gradient FireballGradient()
-        {
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(1f, 0.97f, 0.85f), 0f),
-                    new GradientColorKey(new Color(1f, 0.6f, 0.15f), 0.3f),
-                    new GradientColorKey(new Color(0.75f, 0.18f, 0.04f), 0.7f),
-                    new GradientColorKey(new Color(0.25f, 0.06f, 0.02f), 1f),
-                },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.4f), new GradientAlphaKey(0f, 1f) });
             return gradient;
         }
     }

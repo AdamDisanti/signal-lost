@@ -8289,6 +8289,7 @@ MonoBehaviour:
   role: 0
   quest: {fileID: 0}
   merchant: {fileID: 0}
+  displayName: 
   smallTalk:
   - Another lovely day stranded in paradise, eh?
   - Don't mind me. Capybaras are excellent at standing still.
@@ -37712,8 +37713,8 @@ MonoBehaviour:
   landing: {fileID: 1401041925}
   boarding: {fileID: 1701976826}
   alsoDeparts: 0
-  destinationScene: Mudlands
-  destinationName: the Mudlands
+  destinationScene: CrystalCaves
+  destinationName: the Crystal Caves
   requiredStage: Tutorial
   lockedMessage: Cavendish still needs you here before you can sail.
 --- !u!1001 &894536367

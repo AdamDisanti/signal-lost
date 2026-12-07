@@ -61,18 +61,21 @@ namespace SignalLost.Core
             new Binding { Id = "jump", Label = "Jump", Action = "Player/Jump", Default = "<Keyboard>/space", Gamepad = "A" },
             new Binding { Id = "crouch", Label = "Crouch / slide / jump smash", Action = "Player/Crouch", Default = "<Keyboard>/c", Gamepad = "B" },
             new Binding { Id = "dodge", Label = "Dodge", Action = null, Default = "<Keyboard>/leftAlt", Gamepad = "-" },
-            new Binding { Id = "attack", Label = "Laser combo", Action = "Player/Attack", Default = "<Mouse>/leftButton", Gamepad = "X" },
-            new Binding { Id = "charge", Label = "Charge bolt (hold)", Action = "Player/ChargeShot", Default = "<Mouse>/rightButton", Gamepad = "RT" },
-            new Binding { Id = "swap", Label = "Swap scanner / laser", Action = "Player/ToggleScanner", Default = "<Keyboard>/q", Gamepad = "LB" },
+            new Binding { Id = "attack", Label = "Laser combo / punch (both buttons: smash)", Action = "Player/Attack", Default = "<Mouse>/leftButton", Gamepad = "X" },
+            new Binding { Id = "charge", Label = "Charge bolt (hold) / magnet pull", Action = "Player/ChargeShot", Default = "<Mouse>/rightButton", Gamepad = "RT" },
+            // 12-06 (Christian): 1 laser, 2 scanner, 3 fists; the mouse wheel cycles them (up 1-2-3, down 3-2-1).
+            // "swap" keeps its Id for saved bindings. Listed in key order.
+            new Binding { Id = "laser", Label = "Mining laser (mouse wheel: cycle items)", Action = "Player/EquipLaser", Default = "<Keyboard>/1", Gamepad = "D-pad left" },
+            new Binding { Id = "swap", Label = "Scanner", Action = "Player/ToggleScanner", Default = "<Keyboard>/2", Gamepad = "LB" },
+            new Binding { Id = "fists", Label = "Fists / knuckles", Action = "Player/EquipFists", Default = "<Keyboard>/3", Gamepad = "D-pad right" },
             new Binding { Id = "drink", Label = "Drink from the flask", Action = "Player/Drink", Default = "<Keyboard>/f", Gamepad = "D-pad up" },
             new Binding { Id = "interact", Label = "Talk / pick up / next line", Action = "Player/Interact", Default = "<Keyboard>/e", Gamepad = "Y" },
             new Binding { Id = "inventory", Label = "Pockets (inventory)", Action = null, Default = "<Keyboard>/tab", Gamepad = "View" },
             new Binding { Id = "call_crew", Label = "Call Eugene's crew (final boss)", Action = null, Default = "<Keyboard>/g", Gamepad = "-" },
-            new Binding { Id = "finisher", Label = "Finisher (knuckles: final boss, melee arena)", Action = null, Default = "<Keyboard>/v", Gamepad = "-" },
-            // Testing tools (11-08).
-            new Binding { Id = "cheat", Label = "Testing tool: cheat mode", Action = null, Default = "<Keyboard>/end", Gamepad = "-" },
-            new Binding { Id = "stage_next", Label = "Testing tool: next stage", Action = null, Default = "<Keyboard>/rightArrow", Gamepad = "-" },
-            new Binding { Id = "stage_previous", Label = "Testing tool: previous stage", Action = null, Default = "<Keyboard>/leftArrow", Gamepad = "-" }
+            // 12-06: the propeller hat (docs/propeller-hat.md). Jump climbs and Crouch sinks while it flies.
+            new Binding { Id = "propeller_hat", Label = "Propeller hat: fly (again: glide down)", Action = null, Default = "<Keyboard>/h", Gamepad = "-" }
+            // 12-06: the testing tools (cheat mode on End, next / previous stage on the arrows, the desert's Act 2 skip on ])
+            // moved to Settings > Developer (docs/dev-menu.md), so players can't set them off by accident.
         };
 
         /// <summary>Raised after any binding changes (rebind, reset, import).</summary>
@@ -94,18 +97,37 @@ namespace SignalLost.Core
         public static string Display(string id)
         {
             EnsureLoaded();
+            if (displays.TryGetValue(id, out string shown)) return shown;
             Binding binding = Find(id);
-            return binding == null ? "?" : DisplayPath(binding.Path);
+            return displays[id] = binding == null ? "?" : DisplayPath(binding.Path);
         }
 
         /// <summary>"[E]": the bound key in brackets, for button hints.</summary>
-        public static string Hint(string id) => "[" + Display(id) + "]";
+        public static string Hint(string id)
+        {
+            EnsureLoaded();
+            if (hints.TryGetValue(id, out string hint)) return hint;
+            return hints[id] = "[" + Display(id) + "]";
+        }
+
+        /// <summary>
+        /// Goes up by one whenever a binding changes, so on-screen text built from <see cref="Hint"/> can tell when
+        /// to rebuild instead of rebuilding every frame.
+        /// </summary>
+        public static int Version { get; private set; }
+
+        // Hints are read by the HUD every frame; turning a path into a name allocates a lot (the 12-06 optimisation
+        // pass found ~550 KB a frame), so the answers are kept until the bindings change.
+        private static readonly Dictionary<string, string> displays = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> hints = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> pathNames = new Dictionary<string, string>();
 
         public static string DisplayPath(string path)
         {
             if (string.IsNullOrEmpty(path)) return "-";
+            if (pathNames.TryGetValue(path, out string known)) return known;
             string text = InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
-            return text switch
+            return pathNames[path] = text switch
             {
                 "Left Button" => "Left Click",
                 "Right Button" => "Right Click",
@@ -274,6 +296,9 @@ namespace SignalLost.Core
             foreach (InputActionAsset asset in registered) ApplyTo(asset);
             foreach (InputAction action in menuKeys.Values) action.Dispose();
             menuKeys.Clear();
+            displays.Clear();
+            hints.Clear();
+            Version++;
             Store();
             Changed?.Invoke();
         }
@@ -318,6 +343,10 @@ namespace SignalLost.Core
             menuKeys.Clear();
             registered.Clear();
             overrides.Clear();
+            displays.Clear();
+            hints.Clear();
+            pathNames.Clear();
+            Version = 0;
             loaded = false;
             Changed = null;
         }

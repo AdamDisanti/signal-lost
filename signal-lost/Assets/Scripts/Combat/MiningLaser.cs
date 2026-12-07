@@ -81,8 +81,6 @@ namespace SignalLost.Combat
         [SerializeField, Min(1f)] private float maxShotSpeed = 45f;
         [SerializeField, Min(0.01f)] private float minShotRadius = 0.06f;
         [SerializeField, Min(0.01f)] private float maxShotRadius = 0.2f;
-        [Tooltip("Distance a bolt travels before fading out.")]
-        [SerializeField, Min(1f)] private float shotRange = 30f;
         [Tooltip("Seconds after a full-charge shot before charging can start again.")]
         [SerializeField, Min(0f)] private float shotCooldown = 0.5f;
         [Tooltip("Seconds after a shot charged 10% or less. Cooldowns scale linearly between this and Shot Cooldown " +
@@ -183,6 +181,8 @@ namespace SignalLost.Combat
         private float fullChargePop; // 1 the moment full charge is reached, decays to 0
 
         /// <summary>0 to 1 while the shot is charging; 0 otherwise.</summary>
+        /// <summary>The bolt material it fires (made at start), so other lasers can match its look (the desert kart's turret).</summary>
+        public Material EnergyMaterial => energyMaterial;
         public float Charge01 => IsCharging ? Mathf.Clamp01((Time.time - chargeStart) / fullChargeTime) : 0f;
         public bool IsCharging { get; private set; }
         public bool IsSwinging { get; private set; }
@@ -223,7 +223,14 @@ namespace SignalLost.Combat
         public float BoltCooldownMultiplier { get; set; } = 1f;
         public float FinisherDamageMultiplier { get; set; } = 1f;
         public float FinisherStunBonus { get; set; }
-        public float ShotRange => shotRange;
+        /// <summary>
+        /// How far a bolt flies: until it hits something (Adam, 12-05: "range should be infinite until it hits
+        /// something"; it was 30 m and long shots at the Wasteland mech fizzled out). Only a safety cap for bolts fired
+        /// into the open sky.
+        /// </summary>
+        public const float MaxShotRange = 1000f;
+
+        public float ShotRange => MaxShotRange;
         /// <summary>Damage of each swing of the combo, in order.</summary>
         public IReadOnlyList<float> ComboDamage => comboDamage;
         /// <summary>Time.time of the last melee or bolt hit on something with Health, for hit markers.</summary>
@@ -284,6 +291,12 @@ namespace SignalLost.Combat
 
         /// <summary>True while the laser is raised overhead for a jump smash; swings and shots wait.</summary>
         public bool SmashRaised => smashRaised;
+        /// <summary>How far through the swing (0-1), for the player's arm clips (PlayerArms).</summary>
+        public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / swingLength) : 0f;
+        /// <summary>The swing's strike: "Jab", "Bash" or "Slam" (the names of the arm clips' laser strikes).</summary>
+        public string StrikeName => comboStep == ComboLength - 1 && ComboLength > 1 ? "Slam" : comboStep % 2 == 0 ? "Jab" : "Bash"; // as CurrentStrike
+        /// <summary>How far through the smash landing (0-1), or -1 when not landing one.</summary>
+        public float SmashLanding => Time.time - smashStruckAt < SmashStrikeTime ? (Time.time - smashStruckAt) / SmashStrikeTime : -1f;
 
         /// <summary>Raises the laser overhead (diving) or lowers it again without striking.</summary>
         public void SetSmashRaised(bool raised)
@@ -514,8 +527,8 @@ namespace SignalLost.Combat
         {
             // Aim where the crosshair points, but launch from the tool tip.
             Vector3 origin = aimOrigin.position;
-            Vector3 aimPoint = origin + aimOrigin.forward * shotRange;
-            if (TryNearestHit(origin, aimOrigin.forward, shotRange, out RaycastHit hit)) aimPoint = hit.point;
+            Vector3 aimPoint = origin + aimOrigin.forward * MaxShotRange;
+            if (TryNearestHit(origin, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) aimPoint = hit.point;
 
             Vector3 tip = muzzlePoint.position;
             Vector3 direction = aimPoint - tip;
@@ -526,7 +539,7 @@ namespace SignalLost.Combat
                 Mathf.Lerp(minShotDamage, maxShotDamage, charge) * BoltDamageMultiplier,
                 Mathf.Lerp(minShotSpeed, maxShotSpeed, charge),
                 Mathf.Lerp(minShotRadius, maxShotRadius, charge),
-                shotRange, hitMask, transform, OnBoltHit);
+                MaxShotRange, hitMask, transform, OnBoltHit);
             if (charge >= 1f && fullChargeBlastRadius > 0f) bolt.SetBlast(fullChargeBlastRadius, blastEdgeDamage, blastKnockback);
 
             cooldownLength = CooldownFor(charge);
@@ -538,15 +551,20 @@ namespace SignalLost.Combat
 
         private void OnBoltHit(Health target) => LastHitTime = Time.time;
 
-        private void UpdateTarget()
+        private void UpdateTarget() => CurrentTarget = TargetUnderCrosshair();
+
+        /// <summary>
+        /// The living damageable object under the crosshair within shot range, or null. Works with the laser put away too:
+        /// the HUD uses it for the fists' target readout.
+        /// </summary>
+        public Health TargetUnderCrosshair()
         {
-            CurrentTarget = null;
-            if (!TryNearestHit(aimOrigin.position, aimOrigin.forward, shotRange, out RaycastHit hit)) return;
+            if (aimOrigin == null || !TryNearestHit(aimOrigin.position, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) return null;
             Health target = hit.collider.GetComponentInParent<Health>();
-            if (target == null || target.IsDead) return;
+            if (target == null || target.IsDead) return null;
             var merchant = target.GetComponent<SignalLost.NPC.MerchantCrab>();
-            if (merchant != null && merchant.IsDefeated) return;
-            CurrentTarget = target;
+            if (merchant != null && merchant.IsDefeated) return null;
+            return target;
         }
 
         /// <summary>Nearest raycast hit that is not part of the player.</summary>

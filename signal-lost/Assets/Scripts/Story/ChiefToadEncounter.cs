@@ -22,7 +22,7 @@ namespace SignalLost.Story
     /// Beating him leaves a pile of loot: his cooling system (the stage part), scrap, and his crown, the camp trophy.
     /// Space skips the cutscene.
     /// </summary>
-    public sealed class ChiefToadEncounter : MonoBehaviour
+    public sealed partial class ChiefToadEncounter : MonoBehaviour
     {
         [SerializeField] private ChiefToad toad;
         [SerializeField] private FrogWaves frogs;
@@ -38,6 +38,8 @@ namespace SignalLost.Story
         public State Current { get; private set; }
         public ChiefToad Toad => toad;
         public TrophyPickup Trophy { get; private set; }
+        /// <summary>The pond's middle: walking this close starts the fight (the developer menu's fast-forward walks there).</summary>
+        public Transform Pond => pondCentre;
         public event Action Started, Beaten;
 
         private PlayerLife player;
@@ -76,8 +78,7 @@ namespace SignalLost.Story
             Signal(false);
             var movement = player.GetComponent<FirstPersonController>();
             Camera view = player.GetComponentInChildren<Camera>();
-            bool wasInvulnerable = player.Health.Invulnerable;
-            player.Health.Invulnerable = true;
+            player.Health.Guard(this);
             if (movement != null) movement.enabled = false;
 
             // A camera on the bank between the player and the pond, low, looking at the middle.
@@ -132,7 +133,7 @@ namespace SignalLost.Story
                 movement.ResetMotion();
                 movement.enabled = true;
             }
-            player.Health.Invulnerable = wasInvulnerable;
+            player.Health.Unguard(this);
             if (frogs != null) frogs.Sustain(3, 5);
             Current = State.Fighting;
             Started?.Invoke();

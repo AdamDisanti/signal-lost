@@ -517,12 +517,18 @@ class Boss:
             json.dump({"boss": self.name, "colorSpace": "linear", "clips": clips, "materials": mats}, f, indent=1)
         bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
 
-    def previews(self, folder, shots, size=(1100, 800), camera=None):
-        """shots: [(file name, clip or None, frame, camera location, look at)]."""
+    def previews(self, folder, shots, size=(1100, 800), camera=None, fov=None):
+        """shots: [(file name, clip or None, frame, camera location, look at)]. fov: vertical degrees (else a 35 mm lens)."""
         scene = self.scene
         os.makedirs(folder, exist_ok=True)
         cam_data = bpy.data.cameras.get("BossPreviewCam") or bpy.data.cameras.new("BossPreviewCam")
         cam_data.lens = 35
+        cam_data.sensor_fit = 'AUTO'
+        cam_data.clip_start = 0.1
+        if fov is not None:
+            cam_data.sensor_fit = 'VERTICAL'
+            cam_data.angle_y = math.radians(fov)
+            cam_data.clip_start = 0.05
         cam = bpy.data.objects.new("PreviewCamera", cam_data)
         scene.collection.objects.link(cam)
         scene.camera = cam

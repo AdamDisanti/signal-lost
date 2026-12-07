@@ -25,7 +25,7 @@ namespace SignalLost.Enemies.Desert
     /// It builds on <see cref="DesertFodder"/> for finding the player, line of sight, the meerkat "spotted" alert,
     /// the hit flash and the death animation. All numbers are placeholders to tune.
     /// </summary>
-    public abstract class DesertMiniBoss : DesertFodder, IBossBar
+    public abstract partial class DesertMiniBoss : DesertFodder, IBossBar
     {
         /// <summary>Hits at least this strong count as heavy: the overhead slam and charged shots past about a third.</summary>
         protected const float HeavyHit = 20f;
@@ -73,6 +73,8 @@ namespace SignalLost.Enemies.Desert
         public float PhaseTwoAt => phaseTwoAt;
         /// <summary>False for a mini-boss without this two-phase system (the duel bosses run their own phases).</summary>
         public virtual bool HasPhaseTwo => true;
+        /// <summary>The island's main boss (8% of its health per boss combo) rather than a mini-boss (12%); robot copies in the finale count as mini-bosses.</summary>
+        public virtual bool IsStageBoss => false;
         /// <summary>False to skip its own top-of-screen boss bar (the four cave beetles share their band's bar instead).</summary>
         public virtual bool ShowsBossBar => true;
         /// <summary>Health fraction where a third phase starts, or 0 when the boss has only two (the boss bar's second notch).</summary>
@@ -128,6 +130,11 @@ namespace SignalLost.Enemies.Desert
         {
             base.OnEnable();
             Health.Damaged += NoteBodyHit;
+            // The knuckles' boss combo works on every boss and mini-boss (Adam, 12-06), any time it's fighting.
+            SignalLost.Melee.BossClimbTarget.Attach(this, Health, displayName,
+                () => Engaged && !IsDead && !InPhaseShift,
+                () => !IsStageBoss || GetComponent<SignalLost.Finale.Robotify>() != null,
+                () => SignalLost.Melee.BossClimbs.FloorFromMarks(Health, PhaseMarks));
         }
 
         protected override void OnDisable()
@@ -149,10 +156,66 @@ namespace SignalLost.Enemies.Desert
             BuildRoute();
             MiniBossHud.Ensure();
             OnBossStarted();
+            if (arrival.HasValue) Arrive();
         }
+
+        private Vector3? arrival;
+
+        /// <summary>
+        /// Story hook (desert revamp, Act 2): the boss makes an entrance from <paramref name="point"/> (Cindermaw out of the
+        /// Speedway's tunnel). Its home and arena stay where they are; it appears there, faces home and engages at once.
+        /// Call it right after activating the boss; it waits for its first frame if needed.
+        /// </summary>
+        public void ArriveFrom(Vector3 point)
+        {
+            arrival = point;
+            if (Started) Arrive();
+        }
+
+        private void Arrive()
+        {
+            Vector3 point = arrival.Value;
+            arrival = null;
+            if (UnityEngine.AI.NavMesh.SamplePosition(point, out UnityEngine.AI.NavMeshHit hit, 4f, UnityEngine.AI.NavMesh.AllAreas)) point = hit.position;
+            if (AgentReady) Agent.Warp(point);
+            else transform.position = point;
+            Vector3 look = Home - point;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+            Engage();
+        }
+
+        /// <summary>
+        /// Story hook (12-06, the boss gauntlets in docs/desert-boss-rework.md): while held the boss won't engage and
+        /// can't be hurt; it waits (or circles overhead, see <see cref="UpdateHeld"/>) while the player fights its waves.
+        /// </summary>
+        public bool Held
+        {
+            get => held;
+            set
+            {
+                if (held == value) return;
+                held = value;
+                Health.Invulnerable = value;
+                if (value && Engaged) ResetBoss();
+                OnHeldChanged(value);
+            }
+        }
+
+        private bool held;
+
+        /// <summary>Every frame while held, instead of patrolling (Briarwing circles high over its arena).</summary>
+        protected virtual void UpdateHeld(float dt) => UpdatePatrol(dt);
+        protected virtual void OnHeldChanged(bool isHeld) { }
 
         protected sealed override void Tick(float dt)
         {
+            if (held)
+            {
+                UpdateHeld(dt);
+                AnimateBoss(dt);
+                return;
+            }
             if (!Engaged)
             {
                 UpdatePatrol(dt);
@@ -186,6 +249,7 @@ namespace SignalLost.Enemies.Desert
                 applyingBonus = false;
                 if (IsDead || Health.IsDead) return;
             }
+            if (held) return;
             if (!Engaged) Engage();
             if (HasPhaseTwo && Phase == 1 && Health.Normalized <= phaseTwoAt) BeginPhaseTwo();
             OnBossHit(amount, source, away);
@@ -389,7 +453,16 @@ namespace SignalLost.Enemies.Desert
         {
             if (IsDead || !Engaged) return;
             ResetBoss();
-            MiniBossHud.Message($"{displayName} reset (you died).", new Color(1f, 0.6f, 0.5f), 3f);
+        }
+
+        /// <summary>
+        /// Resets the fight as if the player had died (12-02: a wrecked go-kart in the Speedway's kart fight), with a
+        /// message saying why. Does nothing if it isn't fighting.
+        /// </summary>
+        public void ResetFight(string why)
+        {
+            if (IsDead || !Engaged) return;
+            ResetBoss();
         }
 
         /// <summary>Back to full health, phase 1, at home, not engaged; its fodder is cleared.</summary>

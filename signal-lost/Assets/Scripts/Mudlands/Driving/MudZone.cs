@@ -147,7 +147,7 @@ namespace SignalLost.Mudlands
         private CharacterController body;
         private Vector3 last;
         private bool hasLast;
-        private float timedSlow, timedUntil;
+        private float timedSlow, timedUntil, groundSlow;
 
         /// <summary>Swamp Waders: mud and bog water no longer slow the player.</summary>
         public bool Waders { get; set; }
@@ -181,7 +181,10 @@ namespace SignalLost.Mudlands
                 return;
             }
             Vector3 now = transform.position;
-            float slow = Waders ? 0f : MudZone.At(now).slow;
+            // 12-06: in the air, keep the slow of where the jump began: a jump off a stepping stone over the bog is
+            // full speed, a jump out of the mud is still slow.
+            if (body.isGrounded) groundSlow = Waders ? 0f : MudZone.At(now).slow;
+            float slow = groundSlow;
             if (Time.time < timedUntil) slow = Mathf.Max(slow, timedSlow);
             slow = Mathf.Max(slow, ExtraSlow);
             CurrentSlow = slow;

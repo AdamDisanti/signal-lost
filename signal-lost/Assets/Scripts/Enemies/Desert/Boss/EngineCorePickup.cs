@@ -11,7 +11,7 @@ namespace SignalLost.Enemies.Desert
     /// (<see cref="GroundItem"/>) until the player walks into it. Picking it up
     /// records it as a main ship part (<see cref="StageProgress"/>), clears the desert stage and unlocks the next one.
     /// </summary>
-    public sealed class EngineCorePickup : MonoBehaviour
+    public sealed partial class EngineCorePickup : MonoBehaviour
     {
         [SerializeField, Min(0.5f)] private float pickupRadius = 2.2f;
 
@@ -19,6 +19,8 @@ namespace SignalLost.Enemies.Desert
         private string unlocks;
         private string stage = StageProgress.Desert;
         private Transform display; // the core, centred and scaled to the shared collectable size (GroundItem)
+        /// <summary>The floating model the player walks up to (the developer menu's fast-forward walks the player onto it).</summary>
+        public Transform Display => display;
         private Vector3 near, from, rest;
         private Quaternion fromRotation;
         private float born;

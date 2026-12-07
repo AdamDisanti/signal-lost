@@ -31,6 +31,7 @@ namespace SignalLost.UI
         private PlayerGear gear;
         private PlayerFlask flask;
         private PlayerInteractor interactor;
+        private PropellerHat hat;
         private Health health;
         private float trail = 1f, hurtFlash, nextFind, shownHealth = -1f, lowHealthLevel;
         private Image lowHealthImage;
@@ -40,7 +41,9 @@ namespace SignalLost.UI
         /// <summary>At or below this much health the screen edges pulse red with a heartbeat: time to drink.</summary>
         public const float LowHealth = 30f;
 
-        private CanvasGroup barGroup, centreGroup;
+        private CanvasGroup barGroup, centreGroup, trophyGroup;
+        private TextMeshProUGUI trophyName, trophyFrom, trophyLine;
+        private string trophyShown;
         private TextMeshProUGUI healthValue, flaskTitle, flaskInfo, handTitle, handInfo, prompt, targetName, chargeText, centreMessage, centreSub;
         private Image healthFill, healthTrail, chargeFill, cooldownFill, targetFill, crosshairH, crosshairV, hurtImage, fade;
         private RectTransform crosshair, chargeGroup, targetGroup;
@@ -58,6 +61,24 @@ namespace SignalLost.UI
         private string respawnMessage;
         private float fadeTarget;
         private Canvas fadeCanvas;
+        private HudCompass compass;
+
+        /// <summary>The heading strip at the top of the screen.</summary>
+        public HudCompass Compass => compass;
+
+        // 12-06 optimisation pass: the labels are rebuilt only when what they show changes. Building every string every
+        // frame (with the key hints) was nearly all of the game's garbage, ~550 KB a frame, and the collections stuttered.
+        private readonly Dictionary<TextMeshProUGUI, long> shownKeys = new Dictionary<TextMeshProUGUI, long>();
+
+        /// <summary>True (and remembers <paramref name="key"/>) when <paramref name="label"/> last showed something else.</summary>
+        private bool Stale(TextMeshProUGUI label, long key)
+        {
+            if (shownKeys.TryGetValue(label, out long old) && old == key) return false;
+            shownKeys[label] = key;
+            return true;
+        }
+
+        private static long Key(int a, int b = 0, int c = 0, int d = 0) => (((long)a * 7919L + b) * 7919L + c) * 7919L + d;
 
         /// <summary>The existing instance, or null. Use this in OnDisable/OnDestroy so nothing is created during unload.</summary>
         public static GameHud Current => instance;
@@ -97,6 +118,7 @@ namespace SignalLost.UI
             gear = life.GetComponent<PlayerGear>();
             flask = life.GetComponent<PlayerFlask>();
             interactor = life.GetComponent<PlayerInteractor>();
+            hat = life.GetComponent<PropellerHat>();
             health = life.Health;
             health.Damaged += OnHurt;
             life.RespawnStarted += OnRespawnStarted;
@@ -152,6 +174,9 @@ namespace SignalLost.UI
             bool hasPlayer = life != null;
             bool fullScreenMenu = UiMenus.FullScreenOpen;
             barGroup.alpha = Mathf.MoveTowards(barGroup.alpha, hasPlayer && !fullScreenMenu ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+            compass.SetAlpha(Camera.main != null ? barGroup.alpha : 0f);
+            // The hat's and the car's panels sit outside the status bar: they fade with it (gone in the pause menu).
+            hatFade.alpha = carFade.alpha = barGroup.alpha;
             centreGroup.alpha = hasPlayer && !UiMenus.AnyOpen && Cursor.lockState == CursorLockMode.Locked ? 1f : 0f;
             hurtFlash = Mathf.MoveTowards(hurtFlash, 0f, Time.unscaledDeltaTime / 0.35f);
             hurtImage.color = new Color(0.75f, 0f, 0f, 0.32f * hurtFlash);
@@ -166,6 +191,8 @@ namespace SignalLost.UI
             UpdateHands();
             UpdateScrap();
             UpdateCrosshair();
+            UpdateHat();
+            UpdateCar();
             portrait.Set(health.Normalized, flask != null ? flask.Drunkenness : 0f, life.IsDead || life.IsRespawning);
         }
 
@@ -179,21 +206,25 @@ namespace SignalLost.UI
             healthTrail.rectTransform.anchorMax = new Vector2(trail, 1f);
             bool low = now < 0.25f;
             healthFill.color = low ? Color.Lerp(UiTheme.Warning, new Color(1f, 0.6f, 0.5f), Mathf.PingPong(Time.unscaledTime * 3f, 1f)) : UiTheme.Good;
-            healthValue.text = $"{Mathf.CeilToInt(health.Current)}<size=55%><color={UiTheme.Hex(UiTheme.Muted)}> / {Mathf.CeilToInt(health.Max)}</color></size>";
+            int current = Mathf.CeilToInt(health.Current), max = Mathf.CeilToInt(health.Max);
+            if (Stale(healthValue, Key(current, max)))
+                healthValue.text = $"{current}<size=55%><color={UiTheme.Hex(UiTheme.Muted)}> / {max}</color></size>";
         }
 
         private void UpdateFlask()
         {
             bool owned = gear != null && gear.Has(PlayerItem.Flask) && flask != null;
-            flaskTitle.text = owned ? $"SCOTCH  <size=80%>{KeyBindings.Hint("drink")}</size>" : "SCOTCH";
+            if (Stale(flaskTitle, Key(owned ? 1 : 0, KeyBindings.Version)))
+                flaskTitle.text = owned ? $"SCOTCH  <size=80%>{KeyBindings.Hint("drink")}</size>" : "SCOTCH";
             if (!owned)
             {
-                flaskInfo.text = $"<color={UiTheme.Hex(UiTheme.Muted)}>No flask</color>";
+                if (Stale(flaskInfo, Key(-1))) flaskInfo.text = $"<color={UiTheme.Hex(UiTheme.Muted)}>No flask</color>";
                 foreach (Image pip in drunkPips) pip.color = new Color(1f, 1f, 1f, 0.08f);
                 foreach (Image fill in drunkFills) SetFill(fill, 0f, false);
                 return;
             }
-            flaskInfo.text = flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
+            if (Stale(flaskInfo, Key(flask.DrunkStacks, flask.BlackoutAfterStacks, Mathf.RoundToInt(flask.NextSipHeal * 10f))))
+                flaskInfo.text = flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
                 $"Drunk {flask.DrunkStacks}/{flask.BlackoutAfterStacks}  next sip +{flask.NextSipHeal:0.#} HP";
             // Lit pips are drinks in you; the last one drains right to left as it wears off (a visual timer for the next
             // sip, the same style as the combo pips), then the one before it, and so on.
@@ -212,13 +243,38 @@ namespace SignalLost.UI
         {
             MiningLaser laser = gear != null ? gear.Laser : null;
             PlayerGear.Held held = gear != null ? gear.InHand : PlayerGear.Held.Nothing;
-            handTitle.text = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" : "EMPTY HANDS";
-            bool canSwap = gear != null && gear.Has(PlayerItem.Scanner) && gear.Has(PlayerItem.MiningLaser);
-            if (canSwap) handTitle.text += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} swap</color></size>";
+            bool hasLaser = gear != null && gear.Has(PlayerItem.MiningLaser), hasScanner = gear != null && gear.Has(PlayerItem.Scanner);
+            bool fists = gear != null && gear.CanUseFists;
+            int tier = held == PlayerGear.Held.Fists && gear.Fists != null ? gear.Fists.KnuckleTier : 0;
+            if (Stale(handTitle, Key((int)held, (hasLaser ? 1 : 0) + (hasScanner ? 2 : 0) + (fists ? 4 : 0) + tier * 8, KeyBindings.Version)))
+            {
+                string title = held == PlayerGear.Held.Laser ? "MINING LASER" : held == PlayerGear.Held.Scanner ? "SCANNER" :
+                    held == PlayerGear.Held.Fists ? (tier > 0 ? "GAUSS KNUCKLES " + SignalLost.Melee.MeleeLoadout.Numeral(tier) : "FISTS") : "EMPTY HANDS";
+                if (hasLaser)
+                {
+                    // Keys for the other items (12-06: 1 laser, 2 scanner, 3 fists, wheel cycles).
+                    string keys = held == PlayerGear.Held.Laser ? "" : KeyBindings.Hint("laser") + " laser";
+                    if (held != PlayerGear.Held.Scanner && hasScanner) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("swap") + " scanner";
+                    if (fists && held != PlayerGear.Held.Fists) keys += (keys.Length > 0 ? "  " : "") + KeyBindings.Hint("fists") + " fists";
+                    if (keys.Length > 0) title += $"  <size=80%><color=#A9B4CC>{keys}</color></size>";
+                }
+                else if (hasScanner && held != PlayerGear.Held.Scanner)
+                    title += $"  <size=80%><color=#A9B4CC>{KeyBindings.Hint("swap")} scanner</color></size>";
+                handTitle.text = title;
+            }
+
+            // The fists (12-06, Christian: the same section as the laser and scanner, not a panel of their own): the combo
+            // in the pips, the right-click pull's recharge (or the smash's, before the pull) in the bar.
+            if (held == PlayerGear.Held.Fists && gear.Fists != null)
+            {
+                UpdateFists(gear.Fists);
+                return;
+            }
 
             if (laser == null || !gear.Has(PlayerItem.MiningLaser))
             {
-                handInfo.text = gear != null && gear.Has(PlayerItem.Scanner) ? "Faster beeps: getting closer" : "Find your gear in the wreck";
+                bool scanner = gear != null && gear.Has(PlayerItem.Scanner);
+                if (Stale(handInfo, Key(-1, scanner ? 1 : 0))) handInfo.text = scanner ? "Faster beeps: getting closer" : "Find your gear in the wreck";
                 cooldownFill.rectTransform.anchorMax = new Vector2(0f, 1f);
                 foreach (Image pip in comboPips) pip.color = new Color(1f, 1f, 1f, 0.08f);
                 foreach (Image fill in comboFills) SetFill(fill, 0f, false);
@@ -227,7 +283,10 @@ namespace SignalLost.UI
             float cooldown = laser.CurrentCooldownLength > 0f ? 1f - laser.ShotCooldownRemaining / laser.CurrentCooldownLength : 1f;
             cooldownFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(cooldown), 1f);
             cooldownFill.color = laser.IsCoolingDown ? new Color(0.45f, 0.55f, 0.7f) : new Color(0.4f, 0.9f, 1f);
-            handInfo.text = laser.IsCoolingDown ? $"Bolt cooling  {laser.ShotCooldownRemaining:0.0}s" :
+            long info = laser.IsCoolingDown ? Key(1, Mathf.RoundToInt(laser.ShotCooldownRemaining * 10f)) :
+                laser.ComboCooldownRemaining > 0f ? Key(2, Mathf.RoundToInt(laser.ComboCooldownRemaining * 10f)) : Key(3);
+            if (Stale(handInfo, info))
+                handInfo.text = laser.IsCoolingDown ? $"Bolt cooling  {laser.ShotCooldownRemaining:0.0}s" :
                 laser.ComboCooldownRemaining > 0f ? $"Bolt ready   Combo recharging {laser.ComboCooldownRemaining:0.0}s" : "Bolt ready   Combo ready";
             // Pips count the combo; after the stunning third hit all three drain right to left as its recharge timer.
             bool recharging = laser.ComboCooldownRemaining > 0f;
@@ -238,6 +297,193 @@ namespace SignalLost.UI
                 comboFills[i].color = recharging ? new Color(1f, 0.55f, 0.25f) : UiTheme.Accent;
                 SetFill(comboFills[i], recharging ? Mathf.Clamp01(left * comboPips.Count - i) : i < laser.ComboStep ? 1f : 0f, false);
             }
+        }
+
+        private void UpdateFists(SignalLost.Melee.PlayerFists fists)
+        {
+            int tier = fists.KnuckleTier;
+            bool pull = tier >= 2;
+            float left = pull ? fists.PullCooldownRemaining : fists.SmashCooldownRemaining;
+            float total = pull ? fists.PullCooldown : fists.SmashCooldown;
+            cooldownFill.rectTransform.anchorMax = new Vector2(total > 0f ? Mathf.Clamp01(1f - left / total) : 1f, 1f);
+            cooldownFill.color = left > 0f ? new Color(0.45f, 0.55f, 0.7f) : new Color(0.4f, 0.9f, 1f);
+            long info = Key(10 + tier, Mathf.CeilToInt(fists.PullCooldownRemaining * 10f), Mathf.CeilToInt(fists.SmashCooldownRemaining * 10f), KeyBindings.Version);
+            if (Stale(handInfo, info))
+                handInfo.text = (tier == 0 ? "Punch combo" : tier == 1 ? "Punch to lunge" :
+                    fists.PullCooldownRemaining > 0f ? $"Pull {fists.PullCooldownRemaining:0.0}s" : $"{KeyBindings.Hint("charge")} pull") +
+                    "   " + SignalLost.Melee.RageHud.SmashText(fists);
+            int step = fists.ComboStep;
+            for (int i = 0; i < comboPips.Count; i++)
+            {
+                comboPips[i].color = new Color(1f, 1f, 1f, 0.3f);
+                comboFills[i].color = UiTheme.Accent;
+                SetFill(comboFills[i], i < step ? 1f : 0f, false);
+            }
+        }
+
+        // The propeller hat (docs/propeller-hat.md): a small panel above the left end of the status bar, shown once the hat
+        // is owned. A spinning propeller icon, a bar (flight left, then the recharge filling up) and a status line.
+        private RectTransform hatGroup, hatIcon;
+        private Image hatIconImage;
+        private Sprite[] hatIconFrames;
+        private int hatIconFrame;
+        private Image hatFill;
+        private TextMeshProUGUI hatTitle, hatInfo;
+
+        private void UpdateHat()
+        {
+            if (hat == null) hat = life.GetComponent<PropellerHat>(); // added by the controller, maybe after the first bind
+            bool owned = hat != null && hat.Owned;
+            if (hatGroup.gameObject.activeSelf != owned) hatGroup.gameObject.SetActive(owned);
+            if (!owned) return;
+            PropellerHat.Phase phase = hat.State;
+            if (Stale(hatTitle, Key(KeyBindings.Version)))
+                hatTitle.text = $"PROPELLER HAT  <size=80%>{KeyBindings.Hint("propeller_hat")}</size>";
+            float fill;
+            Color color;
+            long key;
+            string text = null;
+            switch (phase)
+            {
+                case PropellerHat.Phase.Flying:
+                    fill = hat.FlightLeft / Mathf.Max(0.01f, hat.FlightSeconds);
+                    color = fill < 0.25f ? new Color(1f, 0.55f, 0.25f) : new Color(0.4f, 0.9f, 1f);
+                    key = Key(1, Mathf.CeilToInt(hat.FlightLeft * 10f), KeyBindings.Version);
+                    if (Stale(hatInfo, key))
+                        text = $"Flying  {hat.FlightLeft:0.0}s   <color=#A9B4CC>{KeyBindings.Display("jump")} up  {KeyBindings.Display("crouch")} down</color>";
+                    break;
+                case PropellerHat.Phase.Gliding:
+                    fill = 0f;
+                    color = new Color(1f, 0.55f, 0.25f);
+                    if (Stale(hatInfo, Key(2))) text = "Out of puff: gliding down";
+                    break;
+                case PropellerHat.Phase.Cooldown:
+                    fill = 1f - hat.CooldownLeft / Mathf.Max(0.01f, hat.CooldownSeconds);
+                    color = new Color(0.45f, 0.55f, 0.7f);
+                    if (Stale(hatInfo, Key(3, Mathf.CeilToInt(hat.CooldownLeft * 10f)))) text = $"Recharging  {hat.CooldownLeft:0.0}s";
+                    break;
+                default:
+                    fill = 1f;
+                    color = UiTheme.Good;
+                    if (Stale(hatInfo, Key(4))) text = "Ready to fly";
+                    break;
+            }
+            if (text != null) hatInfo.text = text;
+            hatFill.color = color;
+            hatFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+            // The frames are a quarter of a half turn apart (the two blades look alike every 180 degrees).
+            if (hatIconFrames.Length > 0)
+            {
+                int frame = (int)(Mathf.Repeat(hat.PropellerAngle, 180f) / (180f / hatIconFrames.Length)) % hatIconFrames.Length;
+                if (frame != hatIconFrame)
+                {
+                    hatIconFrame = frame;
+                    hatIconImage.sprite = hatIconFrames[frame];
+                }
+            }
+        }
+
+        // The Drunk Driving car (docs/mudlands.md; Christian 12-06: the car's HUD looks like the hat's): the same panel,
+        // shown once the Learner's Permit is in the pockets, stacked above the hat's. Its icon is a pixel-art drawing of
+        // the island's car (CarIcon); the bar is the chug, then the bottle left while driving, then the recharge.
+        private RectTransform carGroup, carIcon;
+        private Image carIconImage, carFill;
+        private TextMeshProUGUI carTitle, carInfo;
+        private CanvasGroup hatFade, carFade;
+        private bool carIconMade;
+        private SignalLost.Mudlands.CarModel.Style carIconStyle;
+
+        private void UpdateCar()
+        {
+            SignalLost.Mudlands.DrunkDriving driving = SignalLost.Mudlands.DrunkDriving.Instance;
+            bool shown = driving != null && driving.isActiveAndEnabled && (driving.Unlocked || driving.InCar || driving.Free);
+            if (carGroup.gameObject.activeSelf != shown) carGroup.gameObject.SetActive(shown);
+            if (!shown) return;
+            float y = BottomReserved - 4f + (hatGroup.gameObject.activeSelf ? 92f : 0f);
+            if (!Mathf.Approximately(carGroup.anchoredPosition.y, y)) carGroup.anchoredPosition = new Vector2(-760f, y);
+
+            SignalLost.Mudlands.CarModel.Style style = SignalLost.Mudlands.CarModel.Current;
+            if (!carIconMade || style != carIconStyle)
+            {
+                carIconMade = true;
+                carIconStyle = style;
+                carIconImage.sprite = SignalLost.Mudlands.CarIcon.For(style);
+                carIconImage.enabled = carIconImage.sprite != null;
+            }
+            if (Stale(carTitle, Key(KeyBindings.Version)))
+                carTitle.text = $"CAR  <size=80%>hold {KeyBindings.Hint("drink")}</size>";
+
+            float fill;
+            Color color;
+            string text = null;
+            Vector2 iconAt = new Vector2(42f, 0f);
+            switch (driving.Current)
+            {
+                case SignalLost.Mudlands.DrunkDriving.State.Chugging:
+                    fill = driving.ChugProgress;
+                    color = new Color(0.9f, 0.6f, 0.2f);
+                    if (Stale(carInfo, Key(1))) text = "Chugging: here it comes";
+                    iconAt.x += Mathf.Sin(Time.unscaledTime * 40f) * 1.5f;
+                    break;
+                case SignalLost.Mudlands.DrunkDriving.State.Driving when driving.Car != null:
+                    SignalLost.Mudlands.DrunkCar car = driving.Car;
+                    fill = car.EndlessBottle ? 1f : car.Bottle01;
+                    color = fill < 0.25f ? new Color(1f, 0.55f, 0.25f) : new Color(0.4f, 0.9f, 1f);
+                    float seconds = car.Bottle01 * driving.RideSeconds;
+                    if (car.EndlessBottle) { if (Stale(carInfo, Key(2))) text = "Driving  bottomless flask"; }
+                    else if (Stale(carInfo, Key(3, Mathf.CeilToInt(seconds * 10f)))) text = $"Driving  {seconds:0.0}s";
+                    iconAt.y += Mathf.Abs(Mathf.Sin(Time.unscaledTime * 9f)) * 2.5f;
+                    break;
+                case SignalLost.Mudlands.DrunkDriving.State.Tumbling:
+                case SignalLost.Mudlands.DrunkDriving.State.Driving:
+                    fill = 0f;
+                    color = new Color(1f, 0.55f, 0.25f);
+                    if (Stale(carInfo, Key(4))) text = "Thrown clear!";
+                    break;
+                default:
+                    float cooling = driving.Free ? 0f : driving.CooldownRemaining;
+                    if (cooling > 0f)
+                    {
+                        fill = 1f - cooling / Mathf.Max(0.01f, driving.CooldownLength);
+                        color = new Color(0.45f, 0.55f, 0.7f);
+                        if (Stale(carInfo, Key(5, Mathf.CeilToInt(cooling * 10f)))) text = $"Recharging  {cooling:0.0}s";
+                    }
+                    else if (!driving.Free && flask != null && flask.DrunkStacks + driving.ChugDrinks > flask.BlackoutAfterStacks)
+                    {
+                        fill = 1f;
+                        color = UiTheme.Warning;
+                        if (Stale(carInfo, Key(6))) text = "Too drunk to drive: wait it off";
+                    }
+                    else
+                    {
+                        fill = 1f;
+                        color = UiTheme.Good;
+                        if (Stale(carInfo, Key(7, driving.Free ? 1 : 0))) text = driving.Free ? "Ready to drive  (free rides)" : "Ready to drive";
+                    }
+                    break;
+            }
+            if (text != null) carInfo.text = text;
+            carFill.color = color;
+            carFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+            carIcon.anchoredPosition = iconAt;
+        }
+
+        private const string HatIconPath = "SignalLost/PropellerHatIcon";
+
+        // The icon strip cut into square frames, drawn with hard pixel edges.
+        private static Sprite[] HatIconFrames()
+        {
+            var strip = Resources.Load<Texture2D>(HatIconPath);
+            if (strip == null || strip.height <= 0) return new Sprite[0];
+            strip.filterMode = FilterMode.Point;
+            int count = Mathf.Max(1, strip.width / strip.height);
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                frames[i] = Sprite.Create(strip, new Rect(i * strip.height, 0f, strip.height, strip.height), new Vector2(0.5f, 0.5f), 100f);
+                frames[i].name = "Propeller Hat Icon " + i;
+            }
+            return frames;
         }
 
         // Red screen edges that beat like a heart (lub-dub every 0.86 s, matching the heartbeat sound), stronger the
@@ -254,7 +500,8 @@ namespace SignalLost.UI
             lowHealthImage.color = new Color(0.8f, 0.02f, 0.02f, lowHealthLevel * (0.45f + 0.35f * beat));
             if (lowHealthFx != null) lowHealthFx.Set(lowHealthLevel, beat);
             bool hasFlask = gear != null && gear.Has(PlayerItem.Flask);
-            lowHealthText.text = hasFlask ? $"LOW HEALTH  -  drink  <b>{KeyBindings.Hint("drink")}</b>" : "LOW HEALTH";
+            if (Stale(lowHealthText, Key(hasFlask ? 1 : 0, KeyBindings.Version)))
+                lowHealthText.text = hasFlask ? $"LOW HEALTH  -  drink  <b>{KeyBindings.Hint("drink")}</b>" : "LOW HEALTH";
             lowHealthText.alpha = UiMenus.AnyOpen ? 0f : Mathf.Clamp01(lowHealthLevel * 1.6f) * (0.75f + 0.25f * beat);
         }
 
@@ -298,7 +545,11 @@ namespace SignalLost.UI
         private void UpdateScrap()
         {
             PlayerInventory inventory = gear != null ? gear.Inventory : null;
-            for (int i = 0; i < scrapCounts.Length; i++) scrapCounts[i].text = inventory != null ? inventory.Scrap(ScrapInfo.All[i]).ToString() : "0";
+            for (int i = 0; i < scrapCounts.Length; i++)
+            {
+                int count = inventory != null ? inventory.Scrap(ScrapInfo.All[i]) : 0;
+                if (Stale(scrapCounts[i], Key(count))) scrapCounts[i].text = count.ToString();
+            }
             scrapToast.alpha = UiMenus.FullScreenOpen ? 0f : Mathf.Clamp01((toastUntil - Time.unscaledTime) / 0.4f);
         }
 
@@ -317,18 +568,51 @@ namespace SignalLost.UI
                 float charge = laser.Charge01;
                 chargeFill.rectTransform.anchorMax = new Vector2(charge, 1f);
                 chargeFill.color = charge >= 1f ? UiTheme.Accent : new Color(0.4f, 0.9f, 1f);
-                chargeText.text = charge >= 1f ? "FULL CHARGE  -  BLAST" : $"CHARGE {Mathf.RoundToInt(charge * 100f)}%";
+                if (Stale(chargeText, Key(charge >= 1f ? 1000 : Mathf.RoundToInt(charge * 100f))))
+                    chargeText.text = charge >= 1f ? "FULL CHARGE  -  BLAST" : $"CHARGE {Mathf.RoundToInt(charge * 100f)}%";
             }
 
             Health target = laser != null ? laser.CurrentTarget : null;
+            // Fists and knuckles show the same readout as the laser (12-06, Christian): what's under the crosshair.
+            if (laser == null && gear != null && gear.InHand == PlayerGear.Held.Fists)
+            {
+                if (gear.Fists != null) target = gear.Fists.CurrentTarget;
+                if (target == null && gear.Laser != null) target = gear.Laser.TargetUnderCrosshair();
+            }
             if (target != null && target.ReadoutAs != null) target = target.ReadoutAs;
-            targetGroup.gameObject.SetActive(target != null && !target.Invulnerable);
+            targetGroup.gameObject.SetActive(target != null && !target.Invulnerable && !target.HideReadout);
             if (target != null)
             {
-                targetName.text = target.name.Replace("(Clone)", "").Trim();
+                if (Stale(targetName, Key(target.GetHashCode()))) targetName.text = ReadoutName(target.name);
                 targetFill.rectTransform.anchorMax = new Vector2(target.Normalized, 1f);
             }
             prompt.text = interactor != null ? interactor.Prompt : "";
+            UpdateTrophyCard();
+        }
+
+        // The hover pop-up on a trophy stand (12-06): what it is, where it was won and a line to remember it by. Fades
+        // in while the crosshair rests on a stand with a trophy, out when it leaves.
+        private void UpdateTrophyCard()
+        {
+            SignalLost.Progression.TrophyStand stand = interactor != null && !UiMenus.AnyOpen ? interactor.Admiring : null;
+            SignalLost.Progression.Trophy trophy = stand != null ? SignalLost.Progression.Trophy.Find(stand.TrophyId) : null;
+            if (trophy != null && trophy.Id != trophyShown)
+            {
+                trophyShown = trophy.Id;
+                trophyName.text = trophy.Name;
+                trophyFrom.text = "Won from " + trophy.From;
+                trophyLine.text = "\u201C" + trophy.Line + "\u201D";
+            }
+            float target = trophy != null ? 1f : 0f;
+            trophyGroup.alpha = Mathf.MoveTowards(trophyGroup.alpha, target, Time.unscaledDeltaTime * (target > 0f ? 5f : 3f));
+        }
+
+        /// <summary>The name over a target's bar, without "(Clone)", "(in line)", "(1)" and the like (12-06, Christian).</summary>
+        private static string ReadoutName(string name)
+        {
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\([^)]*\)", "").Trim();
+            // Prefab names have no spaces ("HogBrute", the DMV line, 12-06): split the words ("Mc" stays joined).
+            return System.Text.RegularExpressions.Regex.Replace(name, @"(?<=[a-z])(?<!Mc)(?=[A-Z])", " ");
         }
 
         // ---------- Layout ----------
@@ -371,12 +655,30 @@ namespace SignalLost.UI
             prompt = UiTheme.Label("Prompt", centre, 30f, UiTheme.Text, TextAlignmentOptions.Center, FontStyles.Bold);
             UiTheme.Place(prompt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(900f, 40f));
 
+            // The trophy pop-up, under the prompt: name, where it was won, and its line.
+            Image card = UiTheme.Panel("Trophy Card", centre, UiTheme.PanelColor, new Color(1f, 0.85f, 0.35f, 0.8f), 0.8f);
+            UiTheme.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(620f, 132f));
+            trophyGroup = card.gameObject.AddComponent<CanvasGroup>();
+            trophyGroup.blocksRaycasts = false;
+            trophyGroup.alpha = 0f;
+            trophyName = UiTheme.Label("Name", card.transform, 24f, new Color(1f, 0.85f, 0.35f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiTheme.Place(trophyName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(590f, 28f));
+            trophyFrom = UiTheme.Label("From", card.transform, 17f, UiTheme.Muted, TextAlignmentOptions.Center, FontStyles.Italic);
+            UiTheme.Place(trophyFrom.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(590f, 22f));
+            trophyLine = UiTheme.Label("Line", card.transform, 19f, UiTheme.Text, TextAlignmentOptions.Top);
+            UiTheme.Place(trophyLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(590f, 60f));
+            trophyLine.textWrappingMode = TextWrappingModes.Normal;
+            trophyLine.enableAutoSizing = true;
+            trophyLine.fontSizeMin = 14f;
+            trophyLine.fontSizeMax = 19f;
+
             // Status bar.
             Image bar = UiTheme.Panel("Status Bar", root, UiTheme.PanelColor, UiTheme.Edge, 1.2f);
             RectTransform barRect = UiTheme.Place(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(1520f, BarHeight));
             barGroup = barRect.gameObject.AddComponent<CanvasGroup>();
             barGroup.blocksRaycasts = false;
             barGroup.alpha = 0f;
+            compass = HudCompass.Create(root);
 
             RectTransform healthBlock = Block(barRect, "Health", 24f, 360f, "HEALTH");
             healthValue = UiTheme.Label("Value", healthBlock, 48f, UiTheme.Text, TextAlignmentOptions.Left, FontStyles.Bold);
@@ -404,6 +706,11 @@ namespace SignalLost.UI
 
             RectTransform handBlock = Block(barRect, "Hands", 840f, 330f, "EMPTY HANDS");
             handTitle = handBlock.Find("Title").GetComponent<TextMeshProUGUI>();
+            // One line, shrinking to fit the item keys after the name (12-06).
+            handTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            handTitle.enableAutoSizing = true;
+            handTitle.fontSizeMin = 12f;
+            handTitle.fontSizeMax = handTitle.fontSize;
             for (int i = 0; i < 3; i++)
             {
                 Image pip = UiTheme.Panel("Combo Pip", handBlock, Color.white, null, 0.35f);
@@ -429,6 +736,45 @@ namespace SignalLost.UI
                 scrapCounts[i] = UiTheme.Label("Count", chip, 26f, UiTheme.Text, TextAlignmentOptions.Left, FontStyles.Bold);
                 UiTheme.Place(scrapCounts[i].rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(110f, 32f));
             }
+            // Propeller hat panel, above the left end of the status bar.
+            Image hatPanel = UiTheme.Panel("Propeller Hat", root, UiTheme.PanelColor, UiTheme.Edge, 1.2f);
+            hatGroup = UiTheme.Place(hatPanel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(-760f, BottomReserved - 4f), new Vector2(380f, 84f));
+            hatFade = hatGroup.gameObject.AddComponent<CanvasGroup>();
+            hatFade.blocksRaycasts = false;
+            // The pixel-art hat (PropellerHatIcon: four 48 px frames of the modelled hat, its propeller a quarter turn apart).
+            hatIcon = UiTheme.Place(UiTheme.Rect("Icon", hatGroup), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(42f, 0f), new Vector2(72f, 72f));
+            hatIconImage = hatIcon.gameObject.AddComponent<Image>();
+            hatIconImage.raycastTarget = false;
+            hatIconImage.preserveAspect = true;
+            hatIconFrames = HatIconFrames();
+            if (hatIconFrames.Length > 0) hatIconImage.sprite = hatIconFrames[0];
+            else hatIconImage.enabled = false;
+            hatTitle = UiTheme.Label("Title", hatGroup, 20f, UiTheme.Accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            UiTheme.Place(hatTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(84f, -8f), new Vector2(290f, 26f));
+            hatFill = Meter(hatGroup, new Vector2(84f, -36f), new Vector2(280f, 10f), new Vector2(0f, 1f));
+            hatInfo = UiTheme.Label("Info", hatGroup, 18f, UiTheme.Text, TextAlignmentOptions.BottomLeft);
+            UiTheme.Place(hatInfo.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(84f, 6f), new Vector2(290f, 26f));
+            OneLine(hatInfo);
+            hatGroup.gameObject.SetActive(false);
+
+            // The Drunk Driving car's panel, laid out like the hat's (UpdateCar stacks it above the hat's).
+            Image carPanel = UiTheme.Panel("Drunk Driving Car", root, UiTheme.PanelColor, UiTheme.Edge, 1.2f);
+            carGroup = UiTheme.Place(carPanel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(-760f, BottomReserved - 4f), new Vector2(380f, 84f));
+            carFade = carGroup.gameObject.AddComponent<CanvasGroup>();
+            carFade.blocksRaycasts = false;
+            carIcon = UiTheme.Place(UiTheme.Rect("Icon", carGroup), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(42f, 0f), new Vector2(72f, 72f));
+            carIconImage = carIcon.gameObject.AddComponent<Image>();
+            carIconImage.raycastTarget = false;
+            carIconImage.preserveAspect = true;
+            carIconImage.enabled = false;
+            carTitle = UiTheme.Label("Title", carGroup, 20f, UiTheme.Accent, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            UiTheme.Place(carTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(84f, -8f), new Vector2(290f, 26f));
+            carFill = Meter(carGroup, new Vector2(84f, -36f), new Vector2(280f, 10f), new Vector2(0f, 1f));
+            carInfo = UiTheme.Label("Info", carGroup, 18f, UiTheme.Text, TextAlignmentOptions.BottomLeft);
+            UiTheme.Place(carInfo.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(84f, 6f), new Vector2(290f, 26f));
+            OneLine(carInfo);
+            carGroup.gameObject.SetActive(false);
+
             scrapToast = UiTheme.Label("Scrap Toast", root, 26f, UiTheme.Text, TextAlignmentOptions.Right, FontStyles.Bold);
             UiTheme.Place(scrapToast.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(752f, BottomReserved), new Vector2(900f, 36f));
             scrapToast.alpha = 0f;

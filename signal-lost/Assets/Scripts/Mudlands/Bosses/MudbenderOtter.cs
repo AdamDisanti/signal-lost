@@ -24,14 +24,19 @@ namespace SignalLost.Mudlands
     /// smash breaks a wall.</item>
     /// <item><b>Earth rush:</b> punches the ground and a line of spikes runs at you over cracking ground (20). Jump or
     /// sidestep; he is winded for 1.2 s after.</item>
-    /// <item><b>Phase 2:</b> a pillar leap with an elbow drop (24 in a ring), and a listening stance that parries melee
-    /// from the front with a palm strike (12, a big shove). Hit him from the side or behind.</item>
+    /// <item><b>Phase 2, Stone Fist (65%):</b> a pillar leap with an elbow drop (24 in a ring), and a listening stance
+    /// that parries melee from the front with a palm strike (12, a big shove). Hit him from the side or behind.</item>
+    /// <item><b>Phase 3, Landslide (30%, 12-04):</b> "The mountain wakes." The earth rush splits into three lines in a fan,
+    /// mud balls come five at a time, and the <b>tremor</b>: he raises both arms (a 13.5 m ring warns), then slams his palms
+    /// into the ground and three rings of rock spikes burst out from him one after another (12 a spike; jump each ring as
+    /// it reaches you). He is winded after it.</item>
+    /// <item>Phase names on the boss bar: Still Water, Stone Fist, Landslide.</item>
     /// </list>
     /// 480 HP. Drops the Gyro Stabilizer and a Mudstone Bead (Shockwave Shocks).
     /// </summary>
     public sealed class MudbenderOtter : MudBoss
     {
-        private enum State { Idle, Reposition, MudBall, Wall, Rush, Winded, Pillar, Leap, Stance, Palm, Dazed, Opener, Stomp }
+        private enum State { Idle, Reposition, MudBall, Wall, Rush, Winded, Pillar, Leap, Stance, Palm, Dazed, Opener, Stomp, Tremor }
 
         private static readonly Color Fur = new Color(0.42f, 0.28f, 0.18f), Cream = new Color(0.9f, 0.82f, 0.66f),
             Robe = new Color(0.27f, 0.52f, 0.28f), RobeDark = new Color(0.16f, 0.34f, 0.2f), Blindfold = new Color(0.96f, 0.96f, 0.94f);
@@ -39,17 +44,72 @@ namespace SignalLost.Mudlands
         private State state = State.Idle;
         private float stateTime, nextBall, nextWall, nextRush, nextPillar, nextStance, heardAt, lastLoud, nextHop, nextStomp;
         private Vector3 heard, leapFrom, leapTo;
-        private Transform torso, armL, armR, legL, legR, tail, ties, held, pillar;
+        private Transform torso, armL, armR, legL, legR, footL, footR, tail, ties, held, pillar;
         private readonly List<EarthWall> walls = new List<EarthWall>();
         private GroundRing ring;
         private FirstPersonController playerMovement;
 
         public override string Subtitle => "Master of the Muddy Way";
 
+        // ---------- Phases (12-04: three named phases, like the desert bosses) ----------
+        // Phase 2 is the base class's (Phase Two At, 65% in the Mudlands scene); phase 3, Landslide, is his own.
+
+        private const float LandslideAt = 0.30f, LandslideShift = 1.6f;
+        private bool landslide, landslidePending, landslideAnnounced;
+        private float landslideShiftStart, landslideShiftUntil = float.NegativeInfinity, nextTremor;
+
+        public override float PhaseThreeAt => LandslideAt;
+        public override int DisplayPhase => landslide ? 3 : Phase;
+        public override string PhaseTitle => DisplayPhase >= 3 ? "Landslide" : DisplayPhase == 2 ? "Stone Fist" : "Still Water";
+        public override bool InPhaseShift => base.InPhaseShift || Time.time < landslideShiftUntil;
+
+        private void CheckLandslide()
+        {
+            if (landslide || Phase != 2 || IsDead || Health == null || Health.Normalized > LandslideAt) return;
+            landslide = landslidePending = true; // starts as soon as he's on his feet (not mid-leap or mid-throw)
+        }
+
+        private void StartLandslide()
+        {
+            landslidePending = false;
+            landslideAnnounced = false;
+            Enter(State.Idle);
+            Halt();
+            landslideShiftStart = Time.time;
+            landslideShiftUntil = Time.time + LandslideShift;
+            nextTremor = landslideShiftUntil + 1.2f;
+            nextRush = Mathf.Max(nextRush, landslideShiftUntil + 4f);
+        }
+
+        // The Landslide shift: he sinks into his stance, then stamps and the dojo shakes ("The mountain wakes.").
+        private void UpdateLandslideShift()
+        {
+            Halt();
+            float s = Time.time - landslideShiftStart;
+            if (Random.value < 0.35f)
+                Dust(Home + Random.insideUnitSphere.Flatten() * DojoRadius, 6, 0.8f);
+            if (landslideAnnounced || s < 0.6f) return;
+            landslideAnnounced = true;
+            Say("The mountain wakes.", new Color(0.8f, 1f, 0.8f), 2.2f, 4f);
+            SignalLost.Enemies.Desert.MiniBossHud.Message("SILT: LANDSLIDE!", new Color(0.75f, 1f, 0.6f));
+            Sfx.PlayAt("gong", transform.position, 1f, 0.6f, 60f);
+            Sfx.PlayAt("laser_slam", transform.position, 1f, 0.4f, 60f);
+            CameraShake.Add(0.5f);
+            Dust(transform.position, 50, 1.2f);
+        }
+
         // ---------- Model ----------
 
+        // The model is a Blender model since 12-05 (tools/blender/mud_silt.py, MudLibrary): a big chunky otter with stone
+        // gauntlets, in the cave bosses' way of building. Each part below shows the Blender mesh with the same key; the
+        // code shapes are only the fallback. The pivots marked "12-05" moved with it: a big head low and forward (the
+        // hunch), broad shoulders, a wider stance, the tail on his back, the mud ball held clear of his head, the gyro on
+        // the back of his sash, and new ankle pivots that keep the feet flat on the ground (LevelFeet). The whole boss is
+        // Size (1.4x) bigger: model, hitbox, the stomp and elbow-drop reach, the tea rock and the intro camera.
+        private const float Size = 1.4f;
         protected override void BuildModel(Transform visual)
         {
+            transform.localScale = Vector3.one * Size; // 12-05: the whole boss 1.4x (model, hitbox, agent), like the cave bosses
             torso = MudArt.Pivot(visual, "Torso", new Vector3(0f, 0.9f, 0f));
             MudArt.Part(torso, "Body", Vector3.zero, Quaternion.identity, "otter_body", k =>
             {
@@ -64,7 +124,7 @@ namespace SignalLost.Mudlands
                 k.Box(new Vector3(0f, 0.1f, 0.28f), new Vector3(0.42f, 0.75f, 0.06f), Quaternion.Euler(-4f, 0f, 0f), Cream); // the apron
                 k.Box(new Vector3(0.15f, -0.25f, 0.33f), new Vector3(0.08f, 0.35f, 0.03f), Quaternion.Euler(0f, 0f, -10f), RobeDark); // the sash's tail
             });
-            Head = MudArt.Pivot(torso, "Head", new Vector3(0f, 0.95f, 0.05f));
+            Head = MudArt.Pivot(torso, "Head", new Vector3(0f, 0.82f, 0.13f)); // 12-05: was (0, 0.95, 0.05)
             MudArt.Part(Head, "Face", Vector3.zero, Quaternion.identity, "otter_head", k =>
             {
                 k.Smooth = true;
@@ -83,33 +143,34 @@ namespace SignalLost.Mudlands
                 // The blindfold: a white band all the way round.
                 k.Prism(new Vector3(0f, 0.02f, 0f), Quaternion.identity, 0.278f, 0.276f, 0.09f, 16, Blindfold);
             });
-            ties = MudArt.Part(Head, "Blindfold Ties", new Vector3(0f, 0.06f, -0.27f), Quaternion.identity, "otter_ties", k =>
+            ties = MudArt.Part(Head, "Blindfold Ties", new Vector3(0f, 0.06f, -0.335f), Quaternion.identity, "otter_ties", k => // 12-05: z was -0.27
             {
                 k.Plank(Vector3.zero, new Vector3(-0.08f, -0.08f, -0.3f), 0.06f, 0.01f, Blindfold);
                 k.Plank(Vector3.zero, new Vector3(0.07f, -0.15f, -0.25f), 0.06f, 0.01f, Blindfold);
             });
             // No eyes to read (the blindfold), so the brows and mouth do the talking.
-            Transform browL = BossFace.Brow(Head, "otter_brow", new Vector3(-0.09f, 0.155f, 0.235f), -1f, new Vector3(0.11f, 0.03f, 0.04f), new Color(0.3f, 0.2f, 0.13f), 4f);
-            Transform browR = BossFace.Brow(Head, "otter_brow", new Vector3(0.09f, 0.155f, 0.235f), 1f, new Vector3(0.11f, 0.03f, 0.04f), new Color(0.3f, 0.2f, 0.13f), 4f);
-            Transform mouth = BossFace.Mouth(Head, "otter_mouth", new Vector3(0f, -0.14f, 0.3f), 0.1f, 0.05f, new Color(0.55f, 0.42f, 0.32f), true, Quaternion.Euler(-15f, 0f, 0f));
+            // 12-05: brows and mouth placed on the Blender head (half sunk into it in every mood).
+            Transform browL = BossFace.Brow(Head, "otter_brow", new Vector3(-0.11f, 0.18f, 0.225f), -1f, new Vector3(0.11f, 0.03f, 0.04f), new Color(0.3f, 0.2f, 0.13f), 4f);
+            Transform browR = BossFace.Brow(Head, "otter_brow", new Vector3(0.11f, 0.18f, 0.225f), 1f, new Vector3(0.11f, 0.03f, 0.04f), new Color(0.3f, 0.2f, 0.13f), 4f);
+            Transform mouth = BossFace.Mouth(Head, "otter_mouth", new Vector3(0f, -0.2f, 0.315f), 0.1f, 0.05f, new Color(0.55f, 0.42f, 0.32f), true, Quaternion.Euler(-15f, 0f, 0f));
             FaceParts = new BossFace.Rig
             {
                 BrowL = browL, BrowR = browR, Mouth = mouth, BrowTravel = 0.018f, Idle = Mood.Focus, Fight = Mood.Focus,
             };
             armL = Arm(torso, -1f);
             armR = Arm(torso, 1f);
-            legL = Leg(visual, -1f);
-            legR = Leg(visual, 1f);
-            tail = MudArt.Part(visual, "Tail", new Vector3(0f, 0.35f, -0.3f), Quaternion.identity, "otter_tail",
+            legL = Leg(visual, -1f, out footL);
+            legR = Leg(visual, 1f, out footR);
+            tail = MudArt.Part(visual, "Tail", new Vector3(0f, 0.56f, -0.28f), Quaternion.identity, "otter_tail", // 12-05: was (0, 0.35, -0.3)
                 k =>
                 {
                     k.Smooth = true;
                     k.Prism(Vector3.zero, Quaternion.Euler(-110f, 0f, 0f), 0.14f, 0.04f, 0.9f, 8, Fur);
                     k.Ball(Vector3.zero, 0.14f, Fur, 1);
                 });
-            held = MudArt.Pivot(torso, "Held", new Vector3(0f, 1.25f, 0.45f));
+            held = MudArt.Pivot(torso, "Held", new Vector3(0f, 1.62f, 0.4f)); // 12-05: was (0, 1.25, 0.45), inside his head
             // The ship's gyro stabilizer, hung from his sash like a bell.
-            ShipPart = MudArt.Part(torso, "Gyro Stabilizer", new Vector3(-0.38f, -0.18f, 0.05f), Quaternion.identity, "otter_gyro", k =>
+            ShipPart = MudArt.Part(torso, "Gyro Stabilizer", new Vector3(-0.2f, -0.09f, -0.4f), Quaternion.identity, "otter_gyro", k => // 12-05: on the back of his sash
             {
                 k.Ball(Vector3.zero, 0.16f, MudPalette.Metal, 1);
                 k.Prism(new Vector3(0f, -0.02f, 0f), Quaternion.Euler(90f, 0f, 0f), 0.2f, 0.2f, 0.04f, 12, new Color(0.25f, 0.6f, 0.9f));
@@ -120,7 +181,7 @@ namespace SignalLost.Mudlands
 
         private static Transform Arm(Transform torso, float side)
         {
-            Transform shoulder = MudArt.Pivot(torso, side < 0 ? "Arm L" : "Arm R", new Vector3(0.36f * side, 0.6f, 0f));
+            Transform shoulder = MudArt.Pivot(torso, side < 0 ? "Arm L" : "Arm R", new Vector3(0.49f * side, 0.55f, 0f)); // 12-05: was (0.36, 0.6)
             MudArt.Part(shoulder, "Sleeve", Vector3.zero, Quaternion.identity, "otter_arm", k =>
             {
                 k.Smooth = true;
@@ -132,35 +193,59 @@ namespace SignalLost.Mudlands
             return shoulder;
         }
 
-        private static Transform Leg(Transform visual, float side)
+        // The leg down to the ankle, and the bare foot on its own ankle pivot (12-05), kept level by LevelFeet.
+        private static Transform Leg(Transform visual, float side, out Transform foot)
         {
-            Transform hip = MudArt.Pivot(visual, side < 0 ? "Leg L" : "Leg R", new Vector3(0.22f * side, 0.55f, 0f));
+            Transform hip = MudArt.Pivot(visual, side < 0 ? "Leg L" : "Leg R", new Vector3(0.26f * side, 0.55f, 0f)); // 12-05: x was 0.22
             MudArt.Part(hip, "Leg", Vector3.zero, Quaternion.identity, "otter_leg", k =>
             {
                 k.Smooth = true;
-                k.Prism(Vector3.zero, Quaternion.Euler(180f, 0f, 0f), 0.2f, 0.17f, 0.45f, 8, Robe);
-                k.Rod(new Vector3(0f, -0.45f, 0f), new Vector3(0f, -0.52f, 0.05f), 0.06f, 6, Fur);
-                k.Ball(new Vector3(0f, -0.53f, 0.1f), new Vector3(0.09f, 0.04f, 0.14f), Quaternion.identity, Fur, 0); // bare feet
+                k.Prism(Vector3.zero, Quaternion.Euler(180f, 0f, 0f), 0.2f, 0.17f, 0.4f, 8, Robe);
+                k.Rod(new Vector3(0f, -0.4f, 0f), new Vector3(0f, -0.47f, 0f), 0.06f, 6, Fur);
             });
+            foot = MudArt.Part(hip, side < 0 ? "Foot L" : "Foot R", new Vector3(0f, -AnkleDepth, 0f), Quaternion.identity, "otter_foot",
+                k => k.Ball(new Vector3(0f, -0.04f, 0.05f), new Vector3(0.09f, 0.04f, 0.13f), Quaternion.identity, Fur, 0)); // bare feet
             return hip;
         }
 
-        protected override Action<MeshKit> KeyItemModel() => k =>
+        // Hip to ankle. With the feet kept level the body sits as low as the lower ankle needs, so both feet stay on the
+        // ground (12-05; the old crouch + 0.55 (1 - cos swing) sank the back foot's toes into the ground).
+        private const float AnkleDepth = 0.47f;
+
+        private float FeetDown()
+        {
+            float reach = Mathf.Max(-(legL.localRotation * Vector3.down).y, -(legR.localRotation * Vector3.down).y);
+            return AnkleDepth * (1f - reach);
+        }
+
+        // The feet stay flat with the body (whatever the legs do), like an ankle.
+        private void LevelFeet()
+        {
+            if (footL != null) footL.rotation = Visual.rotation;
+            if (footR != null) footR.rotation = Visual.rotation;
+        }
+
+        // 12-06: his trophy (Progression.Trophy "mudstone_bead"), built into Resources by MudlandsBuilder too.
+        protected override Action<MeshKit> KeyItemModel() => BeadMesh;
+
+        public static void BeadMesh(MeshKit k)
         {
             k.Ball(Vector3.zero, 0.18f, new Color(0.45f, 0.36f, 0.28f), 1);
             k.Prism(new Vector3(0f, -0.2f, 0f), Quaternion.identity, 0.03f, 0.03f, 0.4f, 5, new Color(0.3f, 0.6f, 0.35f), 1f);
-        };
+        }
 
         // ---------- Entrance ----------
 
         // The tea rock's top is 0.9 m above its base; sitting cross-legged, his seat is 0.32 m above his feet.
-        private const float RockTop = 0.9f, SeatHeight = RockTop - 0.32f, RockRise = 1.2f, RockBack = 3f;
+        // 12-05: in his own (unscaled) units; the rock is scaled with him (Size), so every height here is times Size.
+        // His seat (the bottom of his thighs) is 0.30 above his feet.
+        private const float RockTop = 0.9f, SeatHeight = RockTop - 0.30f, RockRise = 1.2f, RockBack = 3f;
         // He somersaults about his middle (not his feet), so his head swings round him instead of through the rock.
         private const float SpinPivot = 1f;
         // The boulder he lifts at the end of his entrance and throws to open the fight.
         private Transform boulder;
         private const float OpenerWindup = 0.8f;
-        private Vector3 HoverPoint => transform.position + Vector3.up * 3.5f;
+        private Vector3 HoverPoint => transform.position + Vector3.up * 3.5f * Size;
 
         public override IEnumerator Entrance(BossEntrance cine)
         {
@@ -170,24 +255,26 @@ namespace SignalLost.Mudlands
             Vector3 side = Vector3.Cross(Vector3.up, toPlayer);
             Color voice = new Color(0.8f, 1f, 0.8f);
             // The rock sits behind his fighting spot, so his leap off it lands him right where the fight starts.
-            Vector3 rockAt = Ground(home - toPlayer * RockBack);
-            transform.SetPositionAndRotation(rockAt + Vector3.up * SeatHeight, Quaternion.LookRotation(toPlayer));
+            Vector3 rockAt = Ground(home - toPlayer * RockBack * Size);
+            transform.SetPositionAndRotation(rockAt + Vector3.up * SeatHeight * Size, Quaternion.LookRotation(toPlayer));
             // Cross-legged on a rock with a cup of tea. The rock is the boulder he'll throw, on a stone column that
             // lifts it (hidden in the ground for now).
             if (boulder != null) Destroy(boulder.gameObject);
-            boulder = MudArt.Part(null, "Tea Rock", rockAt + Vector3.up * 0.4f, Quaternion.identity, "otter_boulder", BoulderMesh);
+            boulder = MudArt.Part(null, "Tea Rock", rockAt + Vector3.up * 0.4f * Size, Quaternion.identity, "otter_boulder", BoulderMesh);
+            boulder.localScale = Vector3.one * Size;
             Transform column = MudArt.Part(null, "Rock Column", rockAt, Quaternion.identity, "otter_column",
                 k => k.Prism(new Vector3(0f, -1.35f, 0f), Quaternion.identity, 0.75f, 0.55f, 1.45f, 7, MudPalette.Stone));
-            Transform cup = MudArt.Part(armR, "Tea", new Vector3(0f, -0.7f, 0.1f), Quaternion.identity, "otter_cup", k =>
+            column.localScale = Vector3.one * Size;
+            Transform cup = MudArt.Part(armR, "Tea", new Vector3(0f, -0.7f, 0.17f), Quaternion.identity, "otter_cup", k => // 12-05: z was 0.1, inside the paw
             {
                 k.Prism(Vector3.zero, Quaternion.identity, 0.06f, 0.08f, 0.1f, 8, MudPalette.White);
                 k.Prism(new Vector3(0f, 0.085f, 0f), Quaternion.identity, 0.07f, 0.07f, 0.01f, 8, new Color(0.5f, 0.35f, 0.15f));
             });
-            Pose(legs: -80f, armRLift: -110f, armLLift: -30f, lean: 0f);
-            cine.Cut(rockAt + toPlayer * 9f + Vector3.up * 2.2f, rockAt + Vector3.up * 1.4f);
+            Pose(legs: -80f, armRLift: -110f, armLLift: -30f, lean: 0f, plant: 0f);
+            cine.Cut(rockAt + (toPlayer * 9f + Vector3.up * 2.2f) * Size, rockAt + Vector3.up * 1.4f * Size);
             yield return cine.Wait(1.2f);
             // A slow sip, a close-up on the blindfold.
-            yield return cine.Move(rockAt + toPlayer * 2.2f + Vector3.up * 2.1f, Head.position, 1.4f);
+            yield return cine.Move(rockAt + (toPlayer * 2.2f + Vector3.up * 2.1f) * Size, Head.position, 1.4f);
             Say("...", Blindfold, 1.4f, 4f, 2.3f);
             yield return cine.Wait(1f);
             Say("You walk like a startled yak.", voice, 2.2f, 2.6f, 2.4f);
@@ -195,39 +282,39 @@ namespace SignalLost.Mudlands
 
             // He sets the cup down, stamps, and the column pushes the rock (and him) up in a shower of mud.
             Destroy(cup.gameObject);
-            cine.Cut(home + toPlayer * 7f + side * 3f + Vector3.up * 3f, rockAt + Vector3.up * 2f);
+            cine.Cut(home + (toPlayer * 7f + side * 3f + Vector3.up * 3f) * Size, rockAt + Vector3.up * 2f * Size);
             Sfx.Play("stone_rise", 1f, 0.8f);
             CameraShake.Add(0.5f);
             for (float t = 0f; t < 1.2f && !cine.Tick(); t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 1.2f);
-                boulder.position = rockAt + Vector3.up * (0.4f + k * RockRise);
-                column.position = rockAt + Vector3.up * k * RockRise;
-                transform.position = rockAt + Vector3.up * (SeatHeight + k * RockRise);
+                boulder.position = rockAt + Vector3.up * (0.4f + k * RockRise) * Size;
+                column.position = rockAt + Vector3.up * k * RockRise * Size;
+                transform.position = rockAt + Vector3.up * (SeatHeight + k * RockRise) * Size;
                 if (Random.value < 0.4f) Dust(rockAt + Random.insideUnitSphere.Flatten() * 1.5f, 6, 0.6f);
                 yield return null;
             }
 
             // He uncrosses his legs and stands up on top of the rock.
-            Vector3 seat = rockAt + Vector3.up * (SeatHeight + RockRise), top = rockAt + Vector3.up * (RockTop + RockRise);
+            Vector3 seat = rockAt + Vector3.up * (SeatHeight + RockRise) * Size, top = rockAt + Vector3.up * (RockTop + RockRise) * Size;
             for (float t = 0f; t < 0.4f && !cine.Tick(); t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 0.4f);
                 transform.position = Vector3.Lerp(seat, top, k);
-                Pose(Mathf.Lerp(-80f, -30f, k), Mathf.Lerp(-110f, -60f, k), Mathf.Lerp(-30f, -60f, k), 10f * k);
+                Pose(Mathf.Lerp(-80f, -30f, k), Mathf.Lerp(-110f, -60f, k), Mathf.Lerp(-30f, -60f, k), 10f * k, k);
                 yield return null;
             }
 
             // A tucked front somersault off the rock, landing well clear of it on his fighting spot.
             Vector3 land = Ground(home);
             Sfx.PlayAt("chain_swish", top, 0.8f, 0.7f, 40f);
-            Pose(legs: -95f, armRLift: -50f, armLLift: -50f, lean: 35f);
+            Pose(legs: -90f, armRLift: -50f, armLLift: -50f, lean: 35f, plant: 0f); // 12-05: -95 put his thighs in his belly
             for (float t = 0f; t < 0.9f && !cine.Tick(); t += Time.deltaTime)
             {
                 float k = t / 0.9f;
-                transform.position = Vector3.Lerp(top, land, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.6f;
+                transform.position = Vector3.Lerp(top, land, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.6f * Size;
                 SpinAboutMiddle(360f * Mathf.SmoothStep(0f, 1f, k));
-                if (k > 0.75f) Pose(Mathf.Lerp(-95f, -35f, (k - 0.75f) * 4f), -40f, -40f, Mathf.Lerp(35f, 15f, (k - 0.75f) * 4f));
+                if (k > 0.75f) Pose(Mathf.Lerp(-90f, -35f, (k - 0.75f) * 4f), -40f, -40f, Mathf.Lerp(35f, 15f, (k - 0.75f) * 4f), 0f);
                 yield return null;
             }
             SpinAboutMiddle(0f);
@@ -239,7 +326,7 @@ namespace SignalLost.Mudlands
             yield return cine.Wait(0.4f);
 
             // Earthbending: a low shot as he draws his arms down and back, and the rock behind him shudders...
-            cine.Cut(home + toPlayer * 7f + side * 2.5f + Vector3.up * 1.1f, home - toPlayer * 1.2f + Vector3.up * 2.4f);
+            cine.Cut(home + (toPlayer * 7f + side * 2.5f + Vector3.up * 1.1f) * Size, home + (-toPlayer * 1.2f + Vector3.up * 2.4f) * Size);
             Vector3 rockRest = boulder.position;
             Sfx.PlayAt("stone_rise", rockRest, 0.6f, 0.6f, 40f);
             for (float t = 0f; t < 0.5f && !cine.Tick(); t += Time.deltaTime)
@@ -259,7 +346,7 @@ namespace SignalLost.Mudlands
             {
                 float k = Mathf.SmoothStep(0f, 1f, t / 1.1f);
                 Pose(-40f, Mathf.Lerp(15f, -170f, k), Mathf.Lerp(15f, -170f, k), Mathf.Lerp(22f, -8f, k));
-                column.position = columnTop + Vector3.down * 1.6f * Mathf.Clamp01(t / 0.6f);
+                column.position = columnTop + Vector3.down * 1.6f * Size * Mathf.Clamp01(t / 0.6f);
                 boulder.position = Vector3.Lerp(rockRest, HoverPoint, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.2f;
                 boulder.Rotate(new Vector3(20f, 45f, 0f) * Time.deltaTime, Space.Self);
                 if (Random.value < 0.3f) Dust(rockAt + Random.insideUnitSphere.Flatten() * 1.2f, 5, 0.5f);
@@ -287,6 +374,7 @@ namespace SignalLost.Mudlands
             Quaternion spin = Quaternion.Euler(degrees, 0f, 0f);
             Visual.localRotation = VisualRestRotation * spin;
             Visual.localPosition = VisualRest + Vector3.up * SpinPivot - spin * (Vector3.up * SpinPivot);
+            LevelFeet();
         }
 
         private static void BoulderMesh(MeshKit k)
@@ -298,13 +386,17 @@ namespace SignalLost.Mudlands
             k.Ball(new Vector3(0f, -0.38f, 0f), new Vector3(0.8f, 0.16f, 0.7f), Quaternion.identity, MudPalette.Mud, 0); // mud caked underneath
         }
 
-        private void Pose(float legs, float armRLift, float armLLift, float lean)
+        // plant (12-05): how far to lower the body so the feet stand on whatever he stands on (0 on the tea rock's seat
+        // and in the somersault, where the spin places the body).
+        private void Pose(float legs, float armRLift, float armLLift, float lean, float plant = 1f)
         {
             legL.localRotation = Quaternion.Euler(legs, 0f, -18f);
             legR.localRotation = Quaternion.Euler(legs, 0f, 18f);
             armR.localRotation = Quaternion.Euler(armRLift, 0f, 15f);
             armL.localRotation = Quaternion.Euler(armLLift, 0f, -25f);
             torso.localRotation = Quaternion.Euler(lean, 0f, 0f);
+            if (plant > 0f) Visual.localPosition = VisualRest + Vector3.down * FeetDown() * plant;
+            LevelFeet();
         }
 
         // ---------- Base hooks ----------
@@ -361,6 +453,7 @@ namespace SignalLost.Mudlands
 
         protected override void TickCombat(float dt)
         {
+            if (landslidePending && state != State.Leap && state != State.Pillar && state != State.Opener) { StartLandslide(); return; }
             stateTime += dt;
             UpdateShove(dt);
             Listen();
@@ -392,6 +485,7 @@ namespace SignalLost.Mudlands
                     break;
                 case State.Opener: UpdateOpener(dt); break;
                 case State.Stomp: UpdateStomp(dt); break;
+                case State.Tremor: UpdateTremor(dt); break;
             }
         }
 
@@ -400,6 +494,13 @@ namespace SignalLost.Mudlands
             TurnToward(heard, 240f * dt);
             if (boulder != null) { Enter(State.Opener); return; } // the opening throw got interrupted (a car wall)
             float distance = PlayerDistance;
+            if (landslide && Time.time >= nextTremor && distance < TremorReach + 0.5f)
+            {
+                Enter(State.Tremor);
+                ring = GroundRing.Spawn(transform.position, TremorReach, new Color(0.75f, 1f, 0.5f, 0.35f), this);
+                Say("HRRMMM...", new Color(0.8f, 1f, 0.8f), TremorWindup, 5f);
+                return;
+            }
             if (Phase == 2 && Time.time >= nextStance && distance < 6f) { Enter(State.Stance); Say("...", Blindfold, 1.2f, 4f); return; }
             if (Phase == 2 && Time.time >= nextPillar && distance > 5f) { Enter(State.Pillar); return; }
             if (distance < 4f && state != State.Reposition)
@@ -440,7 +541,7 @@ namespace SignalLost.Mudlands
         // ---------- Staying on his dojo ----------
 
         // He fights on his dojo's flat (the stone lanterns stand 13 m out); every place he walks to is kept inside this.
-        private const float DojoRadius = 11f, StompRadius = 3.4f;
+        private const float DojoRadius = 11f, StompRadius = 3.4f * Size;
         private Vector3 hopTo;
 
         /// <summary>The point, pulled back inside the dojo if it is outside.</summary>
@@ -494,12 +595,12 @@ namespace SignalLost.Mudlands
             float windup = Phase == 2 ? 0.55f : 0.7f;
             if (held.childCount > 0) held.GetChild(0).localScale = Vector3.one * Mathf.Clamp01(stateTime / windup);
             if (stateTime < windup) return;
-            int count = Phase == 2 ? 3 : 1;
+            int count = landslide ? 5 : Phase == 2 ? 3 : 1;
             Vector3 aim = heard;
             Vector3 side = Vector3.Cross(Vector3.up, (aim - transform.position).Flatten().normalized);
             for (int i = 0; i < count; i++)
             {
-                Vector3 target = aim + side * (count == 1 ? 0f : (i - 1) * 4f);
+                Vector3 target = aim + side * ((i - (count - 1) * 0.5f) * (count >= 5 ? 3.2f : 4f));
                 Transform ball = MudArt.Part(null, "Mud Ball", Vector3.zero, Quaternion.identity, "otter_mudball", MudBallMesh);
                 GameObject owner = gameObject;
                 float distance = Vector3.Distance(held.position, target);
@@ -513,7 +614,7 @@ namespace SignalLost.Mudlands
             }
             if (Quiet) Say("?", Blindfold, 0.8f, 5f);
             Sfx.PlayAt("chain_swish", transform.position, 0.8f, 0.6f, 35f);
-            nextBall = Time.time + (Phase == 2 ? 2.2f : 3f);
+            nextBall = Time.time + (landslide ? 2.6f : Phase == 2 ? 2.2f : 3f);
             Enter(State.Idle);
         }
 
@@ -617,13 +718,63 @@ namespace SignalLost.Mudlands
             {
                 nextSpike = Time.time + 0.11f;
                 spikesLaid++;
-                RockSpike.Spawn(Ground(rushFrom + rushDirection * (1.5f + spikesLaid * 1.25f)), gameObject, 20f);
+                // Landslide: the rush splits into three lines in a fan (the middle one straight at you).
+                int lines = landslide ? 3 : 1;
+                for (int line = 0; line < lines; line++)
+                {
+                    Vector3 direction = Quaternion.Euler(0f, (line - (lines - 1) * 0.5f) * 24f, 0f) * rushDirection;
+                    RockSpike.Spawn(Ground(rushFrom + direction * (1.5f + spikesLaid * 1.25f)), gameObject, 20f);
+                }
             }
             if (spikesLaid >= 15 && stateTime > 2.4f)
             {
                 Enter(State.Winded);
                 Say("*huff*", Blindfold, 1.2f, 4f);
                 nextRush = Time.time + 8f;
+            }
+        }
+
+        // The tremor (Landslide only, when you're within his usual 14 m): arms up while a 13.5 m ring fills, then both
+        // palms into the ground and three rings of rock spikes burst out from him one after another (4.5, 9 and 13.5 m,
+        // 0.5 s apart). Each spike does 12 and a jump clears it; standing between the rings is safe. Winded afterwards:
+        // the opening.
+        private const float TremorWindup = 1.1f, TremorReach = 13.5f, TremorRingGap = 0.5f;
+        private static readonly float[] TremorRings = { 4.5f, 9f, 13.5f };
+        private int tremorRingsDone;
+
+        private void UpdateTremor(float dt)
+        {
+            Halt();
+            TurnToward(heard, 200f * dt);
+            if (ring != null) ring.Progress = Mathf.Clamp01(stateTime / TremorWindup);
+            if (stateTime < TremorWindup) { tremorRingsDone = 0; return; }
+            if (ring != null) { ring.Finish(); ring = null; }
+            int due = Mathf.Min(TremorRings.Length, 1 + Mathf.FloorToInt((stateTime - TremorWindup) / TremorRingGap));
+            while (tremorRingsDone < due)
+            {
+                if (tremorRingsDone == 0)
+                {
+                    CameraShake.Add(0.45f);
+                    Dust(transform.position, 40, 1f);
+                    Sfx.PlayAt("laser_slam", transform.position, 1f, 0.5f, 50f);
+                    Say("HA!", new Color(0.8f, 1f, 0.8f), 0.8f, 6f);
+                }
+                float radius = TremorRings[tremorRingsDone];
+                int spikes = Mathf.Max(8, Mathf.RoundToInt(radius * Mathf.PI * 2f / 1.8f));
+                float start = Random.value * 360f;
+                for (int i = 0; i < spikes; i++)
+                {
+                    float angle = (start + i * 360f / spikes) * Mathf.Deg2Rad;
+                    RockSpike.Spawn(Ground(transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius), gameObject, 12f);
+                }
+                Sfx.PlayAt("stone_rise", transform.position, 0.9f, 0.8f - tremorRingsDone * 0.1f, 50f);
+                tremorRingsDone++;
+            }
+            if (tremorRingsDone >= TremorRings.Length && stateTime > TremorWindup + TremorRings.Length * TremorRingGap + 0.3f)
+            {
+                nextTremor = Time.time + Random.Range(9f, 11f);
+                Enter(State.Winded);
+                Say("*huff*", Blindfold, 1.2f, 4f);
             }
         }
 
@@ -644,7 +795,7 @@ namespace SignalLost.Mudlands
             TurnToward(heard, 300f * dt);
             if (stateTime < 1.4f) return;
             leapTo = Ground(OnDojo(heard));
-            ring = GroundRing.Spawn(leapTo, 3.5f, new Color(1f, 0.4f, 0.2f, 0.55f), this);
+            ring = GroundRing.Spawn(leapTo, 3.5f * Size, new Color(1f, 0.4f, 0.2f, 0.55f), this);
             Enter(State.Leap);
             Say("HAAA!", new Color(0.8f, 1f, 0.8f), 1f, 6f);
         }
@@ -662,7 +813,7 @@ namespace SignalLost.Mudlands
             Dust(transform.position, 40, 1f);
             Sfx.PlayAt("laser_slam", transform.position, 1f, 0.45f, 50f);
             MudZone.Spawn(transform.position, 3f, 6f);
-            HurtInCircle(transform.position, 3.5f, 24f, 5f);
+            HurtInCircle(transform.position, 3.5f * Size, 24f, 5f);
             if (pillar != null) { Destroy(pillar.gameObject, 3f); pillar = null; }
             nextPillar = Time.time + Random.Range(9f, 12f);
             Enter(State.Winded);
@@ -671,6 +822,12 @@ namespace SignalLost.Mudlands
         // ---------- Reactions ----------
 
         protected override void OnBossHit(float amount, GameObject source, Vector3 away)
+        {
+            ReactToHit(amount, source);
+            CheckLandslide();
+        }
+
+        private void ReactToHit(float amount, GameObject source)
         {
             if (state == State.Stance)
             {
@@ -724,7 +881,11 @@ namespace SignalLost.Mudlands
             Sfx.PlayAt("gong", transform.position, 0.8f, 0.8f, 60f);
         }
 
-        protected override void UpdatePhaseShift(float dt) => Halt();
+        protected override void UpdatePhaseShift(float dt)
+        {
+            if (Time.time < landslideShiftUntil) UpdateLandslideShift();
+            else Halt();
+        }
 
         protected override void OnReset()
         {
@@ -734,6 +895,8 @@ namespace SignalLost.Mudlands
             pillar = null;
             DropBoulder();
             AgentUtil.Reenable(Agent, 8f);
+            landslide = landslidePending = false;
+            landslideShiftUntil = float.NegativeInfinity;
             Enter(State.Idle);
         }
 
@@ -833,6 +996,28 @@ namespace SignalLost.Mudlands
                     armRLift = -120f;
                     armLLift = -40f;
                     break;
+                case State.Tremor:
+                    if (stateTime < TremorWindup)
+                    {
+                        // Both arms rising high over his head as the ring fills, sinking into a deep stance.
+                        float rise = Mathf.Clamp01(stateTime / TremorWindup);
+                        armRLift = Mathf.Lerp(-80f, -175f, rise);
+                        armLLift = Mathf.Lerp(-100f, -175f, rise);
+                        legs = -45f;
+                        spread = 30f;
+                        lean = -10f * rise;
+                    }
+                    else
+                    {
+                        // Palms driven into the ground.
+                        legs = -60f;
+                        spread = 34f;
+                        armRLift = 30f;
+                        armLLift = 30f;
+                        lean = 45f;
+                        torsoY -= 0.15f;
+                    }
+                    break;
                 case State.Stomp:
                     // Crouched low, arms drawn back, ready to stamp.
                     legs = -50f;
@@ -877,12 +1062,12 @@ namespace SignalLost.Mudlands
             armL.localRotation = Quaternion.Slerp(armL.localRotation, Quaternion.Euler(armLLift, 0f, -25f), dt * 12f);
             torso.localRotation = Quaternion.Slerp(torso.localRotation, Quaternion.Euler(lean, twist, 0f), dt * rate);
             torso.localPosition = new Vector3(0f, torsoY, 0f);
-            // Crouched low in the stance, as in the reference. Walking, he rises a little and dips each step as his
-            // straight legs reach out (so both feet stay on the ground), rolling his hips over the planted foot.
-            float crouch = Mathf.Lerp(state == State.Stance ? 0.18f : 0.1f, 0.03f, walkWeight);
-            float dip = 0.55f * (1f - Mathf.Cos(swing * Mathf.Deg2Rad));
-            Visual.localPosition = VisualRest + Vector3.down * (crouch + dip);
+            // Low in the wide stance, as in the reference. Walking, he dips each step as his straight legs reach out,
+            // rolling his hips over the planted foot. The height comes from the legs themselves (12-05): the body sits
+            // as low as the lower ankle needs, so both feet stay on the ground in every stance and stride.
+            Visual.localPosition = VisualRest + Vector3.down * FeetDown();
             Visual.localRotation = VisualRestRotation * Quaternion.Euler(0f, 0f, -Mathf.Cos(stride) * 3f * walkWeight);
+            LevelFeet();
             tail.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.6f) * 4f,
                 Mathf.Sin(t * 2f) * 15f * (1f - walkWeight) + Mathf.Sin(stride) * 22f * walkWeight, 0f);
             float flutter = 1f + Mathf.Clamp01(speed / 4f);
@@ -908,12 +1093,16 @@ namespace SignalLost.Mudlands
 
         protected override void UpdateDeath(float t)
         {
-            // Bows, then sits down cross-legged.
+            // Bows, then sits down cross-legged. 12-05: feet on the ground through the bow, then he sits on his thighs
+            // (0.30 down, was 0.45 into the ground) with his legs level (-88, was -80) and his tail lifted along the ground.
             float bow = Mathf.Clamp01(t / 0.8f);
+            float sit = Mathf.Clamp01((t - 0.8f) / 0.5f);
             torso.localRotation = Quaternion.Euler(50f * Mathf.Sin(bow * Mathf.PI), 0f, 0f);
-            Visual.localPosition = VisualRest + Vector3.down * 0.45f * Mathf.Clamp01((t - 0.8f) / 0.5f);
-            legL.localRotation = Quaternion.Euler(-80f * Mathf.Clamp01((t - 0.8f) / 0.5f), 0f, -40f);
-            legR.localRotation = Quaternion.Euler(-80f * Mathf.Clamp01((t - 0.8f) / 0.5f), 0f, 40f);
+            legL.localRotation = Quaternion.Euler(-88f * sit, 0f, -40f);
+            legR.localRotation = Quaternion.Euler(-88f * sit, 0f, 40f);
+            if (tail != null) tail.localRotation = Quaternion.Euler(25f * sit, 0f, 0f);
+            Visual.localPosition = VisualRest + Vector3.down * Mathf.Lerp(FeetDown(), 0.30f, sit);
+            LevelFeet();
         }
     }
 

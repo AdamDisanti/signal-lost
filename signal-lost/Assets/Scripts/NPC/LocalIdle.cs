@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SignalLost.NPC
 {
     /// <summary>
-    /// Brings the desert's locals (Doris, Marshal Mo, Old Gus; 11-22) to life the way <see cref="CavendishIdle"/> does
+    /// Brings the desert's locals (Doris, Old Gus, and Vrenn since 12-05; 11-22) to life the way <see cref="CavendishIdle"/> does
     /// Cavendish: the head turns to watch the player and nods while they talk, the body breathes, the arms sway (and wave
     /// when talking), and Doris's wings give a flap now and then. Purely visual; DesertNpcBuilder wires the parts, which are
     /// separate objects from the Blender model, each pivoted where it moves.

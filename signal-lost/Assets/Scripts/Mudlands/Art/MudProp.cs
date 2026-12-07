@@ -99,7 +99,7 @@ namespace SignalLost.Mudlands
                     Lamp(new Vector3(0f, 1.2f, 0f), MudPalette.Lantern, 6f, 1.5f);
                     break;
                 case MudModels.Kind.CursedLantern:
-                    Lamp(new Vector3(0.55f, 3.8f, 0f), MudPalette.Curse, 9f, 2.5f);
+                    Lamp(new Vector3(0.55f, 3.8f, 0f), MudPalette.Curse, 6f, 1.3f); // 12-05: a dimmer, closer glow (CursedLantern flickers it)
                     break;
                 case MudModels.Kind.Cauldron:
                     Lamp(new Vector3(0f, 2f, 0f), MudPalette.Curse, 10f, 2.5f);

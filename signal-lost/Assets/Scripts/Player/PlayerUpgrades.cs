@@ -21,6 +21,7 @@ namespace SignalLost.Player
         private PlayerFlask flask;
         private Health health;
         private FirstPersonController movement;
+        private PropellerHat hat;
         private float baseMaxHealth;
 
         private void Awake()
@@ -31,6 +32,7 @@ namespace SignalLost.Player
             flask = GetComponent<PlayerFlask>();
             health = GetComponent<Health>();
             movement = GetComponent<FirstPersonController>();
+            hat = GetComponent<PropellerHat>();
             baseMaxHealth = health != null ? health.Max : 100f;
         }
 
@@ -45,6 +47,7 @@ namespace SignalLost.Player
         private void OnPurchased(Upgrade upgrade)
         {
             if (!upgrade.OneOff) return;
+            if (upgrade.PropellerHat) SignalLost.Progression.CampSave.KeepPropellerHat();
             Apply();
             GameplayOverlay.Instance.ShowItemCard(upgrade.Name, upgrade.Description + "\nSee it on your gear in the pockets menu (Tab).",
                 UiTheme.Accent, "UPGRADE INSTALLED");
@@ -55,7 +58,7 @@ namespace SignalLost.Player
         {
             float boltDamage = 1f, boltCooldown = 1f, finisherDamage = 1f, finisherStun = 0f, range = 0f, maxHealth = 0f, slide = 1f;
             int drinks = 0;
-            bool disrupts = false, croak = false;
+            bool disrupts = false, croak = false, propellerHat = false;
             foreach (string id in inventory.Upgrades)
             {
                 Upgrade upgrade = UpgradeCatalog.Find(id);
@@ -70,6 +73,7 @@ namespace SignalLost.Player
                 drinks += upgrade.ExtraDrinks;
                 disrupts |= upgrade.DisruptsCamouflage;
                 croak |= upgrade.CroakPulse;
+                propellerHat |= upgrade.PropellerHat;
             }
             if (laser != null)
             {
@@ -86,6 +90,8 @@ namespace SignalLost.Player
             }
             if (flask != null) flask.BlackoutBonus = drinks;
             if (movement != null) movement.SlideDistanceScale = slide;
+            if (hat == null) hat = GetComponent<PropellerHat>(); // the controller adds it in its Awake, which may run later
+            if (hat != null) hat.SetGrantedByUpgrade(propellerHat);
             if (health != null && !Mathf.Approximately(health.Max, baseMaxHealth + maxHealth)) health.SetMax(baseMaxHealth + maxHealth);
         }
 

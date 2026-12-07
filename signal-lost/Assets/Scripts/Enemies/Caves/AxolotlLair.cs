@@ -19,7 +19,7 @@ namespace SignalLost.Enemies.Caves
     /// 3. Die, or run out of the chamber, and it resets and goes back under its crystal; walk in again to retry.
     /// 4. Beat it and pick up the Flight Control Module: the Crystal Caves is cleared (EngineCorePickup records it).
     /// </summary>
-    public sealed class AxolotlLair : MonoBehaviour
+    public sealed partial class AxolotlLair : MonoBehaviour
     {
         private enum Stage { Waiting, Cutscene, Fighting, Cleared }
 
@@ -48,6 +48,10 @@ namespace SignalLost.Enemies.Caves
         public System.Func<int> PartCount { get; set; }
 
         public bool InCutsceneOrFight => stage == Stage.Cutscene || stage == Stage.Fighting;
+        /// <summary>The boss (the developer menu's fast-forward brings it down).</summary>
+        public CaveAxolotl Axolotl => axolotl;
+        /// <summary>The chameleons that rise in the second phase.</summary>
+        public System.Collections.Generic.IReadOnlyList<CrystalChameleon> ChamberChameleons => chamberChameleons;
         public bool Cleared => stage == Stage.Cleared;
 
         private void Start()
@@ -103,7 +107,7 @@ namespace SignalLost.Enemies.Caves
         private IEnumerator Entrance()
         {
             stage = Stage.Cutscene;
-            // The car can reach the caves (the Mudlands is sailed first since 11-22): park it for the entrance.
+            // The caves come before the Mudlands since 12-05, so the car is normally not here yet; park it anyway if it is (stage-skip tests).
             if (SignalLost.Mudlands.DrunkDriving.Instance != null) SignalLost.Mudlands.DrunkDriving.Instance.ForceEnd(false);
             var shot = new BossEntrance(this);
             shot.Begin();

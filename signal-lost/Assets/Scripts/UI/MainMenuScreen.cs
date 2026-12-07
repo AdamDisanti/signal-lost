@@ -17,7 +17,7 @@ namespace SignalLost.UI
     /// land darkens while the campfire glows brighter. Continue and parts of Settings are placeholders until saving lands.
     /// Everything is drawn in code, so there are no art assets; tweak colours and shapes here.
     /// </summary>
-    public sealed class MainMenuScreen : MonoBehaviour
+    public sealed partial class MainMenuScreen : MonoBehaviour
     {
         private static readonly Color Title = new Color(1f, 0.6f, 0.18f);
 
@@ -86,10 +86,13 @@ namespace SignalLost.UI
                 image.color = new Color(1f, 1f, 0.9f, (0.35f + 0.45f * Mathf.Abs(Mathf.Sin(now * 1.3f + phase))) * Night);
             foreach (var puff in smoke)
             {
+                // Voxel smoke (12-05): square blocks that step up a coarse grid, swell, then shrink away.
                 float k = Mathf.Repeat(now * 0.12f + puff.offset, 1f);
-                puff.rect.anchoredPosition = puff.origin + new Vector2(k * puff.drift + Mathf.Sin(now + puff.offset * 9f) * 6f, k * 260f);
-                puff.rect.localScale = Vector3.one * Mathf.Lerp(0.5f, 2.1f, k);
-                puff.image.color = new Color(0.32f, 0.3f, 0.32f, 0.5f * (1f - k) * Mathf.Clamp01(k * 6f));
+                Vector2 at = puff.origin + new Vector2(k * puff.drift + Mathf.Sin(now + puff.offset * 9f) * 6f, k * 260f);
+                puff.rect.anchoredPosition = new Vector2(Mathf.Round(at.x / 8f) * 8f, Mathf.Round(at.y / 8f) * 8f);
+                puff.rect.localScale = Vector3.one * (Mathf.Lerp(0.5f, 1.9f, k) * Mathf.Clamp01((1f - k) * 4f));
+                float grey = Mathf.Lerp(0.26f, 0.42f, k);
+                puff.image.color = new Color(grey, grey * 0.96f, grey, 0.8f * Mathf.Clamp01(k * 6f));
             }
             float flicker = 0.85f + Mathf.PerlinNoise(now * 6f, 0f) * 0.35f;
             fire.rectTransform.localScale = new Vector3(1f, flicker, 1f);
@@ -129,11 +132,12 @@ namespace SignalLost.UI
 
         // ---------- Actions ----------
 
-        // A new game starts with an empty camp: placed trophies are the only thing saved so far.
+        // A new game starts with an empty camp: placed trophies are the only thing saved so far. It opens on the
+        // Prologue (the night before the crash), which loads the Tutorial; straight to the Tutorial if a build lacks it.
         private void NewGame()
         {
             SignalLost.Progression.CampSave.Clear();
-            SceneManager.LoadScene(SceneNames.FirstLevel);
+            SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(SceneNames.Prologue) ? SceneNames.Prologue : SceneNames.FirstLevel);
         }
 
         private void OpenSettings()
@@ -203,9 +207,9 @@ namespace SignalLost.UI
             UiShape.Create("Wing", ship, new Color(0.7f, 0.68f, 0.64f), V(-40, -20), V(40, -20), V(-10, -55), V(-70, -55));
             for (int i = 0; i < 9; i++)
             {
-                Image puff = UiTheme.Circle("Smoke", art, Color.gray);
+                Image puff = UiTheme.Block("Smoke", art, Color.gray);
                 Vector2 origin = new Vector2(500f + (i % 3) * 24f, -40f);
-                UiTheme.Place(puff.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), origin, new Vector2(46f, 46f));
+                UiTheme.Place(puff.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), origin, new Vector2(36f, 36f));
                 smoke.Add((puff.rectTransform, puff, i / 9f, origin, -60f - i * 8f));
             }
 
@@ -286,6 +290,7 @@ namespace SignalLost.UI
             UiTheme.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-UiTheme.Pad, -UiTheme.Pad), new Vector2(140f, 52f));
             close.onClick.AddListener(() => settingsRoot.SetActive(false));
             settingsRoot.SetActive(false);
+            AddSaveMenu(root); // save/load (SaveLoad/MainMenuScreen.Save.cs): save slots for New Game, Continue, Load Game
         }
 
         private static Vector2 V(float x, float y) => new Vector2(x, y);

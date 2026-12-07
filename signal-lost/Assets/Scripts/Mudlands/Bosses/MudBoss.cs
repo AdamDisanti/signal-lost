@@ -6,6 +6,7 @@ using SignalLost.Effects;
 using SignalLost.Enemies.Desert;
 using SignalLost.Inventory;
 using SignalLost.Player;
+using SignalLost.Progression;
 using SignalLost.UI;
 using UnityEngine;
 using UnityEngine.AI;
@@ -119,8 +120,16 @@ namespace SignalLost.Mudlands
         protected override void OnBossDeath()
         {
             Vector3 at = transform.position;
+            // 12-06: Kong's, Silt's and Granny's drops are trophies for the camp's stands (Trophy.All), like the other
+            // islands' bosses. One already on a stand (the camp save keeps them) isn't dropped again.
             if (!string.IsNullOrEmpty(keyItemDrop))
-                KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            {
+                if (Trophy.Find(keyItemDrop) != null)
+                {
+                    if (!CampSave.IsPlaced(keyItemDrop)) TrophyPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f));
+                }
+                else KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            }
             for (int i = 0; i < scrapDrop; i++)
             {
                 ScrapType type = i % 4 == 0 ? ScrapType.Wiring : i % 5 == 0 ? ScrapType.CircuitBoards : i % 7 == 0 ? ScrapType.FuelCells : ScrapType.ScrapMetal;
@@ -186,6 +195,22 @@ namespace SignalLost.Mudlands
         protected Vector3 PlayerPosition => Target != null ? Target.position : transform.position;
         protected float PlayerDistance => Target != null ? Flat(Target.position - transform.position) : float.MaxValue;
 
+        /// <summary>
+        /// 12-06 play-test: whether the player is touching a box-ish footprint round the boss (a kart, a bike, a charging
+        /// body), not a circle round its middle: in its own frame (unscaled, as the model is built) from <paramref name="back"/>
+        /// to <paramref name="front"/> along +Z and <paramref name="halfWidth"/> to the sides, then <paramref name="margin"/>
+        /// metres (the player's own width) round that, in the world. A circle big enough for the nose of a long vehicle
+        /// reached far past its sides.
+        /// </summary>
+        protected bool PlayerTouches(float halfWidth, float back, float front, float margin)
+        {
+            if (Target == null) return false;
+            Vector3 local = transform.InverseTransformPoint(Target.position);
+            float scale = transform.lossyScale.x;
+            float dx = Mathf.Max(0f, Mathf.Abs(local.x) - halfWidth), dz = local.z < back ? back - local.z : local.z > front ? local.z - front : 0f;
+            return new Vector2(dx, dz).magnitude * scale < margin;
+        }
+
         /// <summary>A heavy hit from anything but the melee swing (a charged bolt, a jump smash, a blast).</summary>
         protected bool IsHeavyRanged(float amount, GameObject source) => amount >= HeavyHit && !IsMeleeHit(source);
         /// <summary>A full-charge bolt (95% of the laser's best).</summary>
@@ -215,8 +240,10 @@ namespace SignalLost.Mudlands
 
     /// <summary>
     /// The camera for a boss's entrance: a separate camera (the player's is switched off), letterbox bars, the HUD
-    /// out of the way, the player frozen and safe, the Drunk Driving car parked. Space skips. Bosses move the camera
-    /// with <see cref="Cut"/>, <see cref="Move"/> and <see cref="LookAt"/> and wait with <see cref="Wait"/>.
+    /// out of the way, the player frozen and safe, the Drunk Driving car parked. 12-05: it can't be skipped or walked out
+    /// of: Space no longer skips, and the player is held still every frame until it ends (getting out of the car used to
+    /// switch walking back on mid-scene). Bosses move the camera with <see cref="Cut"/>, <see cref="Move"/> and
+    /// <see cref="LookAt"/> and wait with <see cref="Wait"/>. <see cref="Skip"/> is left for test tools.
     /// </summary>
     public sealed class BossEntrance
     {
@@ -224,9 +251,10 @@ namespace SignalLost.Mudlands
         private Camera shot, view;
         private FirstPersonController movement;
         private PlayerLife player;
-        private bool wasInvulnerable;
+        private bool viewWasOn, movementWasOn;
         private Transform lookTarget;
         private Vector3 lookOffset;
+        private bool running;
 
         public Camera Camera => shot;
         public bool Skipped { get; private set; }
@@ -245,36 +273,55 @@ namespace SignalLost.Mudlands
             }
             view = player != null ? player.GetComponentInChildren<Camera>() : Camera.main;
             movement = player != null ? player.GetComponent<FirstPersonController>() : null;
-            if (player != null)
-            {
-                wasInvulnerable = player.Health.Invulnerable;
-                player.Health.Invulnerable = true;
-            }
+            if (player != null) player.Health.Guard(this);
+            // Remember what was on (12-05: Cindermaw's entrance plays with the player in the go-kart, where the player's
+            // own camera and controller are already off and the kart's chase camera is showing).
+            movementWasOn = movement != null && movement.enabled;
             if (movement != null) movement.enabled = false;
             shot = new GameObject("Boss Entrance Camera").AddComponent<Camera>();
             if (view != null)
             {
+                viewWasOn = view.enabled;
                 shot.CopyFrom(view);
+                shot.depth = view.depth + 5f;
                 view.enabled = false;
             }
             shot.gameObject.tag = "MainCamera";
             shot.fieldOfView = 50f;
             UiMenus.Open(host, true);
             MudHud.Letterbox(true);
+            running = true;
+            host.StartCoroutine(HoldPlayer());
+        }
+
+        // Whatever else switches walking back on (leaving the car, a respawn hand-off), it stays off until the end.
+        private IEnumerator HoldPlayer()
+        {
+            while (running)
+            {
+                if (movement != null && movement.enabled)
+                {
+                    movement.ResetMotion();
+                    movement.enabled = false;
+                }
+                if (player != null) player.Health.Guard(this);
+                yield return null;
+            }
         }
 
         public void End()
         {
+            running = false;
             if (shot != null) UnityEngine.Object.Destroy(shot.gameObject);
-            if (view != null) view.enabled = true;
+            if (view != null) view.enabled = viewWasOn;
             UiMenus.Close(host);
             MudHud.Letterbox(false);
-            if (movement != null)
+            if (movement != null && movementWasOn)
             {
                 movement.ResetMotion();
                 movement.enabled = true;
             }
-            if (player != null) player.Health.Invulnerable = wasInvulnerable;
+            if (player != null) player.Health.Unguard(this);
             DrunkDriving.Instance?.Unblock(this);
         }
 
@@ -331,11 +378,8 @@ namespace SignalLost.Mudlands
                     Quaternion.LookRotation(lookTarget.position + lookOffset - shot.transform.position), Time.deltaTime * 6f);
         }
 
-        public bool CheckSkip()
-        {
-            if (!Skipped && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) Skipped = true;
-            return Skipped;
-        }
+        /// <summary>True once a test tool has skipped it (players can't).</summary>
+        public bool CheckSkip() => Skipped;
 
         public void Skip() => Skipped = true;
     }

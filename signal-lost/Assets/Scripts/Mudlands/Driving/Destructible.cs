@@ -20,7 +20,7 @@ namespace SignalLost.Mudlands
     /// explosion hurts it, and driving into it crashes the car).
     /// </summary>
     [RequireComponent(typeof(Health))]
-    public sealed class Destructible : MonoBehaviour, IIgnitable
+    public sealed partial class Destructible : MonoBehaviour, IIgnitable
     {
         public enum Substance { Wood, Hay, Metal, Glass }
 
@@ -54,6 +54,15 @@ namespace SignalLost.Mudlands
         /// <summary>Raised when any destructible breaks.</summary>
         public static event Action<Destructible> AnyBroken;
         public event Action<Destructible> Broken;
+
+        /// <summary>
+        /// 12-06: something is holding it together (a lantern's lamplighter, <see cref="Keepers"/>).
+        /// While this returns true, a hit that would break it leaves it on 1 health and the car only rocks it; each time,
+        /// <see cref="Saved"/> fires (the keepers light it again).
+        /// </summary>
+        public Func<bool> HeldTogether { get; set; }
+        public event Action<Destructible> Saved;
+        private bool Kept => HeldTogether != null && HeldTogether();
 
         public bool IsBroken => broken;
         public float CarSmashSpeed => carSmashSpeed;
@@ -118,7 +127,21 @@ namespace SignalLost.Mudlands
         private void Awake()
         {
             health = GetComponent<Health>();
-            if (toughness != Toughness.Any) health.DamageModifier = Filter;
+            health.HideReadout = true; // scenery: no name or health bar on the crosshair (12-05)
+            health.DamageModifier = Modify;
+        }
+
+        // Tough pieces let through only what may break them; a kept piece never drops below 1 health.
+        private float Modify(float amount, GameObject source)
+        {
+            float dealt = toughness != Toughness.Any ? Filter(amount, source) : amount;
+            if (dealt > 0f && !broken && dealt >= health.Current && Kept)
+            {
+                dealt = Mathf.Max(0f, health.Current - 1f);
+                Wobble(1f);
+                Saved?.Invoke(this);
+            }
+            return dealt;
         }
 
         private void OnEnable()
@@ -146,12 +169,18 @@ namespace SignalLost.Mudlands
         {
             if (broken) return;
             lastAttacker = car != null && car.Driver != null ? car.Driver.gameObject : null;
+            if (Kept)
+            {
+                Wobble(1f);
+                Saved?.Invoke(this);
+                return;
+            }
             Break(lastAttacker, velocity);
         }
 
         public void Ignite(GameObject source)
         {
-            if (!explosive || broken) return;
+            if (!explosive || broken || Kept) return;
             Break(source, Vector3.zero);
         }
 

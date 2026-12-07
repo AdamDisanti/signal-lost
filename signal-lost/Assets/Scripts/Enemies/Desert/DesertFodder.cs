@@ -217,7 +217,12 @@ namespace SignalLost.Enemies.Desert
 
         /// <summary>True while a Dish Meerkat has spotted the player.</summary>
         protected bool Alerted => SpotterAlert.IsMarked;
-        protected float SpeedScale => Alerted ? alertedSpeedBonus : 1f;
+        protected float SpeedScale => (Alerted ? alertedSpeedBonus : 1f) * SpeedMultiplier;
+        /// <summary>
+        /// An outside multiplier on chase speed (default 1). 12-02: the Speedway's kart fights speed the waves and
+        /// Cindermaw up so they can keep up with the go-kart.
+        /// </summary>
+        public float SpeedMultiplier { get; set; } = 1f;
 
         /// <summary>
         /// True if the player is close enough and visible to be noticed. While spotted by a meerkat, every fodder

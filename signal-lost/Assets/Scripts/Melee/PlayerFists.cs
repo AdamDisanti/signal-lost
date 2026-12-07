@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 namespace SignalLost.Melee
 {
     /// <summary>
-    /// Dedicated melee (Adam, 11-10; docs/melee-rage.md): Q cycles the laser, the scanner and bare fists
+    /// Dedicated melee (Adam, 11-10; docs/melee-rage.md): 2 (or the mouse wheel) takes up bare fists
     /// (<see cref="PlayerGear"/>). Left click throws a three-punch combo (jab, cross, a heavy hook that shoves and
     /// jolts small enemies). Gaussian Brass Knuckles make the punches hit harder and the player faster with fists up,
     /// and unlock a tier at a time:
@@ -21,13 +21,19 @@ namespace SignalLost.Melee
     /// II  overcharge marks, chain lightning and the magnet pull: punches mark enemies; punching a marked enemy or killing
     ///     one with your fists throws chain lightning (<see cref="ChainArcs"/>); right click yanks a small enemy to you and
     ///     pounds it (big ones and bosses pull you to them instead);
-    /// III finishers: a staggered small enemy (low on health) glows; V slams it: a guaranteed kill, a shockwave, chain
-    ///     lightning, and every overcharge mark nearby goes off. You can't be hurt during a finisher. Big enemies marked
-    ///     <see cref="Finishable"/> (the finale's robot mini-bosses) can be finished too, from further off, with a bigger slam.
-    /// Kills feed <see cref="RageMeter"/>, which makes all of this reach further.
+    /// The smash (Adam, 12-05; it replaced the V finisher): left and right click together.
+    /// I   ground smash: both fists into the ground in front, hurting, shoving and dazing everything around;
+    /// II  air slam: smash in mid-air (a jump or a double jump) to dive straight down; the higher you fall from, the wider
+    ///     and harder it lands, with a bigger burst. You can't be hurt during the dive;
+    /// III both smashes reach further, throw chain lightning and set off every overcharge mark in reach.
+    /// The boss combo (Adam, 12-05; <see cref="BossCombo"/>): at 8+ rage, the magnet pull aimed at a climbable boss pulls
+    /// you onto it; punches climb it and a held smash finishes it.
+    /// Kills feed <see cref="RageMeter"/>, which makes all of this reach further; with knuckles, melee damage heals a
+    /// little (<see cref="MeleeLifeSteal"/>).
     ///
-    /// Added to the player at runtime by <see cref="MeleeLoadout"/> (only in the final boss level and the melee arena) and
-    /// switched on by <see cref="PlayerGear"/> only while the fists are out (like the laser). The hands are posed by <see cref="FirstPersonHands"/> from <see cref="GetPose"/>. Numbers are provisional.
+    /// Added to every player at runtime by <see cref="MeleeLoadout"/> (bare fists from the start; the knuckles' tiers are
+    /// story rewards, <see cref="KnuckleUnlock"/>) and switched on by <see cref="PlayerGear"/> only while the fists are out
+    /// (like the laser). The arms are posed by <see cref="SignalLost.Player.PlayerArms"/> from <see cref="ArmMove"/> (arm clips recorded from <see cref="GetPose"/>). Numbers are provisional.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerFists : MonoBehaviour
@@ -56,18 +62,27 @@ namespace SignalLost.Melee
         [SerializeField, Min(0f)] private float pullCooldown = 2.5f;
         [SerializeField, Min(0f)] private float poundDamage = 30f;
 
-        [Header("Knuckles III: finishers")]
-        [Tooltip("A small enemy can be finished at or below this share of its health.")]
-        [SerializeField, Range(0.05f, 1f)] private float finishBelow = 0.35f;
-        [SerializeField, Min(1f)] private float finishRange = 6f;
-        [Tooltip("How far V reaches for a big Finishable enemy (the lunge covers the gap).")]
-        [SerializeField, Min(1f)] private float bigFinishRange = 11f;
-        [SerializeField, Min(1f)] private float shockRadius = 5f;
-        [SerializeField, Min(0f)] private float shockDamage = 45f;
+        [Header("Smash: left and right click together")]
+        [Tooltip("Seconds between the two clicks that still count as pressing them together.")]
+        [SerializeField, Min(0.02f)] private float chordWindow = 0.15f;
+        [SerializeField, Min(0f)] private float smashCooldown = 2.5f;
+        [SerializeField, Min(0.5f)] private float smashRadius = 3.6f;
+        [SerializeField, Min(0f)] private float smashDamage = 28f;
+        [Tooltip("Knuckles II: must be at least this high above the ground to slam from the air.")]
+        [SerializeField, Min(0.2f)] private float slamMinHeight = 1.2f;
+        [Tooltip("A slam from this high or higher lands at full power.")]
+        [SerializeField, Min(1f)] private float slamFullHeight = 10f;
+        [SerializeField, Min(5f)] private float slamDiveSpeed = 28f;
+        [Tooltip("Centre damage from the lowest and the full-power height.")]
+        [SerializeField] private Vector2 slamDamage = new Vector2(38f, 110f);
+        [SerializeField] private Vector2 slamRadius = new Vector2(4.5f, 9f);
+        [SerializeField, Min(0f)] private float slamCooldown = 3.5f;
+        [Tooltip("Knuckles III: both smashes reach this much further, and set off the overcharge marks in reach.")]
+        [SerializeField, Min(1f)] private float tierThreeReach = 1.3f;
         [SerializeField, Min(0f)] private float markBurstDamage = 30f;
         [SerializeField, Min(0.5f)] private float markBurstReach = 3.2f;
 
-        private enum Move { None, Punch, Pound, Finisher }
+        private enum Move { None, Punch, Pound, Smash, Slam, ClimbPunch }
 
         private InputActionAsset runtimeActions;
         private InputAction attack, pull;
@@ -77,13 +92,14 @@ namespace SignalLost.Melee
         private Health health;
         private RageMeter rage;
         private PlayerGear gear;
+        private BossCombo combo;
 
         private Move move;
         private int comboStep;
         private float elapsed, length, hitAt, hitStopUntil, lastPunchEnd = float.NegativeInfinity;
         private bool hitApplied, queued, waitForRelease;
         private Health lungeTarget, moveTarget;
-        private bool invulnerableBefore, madeInvulnerable;
+        private bool madeInvulnerable;
 
         private Health pullTarget;
         private float pullStarted, pullReadyAt;
@@ -93,8 +109,9 @@ namespace SignalLost.Melee
         private readonly List<Vector3> struckPoints = new List<Vector3>();
         private readonly Collider[] overlaps = new Collider[48];
         private readonly List<Health> nearby = new List<Health>();
-        private readonly Dictionary<Health, FinisherGlow> glows = new Dictionary<Health, FinisherGlow>();
-        private float nextGlowScan;
+        private float attackPressedAt = float.NegativeInfinity, pullPressedAt = float.NegativeInfinity, smashReadyAt;
+        private bool pullPending, diving;
+        private float diveStartY, diveStarted;
 
         private Vector3 kick;
         private float fovKick;
@@ -114,7 +131,12 @@ namespace SignalLost.Melee
         public float SpeedBonus { get; set; } = 1f;
 
         public bool IsBusy => move != Move.None || pullTarget != null;
-        public bool IsFinishing => move == Move.Finisher;
+        /// <summary>A ground smash or an air slam is going (the dive included).</summary>
+        public bool IsSmashing => move == Move.Smash || move == Move.Slam;
+        /// <summary>Diving down in an air slam (you can't be hurt).</summary>
+        public bool IsDiving => diving;
+        public float SmashCooldownRemaining => Mathf.Max(0f, smashReadyAt - Time.time);
+        public float SmashCooldown => smashCooldown;
         /// <summary>1-based punch of the combo in progress or just finished; 0 when no combo is going.</summary>
         public int ComboStep => move == Move.Punch || Time.time - lastPunchEnd <= comboWindow ? comboStep + 1 : 0;
         public int ComboLength => comboDamage.Length;
@@ -124,8 +146,8 @@ namespace SignalLost.Melee
         public float LastHitTime { get; private set; } = float.NegativeInfinity;
         /// <summary>The enemy in the crosshair within lunge (or punch) range, for the HUD's target bar.</summary>
         public Health CurrentTarget { get; private set; }
-        /// <summary>Raised when a finisher lands, with its target (tests and effects).</summary>
-        public event System.Action<Health> Finished;
+        /// <summary>Raised when a smash lands: from the air or not, the drop height (0 on the ground), how many it hurt.</summary>
+        public event System.Action<bool, float, int> Smashed;
 
         // ---------- Setup ----------
 
@@ -155,6 +177,7 @@ namespace SignalLost.Melee
         private void Start()
         {
             rage = GetComponent<RageMeter>();
+            combo = GetComponent<BossCombo>();
         }
 
         private void OnEnable()
@@ -183,8 +206,7 @@ namespace SignalLost.Melee
             fovKick = 0f;
             lungeTarget = null;
             CurrentTarget = null;
-            RageHud.FinisherPrompt = "";
-            ClearGlows();
+            pullPending = false;
             ShowKnuckles(false);
         }
 
@@ -207,23 +229,54 @@ namespace SignalLost.Melee
             bool active = controllable && !waitForRelease;
 
             UpdateTarget();
-            UpdateFinishables();
             if (pullTarget != null) UpdatePull();
+            if (diving) UpdateDive();
 
-            if (active && move != Move.Finisher && pullTarget == null)
+            // On a boss in the boss combo: left click punches up it, both buttons held slam (BossCombo does the rest).
+            if (combo != null && combo.Holding)
             {
-                if (KnuckleTier >= 3 && KeyBindings.WasPressed("finisher")) TryFinisher();
-                else if (KnuckleTier >= 2 && pull.WasPressedThisFrame()) TryPull();
-                else if (attack.WasPressedThisFrame())
+                pullPending = false;
+                combo.Drive(active && attack.WasPressedThisFrame(), active && attackHeld, active && pullHeld);
+                if (move != Move.None) UpdateMove(active);
+                UpdateGlow();
+                EaseKick();
+                return;
+            }
+
+            if (!active) pullPending = false;
+            else if (pullTarget == null && !IsSmashing)
+            {
+                bool attackNow = attack.WasPressedThisFrame(), pullNow = pull.WasPressedThisFrame();
+                if (attackNow) attackPressedAt = Time.time;
+                if (pullNow) pullPressedAt = Time.time;
+                // Both buttons together: the smash (Knuckles I+). A punch thrown by the first click is cancelled into it.
+                bool together = KnuckleTier >= 1 && (attackNow || pullNow) && Mathf.Abs(attackPressedAt - pullPressedAt) <= chordWindow;
+                if (together && TrySmash()) pullPending = false;
+                else
                 {
-                    if (move != Move.None) queued = move == Move.Punch;
-                    else StartPunch();
+                    // The pull waits a moment in case left click follows (that's a smash, not a pull).
+                    if (pullNow && KnuckleTier >= 2) pullPending = true;
+                    if (attackNow)
+                    {
+                        if (move != Move.None) queued = move == Move.Punch;
+                        else StartPunch();
+                    }
+                }
+                if (pullPending && Time.time - pullPressedAt > chordWindow)
+                {
+                    pullPending = false;
+                    TryPull();
                 }
             }
 
             if (lungeTarget != null) UpdateLunge();
             if (move != Move.None) UpdateMove(active);
             UpdateGlow();
+            EaseKick();
+        }
+
+        private void EaseKick()
+        {
             kick = Vector3.Lerp(kick, Vector3.zero, 1f - Mathf.Exp(-14f * Time.deltaTime));
             fovKick = Mathf.Lerp(fovKick, 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
         }
@@ -260,6 +313,8 @@ namespace SignalLost.Melee
             if (Time.time >= hitStopUntil) elapsed += Time.deltaTime;
             // Wound up and waiting while a lunge carries you in.
             if (movement != null && movement.IsLunging) elapsed = Mathf.Min(elapsed, hitAt * length * 0.8f);
+            // Fists raised overhead all the way down (the dive lands the hit itself).
+            if (diving) elapsed = Mathf.Min(elapsed, hitAt * length * 0.55f);
             float t = elapsed / length;
             if (!hitApplied && t >= hitAt)
             {
@@ -268,7 +323,8 @@ namespace SignalLost.Melee
                 {
                     case Move.Punch: Punch(comboStep == comboDamage.Length - 1); break;
                     case Move.Pound: Pound(); break;
-                    case Move.Finisher: Finish(); break;
+                    case Move.Smash: GroundSmash(); break;
+                    case Move.ClimbPunch: combo?.LandPunch(); break;
                 }
             }
             if (t < 1f) return;
@@ -282,11 +338,12 @@ namespace SignalLost.Melee
 
         private void EndMove()
         {
-            if (madeInvulnerable && health != null) health.Invulnerable = invulnerableBefore;
+            if (health != null) health.Unguard(this);
             madeInvulnerable = false;
             move = Move.None;
             moveTarget = null;
             queued = false;
+            diving = false;
         }
 
         // One punch: everything in a cone in front, plus the enemy the lunge was aimed at.
@@ -430,6 +487,14 @@ namespace SignalLost.Melee
         private void TryPull()
         {
             if (Time.time < pullReadyAt || move != Move.None) return;
+            // With the rage for it, pulling at a climbable boss starts the boss combo instead.
+            if (combo != null && combo.TryStart())
+            {
+                pullReadyAt = Time.time + pullCooldown;
+                AddKick(new Vector3(-2f, 0f, 0f), 1f);
+                fovKick = 10f;
+                return;
+            }
             Health target = MeleeTargets.InSights(eye.position, eye.forward, pullRange, pullCone, transform);
             pullReadyAt = Time.time + (target != null ? pullCooldown : 0.4f);
             Vector3 hand = HandPoint(-1f);
@@ -503,145 +568,215 @@ namespace SignalLost.Melee
             if (hit == 0) Whiff(true);
         }
 
-        // ---------- Knuckles III: finishers ----------
+        // ---------- The smash: left and right click together ----------
 
-        public bool CanFinish(Health target)
+        /// <summary>Starts a ground smash or (Knuckles II, high enough up) an air slam if one is allowed now. Also for tests.</summary>
+        public bool TrySmash()
         {
-            if (target == null || target.IsDead || target.Invulnerable) return false;
-            var opted = target.GetComponent<Finishable>();
-            if (opted != null) return target.Current <= target.Max * opted.Below;
-            return MeleeTargets.IsSmall(target) && target.Current <= target.Max * finishBelow;
-        }
+            if (KnuckleTier < 1 || Time.time < smashReadyAt || move == Move.Pound || IsSmashing || pullTarget != null) return false;
+            bool grounded = movement == null || movement.IsGrounded;
+            float height = grounded ? 0f : HeightAboveGround();
+            bool air = !grounded && KnuckleTier >= 2 && height >= slamMinHeight;
+            if (!air && !grounded && height > 0.6f) return false; // mid-air without the air slam: nothing to hit
 
-        private static bool IsBig(Health target) => target != null && target.GetComponent<Finishable>() != null;
-
-        /// <summary>The finishable enemy V would go for right now (in the sights, or the nearest close by), or null.</summary>
-        public Health FinisherTarget()
-        {
-            Health target = MeleeTargets.InSights(eye.position, eye.forward, bigFinishRange, 25f, transform,
-                t => CanFinish(t) && (IsBig(t) || Reach(t) <= finishRange));
-            if (target != null) return target;
-            // Big ones (robot mini-bosses) also count when roughly ahead, however high they are (the witch flies).
-            Vector3 ahead = Flat(eye.forward);
-            Health best = null;
-            float bestDistance = bigFinishRange;
-            foreach (Finishable big in Finishable.All)
+            // A punch the first click started gives way to the smash.
+            if (move == Move.Punch)
             {
-                Vector3 to = big.transform.position - transform.position;
-                float distance = Flat(to).sqrMagnitude > 0f ? new Vector3(to.x, 0f, to.z).magnitude : 0f;
-                if (distance > bestDistance || !CanFinish(big.Health) || Vector3.Angle(ahead, Flat(to)) > 45f) continue;
-                best = big.Health;
-                bestDistance = distance;
+                EndMove();
+                lungeTarget = null;
             }
-            if (best != null) return best;
-            foreach (Health candidate in MeleeTargets.Around(transform.position, 3f, transform, nearby))
-                if (CanFinish(candidate)) return candidate;
-            return null;
+            if (movement != null && movement.IsLunging) movement.EndLunge();
+            if (air) StartSlam();
+            else
+            {
+                Begin(Move.Smash, 0.55f, 0.5f, null);
+                smashReadyAt = Time.time + smashCooldown;
+                Sfx.PlayAt("laser_charge", transform.position, 0.5f, 1.4f, 15f);
+            }
+            return true;
         }
 
-        private void TryFinisher()
+        private void StartSlam()
         {
-            Health target = FinisherTarget();
-            if (target == null || move != Move.None) return;
+            Begin(Move.Slam, 0.6f, 0.35f, null);
+            diving = true;
+            diveStarted = Time.time;
+            diveStartY = transform.position.y;
             if (health != null)
             {
-                invulnerableBefore = health.Invulnerable;
-                health.Invulnerable = true;
+                health.Guard(this); // released when the move ends (EndMove)
                 madeInvulnerable = true;
             }
-            target.GetComponentInParent<IStunnable>()?.Stun(2f);
-            if (Reach(target) > range * 0.7f) LungeAt(target, lungeSpeed * 1.2f);
-            Begin(Move.Finisher, 0.72f, 0.55f, target); // invulnerable until it ends (EndMove)
-            Sfx.PlayAt("laser_charge_full", transform.position, 0.8f, 0.85f, 20f);
-            ShowGlow(target, false);
+            movement.Dive(slamDiveSpeed);
+            fovKick = 7f;
+            Sfx.PlayAt("laser_charge_full", transform.position, 0.7f, 1.1f, 20f);
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, eye.position - eye.up * 0.4f, Vector3.down, 18, 0.06f, 6f, 30f, GaussFx.Energy);
         }
 
-        private void Finish()
+        private void UpdateDive()
         {
-            Health target = moveTarget;
-            if (movement != null && movement.IsLunging) movement.EndLunge();
-            bool big = IsBig(target); // a robot mini-boss: everything bigger
-            Vector3 at = target != null ? MeleeTargets.Centre(target) : transform.position + Flat(eye.forward) * 1.5f;
-            if (target != null && !target.IsDead)
-                using (RageMeter.As(RageMeter.KillKind.Finisher)) target.TakeDamage(target.Current + 1f, gameObject);
-            LastHitTime = Time.time;
-            glowFlash = 1.6f;
-
-            float reach = rage != null ? rage.ReachMultiplier : 1f;
-            float radius = shockRadius * reach * (big ? 1.5f : 1f);
-            Vector3 ground = target != null ? target.transform.position : transform.position;
-            // The shockwave: everything around is hurt, shoved away and (if small) knocked silly.
-            foreach (Health other in MeleeTargets.Around(at, radius, transform, nearby).ToArray())
+            if (movement == null || !enabled) { EndMove(); return; }
+            if (!movement.IsGrounded)
             {
-                if (other == target) continue;
-                float share = Mathf.Lerp(1f, 0.5f, Vector3.Distance(at, other.transform.position) / radius);
-                other.TakeDamage(shockDamage * DamageMultiplier * share, gameObject);
-                if (other.IsDead || !MeleeTargets.IsSmall(other)) continue;
-                MeleeTargets.Shove(other, Flat(other.transform.position - at) * 2.5f * share);
-                other.GetComponentInParent<IStunnable>()?.Stun(1f);
-            }
-            Chain(at, target, big ? 2.2f : 1.5f);
-            // Every overcharge mark nearby goes off.
-            foreach (OverchargeMark mark in new List<OverchargeMark>(OverchargeMark.All))
-                if (mark != null && mark.Health != target && Vector3.Distance(mark.transform.position, ground) <= radius * 1.6f)
-                    mark.Detonate(markBurstDamage * DamageMultiplier, markBurstReach * reach, gameObject);
-
-            GaussFx.Pop(at, Vector3.up, big ? 3.6f : 2.2f, big ? 70 : 40);
-            GaussFx.Ring(ground, radius, 0.45f, 0.45f);
-            if (big)
-            {
-                GaussFx.Ring(ground, radius * 0.6f, 0.6f, 0.6f);
-                ParticleBurst.Explosion(at, 3f);
-            }
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, ground, Vector3.up, 24, 0.5f, 5f, 70f, new Color(0.55f, 0.52f, 0.48f, 0.6f));
-            Sfx.PlayAt("laser_blast", at, 1f, 0.7f, 40f);
-            Sfx.PlayAt("bolt_impact", at, 1f, 0.55f, 40f);
-            CameraShake.Add(big ? 0.8f : 0.5f);
-            AddKick(new Vector3(7f, 0f, 0f), 1f);
-            fovKick = -6f;
-            Finished?.Invoke(target);
-        }
-
-        // ---------- Finisher glows ----------
-
-        private void UpdateFinishables()
-        {
-            if (KnuckleTier < 3)
-            {
-                RageHud.FinisherPrompt = "";
-                if (glows.Count > 0) ClearGlows();
+                movement.Dive(slamDiveSpeed); // keep driving down (gravity only ever adds to it)
+                if (Time.time - diveStarted > 6f) EndMove(); // fell off the world
                 return;
             }
-            Health next = move == Move.Finisher ? null : FinisherTarget();
-            RageHud.FinisherPrompt = next != null ? RageHud.FinishText(next.name.Replace("(Clone)", "").Trim()) : "";
-            if (Time.time < nextGlowScan) return;
-            nextGlowScan = Time.time + 0.2f;
-            var keep = new HashSet<Health>();
-            foreach (Health candidate in MeleeTargets.Around(transform.position, 22f, transform, nearby))
-                if (CanFinish(candidate) && candidate != moveTarget) keep.Add(candidate);
-            foreach (Finishable big in Finishable.All)
-                if (CanFinish(big.Health) && big.Health != moveTarget && (big.transform.position - transform.position).sqrMagnitude < 30f * 30f)
-                    keep.Add(big.Health);
-            foreach (Health candidate in keep) ShowGlow(candidate, true);
-            foreach (Health shown in new List<Health>(glows.Keys))
-                if (shown == null || !keep.Contains(shown)) ShowGlow(shown, false);
+            diving = false;
+            hitApplied = true;
+            elapsed = hitAt * length; // the fists snap down as it lands
+            AirSlam(Mathf.Max(0f, diveStartY - transform.position.y));
         }
 
-        private void ShowGlow(Health target, bool show)
+        // Both fists into the ground just ahead: everything around is hurt, shoved and dazed.
+        private void GroundSmash()
         {
-            glows.TryGetValue(target, out FinisherGlow glow);
-            if (show && glow == null && target != null) glows[target] = target.gameObject.AddComponent<FinisherGlow>();
-            else if (!show)
+            float reach = Reach3();
+            float radius = smashRadius * reach;
+            Vector3 centre = Ground(transform.position + Flat(eye.forward) * 1.4f);
+            int hurt = Blast(centre, radius, smashDamage * DamageMultiplier, 1.6f, 1.1f, 1f);
+            GaussFx.Ring(centre, radius, 0.4f, 0.35f);
+            GaussFx.Pop(centre + Vector3.up * 0.2f, Vector3.up, 1.2f, 22);
+            Dust(centre, 10, 0.4f, 4f);
+            Sfx.PlayAt("laser_slam", centre, 0.85f, 1.15f, 30f);
+            CameraShake.Add(hurt > 0 ? 0.35f : 0.22f);
+            AddKick(new Vector3(5f, 0f, 0f), 1f);
+            glowFlash = 1.2f;
+            Smashed?.Invoke(false, 0f, hurt);
+        }
+
+        // The landing of an air slam: wider and harder the further it fell, with a bigger show to match.
+        private void AirSlam(float height)
+        {
+            float power = Mathf.Clamp01(Mathf.InverseLerp(slamMinHeight, slamFullHeight, height));
+            float reach = Reach3();
+            float radius = Mathf.Lerp(slamRadius.x, slamRadius.y, power) * reach;
+            Vector3 centre = Ground(transform.position);
+            int hurt = Blast(centre, radius, Mathf.Lerp(slamDamage.x, slamDamage.y, power) * DamageMultiplier,
+                Mathf.Lerp(2f, 3.5f, power), Mathf.Lerp(1.3f, 2.4f, power), 1f + power);
+            smashReadyAt = Time.time + slamCooldown;
+
+            // A shockwave in three rings, cracks of gauss lightning across the ground, a dust wall and a spark column.
+            GaussFx.Ring(centre, radius, 0.55f, Mathf.Lerp(0.5f, 0.95f, power));
+            GaussFx.Ring(centre, radius * 0.6f, 0.4f, Mathf.Lerp(0.35f, 0.6f, power));
+            if (power > 0.35f) GaussFx.Ring(centre, radius * 1.2f, 0.8f, 0.3f);
+            int cracks = Mathf.RoundToInt(Mathf.Lerp(4f, 10f, power));
+            for (int i = 0; i < cracks; i++)
             {
-                if (glow != null) Destroy(glow);
-                glows.Remove(target);
+                Vector3 out1 = Quaternion.Euler(0f, i * 360f / cracks + Random.Range(-12f, 12f), 0f) * Vector3.forward;
+                GaussFx.Bolt(centre + Vector3.up * 0.1f, Ground(centre + out1 * radius * Random.Range(0.7f, 1f)) + Vector3.up * 0.1f, 0.08f, 0.35f, power > 0.6f);
+            }
+            Dust(centre, Mathf.RoundToInt(Mathf.Lerp(12f, 30f, power)), Mathf.Lerp(0.45f, 0.8f, power), Mathf.Lerp(5f, 10f, power));
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, centre + Vector3.up * 0.2f, Vector3.up, Mathf.RoundToInt(Mathf.Lerp(20f, 50f, power)),
+                0.08f, Mathf.Lerp(6f, 12f, power), 35f, Color.Lerp(GaussFx.Energy, Color.white, 0.35f));
+            GaussFx.Pop(centre + Vector3.up * 0.3f, Vector3.up, Mathf.Lerp(1.8f, 3.8f, power), Mathf.RoundToInt(Mathf.Lerp(30f, 70f, power)));
+            if (power > 0.4f) ParticleBurst.Explosion(centre + Vector3.up * 0.4f, Mathf.Lerp(1.5f, 3.5f, power));
+            Sfx.PlayAt("laser_slam", centre, 1f, Mathf.Lerp(1f, 0.65f, power), 40f);
+            Sfx.PlayAt("bolt_impact", centre, 1f, Mathf.Lerp(0.75f, 0.5f, power), 40f);
+            if (power > 0.5f) Sfx.PlayAt("laser_blast", centre, 0.9f, 0.7f, 45f);
+            Sfx.PlayAt("player_land", centre, 0.9f, Mathf.Lerp(0.9f, 0.6f, power), 20f);
+            CameraShake.Add(Mathf.Lerp(0.45f, 1.1f, power));
+            AddKick(new Vector3(Mathf.Lerp(6f, 10f, power), 0f, 0f), 1f);
+            fovKick = -Mathf.Lerp(5f, 10f, power);
+            glowFlash = 1.6f + power;
+            Smashed?.Invoke(true, height, hurt);
+        }
+
+        // ---------- The boss combo (BossCombo drives these) ----------
+
+        /// <summary>Throws punch <paramref name="index"/> of the boss combo (jab, cross, jab...); it lands through <see cref="BossCombo.LandPunch"/>.</summary>
+        public void ComboPunch(int index)
+        {
+            comboStep = index % 2;
+            bool last = combo != null && index == combo.PunchesNeeded - 1;
+            Begin(Move.ClimbPunch, last ? 0.32f : 0.22f, 0.42f, null);
+        }
+
+        /// <summary>A boss combo punch or the slam connected: the crosshair flash, the knuckles' glow and a jolt.</summary>
+        public void MarkHit()
+        {
+            LastHitTime = Time.time;
+            glowFlash = 1f;
+            hitStopUntil = Time.time + hitStop;
+            AddKick(new Vector3(1.4f, comboStep % 2 == 0 ? 1.2f : -1.2f, 0f), 1f);
+        }
+
+        /// <summary>The finished boss combo lands: a full-power ground slam, however far it fell.</summary>
+        public void ComboLanding(float height) => AirSlam(Mathf.Max(height, slamFullHeight));
+
+        // Knuckles III reaches further, and rage reaches further still.
+        private float Reach3() => (KnuckleTier >= 3 ? tierThreeReach : 1f) * (rage != null ? rage.ReachMultiplier : 1f);
+
+        /// <summary>
+        /// The smash's hit: everything within <paramref name="radius"/> takes damage (half at the edge); small enemies are
+        /// shoved away and dazed. Knuckles II marks the survivors; Knuckles III throws chain lightning and sets off every
+        /// overcharge mark in reach. Returns how many it hurt.
+        /// </summary>
+        private int Blast(Vector3 centre, float radius, float damage, float shove, float stun, float chainPower)
+        {
+            int hurt = 0;
+            foreach (Health other in MeleeTargets.Around(centre, radius, transform, nearby).ToArray())
+            {
+                Vector3 to = other.transform.position - centre;
+                float share = Mathf.Lerp(1f, 0.5f, Mathf.Clamp01(new Vector3(to.x, 0f, to.z).magnitude / radius));
+                bool damaged;
+                using (RageMeter.As(RageMeter.KillKind.Melee)) damaged = other.TakeDamage(damage * share, gameObject);
+                if (!damaged) continue;
+                hurt++;
+                HitFeedback.Melee(MeleeTargets.Centre(other), Vector3.up, HitFeedback.Result.Damaged, true, GaussFx.Energy);
+                if (other.IsDead) continue;
+                if (MeleeTargets.IsSmall(other))
+                {
+                    MeleeTargets.Shove(other, Flat(to) * shove * share);
+                    other.GetComponentInParent<IStunnable>()?.Stun(stun);
+                }
+                if (KnuckleTier == 2) OverchargeMark.Apply(other);
+            }
+            if (KnuckleTier >= 3)
+            {
+                Chain(centre + Vector3.up * 0.8f, null, chainPower);
+                float burstReach = markBurstReach * (rage != null ? rage.ReachMultiplier : 1f);
+                using (RageMeter.As(RageMeter.KillKind.Melee))
+                    foreach (OverchargeMark mark in new List<OverchargeMark>(OverchargeMark.All))
+                        if (mark != null && Vector3.Distance(mark.transform.position, centre) <= radius * 1.6f)
+                            mark.Detonate(markBurstDamage * DamageMultiplier, burstReach, gameObject);
+            }
+            if (hurt > 0)
+            {
+                LastHitTime = Time.time;
+                hitStopUntil = Time.time + hitStop * 1.8f;
+            }
+            return hurt;
+        }
+
+        private static void Dust(Vector3 centre, int count, float size, float speed)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 out8 = Quaternion.Euler(0f, i * 45f + Random.Range(-15f, 15f), 0f) * Vector3.forward;
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sand, centre + out8 * 0.6f, out8 + Vector3.up * 0.35f, count / 8 + 1,
+                    size, speed, 25f, new Color(0.55f, 0.52f, 0.48f, 0.65f));
             }
         }
 
-        private void ClearGlows()
+        // The ground under a point (or the point itself if there's none close).
+        private Vector3 Ground(Vector3 at)
         {
-            foreach (FinisherGlow glow in glows.Values) if (glow != null) Destroy(glow);
-            glows.Clear();
+            foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 1.5f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore)
+                         .OrderBy(h => h.distance))
+                if (!hit.collider.transform.IsChildOf(transform) && MeleeTargets.Owner(hit.collider) == null) return hit.point;
+            return new Vector3(at.x, transform.position.y, at.z);
+        }
+
+        private float HeightAboveGround()
+        {
+            float best = float.MaxValue;
+            foreach (RaycastHit hit in Physics.RaycastAll(transform.position + Vector3.up * 0.1f, Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform)) continue;
+                best = Mathf.Min(best, hit.distance - 0.1f);
+            }
+            return best;
         }
 
         // ---------- The knuckles on the hands ----------
@@ -657,7 +792,7 @@ namespace SignalLost.Melee
 
         private void FitKnuckles()
         {
-            var hands = GetComponent<FirstPersonHands>();
+            var hands = GetComponent<SignalLost.Player.PlayerArms>();
             if (hands == null || hands.RightHand == null || hands.LeftHand == null) return;
             rightKnuckles = MeleeGearModels.FitKnuckles(hands.RightHand, 1f);
             leftKnuckles = MeleeGearModels.FitKnuckles(hands.LeftHand, -1f);
@@ -677,11 +812,38 @@ namespace SignalLost.Melee
             glowFlash = Mathf.MoveTowards(glowFlash, 0f, Time.deltaTime * 3f);
             float stacks = rage != null ? rage.Stacks : 0f;
             float pulse = rage != null && rage.Maxed ? 0.6f + 0.4f * Mathf.Sin(Time.time * 10f) : 0f;
-            float charge = (pullTarget != null || move == Move.Finisher) ? 1.5f : 0f;
-            float intensity = 1.4f + stacks * 0.18f + glowFlash * 3f + pulse + charge;
+            float charge = (pullTarget != null || IsSmashing) ? 1.5f : 0f;
+            // A boss is outlined for the combo: the knuckles blaze the outline's blue and crackle (Adam, 12-06).
+            bool selected = combo != null && combo.Selected != null;
+            float ready = selected ? 3.5f + 1.5f * Mathf.Sin(Time.time * 18f) : 0f;
+            float intensity = 1.4f + stacks * 0.18f + glowFlash * 3f + pulse + charge + ready;
             Color color = Color.Lerp(GaussFx.Energy, Color.white, Mathf.Clamp01(glowFlash * 0.4f + pulse * 0.3f));
+            if (selected) color = Color.Lerp(ComboTargetFx.Blue, Color.white, 0.2f + 0.2f * Mathf.Sin(Time.time * 23f));
             foreach (Material material in glowMaterials)
                 if (material != null) material.SetColor("_EmissionColor", color * intensity);
+            if (selected) SparkKnuckles();
+        }
+
+        private float nextKnuckleSpark;
+
+        /// <summary>True while the knuckles are sparking because a boss is selected for the combo (for checks).</summary>
+        public bool KnucklesSparking => combo != null && combo.Selected != null && glowMaterials.Count > 0;
+
+        // Little arcs jumping off both gloves and a spit of sparks, a few times a second.
+        private void SparkKnuckles()
+        {
+            if (Time.time < nextKnuckleSpark) return;
+            nextKnuckleSpark = Time.time + Random.Range(0.05f, 0.11f);
+            foreach (var fit in new[] { rightKnuckles, leftKnuckles })
+            {
+                if (fit.glowing == null || fit.glowing.Count == 0) continue;
+                Renderer r = fit.glowing[Random.Range(0, fit.glowing.Count)];
+                if (r == null || !r.gameObject.activeInHierarchy) continue;
+                Vector3 at = r.bounds.center;
+                Vector3 jump = Random.onUnitSphere * Random.Range(0.06f, 0.14f);
+                GaussFx.Bolt(at, at + jump, 0.012f, 0.08f, Random.value < 0.3f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, jump, 2, 0.02f, 1.6f, 50f, Color.Lerp(ComboTargetFx.Blue, Color.white, 0.4f));
+            }
         }
 
         // ---------- Hand poses ----------
@@ -714,11 +876,63 @@ namespace SignalLost.Melee
             }
             else if (pullTarget != null && side < 0f)
                 pose = new Pose(new Vector3(0.14f, -0.1f, 0.58f), new Vector3(-10f, 4f, -20f)); // the magnet hand thrust out
+            else if (combo != null && combo.Current == BossCombo.Step.SlamReady)
+            {
+                // Both fists raised for the boss combo's slam, higher as it's held.
+                busy = true;
+                pose = Pose.Lerp(guard, new Pose(new Vector3(0.17f, 0.08f, 0.44f), new Vector3(-48f, -12f, -25f)), Mathf.Max(0.3f, combo.SlamCharge));
+            }
+            else if (combo != null && combo.Current == BossCombo.Step.Pulling && side < 0f)
+            {
+                busy = true;
+                pose = new Pose(new Vector3(0.14f, -0.06f, 0.6f), new Vector3(-16f, 4f, -20f)); // the magnet hand thrust out
+            }
             // A gentle breathing bob, the hands out of step.
             float bob = Mathf.Sin(Time.time * 2.2f + (side > 0f ? 0f : 1.4f)) * 0.006f;
             position = new Vector3(pose.Position.x * side, pose.Position.y + bob, pose.Position.z);
             rotation = Quaternion.Euler(pose.Angles.x, pose.Angles.y * side, pose.Angles.z * side);
             return busy;
+        }
+
+        /// <summary>
+        /// The arm clip a hand plays right now (PlayerArms; the clips were recorded from <see cref="GetPose"/>) and how
+        /// far into it (0-1). False when the hand is at its guard. The clip's time is bent so the clip's hit lands
+        /// exactly when this move's hit does. The pound, the smash and the slam move both fists, as <see cref="GetPose"/> does.
+        /// </summary>
+        public bool ArmMove(float side, out string clip, out float time)
+        {
+            clip = null;
+            time = 0f;
+            bool right = side > 0f;
+            float clipHit = 0.45f;
+            switch (move)
+            {
+                case Move.Punch:
+                    if (comboStep == 0 && !right) clip = "FistJab";
+                    else if (comboStep == 1 && right) clip = "FistCross";
+                    else if (comboStep >= 2 && !right) clip = "FistHook";
+                    break;
+                case Move.Pound: clip = right ? "FistPound" : "FistPoundL"; break;
+                // The smash and the air slam use the old finisher's pose (both fists down), so its clips.
+                case Move.Smash:
+                case Move.Slam: clip = right ? "FistFinisher" : "FistFinisherL"; clipHit = 0.55f; break;
+                case Move.ClimbPunch: clip = comboStep == 0 ? (right ? null : "FistJab") : (right ? "FistCross" : null); break;
+                case Move.None:
+                    if (pullTarget != null && !right) { clip = "FistMagnet"; return true; }
+                    break;
+            }
+            if (clip == null) return false;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.0001f, length));
+            float[] from = { 0f, hitAt * 0.55f, hitAt, Mathf.Min(1f, hitAt + 0.14f), 1f };
+            float[] to = { 0f, clipHit * 0.55f, clipHit, Mathf.Min(1f, clipHit + 0.14f), 1f };
+            time = 1f;
+            for (int i = 1; i < from.Length; i++)
+            {
+                if (t > from[i]) continue;
+                time = Mathf.Lerp(to[i - 1], to[i], Mathf.InverseLerp(from[i - 1], from[i], t));
+                break;
+            }
+            return true;
         }
 
         private static Pose Guard(float side) => side > 0f ? new Pose(GuardRight, GuardRightAngles) : new Pose(GuardLeft, GuardLeftAngles);
@@ -738,7 +952,12 @@ namespace SignalLost.Melee
                     return (new Pose(new Vector3(0.38f, -0.13f, 0.3f), new Vector3(-10f, -15f, -20f)), new Pose(new Vector3(-0.04f, -0.06f, 0.6f), new Vector3(-6f, -55f, -5f)), !right);
                 case Move.Pound:
                     return (new Pose(new Vector3(0.15f, 0.0f, 0.44f), new Vector3(-35f, -10f, -20f)), new Pose(new Vector3(0.1f, -0.3f, 0.56f), new Vector3(16f, -6f, -10f)), true);
-                case Move.Finisher:
+                case Move.ClimbPunch: // jab and cross, aimed up the boss
+                    return comboStep == 0
+                        ? (new Pose(GuardLeft + new Vector3(0f, 0f, -0.05f), GuardLeftAngles), new Pose(new Vector3(0.07f, -0.02f, 0.7f), new Vector3(-16f, -6f, -12f)), !right)
+                        : (new Pose(GuardRight + new Vector3(0.02f, -0.02f, -0.07f), GuardRightAngles), new Pose(new Vector3(0.05f, -0.03f, 0.72f), new Vector3(-16f, -8f, -15f)), right);
+                case Move.Smash:
+                case Move.Slam:
                     return (new Pose(new Vector3(0.17f, 0.05f, 0.46f), new Vector3(-42f, -12f, -25f)), new Pose(new Vector3(0.09f, -0.33f, 0.58f), new Vector3(20f, -4f, -8f)), true);
             }
             return (default, default, false);
@@ -761,7 +980,7 @@ namespace SignalLost.Melee
         // Where a hand is now, in the world (the magnet beam starts at the left fist).
         private Vector3 HandPoint(float side)
         {
-            var hands = GetComponent<FirstPersonHands>();
+            var hands = GetComponent<SignalLost.Player.PlayerArms>();
             Transform hand = hands == null ? null : side > 0f ? hands.RightHand : hands.LeftHand;
             return hand != null ? hand.position + eye.forward * 0.06f : eye.position + eye.forward * 0.5f + eye.right * 0.2f * side - eye.up * 0.2f;
         }

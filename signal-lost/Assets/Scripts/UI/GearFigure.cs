@@ -11,7 +11,7 @@ namespace SignalLost.UI
 {
     /// <summary>
     /// The 3D view in the pockets menu's Gear tab (meeting notes 10-23): the mechanic, short and round with pudgy hands
-    /// (built by <see cref="MechanicModel"/>, like the first-person hands), holding the mining laser and the scanner
+    /// (built by <see cref="MechanicModel"/>), holding the mining laser and the scanner
     /// with the flask on the belt, wearing every
     /// upgrade bought (a coil on the laser, an antenna on the scanner, padding...). Each tool also gets a close-up.
     /// Everything lives on a hidden stage far below the level on its own layer and renders into textures the menu
@@ -31,6 +31,9 @@ namespace SignalLost.UI
         private readonly List<GameObject> attachments = new List<GameObject>();
         private Transform figureLaser, figureScanner, figureFlask, torso, kneeL, kneeR;
         private Transform showLaser, showScanner, showFlask;
+        private MechanicModel.Figure mechanic;
+        private Transform hatPropeller;
+        private Quaternion hatPropellerRest;
         private string builtFor = "\u0000";
         private float spin;
 
@@ -54,9 +57,20 @@ namespace SignalLost.UI
         /// <summary>Puts on the parts of every upgrade owned (rebuilt only when that changes).</summary>
         public void Refresh(PlayerInventory inventory)
         {
-            string key = string.Join(",", inventory.Upgrades);
+            // The propeller hat (docs/propeller-hat.md) replaces the mechanic's own hat whenever the player owns it.
+            bool hat = PropellerHat.OwnedWith(inventory.Upgrades);
+            string key = string.Join(",", inventory.Upgrades) + (hat ? "|hat" : "");
             if (key == builtFor) return;
             builtFor = key;
+            Transform worn = MechanicModel.WearPropellerHat(mechanic, hat);
+            Transform propeller = worn != null ? worn.Find("Propeller") : null;
+            if (propeller != hatPropeller && propeller != null) hatPropellerRest = propeller.localRotation;
+            hatPropeller = propeller;
+            if (worn != null)
+            {
+                SetLayer(worn);
+                foreach (Renderer part in worn.GetComponentsInChildren<Renderer>(true)) part.shadowCastingMode = ShadowCastingMode.Off;
+            }
             foreach (GameObject part in attachments) Destroy(part);
             attachments.Clear();
             // One part per upgrade line, whatever its tier.
@@ -89,6 +103,8 @@ namespace SignalLost.UI
             pivots[Shot.Figure].localRotation = Quaternion.Euler(0f, 20f + spin + Mathf.Sin(Time.unscaledTime * 0.6f) * 18f, 0f);
             foreach (Shot tool in new[] { Shot.Laser, Shot.Scanner, Shot.Flask })
                 pivots[tool].localRotation = Quaternion.Euler(0f, Time.unscaledTime * 25f, 0f);
+            // The propeller hat's propeller turns lazily, as when gliding.
+            if (hatPropeller != null) hatPropeller.localRotation = hatPropellerRest * Quaternion.AngleAxis(Time.unscaledTime * 360f * 0.6f, Vector3.up);
         }
 
         private void OnDestroy()
@@ -107,7 +123,7 @@ namespace SignalLost.UI
             var body = new GameObject("Mechanic").transform;
             body.SetParent(figure, false);
             // Dressed for the island it is on (11-08: the desert has its own outfit).
-            MechanicModel.Figure mechanic = MechanicModel.BuildFigure(body, Paint, new Vector3(-62f, 0f, 6f), new Vector3(-25f, 0f, -10f),
+            mechanic = MechanicModel.BuildFigure(body, Paint, new Vector3(-62f, 0f, 6f), new Vector3(-25f, 0f, -10f),
                 0.75f, 0.75f, SignalLost.World.Outfits.Mechanic(SignalLost.World.StageTheme.Current));
             torso = mechanic.Torso;
             kneeL = mechanic.KneeL;
@@ -183,7 +199,7 @@ namespace SignalLost.UI
             lamp.shadows = LightShadows.None;
         }
 
-        // Puts a tool in one of the mechanic's hands the way the first-person hands hold it (a left hand mirrors the
+        // Puts a tool in one of the mechanic's hands the way the first-person arms hold it (a left hand mirrors the
         // grip; 'shrink' draws the tool smaller about the grip), then turns the hand as in first person, tipped by
         // 'lower', and points the arm along the hand, or at the given angles (the arm has no elbow, so a hand tipped up,
         // as on the scanner, would otherwise lift the whole arm).
@@ -283,7 +299,7 @@ namespace SignalLost.UI
 
         private static GameObject FlaskModel(PlayerGear gear)
         {
-            var hands = gear != null ? gear.GetComponent<FirstPersonHands>() : null;
+            var hands = gear != null ? gear.GetComponent<PlayerArms>() : null;
             return hands != null && hands.FlaskModel != null ? Copy(hands.FlaskModel) : null;
         }
 

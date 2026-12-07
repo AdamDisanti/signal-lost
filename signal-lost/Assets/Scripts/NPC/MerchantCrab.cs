@@ -11,7 +11,7 @@ using UnityEngine.AI;
 namespace SignalLost.NPC
 {
     [RequireComponent(typeof(HermitCrab), typeof(Health), typeof(NavMeshAgent))]
-    public sealed class MerchantCrab : MonoBehaviour
+    public sealed partial class MerchantCrab : MonoBehaviour
     {
         [SerializeField] private Transform returnPoint;
         [Tooltip("Where it settles once home (on a camp log). Empty: it stays at the return point.")]
@@ -413,6 +413,42 @@ namespace SignalLost.NPC
                 yield return null;
             }
             transform.SetPositionAndRotation(seat.position, seat.rotation);
+        }
+
+        /// <summary>
+        /// Testing tool (the developer menu's fast-forward, docs/dev-menu.md): the big-crab quest as if played. The crab
+        /// gives up, its cousins go home, the flask it carried is no longer lying about (the story hands it over), and it
+        /// is home on its log by the fire, friendly, raising <see cref="ArrivedHome"/> as walking home would.
+        /// </summary>
+        public void SettleForTests()
+        {
+            if (AwaitingQuest) SpawnForQuest();
+            StopAllCoroutines();
+            StopDamageDialogue();
+            if (AmbushActive) EndAmbush();
+            questStarted = true;
+            IsDefeated = true;
+            returning = waitingForPlayer = false;
+            encounterGreetingShown = true;
+            brain.enabled = false;
+            health.Restore();
+            health.Invulnerable = true;
+            rig.ResetPose();
+            rig.MoveSpeed = 0f;
+            foreach (Collider item in GetComponents<Collider>()) item.enabled = true;
+            if (carriedFlask != null) carriedFlask.SetActive(false);
+            if (flaskDrop != null) flaskDrop.gameObject.SetActive(false);
+            foreach (CrabCousin cousin in cousins) if (cousin != null) cousin.Despawn();
+            if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
+            Transform home = seat != null ? seat : returnPoint;
+            if (home != null)
+            {
+                agent.enabled = false;
+                transform.SetPositionAndRotation(home.position, home.rotation);
+            }
+            if (IsHome) return;
+            IsHome = true;
+            ArrivedHome?.Invoke();
         }
 
         public void ResetAfterPlayerRespawn()

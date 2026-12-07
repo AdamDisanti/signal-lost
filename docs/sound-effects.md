@@ -96,7 +96,7 @@ Not done: the Tutorial's Mortar Frog sounds (left blank in the doc) and the rows
    - Hold right-click: a rising hum, a ding at full charge, then a steady crackle.
    - Release: a zap, then an impact or explosion where the bolt lands.
    - Right-click again during the cooldown: a fizzle.
-5. Press Q: the scanner whirs up, and its beeps are now pings. Q again whirs down.
+5. Press Q: the scanner whirs up, and its beeps are now pings. 1 (the laser) whirs it down.
 6. Fight the Bucket Brothers:
    - Crabs skitter as they move and clang when hit.
    - They squeak when they go down.

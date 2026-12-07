@@ -69,11 +69,12 @@ namespace SignalLost.Mudlands
                 k.Box(new Vector3(0.1f, 0.15f, 0.16f), new Vector3(0.14f, 0.04f, 0.04f), Quaternion.Euler(0f, 0f, 18f), MudPalette.Black);
                 k.Box(new Vector3(0.12f, -0.1f, 0.22f), new Vector3(0.12f, 0.03f, 0.03f), MudPalette.Metal); // the whistle
             });
-            (Transform l, Transform r) = MudArt.Eyes(Head, new Vector3(0f, 0.08f, 0.2f), 0.1f, 0.045f, new Color(0.95f, 0.9f, 0.6f), MudPalette.Black, "turtle");
+            // Dark faceted beads set half into the head (12-06); before a snap the glint lights them up red.
+            (Transform l, Transform r) = MudArt.BeadEyes(Head, new Vector3(0f, 0.075f, 0.271f), 0.096f, new Vector3(0.04f, 0.036f, 0.03f), MudPalette.Black, "turtle_bead");
             EyeL = l;
             EyeR = r;
-            eyeGlint = MudArt.Part(Head, "Glint", new Vector3(0f, 0.08f, 0.26f), Quaternion.identity, "turtle_glint",
-                k => { k.Ball(new Vector3(-0.1f, 0f, 0f), 0.05f, new Color(1f, 0.25f, 0.2f), 0, 4f); k.Ball(new Vector3(0.1f, 0f, 0f), 0.05f, new Color(1f, 0.25f, 0.2f), 0, 4f); });
+            eyeGlint = MudArt.Part(Head, "Glint", new Vector3(0f, 0.075f, 0.271f), Quaternion.identity, "turtle_glint2",
+                k => { k.Ball(new Vector3(-0.096f, 0f, 0.004f), 0.045f, new Color(1f, 0.25f, 0.2f), 0, 4f); k.Ball(new Vector3(0.096f, 0f, 0.004f), 0.045f, new Color(1f, 0.25f, 0.2f), 0, 4f); });
             eyeGlint.gameObject.SetActive(false);
             sign = MudArt.Pivot(visual, "Stop Sign", new Vector3(0.75f, 0.6f, 0.6f));
             MudArt.Part(sign, "Sign", Vector3.zero, Quaternion.identity, "turtle_sign", k =>

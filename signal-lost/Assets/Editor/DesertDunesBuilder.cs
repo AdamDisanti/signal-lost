@@ -72,7 +72,7 @@ namespace SignalLost.Editor
         private static readonly Site[] Encounters =
         {
             new Site("Encounter 1 - Wreck Field", -62f, -62f, ArenaSiteRadius),
-            new Site("Encounter 2 - Mesa Pass", 78f, -18f, ArenaSiteRadius),
+            new Site("Encounter 2 - Mesa Pass", 112f, -52f, ArenaSiteRadius), // the Speedway circuit's infield (12-02; was 78, -18)
             new Site("Encounter 3 - Buried Hull", -58f, 62f, ArenaSiteRadius),
         };
         private const float ArenaSiteRadius = 24f;
@@ -385,6 +385,9 @@ namespace SignalLost.Editor
             if (boss < BossArena.Radius) h -= 2.2f * (1f - (boss / BossArena.Radius) * (boss / BossArena.Radius));
             h += 1.6f * Mathf.Exp(-Mathf.Pow((boss - BossArena.Radius - 3f) / 4f, 2f));
 
+            // The Causeway Ruins loop (12-05; the Speedway circuit from 12-02): the road pressed to its own height.
+            h = Circuit(x, z, h);
+
             // The island's edge (11-07, replacing the towering perimeter dunes and the entrance canyon): a beach down into
             // the sea all round a rounded square. The arrival dock is on the south beach by the entrance; the departure
             // dock is on the north beach past the biome exit.
@@ -438,6 +441,21 @@ namespace SignalLost.Editor
         }
 
         private static Vector3 OnGround(float x, float z, float sink = 0f) => new Vector3(x, Ground(x, z) - sink, z);
+
+        /// <summary>
+        /// Like OnGround, but from the lowest ground within <paramref name="radius"/> of the spot (the middle and eight
+        /// points round it), so a rock on a slope has no gap under its downhill side (Lawson, 12-05: floating rocks).
+        /// </summary>
+        private static Vector3 Settled(float x, float z, float radius, float sink = 0f)
+        {
+            float low = Ground(x, z);
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f;
+                low = Mathf.Min(low, Ground(x + Mathf.Cos(a) * radius, z + Mathf.Sin(a) * radius));
+            }
+            return new Vector3(x, low - sink, z);
+        }
 
         // The hole over the lair (11-10). The dunes are cut exactly along the gash's outline, grown by CutGrow, so the
         // hole's edge follows the gash smoothly instead of the terrain's 4 m triangles; triangles near it are split finely
@@ -600,6 +618,7 @@ namespace SignalLost.Editor
             {
                 Vector2 p = RandomPoint(rng, 172f);
                 if (!Clear(p, 22f, placed, 30f)) continue;
+                if (OnCircuit(p, 12f)) continue; // (12-02) buttes are ~11 m across: well clear of the track and the Speedway's pads
                 // (11-22) Eroded Blender buttes in place of the hexagonal prisms (Lawson: "pretty blocky").
                 float across = Range(rng, 0.55f, 1.05f), tall = Range(rng, 0.7f, 1.2f);
                 Scenery(n % 3 == 0 ? "DesertButteA" : n % 3 == 1 ? "DesertButteB" : "DesertButteC", "Mesa " + (n + 1), mesas, OnGround(p.x, p.y, 0.9f),
@@ -616,7 +635,7 @@ namespace SignalLost.Editor
                 if (!Clear(p, 6f, placed, 4f)) continue;
                 float s = Range(rng, 0.6f, 2.8f);
                 bool round = rng.NextDouble() < 0.4;
-                Solid(round ? pebble : boulder, "Rock " + (n + 1), rocks, OnGround(p.x, p.y, s * 0.35f),
+                Solid(round ? pebble : boulder, "Rock " + (n + 1), rocks, Settled(p.x, p.y, s * 0.75f, s * 0.35f),
                     Quaternion.Euler(Range(rng, 0f, 360f), Range(rng, 0f, 360f), Range(rng, 0f, 360f)),
                     new Vector3(s * Range(rng, 0.9f, 1.5f), s * Range(rng, 0.5f, 0.9f), s * Range(rng, 0.9f, 1.4f)),
                     rng.NextDouble() < 0.6 ? mats["RockLight"] : mats["RockDark"], s > 1.1f);
@@ -804,7 +823,7 @@ namespace SignalLost.Editor
             {
                 Name = "DesertDepartureDock", Start = departure, Seaward = Vector2.up, Length = 16f,
                 Role = SignalLost.World.IslandDock.Role.Departure, IslandName = "The Desert Dunes",
-                DestinationScene = StageOrderLinker.CavesScene, DestinationName = "the Crystal Caves", RequiredStage = SignalLost.Progression.StageProgress.Desert,
+                DestinationScene = StageOrderLinker.WastelandScene, DestinationName = StageOrderLinker.WastelandName, RequiredStage = SignalLost.Progression.StageProgress.Desert, // the last island before the finale (12-05)
                 LockedMessage = "Recover the Engine Core before you set sail."
             }, SeaLevel, Ground, 20261110);
 

@@ -33,7 +33,7 @@ namespace SignalLost.Editor
     /// Like the tutorial builder it replaces the scene: make edits here, not in the scene.
     /// Menu: Signal Lost > Mudlands > Build Mudlands Level.
     /// </summary>
-    internal static class MudlandsBuilder
+    internal static partial class MudlandsBuilder
     {
         public const string ScenePath = "Assets/Scenes/Large Areas/Mudlands.unity";
         private const string Folder = "Assets/Prefabs/Enviornment objects/Mudlands";
@@ -95,7 +95,7 @@ namespace SignalLost.Editor
         // skips anything that would land on them (QuestBlocked) after drawing its numbers as before.
         private static readonly Vector2[][] Shortcuts =
         {
-            // The Logging Chute: north-west to the driving school. A log jam blocks it until the car shifts it.
+            // The Logging Chute: north-west to the driving school, through a cutting in the Bluffs. A log jam fills the cutting.
             new[] { new Vector2(2.9f, -116f), new Vector2(-30f, -100f), new Vector2(-62f, -78f), new Vector2(-79f, -63f) },
             // The Spirit Trail: north-east to the bog road, where the Spirit Road starts across the bog.
             new[] { new Vector2(3.6f, -113f), new Vector2(30f, -96f), new Vector2(56f, -70.4f) },
@@ -105,13 +105,15 @@ namespace SignalLost.Editor
         // The Spirit Road: a causeway straight across the bog, from the bog road to the far shore below the dam.
         private static readonly Vector2 SpiritA = new Vector2(62f, -75f), SpiritB = new Vector2(124f, -20f);
         private const float SpiritWidth = 5.6f;
-        private static readonly Vector2 LogJamAt = new Vector2(-11.5f, -109f);
+        // In the chute's cutting through the Bluffs (12-04; it stood in the open 15 m off the camp road before).
+        private static readonly Vector2 LogJamAt = new Vector2(-34.8f, -96.7f);
         // The stilt shack by the Lantern Road bridge (a hex lantern on its roof).
         private static readonly Vector2 BridgeShack = new Vector2(27f, 31f);
         // North-east of the fire, between the tutorial's stand (north) and the desert's (east).
         private static readonly Vector2 SafeKeepingAt = Camp + new Vector2(4f, 4.5f);
         // Things placed for the quests that the scatter should keep clear of: (x, z, radius).
-        private static readonly Vector2 SawmillAt = Rotwood + new Vector2(-17f, -20f);
+        // 12-04: moved again, to the west edge of town, out of the way of the haul road's cutting.
+        private static readonly Vector2 SawmillAt = Rotwood + new Vector2(-24f, 2f);
         private static readonly Vector3[] QuestClear =
         {
             new Vector3(BridgeShack.x, BridgeShack.y, 6f), new Vector3(SafeKeepingAt.x, SafeKeepingAt.y, 2.5f), new Vector3(SawmillAt.x, SawmillAt.y, 7f)
@@ -121,7 +123,22 @@ namespace SignalLost.Editor
         private static readonly Vector2[] HaulBarricades = { new Vector2(-109f, -45f), new Vector2(-116f, -61f), new Vector2(-122f, -74f), new Vector2(-127f, -87f) };
         // Where each gong's guards come out of the reeds when it rings (on the bog's shore, off the roads).
         private static readonly Vector2[] GuardSpots = { new Vector2(62f, -42f), new Vector2(128f, -76f), new Vector2(134f, -30f) };
-        private static readonly Vector2[] GongSpots = { new Vector2(84f, -34f), new Vector2(112f, -62f), new Vector2(118f, -36f) };
+        // 12-05: the gongs stand in a line south-east of the Spirit Road, each beside the section it raises, 12-13 m off its
+        // middle, so a parkour line of stones runs I -> II -> III without ever touching the road (sunk or risen).
+        private static readonly Vector2[] GongSpots = { new Vector2(87.9f, -68.1f), new Vector2(105f, -54.2f), new Vector2(120.1f, -39.5f) };
+        // Where they stood before: their islands' scatter clearings stay there, so no rock or plant moves.
+        private static readonly Vector2[] OldGongSpots = { new Vector2(84f, -34f), new Vector2(112f, -62f), new Vector2(118f, -36f) };
+        // The stones between them (x, z, lift above the old stones' height, seconds you can stand on it before it sinks).
+        // Gaps 2.2-3.4 m centre to centre, zigzagging; the tallest ones bob. Checked clear of the road (4.3 m or more from
+        // its middle line), of the islands and of each other, and all in the water. The last two lead from III to the road.
+        private static readonly Vector4[] GongStones =
+        {
+            new Vector4(91.0f, -64.8f, 0.2f, 1.5f), new Vector4(94.0f, -64.3f, 0.5f, 0.8f), new Vector4(94.6f, -60.9f, 0.1f, 1.5f),
+            new Vector4(97.5f, -60.3f, 0.7f, 1.2f), new Vector4(100.3f, -59.6f, 0.3f, 0.7f), new Vector4(101.2f, -56.6f, 0f, 1.5f),
+            new Vector4(108.8f, -51.6f, 0.3f, 1.2f), new Vector4(109.4f, -48.7f, 0f, 1.5f), new Vector4(112.6f, -48.6f, 0.6f, 0.7f),
+            new Vector4(113.1f, -45.7f, 0.25f, 1.5f), new Vector4(114.4f, -43.6f, 0.5f, 0.8f), new Vector4(117.3f, -43.1f, 0.1f, 1.5f),
+            new Vector4(116.7f, -36.5f, 0.2f, 1.5f), new Vector4(116f, -34.5f, 0f, 1.5f)
+        };
         private static readonly Vector2[] LanternSpots = { new Vector2(9f, -2f), new Vector2(14f, 32f), new Vector2(34f, 64f), new Vector2(50f, 90f), new Vector2(64f, 108f) };
         private static readonly (Vector2 centre, Vector2 radii)[] MudPatches =
         {
@@ -154,7 +171,8 @@ namespace SignalLost.Editor
             EnsureFolder(EnemyFolder);
             MakeTemplateMaterials();
             Dictionary<Type, GameObject> creatures = BuildCreaturePrefabs();
-            BuildTrophy();
+            MudlandsNpcBuilder.Build(MudlandsNpcBuilder.Speedy); // the DMV clerk (12-06)
+            BuildTrophies();
             MudlandsUpgradeIcons.MergeIntoCatalog();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -237,6 +255,8 @@ namespace SignalLost.Editor
             if (road < 6f) h = Mathf.Lerp(RoadLevel(x, z), h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.2f, 6f, road)));
             float track = DistanceToShortcuts(p);
             if (track < 4.8f) h = Mathf.Lerp(RoadLevel(x, z), h, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.6f, 4.8f, track)));
+            // The Bluffs (cut by the Logging Chute) and the haul road's cutting (12-04, MudlandsBarriers.cs).
+            h += BarrierHeight(p);
 
             // The creek and the bog are carved out after the roads, so bridges span the gaps.
             float creek = DistanceToPath(p, Creek);
@@ -348,7 +368,7 @@ namespace SignalLost.Editor
         private static bool[,] detailed;
 
         private static bool Detailed(Vector2 c) =>
-            DistanceToAnyRoad(c) < 11f || Vector2.Distance(c, Camp) < 32f || (Mathf.Abs(c.x) < 14f && c.y < Camp.y && c.y > -214f);
+            DistanceToAnyRoad(c) < 11f || Vector2.Distance(c, Camp) < 32f || (Mathf.Abs(c.x) < 14f && c.y < Camp.y && c.y > -214f) || NearBarriers(c);
 
         private static void EnsureGrid()
         {
@@ -452,7 +472,7 @@ namespace SignalLost.Editor
             Ground.Grass => new Color(0.19f, 0.4f, 0.38f),
             Ground.DarkGrass => new Color(0.13f, 0.26f, 0.3f),
             Ground.Moss => new Color(0.38f, 0.31f, 0.5f),
-            Ground.Road => new Color(0.45f, 0.34f, 0.22f),
+            Ground.Road => new Color(0.34f, 0.25f, 0.16f), // 12-05: darker (was 0.45, 0.34, 0.22)
             Ground.Mud => new Color(0.24f, 0.17f, 0.11f),
             Ground.Bed => new Color(0.16f, 0.13f, 0.1f),
             Ground.Rock => new Color(0.38f, 0.4f, 0.38f),
@@ -713,7 +733,7 @@ namespace SignalLost.Editor
             // Props: a sign at camp, lanterns down the trail, torches at the foot of the dock, a rowboat pulled up on
             // the sand. Their own random numbers and clear list, so the inland props keep their looks.
             var props = new World { Level = root, Random = new System.Random(20261121), Clear = new List<Vector3>() };
-            Prop(props, MudModels.Kind.RoadSign, Camp + new Vector2(3.6f, -15f), 180f, "Sign", sign: "DOCK", parent: root);
+            NoSign(props, Camp + new Vector2(3.6f, -15f)); // 12-05: the road signs are gone (they read as hand-holding)
             for (int i = 0; i < 4; i++)
             {
                 float side = i % 2 == 0 ? 1f : -1f;
@@ -722,7 +742,7 @@ namespace SignalLost.Editor
             }
             foreach (float side in new[] { -1f, 1f })
                 Prop(props, MudModels.Kind.TikiTorch, start + new Vector2(side * 2.4f, 1.2f), 0f, "Dock Torch", parent: root);
-            Prop(props, MudModels.Kind.RoadSign, start + new Vector2(4.2f, 3.5f), 0f, "Sign", sign: "NO SWIMMING", parent: root);
+            NoSign(props, start + new Vector2(4.2f, 3.5f));
             Prop(props, MudModels.Kind.Rowboat, start + new Vector2(9f, 4.5f), 28f, "Beached Rowboat", parent: root, yOffset: -0.25f);
 
             // Swamp dressing round the bay: mossy cypresses on the slopes either side, reeds and cattails along the
@@ -812,7 +832,7 @@ namespace SignalLost.Editor
         private static void BuildRoadSurfaces(World world)
         {
             var kit = new MeshKit();
-            Color dirt = GroundColor(Ground.Road), verge = new Color(0.29f, 0.23f, 0.17f), mud = GroundColor(Ground.Mud);
+            Color dirt = GroundColor(Ground.Road), verge = new Color(0.22f, 0.17f, 0.12f), mud = GroundColor(Ground.Mud);
             foreach (Vector2[] road in Roads) Ribbon(kit, road, 3.3f, 1.6f, dirt, verge, true);
             foreach (Vector2[] track in Shortcuts) Ribbon(kit, track, 2.4f, 1.2f, dirt, verge, true);
             Vector2 trailEnd = IslandKit.ShoreStart(BayTop, Vector2.down, Height, SeaLevel);
@@ -996,7 +1016,7 @@ namespace SignalLost.Editor
         {
             Transform camp = Instance(BaseCampBuilder.PrefabPath, level).transform;
             camp.position = GroundAt(Camp);
-            // The second island (11-22): Clutch's stand joins the tutorial's. The desert's and the caves' come later.
+            // The third island (final order, 12-05): the caves' rack and Clutch's stand join the tutorial's. The desert's comes later.
             foreach (var set in BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Mudlands))
                 BaseCampBuilder.AddStands(camp, set);
             clear.Add(new Vector3(Camp.x, Camp.y, 12f));
@@ -1004,6 +1024,59 @@ namespace SignalLost.Editor
             noParking.transform.SetParent(camp, false);
             noParking.AddComponent<NoParkingZone>().Configure(16f, "No parking at camp. Everyone's sleeping.");
             return camp;
+        }
+
+        /// <summary>
+        /// 12-06: the camp-pitching arrival, as on the Desert and the Caves. An <see cref="SignalLost.World.IslandCamp"/>
+        /// on the base camp: arriving by boat, the camp starts packed away, Cavendish and Eugene ride in with the mechanic,
+        /// walk up from the dock and put it up piece by piece, then sit down on their logs. Loaded any other way it is
+        /// simply there. Their seats are the log tops they already sit on; while pitching they stand beside the fire
+        /// (the other camps' spots). Cavendish keeps his Mudlands pose up on his log (seat drop 0).
+        /// </summary>
+        private static void CampSetUp(Transform camp, NpcActor cavendish, NpcActor merchant, Transform cavendishSeat, Transform merchantSeat)
+        {
+            Transform Stand(string name, Vector3 local)
+            {
+                Vector3 at = camp.TransformPoint(local);
+                var mark = new GameObject(name).transform;
+                mark.SetParent(camp, false);
+                mark.position = GroundAt(new Vector2(at.x, at.z));
+                Vector3 toFire = camp.position - mark.position;
+                toFire.y = 0f;
+                mark.rotation = toFire.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toFire) : Quaternion.identity;
+                return mark;
+            }
+            Transform Child(string name)
+            {
+                foreach (Transform child in camp) if (child.name == name) return child;
+                return null;
+            }
+            Transform otherLog = null;
+            foreach (Transform child in camp)
+                if (child.name.StartsWith("LogSeat")) { otherLog = child; break; }
+
+            // The pieces in the order they go up, as at the caves camp: fire pit, logs, tent, supplies, barrel, the
+            // trophy stands (every set up to the Mudlands), the fire last.
+            var order = new List<Transform> { Child("Fire Pit"), Child("Cavendish's Log"), otherLog, Child("Tent"), Child("Cavendish's Supplies"), Child("Barrel") };
+            var standNames = new HashSet<string> { BaseCampBuilder.StandGroupName(BaseCampBuilder.StandSet.Tutorial) };
+            foreach (var set in BaseCampBuilder.SetsUpTo(BaseCampBuilder.StandSet.Mudlands)) standNames.Add(BaseCampBuilder.StandGroupName(set));
+            foreach (Transform child in camp) if (standNames.Contains(child.name)) order.Add(child);
+            order.Add(Child("Campfire"));
+            order.RemoveAll(piece => piece == null);
+
+            var island = new SerializedObject(camp.gameObject.AddComponent<global::SignalLost.World.IslandCamp>());
+            island.FindProperty("cavendish").objectReferenceValue = cavendish;
+            island.FindProperty("merchant").objectReferenceValue = merchant;
+            island.FindProperty("cavendishSeat").objectReferenceValue = cavendishSeat;
+            island.FindProperty("merchantSeat").objectReferenceValue = merchantSeat;
+            island.FindProperty("cavendishStand").objectReferenceValue = Stand("Cavendish Stand", new Vector3(1.9f, 0f, -1.3f));
+            island.FindProperty("merchantStand").objectReferenceValue = Stand("Merchant Stand", new Vector3(2.6f, 0f, -2.6f));
+            island.FindProperty("cavendishSitDrop").floatValue = 0f;
+            SerializedProperty pieces = island.FindProperty("pieces");
+            pieces.arraySize = order.Count;
+            for (int i = 0; i < order.Count; i++) pieces.GetArrayElementAtIndex(i).objectReferenceValue = order[i];
+            island.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"MUDLANDS_CAMP_SETUP pieces={order.Count}: {string.Join(", ", order.Select(p => p.name))}");
         }
 
         // ---------- Buildings and solid props (before the NavMesh bake) ----------
@@ -1020,6 +1093,13 @@ namespace SignalLost.Editor
             if (solid) AddColliders(go, kind, size);
             world.Clear.Add(new Vector3(at.x, at.y, 3f + size * 2f));
             return prop;
+        }
+
+        // Where a road sign stood until 12-05: its random draw and its scatter clearing stay, so nothing else moves.
+        private static void NoSign(World world, Vector2 at)
+        {
+            world.Random.Next(4);
+            world.Clear.Add(new Vector3(at.x, at.y, 5f));
         }
 
         // ---------- The buildings' Blender models (11-22) ----------
@@ -1175,19 +1255,19 @@ namespace SignalLost.Editor
             foreach (Vector2 t in new[] { new Vector2(-5f, 9f), new Vector2(5f, 9f), new Vector2(-9f, -2f), new Vector2(9f, -3f) })
                 Prop(world, MudModels.Kind.TikiTorch, Camp + t, 0f, "Camp Torch", parent: props);
             Prop(world, MudModels.Kind.StiltShack, Camp + new Vector2(-13f, 6f), 120f, "Camp Shack", parent: props);
-            Prop(world, MudModels.Kind.RoadSign, Camp + new Vector2(3f, 22f), 180f, "Sign", sign: "MUDLANDS  pop. ???", parent: props);
+            NoSign(world, Camp + new Vector2(3f, 22f));
 
             // Gumbo Flats: an old windmill, fence lines (breakable, below), hay.
             Prop(world, MudModels.Kind.Windmill, Flats + new Vector2(28f, 10f), 30f, "Broken Windmill", parent: props);
             Prop(world, MudModels.Kind.Cabin, Flats + new Vector2(-30f, 14f), 160f, "Flats Cabin", parent: props);
 
-            // Quest rework (11-20): the stilt shack by the Lantern Road bridge (a hex lantern goes on its roof), signs where
-            // the short cuts leave the camp road, lanterns along them, and the safe-keeping sign by Cavendish.
+            // Quest rework (11-20): the stilt shack by the Lantern Road bridge (a hex lantern goes on its roof), lanterns along
+            // the short cuts, and the safe-keeping sign by Cavendish. The "SHORT CUT" signs went on 12-04 (the tracks speak
+            // for themselves); their two variant draws stay, so every later quest prop keeps its look.
             QuestProp(world, MudModels.Kind.StiltShack, BridgeShack, Yaw(BridgeShack, new Vector2(18f, 36f)), "Bridge Shack", parent: props);
-            QuestProp(world, MudModels.Kind.RoadSign, new Vector2(-3f, -118.5f), 0f, "Sign", sign: "SHORT CUT: ROTWOOD", parent: props);
-            QuestProp(world, MudModels.Kind.RoadSign, new Vector2(10f, -117f), 0f, "Sign", sign: "SHORT CUT: THE BOG", parent: props);
-            Vector2 keepSign = SafeKeepingAt + (SafeKeepingAt - Camp).normalized * 1.5f;
-            QuestProp(world, MudModels.Kind.RoadSign, keepSign, Yaw(keepSign, Camp), "Sign", sign: "SAFE KEEPING", parent: props);
+            questRandom.Next(4);
+            questRandom.Next(4);
+            questRandom.Next(4); // the safe-keeping sign's draw (the sign went on 12-05)
             int trackLamp = 0;
             foreach (Vector2[] track in Shortcuts)
                 for (int i = 0; i < track.Length - 1; i++)
@@ -1197,7 +1277,7 @@ namespace SignalLost.Editor
                     {
                         Vector2 p = Vector2.Lerp(track[i], track[i + 1], d / length);
                         Vector2 side = new Vector2(-(track[i + 1] - track[i]).y, (track[i + 1] - track[i]).x).normalized * 3.8f * (trackLamp++ % 2 == 0 ? 1f : -1f);
-                        if (Ellipse(p + side, Bog, BogRadii) < 1.3f || DistanceToRoads(p + side) < 5f) continue;
+                        if (Ellipse(p + side, Bog, BogRadii) < 1.3f || DistanceToRoads(p + side) < 5f || BluffAt(p + side) > 0.2f) continue;
                         QuestProp(world, MudModels.Kind.LanternPost, p + side, Yaw(p + side, p), "Track Light", parent: props);
                     }
                 }
@@ -1206,13 +1286,14 @@ namespace SignalLost.Editor
             Prop(world, MudModels.Kind.DrivingSchool, School, Yaw(School, Rotwood), "Bayou Driving School", sign: "BAYOU DRIVING SCHOOL", parent: props);
             foreach ((Vector2 at, float yaw) in new[] { (Rotwood + new Vector2(-12f, 10f), 140f), (Rotwood + new Vector2(10f, 14f), 200f), (Rotwood + new Vector2(-18f, -8f), 80f), (Rotwood + new Vector2(14f, -14f), 300f) })
                 Prop(world, MudModels.Kind.StiltShack, at, yaw, "Rotwood Shack", parent: props);
-            // The sawmill (11-20): moved 11 m west, off the haul road; its posts stood on the road and wrecked the car on the
-            // Practical. Its scatter clearing stays where it was, so no tree moves; QuestClear keeps its new spot clear.
+            // The sawmill (11-20): moved off the haul road; its posts stood on the road and wrecked the car on the Practical.
+            // 12-04: moved again, clear of the haul road's cutting. Its scatter clearing stays where it first was, so no tree
+            // moves; QuestClear keeps its new spot clear.
             int sawClear = world.Clear.Count;
             Prop(world, MudModels.Kind.Sawmill, SawmillAt, 20f, "Sawmill", parent: props);
             world.Clear[sawClear] = new Vector3(Rotwood.x - 6f, Rotwood.y - 22f, world.Clear[sawClear].z);
-            Prop(world, MudModels.Kind.RoadSign, Rotwood + new Vector2(6f, -4f), 230f, "Sign", sign: "HAUL ROAD", parent: props);
-            Prop(world, MudModels.Kind.RoadSign, HaulBarricades[0] + new Vector2(4f, 2f), 200f, "Sign", sign: "PROPERTY OF KART KONG RACEWAY", parent: props);
+            NoSign(world, Rotwood + new Vector2(6f, -4f));
+            NoSign(world, HaulBarricades[0] + new Vector2(4f, 2f));
 
             // Bridges over the creek, on the roads (one per crossing, even where a crossing lands on a bend).
             var bridges = new List<Vector2>();
@@ -1239,7 +1320,14 @@ namespace SignalLost.Editor
             Prop(world, MudModels.Kind.BananaStand, Speedway + new Vector2(-34f, 4f), 90f, "Banana Stand", parent: props);
 
             // The bog: islands for the gongs, a sunken chapel and the dam.
-            foreach (Vector2 g in GongSpots) Prop(world, MudModels.Kind.Island, g, 0f, "Gong Island", 1f, parent: props, yOffset: WaterY - Height(g.x, g.y) + 0.2f, solid: false).gameObject.AddComponent<BoxCollider>().size = new Vector3(7f, 1.5f, 7f);
+            for (int gi = 0; gi < GongSpots.Length; gi++)
+            {
+                Vector2 g = GongSpots[gi];
+                MudProp island = Prop(world, MudModels.Kind.Island, g, 0f, "Gong Island", 1f, parent: props, yOffset: WaterY - Height(g.x, g.y) + 0.2f, solid: false);
+                island.gameObject.AddComponent<BoxCollider>().size = new Vector3(7f, 1.5f, 7f);
+                island.gameObject.AddComponent<DryGround>();
+                world.Clear[world.Clear.Count - 1] = new Vector3(OldGongSpots[gi].x, OldGongSpots[gi].y, world.Clear[world.Clear.Count - 1].z);
+            }
             Prop(world, MudModels.Kind.Cabin, Chapel + new Vector2(8f, 6f), 250f, "Sunken Chapel", 1.2f, parent: props, yOffset: -0.6f);
 
             // The dojo: the gate, stone lanterns, and the tea rock.
@@ -1477,6 +1565,7 @@ namespace SignalLost.Editor
                 else if (random.NextDouble() < 0.2f && !Blocked(p, -3f)) Plant(MudModels.Kind.Mushrooms, random.Next(4), GroundAt(p), R(0f, 360f), R(0.8f, 1.6f));
                 else if (random.NextDouble() < 0.25f && !Blocked(p, -3f)) Plant(MudModels.Kind.Reeds, random.Next(4), GroundAt(p), R(0f, 360f), R(0.8f, 1.3f));
             }
+            BuildBarrierScenery(scenery, colliders);
             scenery.Generate(); // show it in the editor now (it was enabled before any entries existed)
         }
 
@@ -1635,11 +1724,36 @@ namespace SignalLost.Editor
             scanner.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CorePrefabBuilder.SystemsPath));
 
-            // Cavendish on his log, Eugene on the other.
+            // Cavendish on his log, Eugene on the other. 12-05: really on them (they stood beside them): each sits on the top of
+            // a camp log facing the fire, as on the other islands (IslandCamp.SitCavendish), and both wear the Mudlands look.
+            Transform cavendishLog = camp.Find("Cavendish's Log");
+            Transform otherLog = null;
+            foreach (Transform child in camp)
+                if (child != cavendishLog && child.name.StartsWith("LogSeat")) { otherLog = child; break; }
+            Transform Seat(string name, Transform log, Vector3 fallback)
+            {
+                Vector3 top = fallback;
+                if (log != null)
+                {
+                    var bounds = new Bounds(log.position, Vector3.zero);
+                    foreach (Renderer part in log.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(part.bounds);
+                    top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+                }
+                var mark = new GameObject(name).transform;
+                mark.SetParent(gameplay, false);
+                Vector3 toFire = camp.position - top;
+                toFire.y = 0f;
+                mark.SetPositionAndRotation(top, toFire.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toFire) : Quaternion.identity);
+                return mark;
+            }
+            Transform cavendishSeat = Seat("Cavendish Seat", cavendishLog, GroundAt(Camp + new Vector2(3.4f, 0.5f)));
             GameObject cavendish = Instance(CavendishPath, gameplay);
             cavendish.name = "Cavendish";
-            cavendish.transform.SetPositionAndRotation(GroundAt(Camp + new Vector2(3.4f, 0.5f)), Quaternion.Euler(0f, -90f, 0f));
+            // 12-05: sitting up on top of his log facing the fire, the same way Eugene sits on his (no seat drop, so he isn't
+            // laid down behind it).
+            cavendish.transform.SetPositionAndRotation(cavendishSeat.position, cavendishSeat.rotation);
             cavendish.AddComponent<NpcActor>();
+            cavendish.AddComponent<global::SignalLost.World.IslandOutfit>().Configure(global::SignalLost.World.IslandLook.Swamp);
             cavendish.AddComponent<QuestSignalSource>();
             var voice = new GameObject("Cavendish Dialogue");
             voice.transform.SetParent(cavendish.transform, false);
@@ -1651,51 +1765,96 @@ namespace SignalLost.Editor
             GameObject merchant = Instance(MerchantPath, gameplay);
             merchant.name = "Eugene";
             Vector3 merchantAt = GroundAt(Camp + new Vector2(1.8f, -3.2f));
-            merchant.transform.SetPositionAndRotation(merchantAt, Quaternion.Euler(0f, -20f, 0f));
-            var spot = new GameObject("Merchant Spot").transform;
+            Transform merchantSeat = Seat("Merchant Seat", otherLog, merchantAt);
+            merchant.transform.SetPositionAndRotation(merchantSeat.position, merchantSeat.rotation);
+            merchant.AddComponent<global::SignalLost.World.IslandOutfit>().Configure(global::SignalLost.World.IslandLook.Swamp);
+            var spot = new GameObject("Merchant Spot").transform; // where he stands when he gets up (beside his log)
             spot.SetParent(gameplay, false);
-            spot.SetPositionAndRotation(merchantAt, merchant.transform.rotation);
+            spot.SetPositionAndRotation(merchantAt, Quaternion.Euler(0f, -20f, 0f));
             var crab = new SerializedObject(merchant.GetComponent<MerchantCrab>());
             crab.FindProperty("returnPoint").objectReferenceValue = spot;
-            crab.FindProperty("seat").objectReferenceValue = spot;
+            crab.FindProperty("seat").objectReferenceValue = merchantSeat;
             crab.FindProperty("startFriendly").boolValue = true;
             crab.FindProperty("spawnAfterQuest").boolValue = false;
             crab.ApplyModifiedPropertiesWithoutUndo();
+            CampSetUp(camp, cavendish.GetComponent<NpcActor>(), merchant.GetComponent<NpcActor>(), cavendishSeat, merchantSeat);
 
-            // Line 1: the kiosk, the haul road's barricades, the still.
+            // 12-06: the Mudlands' look, so the mechanic wears his swamp outfit here (Outfits.Mechanic); Cavendish and
+            // Eugene dress for it already (IslandOutfit), and the island car only changes for the desert.
+            var theme = new GameObject("Stage Theme");
+            theme.transform.SetParent(gameplay, false);
+            var themeLook = new SerializedObject(theme.AddComponent<global::SignalLost.World.StageTheme>());
+            themeLook.FindProperty("look").enumValueIndex = (int)global::SignalLost.World.IslandLook.Swamp;
+            themeLook.ApplyModifiedPropertiesWithoutUndo();
+
+            // Line 1: the DMV (12-06: Speedy at the test terminal, and the line), the haul road's barricades, the still.
             MudProp kiosk = Prop(world, MudModels.Kind.Kiosk, School + new Vector2(0f, 7f), Yaw(School, Rotwood), "Driving Test Kiosk", sign: "TEST", parent: gameplay);
             world.Kiosk = kiosk.gameObject.AddComponent<DrivingTestKiosk>();
-            world.Kiosk.Configure(creatures[typeof(Mudpuppy)]);
             kiosk.gameObject.AddComponent<QuestSignalSource>().enabled = false;
+            BuildDmv(world, gameplay, kiosk.transform, creatures);
+            // 12-04: each barricade closes the haul road's cutting from bank to bank: the signed one in the middle, a plain
+            // one each side, wedged into the foot of the banks, on one breakable root (they go down together).
+            var wingRandom = new System.Random(20261205);
             world.Barricades = HaulBarricades.Select((b, i) =>
             {
                 Vector2 dir = i + 1 < HaulBarricades.Length ? HaulBarricades[i + 1] - b : b - HaulBarricades[i - 1];
-                MudProp prop = Prop(world, MudModels.Kind.Barricade, b, Yaw(Vector2.zero, dir), "Haul Road Barricade", sign: "ROAD CLOSED", parent: gameplay);
-                Destructible barricade = Breakable(prop.gameObject, Destructible.Substance.Wood, 45f, false, true);
-                barricade.SetToughness(Destructible.Toughness.CarOnly, PlatedHint);
+                float yaw = Yaw(Vector2.zero, dir);
+                var root = new GameObject("Haul Road Barricade");
+                root.transform.SetParent(gameplay, false);
+                root.transform.SetPositionAndRotation(GroundAt(b), Quaternion.Euler(0f, yaw, 0f));
+                Prop(world, MudModels.Kind.Barricade, b, yaw, "Barricade", sign: "ROAD CLOSED", parent: root.transform, solid: false);
+                Vector2 across = new Vector2(Mathf.Cos(yaw * Mathf.Deg2Rad), -Mathf.Sin(yaw * Mathf.Deg2Rad)); // the model's +X
+                Vector2 along = dir.normalized;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector2 at = b + across * side * 3.75f + along * (side * 0.35f);
+                    var wing = new GameObject("Barricade Wing");
+                    wing.transform.SetParent(root.transform, false);
+                    wing.transform.SetPositionAndRotation(GroundAt(at) + Vector3.down * 0.15f, Quaternion.Euler(0f, yaw - side * 7f, side * 3f));
+                    wing.AddComponent<MudProp>().Configure(MudModels.Kind.Barricade, wingRandom.Next(4), 1f, "");
+                }
+                var block = root.AddComponent<BoxCollider>();
+                block.center = new Vector3(0f, 1.1f, 0f);
+                block.size = new Vector3(11.6f, 2.2f, 1.3f);
+                Destructible barricade = Breakable(root, Destructible.Substance.Wood, 45f, false, true);
+                barricade.SetToughness(Destructible.Toughness.CarOnly, "");
                 return barricade;
             }).ToArray();
             MudProp still = Prop(world, MudModels.Kind.MoonshineStill, HaulEnd, Yaw(HaulEnd, Rotwood), "Moonshine Still", parent: gameplay);
             world.Still = Breakable(still.gameObject, Destructible.Substance.Metal, 60f, true, true, 6f, 40f);
-            world.Still.SetToughness(Destructible.Toughness.CarOnly, PlatedHint);
+            world.Still.SetToughness(Destructible.Toughness.CarOnly, "");
 
-            // The log jam on the Logging Chute (a short cut to Rotwood once the car shifts it).
+            // The log jam on the Logging Chute (a short cut to Rotwood once the car shifts it). 12-04: in the chute's cutting
+            // through the Bluffs, a pile of long logs wedged across it from wall to wall, too high to climb.
             {
                 var jam = new GameObject("Log Jam");
                 jam.transform.SetParent(gameplay, false);
-                float yaw = Yaw(Shortcuts[0][0], Shortcuts[0][1]);
+                float yaw = Yaw(Shortcuts[0][1], Shortcuts[0][2]); // a log's long axis is the model's X: across the cutting
                 jam.transform.SetPositionAndRotation(GroundAt(LogJamAt), Quaternion.Euler(0f, yaw, 0f));
-                foreach ((Vector3 offset, float turn) in new[] { (new Vector3(0f, 0f, -0.55f), 4f), (new Vector3(0.3f, 0f, 0.55f), -6f), (new Vector3(-0.2f, 0.72f, 0f), 2f) })
+                // 12-05: logs are the Log model scaled up (its mesh doesn't grow with MudProp's size): 9-10.5 m long, packed
+                // three, then two, then one high, so there's no gap between them or at the walls; two more lean on the front.
+                foreach ((Vector3 offset, Vector3 angles, Vector3 scale) in new[]
+                         {
+                             (new Vector3(0.2f, -0.15f, -1.05f), new Vector3(0f, 3f, 0f), new Vector3(2.1f, 1.75f, 1.75f)),
+                             (new Vector3(-0.3f, -0.15f, 0.05f), new Vector3(0f, -2f, 0f), new Vector3(2.2f, 1.8f, 1.8f)),
+                             (new Vector3(0.1f, -0.15f, 1.1f), new Vector3(0f, 4f, 0f), new Vector3(2.15f, 1.7f, 1.7f)),
+                             (new Vector3(-0.2f, 1.05f, -0.5f), new Vector3(0f, -3f, 2f), new Vector3(2.35f, 1.65f, 1.65f)),
+                             (new Vector3(0.3f, 1.05f, 0.6f), new Vector3(0f, 2f, -2f), new Vector3(2.4f, 1.6f, 1.6f)),
+                             (new Vector3(0f, 2.15f, 0.05f), new Vector3(0f, -4f, 1f), new Vector3(2.45f, 1.5f, 1.5f)),
+                             (new Vector3(-2f, 0.55f, -2.1f), new Vector3(-24f, 32f, 4f), new Vector3(1.3f, 1.3f, 1.3f)),
+                             (new Vector3(2.3f, 0.4f, 2.05f), new Vector3(20f, -28f, -5f), new Vector3(1.25f, 1.3f, 1.3f))
+                         })
                 {
-                    MudProp log = QuestProp(world, MudModels.Kind.Log, LogJamAt, yaw + turn, "Jammed Log", parent: jam.transform, solid: false, size: 1.25f);
+                    MudProp log = QuestProp(world, MudModels.Kind.Log, LogJamAt, yaw, "Jammed Log", parent: jam.transform, solid: false);
                     log.transform.localPosition = offset;
-                    log.transform.localRotation = Quaternion.Euler(0f, turn, offset.y > 0f ? 3f : 0f);
+                    log.transform.localRotation = Quaternion.Euler(angles);
+                    log.transform.localScale = scale;
                 }
                 var block = jam.AddComponent<BoxCollider>();
-                block.center = new Vector3(0f, 0.75f, 0f);
-                block.size = new Vector3(5.6f, 1.5f, 2.2f);
+                block.center = new Vector3(0f, 1.6f, 0f);
+                block.size = new Vector3(10f, 3.2f, 3.6f);
                 world.LogJam = Breakable(jam, Destructible.Substance.Wood, 60f, false, false);
-                world.LogJam.SetToughness(Destructible.Toughness.CarOnly, "A proper log jam. Your laser won't shift it: a car would.");
+                world.LogJam.SetToughness(Destructible.Toughness.CarOnly, "");
             }
 
             // Breakable fences and hay on the Flats, crates and barrels around Rotwood: things to smash.
@@ -1721,7 +1880,9 @@ namespace SignalLost.Editor
                 Vector2 g = GongSpots[gi];
                 var root = new GameObject("Spirit Gong");
                 root.transform.SetParent(gameplay, false);
-                root.transform.SetPositionAndRotation(new Vector3(g.x, WaterY + 0.92f, g.y), Quaternion.Euler(0f, Yaw(g, Bog), 0f));
+                // Facing back along the stones you came by (I faces the bog road), so you read its numeral as you arrive.
+                Vector2 from = gi == 0 ? new Vector2(g.x - 2f, g.y - 12f) : GongSpots[gi - 1];
+                root.transform.SetPositionAndRotation(new Vector3(g.x, WaterY + 0.92f, g.y), Quaternion.Euler(0f, Yaw(g, from), 0f));
                 var prop = root.AddComponent<MudProp>();
                 prop.Configure(MudModels.Kind.Gong, 0);
                 AddColliders(root, MudModels.Kind.Gong, 1f);
@@ -1730,28 +1891,36 @@ namespace SignalLost.Editor
                 guards.transform.SetParent(gameplay, false);
                 guards.transform.position = root.transform.position;
                 var gong = root.AddComponent<SpiritGong>();
-                gong.Configure(guards, prop.Moving, gi + 1); // rung in order: NW island, south island, east island
+                gong.Configure(guards, prop.Moving, gi + 1); // rung in order, south-west to north-east along the road
                 gongs.Add(gong);
-                // Stepping stones from the nearest shore.
-                Vector2 toShore = (g - Bog).normalized;
-                Vector2 shore = Bog + new Vector2(toShore.x * BogRadii.x, toShore.y * BogRadii.y) * 1.05f;
-                float span = Vector2.Distance(g, shore) - 4f;
-                for (float d = 2.2f; d < span; d += 2.3f)
-                {
-                    Vector2 at = Vector2.Lerp(g + (shore - g).normalized * 4f, shore, d / span);
-                    var stone = new GameObject("Stepping Stone");
-                    stone.transform.SetParent(gameplay, false);
-                    stone.transform.position = new Vector3(at.x, WaterY + 0.15f, at.y);
-                    stone.AddComponent<MudProp>().Configure(MudModels.Kind.StepStone, (int)d);
-                    AddColliders(stone, MudModels.Kind.StepStone, 1f);
-                    stone.AddComponent<SinkingStone>();
-                }
             }
             world.Gongs = gongs.ToArray();
+            // The stepping stones between the gongs (12-05): a parkour line, see GongStones.
+            for (int si = 0; si < GongStones.Length; si++)
+            {
+                Vector4 st = GongStones[si];
+                var stone = new GameObject("Stepping Stone");
+                stone.transform.SetParent(gameplay, false);
+                stone.transform.SetPositionAndRotation(new Vector3(st.x, WaterY + 0.15f + st.z, st.y), Quaternion.Euler(0f, si * 47f, 0f));
+                stone.transform.localScale = new Vector3(1f + (si % 3) * 0.08f, 1f, 1f + (si % 2) * 0.1f);
+                stone.AddComponent<MudProp>().Configure(MudModels.Kind.StepStone, si);
+                AddColliders(stone, MudModels.Kind.StepStone, 1f);
+                if (st.z > 0.25f)
+                {
+                    // A raised stone stands on a second, wider one, so it reaches down into the water instead of floating.
+                    var plinth = new GameObject("Stone Plinth");
+                    plinth.transform.SetParent(stone.transform, false);
+                    plinth.transform.localPosition = new Vector3(0f, -0.72f, 0f);
+                    plinth.transform.localRotation = Quaternion.Euler(0f, 23f, 0f);
+                    plinth.transform.localScale = new Vector3(1.12f, 1f, 1.12f);
+                    plinth.AddComponent<MudProp>().Configure(MudModels.Kind.StepStone, si + 1);
+                }
+                stone.AddComponent<SinkingStone>().Configure(st.w, st.z >= 0.6f ? 0.22f : 0f);
+            }
             Vector2 damAt = new Vector2(Chapel.x - 2f, Chapel.y - 16f);
             MudProp dam = Prop(world, MudModels.Kind.Dam, damAt, 70f, "Mud Dam", parent: gameplay);
             world.Dam = Breakable(dam.gameObject, Destructible.Substance.Wood, 30f, false, true);
-            world.Dam.SetToughness(Destructible.Toughness.BlastOnly, "The mud soaks up bolts. It needs an explosion: the barrels at its foot, or crash the car into it.");
+            world.Dam.SetToughness(Destructible.Toughness.BlastOnly, "");
             for (int i = 0; i < 4; i++)
                 Breakable(Prop(world, MudModels.Kind.MoonshineBarrel, damAt + new Vector2(-3f + i * 1.1f, -3.2f + (i % 2) * 0.6f), 0f, "Dam Barrel", parent: gameplay).gameObject,
                     Destructible.Substance.Metal, 10f, true, false, 5f, 45f);
@@ -1773,6 +1942,11 @@ namespace SignalLost.Editor
                 var lantern = pole.gameObject.AddComponent<CursedLantern>();
                 PlaceLanternGroup(group.transform, i, p, creatures);
                 lantern.Configure(group);
+                // 12-06: a lamplighter tends each one. While he's about, a lantern you put out only goes dark for a
+                // moment, then he lights it again.
+                CritterGroup lighter = Group(gameplay, "Lamplighter " + (i + 1), CritterGroup.StartAs.Awake);
+                SetZone(Possum(creatures, lighter.transform, GroundAt(p + new Vector2(7f, 1.5f)), false), Zone(lighter.transform, "Lamplighter Zone", p + new Vector2(5f, 0f), 13f));
+                pole.gameObject.AddComponent<Keepers>().Configure(lighter, new[] { "RELIGHT!", "HEE HEE!", "NOT ON MY WATCH!" }, 6f);
                 return lantern;
             }).ToArray();
             // Warm lanterns that go up where the cursed ones stood, once the witch is beaten (inactive until then).
@@ -1792,7 +1966,59 @@ namespace SignalLost.Editor
             return gameplay;
         }
 
-        private const string PlatedHint = "Plated with ship scrap: bolts bounce off. A car would go straight through.";
+        // The Bayou DMV (12-06, quest "The Written Test"): Speedy the chimpanzee clerk stands beside the test terminal,
+        // and the locals queue in front of it: three deep out from the window, then along the front of the school toward
+        // the Logging Chute (where you arrive from camp), so you meet the back of the line first. It never moves.
+        // The line is spawned in Play (DmvLine), on these spots, so it can run back out of the school after a fail.
+        private static readonly Type[] DmvQueue =
+        {
+            typeof(JugPossum), typeof(HogBrute), typeof(JugPossum), typeof(BanjoToad), typeof(JugPossum),
+            typeof(RoadblockTurtle), typeof(JugPossum), typeof(HogBrute), typeof(JugPossum)
+        };
+
+        private static void BuildDmv(World world, Transform gameplay, Transform kiosk, Dictionary<Type, GameObject> creatures)
+        {
+            Vector2 at = new Vector2(kiosk.position.x, kiosk.position.z);
+            Vector2 forward = (Rotwood - School).normalized; // the terminal's screen side, where customers stand
+            Vector2 right = new Vector2(forward.y, -forward.x);
+            var root = new GameObject("Bayou DMV");
+            root.transform.SetParent(gameplay, false);
+            root.transform.position = kiosk.position;
+
+            // Speedy, on the terminal's right as you face it (its left side is up against the school), facing the customers.
+            GameObject clerk = Instance(MudlandsNpcBuilder.PrefabPath(MudlandsNpcBuilder.Speedy), root.transform);
+            clerk.name = "Speedy";
+            Vector2 clerkAt = at + right * 1.05f + forward * 0.1f;
+            clerk.transform.SetPositionAndRotation(GroundAt(clerkAt), Quaternion.LookRotation(new Vector3(forward.x, 0f, forward.y)));
+
+            Transform Mark(string name, Vector2 p, Vector2 face)
+            {
+                var t = new GameObject(name).transform;
+                t.SetParent(root.transform, false);
+                t.SetPositionAndRotation(GroundAt(p), Quaternion.LookRotation(new Vector3(face.x, 0f, face.y)));
+                return t;
+            }
+
+            Vector2 window = at + forward * 1.0f + right * 0.5f;
+            Transform windowMark = Mark("Window", window, forward);
+            var spots = new List<Transform>();
+            Vector2 p = window + forward * 1.5f, previous = window;
+            for (int i = 0; i < DmvQueue.Length; i++)
+            {
+                spots.Add(Mark("Line Spot " + (i + 1), p, (previous - p).normalized)); // facing the back of the one in front
+                previous = p;
+                // Three deep out from the window, then along the front of the school, a little ragged.
+                Vector2 step = i < 2 ? forward : right;
+                p += step * (DmvQueue[i] == typeof(HogBrute) || DmvQueue[i] == typeof(RoadblockTurtle) ? 2f : 1.6f) + (i >= 2 ? forward * ((i % 3) - 1) * 0.25f : Vector2.zero);
+            }
+            Transform back = Mark("Back of the Line", p + right * 1.2f, -right);
+            Transform door = Mark("School Door", School + forward * 4.4f, forward);
+            Vector2 middle = Vector2.Lerp(window, p, 0.5f);
+            CombatZone zone = Zone(root.transform, "DMV Zone", middle, 15f);
+            var line = root.AddComponent<DmvLine>();
+            line.Configure(DmvQueue.Select(t => creatures[t]).ToArray(), spots.ToArray(), windowMark, back, door, zone);
+            world.Kiosk.Configure(clerk.GetComponent<NpcActor>(), line);
+        }
 
         // The Spirit Road (11-20): slabs from the bog road straight across the bog to the far shore below the dam, each
         // tilted so its top meets the next and the banks at both ends; split into three sections that the three gongs raise.
@@ -1954,6 +2180,55 @@ namespace SignalLost.Editor
             return go;
         }
 
+        // ---------- Quest crowds (12-06) ----------
+
+        private static CritterGroup Group(Transform parent, string name, CritterGroup.StartAs how, string[] emotes = null, float wake = 0f, float hear = 0f,
+            bool settle = false, Color? color = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var group = go.AddComponent<CritterGroup>();
+            group.Configure(how, emotes, wake, hear, settle);
+            if (color.HasValue)
+            {
+                var data = new SerializedObject(group);
+                data.FindProperty("emoteColor").colorValue = color.Value;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return group;
+        }
+
+        private static GameObject SetZone(GameObject go, CombatZone zone)
+        {
+            var data = new SerializedObject(go.GetComponent<MudCritter>());
+            data.FindProperty("territory.zone").objectReferenceValue = zone;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        // One of Silt's students: a Mudpuppy in a headband.
+        private static GameObject Student(GameObject pup)
+        {
+            var data = new SerializedObject(pup.GetComponent<Mudpuppy>());
+            data.FindProperty("student").boolValue = true;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return pup;
+        }
+
+        // The highest ground 4-12 m out to one side of a point on the haul road: the top of the cutting's bank.
+        private static Vector3 BankTop(Vector2 along, Vector2 side)
+        {
+            Vector2 best = along + side * 6f;
+            float top = float.MinValue;
+            for (float d = 4f; d <= 12f; d += 0.5f)
+            {
+                Vector2 q = along + side * d;
+                float h = MeshHeight(q.x, q.y);
+                if (h > top) { top = h; best = q; }
+            }
+            return GroundAt(best + side * 0.6f);
+        }
+
         private static void PlaceLanternGroup(Transform group, int index, Vector2 at, Dictionary<Type, GameObject> creatures)
         {
             CombatZone zone = Zone(group, "Lantern Zone", at, 16f);
@@ -1985,21 +2260,29 @@ namespace SignalLost.Editor
             Den(creatures, enemies, Flats + new Vector2(-12f, 0f), 4);
             Den(creatures, enemies, Flats + new Vector2(16f, -8f), 5);
             Spawn(creatures, typeof(HogBrute), enemies, Flats + new Vector2(4f, 6f), 180f);
-            // The driving school: possums on the roof over a den.
-            Possum(creatures, enemies, GroundAt(School) + new Vector3(0f, 4.6f, 1.2f), true);
-            Possum(creatures, enemies, GroundAt(School) + new Vector3(2.4f, 4.6f, -1f), true);
-            Den(creatures, enemies, School + new Vector2(9f, 8f), 5);
+            // The driving school: the DMV line (BuildDmv; 12-06, it replaced the roof possums and the den).
             // The haul road: a turtle behind barricade 2, possums on a shack porch, two brutes arguing by the still.
             CombatZone haul = Zone(enemies, "Haul Road Zone", Vector2.Lerp(HaulBarricades[1], HaulBarricades[3], 0.5f), 18f);
             // The turtle (11-20): beside the road between barricades 2 and 3, where you see it coming, instead of 4 m behind
             // barricade 2, where the car smashed the barricade straight into its shell on the Practical's timed run.
             Vector2 haulDir = (HaulBarricades[2] - HaulBarricades[1]).normalized;
-            Vector2 turtleAt = Vector2.Lerp(HaulBarricades[1], HaulBarricades[2], 0.5f) + new Vector2(haulDir.y, -haulDir.x) * 5.5f;
+            // 12-04: 3 m off the middle, at the foot of the cutting's west bank (5.5 m is up the bank now).
+            Vector2 turtleAt = Vector2.Lerp(HaulBarricades[1], HaulBarricades[2], 0.5f) + new Vector2(haulDir.y, -haulDir.x) * 3f;
             Spawn(creatures, typeof(RoadblockTurtle), enemies, turtleAt, Yaw(turtleAt, Vector2.Lerp(HaulBarricades[1], HaulBarricades[2], 0.5f)), haul);
-            Possum(creatures, enemies, GroundAt(HaulBarricades[2] + new Vector2(8f, 3f)), false);
-            Possum(creatures, enemies, GroundAt(HaulBarricades[3] + new Vector2(-7f, 2f)), false);
+            // 12-04: down in the cutting (they stood where its banks are now).
+            Possum(creatures, enemies, GroundAt(Vector2.Lerp(HaulBarricades[2], HaulBarricades[3], 0.4f) + new Vector2(-haulDir.y, haulDir.x) * 3f), false);
+            Possum(creatures, enemies, GroundAt(Vector2.Lerp(HaulBarricades[3], HaulEnd, 0.45f) + new Vector2(haulDir.y, -haulDir.x) * 2.5f), false);
             Spawn(creatures, typeof(HogBrute), enemies, HaulEnd + new Vector2(5f, 6f), 0f);
             Spawn(creatures, typeof(HogBrute), enemies, HaulEnd + new Vector2(7f, 4f), 270f);
+            // 12-06: the still's moonshiners. Hidden until the first barricade goes down (MudlandsStory), then up on the
+            // cutting's banks either side, lobbing jugs at you for the rest of the timed run.
+            CritterGroup moonshiners = Group(gameplay, "Moonshiners", CritterGroup.StartAs.Hidden);
+            foreach ((int a, float k, float side) in new[] { (0, 0.55f, 1f), (1, 0.4f, -1f), (2, 0.5f, 1f), (2, 0.8f, -1f) })
+            {
+                Vector2 along = Vector2.Lerp(HaulBarricades[a], HaulBarricades[a + 1], k);
+                Vector2 dir = (HaulBarricades[a + 1] - HaulBarricades[a]).normalized;
+                Possum(creatures, moonshiners.transform, BankTop(along, new Vector2(dir.y, -dir.x) * side), true);
+            }
             // A brute pair arguing at the Lantern Road bridge, a mixed band near the witch's road.
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(16f, 30f), 90f);
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(19f, 32f), 270f);
@@ -2008,22 +2291,38 @@ namespace SignalLost.Editor
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(98f, 92f), 200f, band);
             for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), enemies, new Vector2(96f + i * 1.5f, 98f), -1f, band);
 
-            // Gong guards (woken when each gong rings).
+            // Gong guards (woken when each gong rings). 12-06: the pups are Silt's students (headbands).
             for (int g = 0; g < world.Gongs.Length; g++)
             {
                 Transform guards = FindGuards(gameplay, g);
                 Vector2 shore = GuardSpots[g];
                 CombatZone zone = Zone(guards, "Gong Zone", shore, 16f);
-                if (g == 0) { Spawn(creatures, typeof(HogBrute), guards, shore, -1f, zone); for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, 3f), -1f, zone); }
-                else if (g == 1) { Spawn(creatures, typeof(BanjoToad), guards, shore, -1f, zone); for (int i = 0; i < 4; i++) Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, -3f), -1f, zone); }
+                if (g == 0) { Spawn(creatures, typeof(HogBrute), guards, shore, -1f, zone); for (int i = 0; i < 3; i++) Student(Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, 3f), -1f, zone)); }
+                else if (g == 1) { Spawn(creatures, typeof(BanjoToad), guards, shore, -1f, zone); for (int i = 0; i < 4; i++) Student(Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, -3f), -1f, zone)); }
                 else { Spawn(creatures, typeof(RoadblockTurtle), guards, shore, -1f, zone); Possum(creatures, guards, GroundAt(shore + new Vector2(4f, 4f)), false); }
             }
 
             // ---------- The bosses ----------
-            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.5f, 28f);
+            // Phase 2 at 65% (Kong: his Going Bananas at 30%; his phase 2 is the kart breaking); phase 3 at 30% in each boss (12-04).
+            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.3f, 28f);
             AddSpawner(kong, creatures[typeof(Mudpuppy)], 4, 7f);
-            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.5f, 17f);
-            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.5f, 22f);
+            // 12-06: Kong's fans, booing you from the front of the grandstand; when his kart breaks they pour onto the track.
+            {
+                CritterGroup fans = Group(gameplay, "Kong's Fans", CritterGroup.StartAs.Held, new[] { "BOO!", "BOOO!", "KONG! KONG!", "GO KONG!" }, settle: true);
+                CombatZone zone = Zone(fans.transform, "Fans Zone", Speedway + new Vector2(0f, 12f), 26f);
+                // 12-06 (Christian): fewer fans, and only the throwers (jug possums and banjo toads).
+                Type[] crowd = { typeof(JugPossum), typeof(BanjoToad), typeof(JugPossum) };
+                for (int i = 0; i < crowd.Length; i++)
+                {
+                    Vector2 seat = Speedway + new Vector2(-5f + i * 5f, 22.5f);
+                    GameObject fan = crowd[i] == typeof(JugPossum) ? Possum(creatures, fans.transform, GroundAt(seat), false) : Spawn(creatures, crowd[i], fans.transform, seat, 180f, zone);
+                    fan.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    SetZone(fan, zone);
+                }
+                fans.gameObject.AddComponent<CrowdJoinsFight>().Configure(kong, 2);
+            }
+            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.65f, 17f);
+            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.65f, 22f);
             for (int i = 0; i < 8; i++)
             {
                 float a = i / 8f * Mathf.PI * 2f;
@@ -2033,7 +2332,7 @@ namespace SignalLost.Editor
                 post.transform.rotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 180f, 0f);
                 post.AddComponent<MudProp>().Configure(MudModels.Kind.LanternPost, i);
             }
-            MudBossEncounter clutch = Boss<ClutchMcCheddar>(gameplay, "Clutch McCheddar", Lot, 36f, 1100f, 1.1f, 2.6f, "Landing Gear", "", 0.66f, 30f);
+            MudBossEncounter clutch = Boss<ClutchMcCheddar>(gameplay, "Clutch McCheddar", Lot, 36f, 1100f, 1.1f, 2.6f, "Landing Gear", "", 0.65f, 30f);
             var neon = new GameObject("Neon").transform;
             neon.SetParent(clutch.transform, false);
             neon.position = GroundAt(Lot + new Vector2(0f, 24f)) + new Vector3(0f, 6.6f, -5.95f); // the sign on the roadhouse's front gable
@@ -2067,6 +2366,42 @@ namespace SignalLost.Editor
             clutch.Boss.GetComponent<ClutchMcCheddar>().Configure(creatures[typeof(BikerMouse)], doors.ToArray(), world.Ramp, route.ToArray(), world.Pumps);
             EditorUtility.SetDirty(clutch.Boss);
 
+            // 12-06: Silt's students were cut (Christian): he's armed straight away.
+            BossGatekeepers siltGate = null;
+            // 12-06: the witch's sleepwalkers, cursed asleep along the roads to her clearing. Quiet past them and they
+            // sleep on; be loud (sprint, jump, the laser, the car) or bump into them and they wake.
+            foreach ((Vector2 at, Type[] who) in new[]
+                     {
+                         (new Vector2(36f, 72f), new[] { typeof(HogBrute), typeof(JugPossum), typeof(HogBrute) }),
+                         (new Vector2(102f, 96f), new[] { typeof(HogBrute), typeof(BanjoToad), typeof(JugPossum) }),
+                         (new Vector2(18f, 47f), new[] { typeof(JugPossum), typeof(HogBrute), typeof(JugPossum) })
+                     })
+            {
+                CritterGroup sleepers = Group(gameplay, "Sleepwalkers", CritterGroup.StartAs.Held, new[] { "zzz", "Zzz...", "mmph", "*snore*" },
+                    wake: 2.6f, hear: 13f, settle: true, color: new Color(0.75f, 0.65f, 1f));
+                CombatZone zone = Zone(sleepers.transform, "Sleepwalkers Zone", at, 12f);
+                for (int i = 0; i < who.Length; i++)
+                {
+                    Vector2 spot = at + new Vector2(Mathf.Cos(i * 2.1f), Mathf.Sin(i * 2.1f)) * 2.4f;
+                    GameObject sleeper = who[i] == typeof(JugPossum) ? Possum(creatures, sleepers.transform, GroundAt(spot), false) : Spawn(creatures, who[i], sleepers.transform, spot, -1f, zone);
+                    SetZone(sleeper, zone);
+                }
+            }
+
+            // 12-06: more in your way on the ways there and back.
+            // The Logging Chute, past the cutting: two brutes arguing on the track.
+            Spawn(creatures, typeof(HogBrute), enemies, new Vector2(-67f, -71f), 135f);
+            Spawn(creatures, typeof(HogBrute), enemies, new Vector2(-69f, -73.5f), 315f);
+            // The Spirit Trail: a den by the track with a possum keeping watch.
+            Den(creatures, enemies, new Vector2(40f, -79f), 4);
+            Possum(creatures, enemies, GroundAt(new Vector2(46f, -86f)), false);
+            // The camp road, halfway to the Flats: a toad busking for a couple of pups.
+            {
+                CombatZone zone = Zone(enemies, "Busker Zone", new Vector2(-9f, -92f), 12f);
+                Spawn(creatures, typeof(BanjoToad), enemies, new Vector2(-10f, -92f), 90f, zone);
+                for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), enemies, new Vector2(-7f + i * 1.4f, -89.5f), -1f, zone);
+            }
+
             // ---------- The story ----------
             var storyRoot = new GameObject("Mudlands Story");
             storyRoot.transform.SetParent(gameplay, false);
@@ -2078,6 +2413,7 @@ namespace SignalLost.Editor
             story.Configure(cavendish, gameplay.GetComponentInChildren<MerchantCrab>(true), world.Pile, world.Kiosk, world.Barricades, world.Still,
                 world.LogJam, kong, world.Gongs, world.SpiritRoad, world.Dam, world.Flood, otter, world.Lanterns, world.HexLanterns, world.Relit,
                 witch, world.Gate, clutch);
+            story.ConfigureCrowds(moonshiners, siltGate);
             EditorUtility.SetDirty(story);
         }
 
@@ -2205,8 +2541,68 @@ namespace SignalLost.Editor
             return prefabs;
         }
 
-        // Clutch's aviators on a little stand, for the camp's trophy stands (Resources/SignalLost/Trophies).
-        private static void BuildTrophy()
+        // The Mudlands' four trophies, for the camp's trophy stands (Resources/SignalLost/Trophies): Clutch's aviators,
+        // and (12-06) the three mini-bosses' drops, which used to be Eugene's upgrade key items.
+        private static void BuildTrophies()
+        {
+            BuildAviators();
+            SaveTrophy(KeyItems.KartWheel, "Kart Kong's Wheel", "TrophyKartWheel", KartKong.WheelMesh);
+            SaveTrophy(KeyItems.MudstoneBead, "Silt's Mudstone Bead", "TrophyMudstoneBead", MudbenderOtter.BeadMesh);
+            SaveTrophy(KeyItems.WitchEmber, "Granny Drowse's Ember", "TrophyWitchEmber", SlothWitch.EmberMesh);
+        }
+
+        // A boss's drop as a trophy prefab: about 0.6 m across, centred, resting on y = 0 (like the other trophies),
+        // with its own glows kept.
+        private static void SaveTrophy(string id, string label, string meshName, Action<MeshKit> build)
+        {
+            var kit = new MeshKit();
+            build(kit);
+            Mesh mesh = SaveMesh(kit.Build(meshName), Folder + "/Meshes/" + meshName + ".asset");
+            mesh.RecalculateBounds();
+            var materials = new Material[kit.SubmeshCount];
+            for (int i = 0; i < materials.Length; i++) materials[i] = TrophyMaterial(kit.SubmeshLook(i));
+            Bounds bounds = mesh.bounds;
+            float scale = 0.6f / Mathf.Max(0.01f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z));
+            var holder = new GameObject(id);
+            var model = new GameObject(label);
+            model.transform.SetParent(holder.transform, false);
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z) * scale;
+            model.AddComponent<MeshFilter>().sharedMesh = mesh;
+            model.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            PrefabUtility.SaveAsPrefabAsset(holder, TrophyFolder + "/" + id + ".prefab");
+            Object.DestroyImmediate(holder);
+        }
+
+        // A trophy's material, like BuildingMaterial: matte flat colour, or a glow (the ember, the bead's cord).
+        private static Material TrophyMaterial((Color color, float glow) look)
+        {
+            string path = Folder + "/Materials/MudTrophy_" + ColorUtility.ToHtmlStringRGB(look.color) + (look.glow > 0f ? "_Glow" + Mathf.RoundToInt(look.glow * 10f) : "") + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                var template = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SignalLost/" + (look.glow > 0f ? "MudlandsGlow" : "MudlandsLit") + ".mat");
+                material = new Material(template != null ? template : new Material(Shader.Find("Universal Render Pipeline/Lit")));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", look.color);
+            material.SetFloat("_Smoothness", look.glow > 0f ? 0f : 0.12f);
+            if (look.glow > 0f)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", look.color * look.glow);
+                material.SetFloat("_SpecularHighlights", 0f);
+                material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                material.SetFloat("_EnvironmentReflections", 0f);
+                material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // Clutch's aviators on a little stand.
+        private static void BuildAviators()
         {
             EnsureFolder(TrophyFolder);
             var kit = new MeshKit();

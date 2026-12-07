@@ -32,8 +32,12 @@ namespace SignalLost.Mudlands
     /// </list>
     /// Jobs finished before they're given (a lantern rammed early) are caught up: Cavendish skips straight to the
     /// report. Progress is kept as <see cref="MudlandsProgress"/> flags (ready for the save branch).
+    /// 12-06: each boss leaves a trophy, as on the other islands (Kart Kong's Wheel, Silt's Mudstone Bead, Granny
+    /// Drowse's Ember, Clutch's Aviators); a boss's loot job is done once its part is picked up and its trophy is on one
+    /// of the Mudlands' four stands at camp. The three upgrades Eugene used to build from those drops (Mud Tires,
+    /// Shockwave Shocks, Bigger Boom) go on his shelves when their trophy goes on a stand (<see cref="TrophyUpgrades"/>).
     /// </summary>
-    public sealed class MudlandsStory : MonoBehaviour, INpcStory
+    public sealed partial class MudlandsStory : MonoBehaviour, INpcStory
     {
         public enum Step
         {
@@ -77,6 +81,12 @@ namespace SignalLost.Mudlands
         [SerializeField] private RoadhouseGate gate;
         [SerializeField] private MudBossEncounter clutch;
 
+        [Header("Quest crowds (12-06)")]
+        [Tooltip("The still's moonshiners: up on the haul road's banks once the first barricade goes down.")]
+        [SerializeField] private CritterGroup moonshiners;
+        [Tooltip("Silt's students at his gate: beaten before he'll see you.")]
+        [SerializeField] private BossGatekeepers siltGate;
+
         private const string LevelTitle = "The Mudlands";
         private const int QuestCount = 10;
         /// <summary>The Practical's par time, from the first barricade to the still.</summary>
@@ -88,15 +98,32 @@ namespace SignalLost.Mudlands
         private float courseStart = -1f, courseTime = -1f, nextCheck;
         private readonly Dictionary<MudBossEncounter, Loot> loot = new Dictionary<MudBossEncounter, Loot>();
 
-        // What a beaten boss left: its ship part (and a copy of it kept back for the pile), its key item.
+        // What a beaten boss left: its ship part (and a copy of it kept back for the pile), its trophy.
         private sealed class Loot
         {
-            public string Part, KeyItem;
+            public string Part, Trophy;
             public GameObject Copy;
             public ShipPartDrop Drop;
         }
 
         public Step Current => step;
+        public NpcActor Cavendish => cavendish;
+
+        /// <summary>
+        /// The developer menu's quest number for a step (docs/dev-menu.md): a report hands over the next job, so it counts
+        /// as that job's start. 0 is the arrival and the Written Test, 10 the wrap-up, 11 done.
+        /// </summary>
+        public static int DevQuestIndex(Step s) => s == Step.Done ? 11 : IsReport(s) ? QuestNumber(s) : QuestNumber(s) - 1;
+
+        /// <summary>The boss fight the current step is about, or null.</summary>
+        public MudBossEncounter CurrentFight => step switch
+        {
+            Step.Kong or Step.KongLoot => kong,
+            Step.Silt or Step.SiltLoot => otter,
+            Step.Witch or Step.WitchLoot => witch,
+            Step.Clutch or Step.ClutchLoot => clutch,
+            _ => null
+        };
 
         public void Configure(NpcActor cav, MerchantCrab crab, Transform pile, DrivingTestKiosk testKiosk, Destructible[] roadBarricades,
             Destructible moonshineStill, Destructible jam, MudBossEncounter kongFight, SpiritGong[] bogGongs, SpiritRoad road, Destructible mudDam,
@@ -122,6 +149,13 @@ namespace SignalLost.Mudlands
             witch = witchFight;
             gate = roadhouse;
             clutch = clutchFight;
+        }
+
+        /// <summary>12-06: the crowds that belong to the quests (docs/mudlands.md section 5, "Quest crowds").</summary>
+        public void ConfigureCrowds(CritterGroup stillCrew, BossGatekeepers students)
+        {
+            moonshiners = stillCrew;
+            siltGate = students;
         }
 
         // ---------- The quests ----------
@@ -159,8 +193,10 @@ namespace SignalLost.Mudlands
             "Bad news: a gang of bikers rolled off with our landing gear. Their leader calls himself Clutch.",
             "Worse news: three of the local, ah, characters pinched the bits bolted round it. We'll want those back first.",
             "One job at a time, mind, and come back and tell me how each one went. I worry. Professionally.",
+            "And bring a little something home from each of them. I've put up four new trophy stands by the tent.",
             "First job: you'll never get round this bog on foot. There's an old driving school in Rotwood, north-west of here.",
-            "Pass the written test at the kiosk out front and they'll give you a licence. Any licence. Your scanner will point the way."
+            "The DMV's out front. Pass the written test with the clerk and they'll give you a licence. Any licence. Your scanner will point the way.",
+            "Mind the queue, though. Swamp folk take queuing very seriously."
         };
         private static readonly string[] PracticalLines =
         {
@@ -169,7 +205,7 @@ namespace SignalLost.Mudlands
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
             "Hold the drink button to chug your flask and call your ride. The kiosk will time you, apparently. Try to beat par.",
             "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
-            "Oh, and the old logging track off our road, heading north-west? Jammed with logs. A car would shift them. Short cut to Rotwood."
+            "And the still belongs to somebody. I doubt they'll be pleased."
         };
         private static readonly string[] KongLines =
         {
@@ -181,7 +217,7 @@ namespace SignalLost.Mudlands
         private static readonly string[] GongLines =
         {
             "The starter motor! Splendid. I'll just pop it on the pile with the rest. For safe keeping.",
-            "Eugene's very excited about that kart wheel, by the way. Something about tyres. Do have a look at his shelves.",
+            "And that wheel looks grand on the stand. Eugene can't stop staring at it. Something about tyres. Do have a look at his shelves.",
             "Next, the bog, north-east of here. Three spirit gongs stand on its islands, and a blindfolded fellow insists they be rung.",
             "In order, he says. One, two, three. The gong posts are carved with their numbers, which is more than I can say for the islands.",
             "The locals say the gongs wake something under the water. Probably nothing. Probably."
@@ -197,12 +233,12 @@ namespace SignalLost.Mudlands
         {
             "The water's draining! And the road past the chapel to the Still Water Dojo is open. North-east, past the bog.",
             "Master Silt lives there. An otter. Blindfolded. He 'listens to the earth', which is a polite way of saying he's nosy.",
-            "He has our gyro stabilizer. He's blind as a bat, so tread softly. Crouch, even. He hears everything."
+            "He has our gyro stabilizer. He's blind as a bat, and it doesn't seem to slow him down one bit."
         };
         private static readonly string[] LanternLines =
         {
             "The gyro! A bit muddy. I'll polish it. For safe keeping, of course.",
-            "Eugene's selling shock absorbers made out of that bead of Silt's. Don't ask me how. Don't ask him either.",
+            "That bead of Silt's on the stand has given Eugene ideas. Shock absorbers, he says. Don't ask me how. Don't ask him either.",
             "Now: someone's hexed the lanterns on the road north, past the Flats. Green flames. Very bad for the complexion.",
             "Five of them along the Lantern Road. Shoot them out, or knock the poles over with the car. Both very satisfying."
         };
@@ -221,14 +257,14 @@ namespace SignalLost.Mudlands
         private static readonly string[] FinaleLines =
         {
             "The antigrav coil! That makes the set. Kong's motor, Silt's gyro, Granny's coil. All safe. With me.",
-            "And look up the road: the lanterns are lit again. Proper fire this time. Lovely and orange. Eugene's got something with that ember, too.",
+            "And look up the road: the lanterns are lit again. Proper fire this time. Lovely and orange. And Eugene's been eyeing that ember on the stand.",
             "Which leaves Clutch McCheddar. He and his Swamp Rats hole up at the Greasy Spoon, the roadhouse far north.",
             "The gate's open now, I made sure of it. He rides a hovercycle on our landing gear. And mechanic: if he runs, chase him."
         };
         private static readonly string[] WrapUpLines =
         {
             "The landing gear! Ha! Clutch McCheddar, face down in his own mud.",
-            "I'll keep that safe with the rest, naturally. And those aviators would look splendid on the trophy stand.",
+            "I'll keep that safe with the rest, naturally. And those aviators look splendid on the stand. Four trophies! Very professional.",
             "The Mudlands is quiet for the first time in, well, ever. Rest up by the fire, mechanic. You've earned it.",
             "When you're ready, the boat at the dock sails on to the Desert Dunes. Bring the car. I hear the sand is very forgiving."
         };
@@ -246,10 +282,12 @@ namespace SignalLost.Mudlands
             if (kiosk != null) kiosk.PassedTest += Refresh;
             foreach (Destructible item in barricades) if (item != null) item.Broken += OnRoadwork;
             if (still != null) still.Broken += OnRoadwork;
-            foreach (SpiritGong gong in gongs) if (gong != null) gong.RungEvent += OnGong;
+            foreach (SpiritGong gong in gongs) if (gong != null) { gong.RungEvent += OnGong; gong.Missed += OnGongMissed; }
             if (dam != null) dam.Broken += OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut += OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated += Refresh;
+            TrophyPickup.PickedUp += OnTrophyPickedUp;
+            TrophyStand.Placed += OnTrophyPlaced;
             foreach (MudBossEncounter fight in Fights)
                 if (fight != null && fight.Boss != null)
                 {
@@ -265,10 +303,12 @@ namespace SignalLost.Mudlands
             if (kiosk != null) kiosk.PassedTest -= Refresh;
             foreach (Destructible item in barricades) if (item != null) item.Broken -= OnRoadwork;
             if (still != null) still.Broken -= OnRoadwork;
-            foreach (SpiritGong gong in gongs) if (gong != null) gong.RungEvent -= OnGong;
+            foreach (SpiritGong gong in gongs) if (gong != null) { gong.RungEvent -= OnGong; gong.Missed -= OnGongMissed; }
             if (dam != null) dam.Broken -= OnDam;
             foreach (CursedLantern lantern in lanterns.Concat(hexLanterns)) if (lantern != null) lantern.PutOut -= OnLantern;
             foreach (MudBossEncounter fight in Fights) if (fight != null) fight.Defeated -= Refresh;
+            TrophyPickup.PickedUp -= OnTrophyPickedUp;
+            TrophyStand.Placed -= OnTrophyPlaced;
             foreach (KeyValuePair<MudBossEncounter, Action<MudBoss>> pair in beatenHandlers)
                 if (pair.Key != null && pair.Key.Boss != null) pair.Key.Boss.Beaten -= pair.Value;
             beatenHandlers.Clear();
@@ -285,13 +325,14 @@ namespace SignalLost.Mudlands
             {
                 shop.Region = UpgradeRegion.Mudlands;
                 shop.Stocked = Stocked;
-                shop.RestockNote = "Eugene: \"More stock's on its way. Help Cavendish out and check back after your next report.\"";
+                shop.RestockNote = "Eugene: \"More stock's on its way. Help Cavendish out, and put something nice on those trophy stands.\"";
             }
             if (gate == null) Debug.LogWarning("Mudlands story has no roadhouse gate.");
             foreach (CursedLantern hex in hexLanterns) if (hex != null) hex.gameObject.SetActive(false);
             foreach (GameObject lamp in relitLanterns) if (lamp != null) lamp.SetActive(false);
             Setup(step);
             UpdateObjectives();
+            AttachSave(); // save/load (SaveLoad/MudlandsStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void OnDestroy()
@@ -312,6 +353,44 @@ namespace SignalLost.Mudlands
             Refresh();
         }
 
+        // ---------- The gong parkour (12-06) ----------
+        // Falling off the stepping stones into the bog puts you back on the last island or bank you stood on, so the
+        // stones can't be skipped by wading across and jumping back up.
+
+        private FirstPersonController walker;
+        private Vector3 footing;
+        private bool hasFooting;
+
+        private void LateUpdate()
+        {
+            if (step != Step.Gongs) { hasFooting = false; return; }
+            if (walker == null) { walker = FindAnyObjectByType<FirstPersonController>(); if (walker == null) return; }
+            if (!walker.enabled || !walker.IsGrounded) return;
+            var body = walker.GetComponent<CharacterController>();
+            if (body == null || !body.enabled) return;
+            Vector3 at = walker.transform.position;
+            bool near = false;
+            foreach (SpiritGong gong in gongs)
+                if (gong != null && (gong.transform.position - at).Flatten().magnitude < 55f) { near = true; break; }
+            if (!near) { hasFooting = false; return; }
+            var mud = MudZone.At(at);
+            if (mud.kind == MudZone.Kind.BogWater && mud.strength > 0.2f)
+            {
+                if (!hasFooting) return;
+                body.enabled = false;
+                walker.transform.position = footing;
+                body.enabled = true;
+                Sfx.PlayAt("mud_splat", at, 0.9f, 0.8f, 30f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Water, at, Vector3.up, 20, 0.3f, 3f, 60f, new Color(0.35f, 0.28f, 0.2f, 0.8f));
+                return;
+            }
+            // Solid footing (an island, a bank, the risen road), not a stepping stone that might sink.
+            if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) &&
+                hit.collider.GetComponentInParent<SinkingStone>() != null) return;
+            footing = at + Vector3.up * 0.1f;
+            hasFooting = true;
+        }
+
         private void Refresh()
         {
             if (!IsReport(step) && step != Step.Done && JobDone(step)) Finish(step);
@@ -322,6 +401,7 @@ namespace SignalLost.Mudlands
 
         public bool TalkTo(NpcActor npc, PlayerInteractor talker)
         {
+            if (kiosk != null && kiosk.Speedy != null && npc == kiosk.Speedy) return kiosk.Talk(talker);
             if (npc != cavendish) return false; // Eugene keeps his shop
             if (IsReport(step))
             {
@@ -395,17 +475,19 @@ namespace SignalLost.Mudlands
             if (bubble.AdvanceManual()) return true;
             string line = step switch
             {
-                Step.WrittenTest => "The driving school's in Rotwood, north-west. Read the handbook at the kiosk first. Trust me.",
+                Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Read the handbook before the test. Trust me.",
                 Step.Practical => "The haul road, past Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
                 Step.Kong => "Kart Kong's at the Banana Speedway, far north-west. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
                 Step.Dam => "The dam's at the end of the Spirit Road. Barrels. Boom. I'm told this is how swamp engineering works.",
-                Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. Soft footsteps, mechanic.",
+                Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. He fights by sound. Crouch, and keep quiet.",
                 Step.Lanterns => "Green lanterns on the road north. Shoot them, or knock the poles over. Both very satisfying.",
                 Step.HexLanterns => "The rooftops: the windmill, the cabin on the Flats, the shack by the bridge. Aim high.",
                 Step.Witch => "The witch's clearing is at the very end of the Lantern Road. Mind the clones.",
                 Step.Clutch => "The Greasy Spoon, far north. And if Clutch runs, chase him down!",
-                Step.KongLoot or Step.SiltLoot or Step.WitchLoot or Step.ClutchLoot => "Don't leave the part lying in the mud! Go and fetch it.",
+                Step.KongLoot or Step.SiltLoot or Step.WitchLoot or Step.ClutchLoot => CarryingTrophy
+                    ? "Pop that on one of the bog-plank stands by the tent, would you? Then we'll talk."
+                    : "Don't leave the loot lying in the mud! Go and fetch it.",
                 _ => "Splendid work, mechanic. Truly splendid."
             };
             bubble.SpeakManual(line);
@@ -439,6 +521,7 @@ namespace SignalLost.Mudlands
             foreach (CursedLantern lantern in lanterns) if (lantern != null) lantern.Beacon = s == Step.Lanterns;
             foreach (CursedLantern lantern in hexLanterns) if (lantern != null) lantern.Beacon = s == Step.HexLanterns;
             if (s == Step.Kong && kong != null) kong.Arm();
+            // 12-06 (Christian): no students any more; Silt is there as soon as the job is given.
             if (s == Step.Silt && otter != null) otter.Arm();
             if (s == Step.Witch && witch != null) witch.Arm();
             if (s == Step.Clutch)
@@ -489,23 +572,38 @@ namespace SignalLost.Mudlands
 
         private static bool Beaten(MudBossEncounter fight) => fight == null || fight.Current == MudBossEncounter.State.Defeated;
 
-        // The ship part is picked up, and the key item too, if one dropped and is still lying there.
+        // The ship part is picked up and the trophy is on a stand (12-06; before, the key item only had to be picked up).
+        // A trophy that is neither lying there, carried nor placed was lost somehow: it doesn't hold the story up.
         private bool LootTaken(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return fight == null || fight.Boss == null;
             bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool key = string.IsNullOrEmpty(found.KeyItem) || (pockets != null && pockets.HasKeyItem(found.KeyItem)) || !KeyItemLying(fight);
-            return part && key;
+            bool trophy = string.IsNullOrEmpty(found.Trophy) || CampSave.IsPlaced(found.Trophy) || (!Carrying(found.Trophy) && !TrophyLying(fight));
+            return part && trophy;
         }
 
-        private readonly Dictionary<MudBossEncounter, List<KeyItemPickup>> keyDrops = new Dictionary<MudBossEncounter, List<KeyItemPickup>>();
+        private readonly Dictionary<MudBossEncounter, List<TrophyPickup>> trophyDrops = new Dictionary<MudBossEncounter, List<TrophyPickup>>();
 
-        private bool KeyItemLying(MudBossEncounter fight) => keyDrops.TryGetValue(fight, out var drops) && drops.Any(d => d != null);
+        private bool TrophyLying(MudBossEncounter fight) => trophyDrops.TryGetValue(fight, out var drops) && drops.Any(d => d != null);
+
+        private bool Carrying(string trophy) => pockets != null && pockets.HasKeyItem(trophy);
+
+        // Any Mudlands trophy in the pockets that isn't on a stand yet.
+        private bool CarryingTrophy => pockets != null &&
+            pockets.KeyItems.Any(id => Trophy.Find(id)?.Level == CampLevel.Mudlands && !CampSave.IsPlaced(id));
+
+        private TrophyStand[] stands;
+
+        // The Mudlands' own stands at camp (save slots 9-12).
+        private TrophyStand[] MudStands => stands ??= FindObjectsByType<TrophyStand>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(s => CampSave.LevelOfStand(s.Index) == CampLevel.Mudlands).ToArray();
 
         // ---------- Events ----------
 
         private void OnRoadwork(Destructible piece)
         {
+            // 12-06: the moonshiners come up onto the banks as soon as their road is broken into.
+            if (moonshiners != null && piece != still && !moonshiners.Shown) moonshiners.Appear();
             if (step == Step.Practical)
             {
                 if (courseStart < 0f) courseStart = Time.time;
@@ -528,8 +626,19 @@ namespace SignalLost.Mudlands
         {
             if (spiritRoad != null) spiritRoad.RaiseNext();
             int rung = gongs.Count(g => g != null && g.Rung);
-            if (rung < gongs.Length) MudHud.Toast($"Something stirs under the water... ({rung} / {gongs.Length})", SpiritRoad.Spirit, 2.6f);
+            if (rung < gongs.Length) MudHud.Toast("Something stirs under the water...", SpiritRoad.Spirit, 2.6f);
             else MudHud.Toast("The Spirit Road rises out of the bog!", SpiritRoad.Spirit, 3f);
+            Setup(step);
+            Refresh();
+        }
+
+        // 12-05: a gong rung out of turn. No words: the road that has risen crashes back into the bog, and every gong is
+        // unrung, so the next one to ring is I again.
+        private void OnGongMissed(SpiritGong gong)
+        {
+            if (step != Step.Gongs) return;
+            if (spiritRoad != null) spiritRoad.Collapse();
+            foreach (SpiritGong each in gongs) if (each != null) each.Unring();
             Setup(step);
             Refresh();
         }
@@ -558,16 +667,36 @@ namespace SignalLost.Mudlands
                 Signal(drop, false, true);
                 found.Copy = CopyForPile(drop.gameObject);
             }
-            var keys = FindObjectsByType<KeyItemPickup>(FindObjectsSortMode.None).Where(k => Vector3.Distance(k.transform.position, at) < 12f).ToList();
-            foreach (KeyItemPickup key in keys) Signal(key, false, true);
-            keyDrops[fight] = keys;
-            found.KeyItem = keys.Count > 0 ? KeyItemOf(fight) : null;
+            var trophies = FindObjectsByType<TrophyPickup>(FindObjectsSortMode.None).Where(t => Vector3.Distance(t.transform.position, at) < 12f).ToList();
+            foreach (TrophyPickup trophy in trophies) Signal(trophy, false, true);
+            trophyDrops[fight] = trophies;
+            // The trophy counts even when none dropped because it was already on a stand (the camp save keeps them).
+            string id = TrophyOf(fight);
+            found.Trophy = id != null && (trophies.Count > 0 || CampSave.IsPlaced(id) || Carrying(id)) ? id : null;
             loot[fight] = found;
             Refresh();
         }
 
-        private string KeyItemOf(MudBossEncounter fight) =>
-            fight == kong ? KeyItems.KartWheel : fight == otter ? KeyItems.MudstoneBead : fight == witch ? KeyItems.WitchEmber : null;
+        private string TrophyOf(MudBossEncounter fight) =>
+            fight == kong ? KeyItems.KartWheel : fight == otter ? KeyItems.MudstoneBead : fight == witch ? KeyItems.WitchEmber
+            : fight == clutch ? ClutchMcCheddar.TrophyId : null;
+
+        private void OnTrophyPickedUp(string id) => Refresh();
+
+        // A trophy went on a stand: the upgrade Eugene makes from it goes on sale.
+        private void OnTrophyPlaced(string id)
+        {
+            if (TrophyUpgrades.TryGetValue(id, out string upgradeId))
+            {
+                Upgrade upgrade = UpgradeCatalog.All.FirstOrDefault(u => u.Id == upgradeId);
+                if (upgrade != null)
+                {
+                    Sfx.Play("shop_bell", 0.9f);
+                    MudHud.Toast($"Eugene restocked: {upgrade.Name} (inspired by {Trophy.Find(id)?.Name ?? "the trophy"})", new Color(0.55f, 0.85f, 1f), 4.5f);
+                }
+            }
+            Refresh();
+        }
 
         // ---------- Rewards ----------
 
@@ -606,14 +735,27 @@ namespace SignalLost.Mudlands
         {
             new string[0],
             new[] { "reinforced_bumper", "quick_chug", "spare_keys" },
-            new[] { "mud_tires", "extra_proof" },
-            new[] { "shockwave_shocks" },
-            new[] { "bigger_boom" }
+            new[] { "extra_proof" },
+            new string[0],
+            new string[0]
+        };
+
+        /// <summary>
+        /// 12-06: the upgrades Eugene builds from a boss's trophy (they used to take it as a key item), on sale once that
+        /// trophy is on a stand at camp.
+        /// </summary>
+        private static readonly Dictionary<string, string> TrophyUpgrades = new Dictionary<string, string>
+        {
+            [KeyItems.KartWheel] = "mud_tires",
+            [KeyItems.MudstoneBead] = "shockwave_shocks",
+            [KeyItems.WitchEmber] = "bigger_boom"
         };
 
         private bool Stocked(Upgrade upgrade)
         {
             if (upgrade == null || upgrade.Region != UpgradeRegion.Mudlands || !upgrade.OneOff) return true;
+            foreach (KeyValuePair<string, string> pair in TrophyUpgrades)
+                if (upgrade.Id == pair.Value || upgrade.Line == pair.Value) return CampSave.IsPlaced(pair.Key);
             for (int level = 1; level < Shelves.Length; level++)
                 if (Shelves[level].Contains(upgrade.Id)) return stock >= level;
             return true;
@@ -707,7 +849,7 @@ namespace SignalLost.Mudlands
             int number = QuestNumber(step);
             if (step == Step.Done)
             {
-                GameplayOverlay.Instance.SetQuest(LevelTitle, "The Mudlands is clear. Set Clutch's aviators on a trophy stand, then take the boat at the dock south of camp on to the Desert Dunes.", true);
+                GameplayOverlay.Instance.SetQuest(LevelTitle, "The Mudlands is clear. Take the boat at the dock south of camp on to the Desert Dunes.", true);
                 ApplySignals();
                 return;
             }
@@ -723,30 +865,32 @@ namespace SignalLost.Mudlands
             {
                 case Step.Arrive: return "Talk to Cavendish by the fire at camp.";
                 case Step.WrittenTest:
+                {
+                    int waiting = kiosk != null && kiosk.Line != null ? kiosk.Line.Count : 0;
+                    string queue = waiting > 0 ? $" {waiting} in line ahead of you." : "";
                     return kiosk != null && kiosk.Failures > 0
-                        ? "Failed! Read the handbook again at the kiosk, then retake the test (Bayou Driving School, Rotwood, north-west)."
-                        : "Pass the written test at the kiosk outside the Bayou Driving School in Rotwood, north-west of camp.";
+                        ? "Failed! Back of the line. Get to the front of the DMV line again and retake the test with Speedy." + queue
+                        : "Take the written test from Speedy at the Bayou DMV, outside the driving school in Rotwood, north-west of camp." + queue;
+                }
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
                     string text = $"Smash the haul road's barricades and still with the car (past Rotwood, north-west). " +
                                   $"Barricades {down} / {barricades.Length}, still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
-                    if (logJam != null && !logJam.IsBroken) text += "\nShort cut: ram the log jam off the camp road.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north-west past Rotwood. Break his go-kart first.";
-                case Step.Silt: return "Beat Master Silt at the Still Water Dojo, north-east past the drained chapel. He hears footsteps: crouch to sneak.";
+                case Step.Silt: return "Beat Master Silt at the Still Water Dojo, north-east past the drained chapel. He fights by sound: crouch and his aim goes wide.";
                 case Step.Witch: return "Beat Granny Drowse in Hag's Clearing, at the far end of the Lantern Road (far north).";
                 case Step.Clutch: return "Beat Clutch McCheddar at the Greasy Spoon, the roadhouse far north. If he runs, ram him with the car.";
                 case Step.KongLoot: case Step.SiltLoot: case Step.WitchLoot: case Step.ClutchLoot: return LootText(Fight(s));
                 case Step.Gongs:
                 {
                     int rung = gongs.Count(g => g != null && g.Rung);
-                    return $"Ring the spirit gongs in Sinkmire Bog (north-east of camp) in order: gong {SpiritGong.Numeral(Mathf.Min(NextGong, 3))} next, {rung} / {gongs.Length} rung. " +
-                           "Don't stand on the stepping stones too long.";
+                    return $"Ring the three spirit gongs in Sinkmire Bog, north-east of camp, in order. {rung} / {gongs.Length} rung.";
                 }
                 case Step.Dam:
-                    return "Break the mud dam at the far end of the Spirit Road. Only an explosion will do: shoot the barrels at its foot, or crash the car into it.";
+                    return "Break the mud dam at the far end of the Spirit Road.";
                 case Step.Lanterns:
                     return $"Put out the cursed lanterns on the Lantern Road, north of Gumbo Flats: shoot them or ram the poles. " +
                            $"{lanterns.Count(l => l != null && l.Out)} / {lanterns.Length} out.";
@@ -756,7 +900,7 @@ namespace SignalLost.Mudlands
                 case Step.ReportTest: return "Passed! Show Cavendish your Learner's Permit back at camp.";
                 case Step.ReportPractical: return "Practical passed! Report to Cavendish at camp.";
                 case Step.ReportKong: return "Take the starter motor to Cavendish at camp.";
-                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish: it's a short cut home across the bog.";
+                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish at camp.";
                 case Step.ReportDam: return "The flood is draining. Report to Cavendish at camp.";
                 case Step.ReportSilt: return "Take the gyro stabilizer to Cavendish at camp.";
                 case Step.ReportLanterns: return "The road's dark. Report to Cavendish at camp.";
@@ -769,24 +913,35 @@ namespace SignalLost.Mudlands
 
         private MudBossEncounter Fight(Step s) => s == Step.KongLoot ? kong : s == Step.SiltLoot ? otter : s == Step.WitchLoot ? witch : clutch;
 
+        // As on the other islands: the boss is beaten, take the loot home (the trophy on a stand, the part picked up).
         private string LootText(MudBossEncounter fight)
         {
             if (fight == null || !loot.TryGetValue(fight, out Loot found)) return "Pick up what the boss dropped.";
-            bool part = string.IsNullOrEmpty(found.Part) || ShipPartDrop.Recovered.Contains(found.Part);
-            bool key = string.IsNullOrEmpty(found.KeyItem) || !KeyItemLying(fight);
-            string what = !part && !key ? $"the {found.Part} and the {KeyItems.Name(found.KeyItem)}" : !part ? $"the {found.Part}" : $"the {KeyItems.Name(found.KeyItem)}";
-            return $"Pick up {what} {fight.Boss.DisplayName} dropped.";
+            var lines = new List<string> { $"{fight.Boss.DisplayName} is beaten! Take the loot home." };
+            if (!string.IsNullOrEmpty(found.Trophy))
+            {
+                string name = Trophy.Find(found.Trophy)?.Name ?? "the trophy";
+                string unlocks = TrophyUpgrades.TryGetValue(found.Trophy, out string id) ? UpgradeCatalog.All.FirstOrDefault(u => u.Id == id)?.Name : null;
+                string sale = unlocks != null ? $" (Eugene will stock {unlocks})" : "";
+                lines.Add(CampSave.IsPlaced(found.Trophy) ? $"[x] {name} on a trophy stand"
+                    : Carrying(found.Trophy) ? $"[  ] Set {name} on a Mudlands trophy stand at camp{sale}"
+                    : $"[  ] Pick up {name}");
+            }
+            if (!string.IsNullOrEmpty(found.Part))
+                lines.Add(ShipPartDrop.Recovered.Contains(found.Part) ? $"[x] {found.Part}" : $"[  ] Pick up the {found.Part}");
+            return string.Join("\n", lines);
         }
 
         private void ApplySignals()
         {
             Signal(cavendish, IsReport(step));
             Signal(kiosk, step == Step.WrittenTest);
+            if (kiosk != null) Signal(kiosk.Speedy, false);
             foreach (Destructible item in barricades) Signal(item, step == Step.Practical && item != null && !item.IsBroken);
             Signal(still, step == Step.Practical && still != null && !still.IsBroken);
             Signal(logJam, false);
-            int next = NextGong;
-            foreach (SpiritGong gong in gongs) Signal(gong, step == Step.Gongs && gong != null && !gong.Rung && gong.Order == next);
+            // 12-05: every gong not yet rung (the numerals on them say the order; the scanner doesn't).
+            foreach (SpiritGong gong in gongs) Signal(gong, step == Step.Gongs && gong != null && !gong.Rung);
             Signal(dam, step == Step.Dam && dam != null && !dam.IsBroken);
             foreach (CursedLantern lantern in lanterns) Signal(lantern, step == Step.Lanterns && lantern != null && !lantern.Out);
             foreach (CursedLantern lantern in hexLanterns) Signal(lantern, step == Step.HexLanterns && lantern != null && !lantern.Out, true);
@@ -795,9 +950,12 @@ namespace SignalLost.Mudlands
             {
                 bool looting = (step == Step.KongLoot && pair.Key == kong) || (step == Step.SiltLoot && pair.Key == otter) ||
                                (step == Step.WitchLoot && pair.Key == witch) || (step == Step.ClutchLoot && pair.Key == clutch);
-                if (keyDrops.TryGetValue(pair.Key, out var keys)) foreach (KeyItemPickup key in keys) if (key != null) Signal(key, looting);
+                if (trophyDrops.TryGetValue(pair.Key, out var trophies)) foreach (TrophyPickup trophy in trophies) if (trophy != null) Signal(trophy, looting);
                 if (pair.Value.Drop != null) Signal(pair.Value.Drop, looting);
             }
+            // The Mudlands' empty stands, while a Mudlands trophy is carried.
+            bool carrying = CarryingTrophy;
+            foreach (TrophyStand stand in MudStands) Signal(stand, carrying && stand != null && stand.TrophyId == null);
         }
 
         private static void Signal(Component owner, bool on, bool add = false)
@@ -843,10 +1001,13 @@ namespace SignalLost.Mudlands
                     dam?.SmashByCar(null, Vector3.zero);
                     break;
                 case Step.Lanterns:
-                    foreach (CursedLantern lantern in lanterns) if (lantern != null && !lantern.Out) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
+                    foreach (CursedLantern lantern in lanterns)
+                        if (lantern != null && !lantern.Out && lantern.isActiveAndEnabled) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
                     break;
                 case Step.HexLanterns:
-                    foreach (CursedLantern lantern in hexLanterns) if (lantern != null && !lantern.Out) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
+                    // They flare up one by one (RevealHex): smash the ones lit so far; the rest on the next call.
+                    foreach (CursedLantern lantern in hexLanterns)
+                        if (lantern != null && !lantern.Out && lantern.isActiveAndEnabled) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
                     break;
                 case Step.Kong: case Step.Silt: case Step.Witch: case Step.Clutch:
                 case Step.KongLoot: case Step.SiltLoot: case Step.WitchLoot: case Step.ClutchLoot:

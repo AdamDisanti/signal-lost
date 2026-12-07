@@ -486,10 +486,19 @@ namespace SignalLost.Mudlands
             return false;
         }
 
-        /// <summary>The mesh built by <paramref name="build"/>, built once per session under <paramref name="key"/>.</summary>
+        /// <summary>
+        /// The mesh for <paramref name="key"/>: the Blender model's mesh of that key when there is one
+        /// (<see cref="MudLibrary"/>, 12-05), else the one <paramref name="build"/> makes. Either is made once per session.
+        /// </summary>
         public static (Mesh mesh, Material[] materials) Cached(string key, Action<MeshKit> build)
         {
             if (Meshes.TryGetValue(key, out var found) && found.mesh != null) return found;
+            if (MudLibrary.TryGet(key, out Mesh blenderMesh, out Material[] blenderMaterials))
+            {
+                found = (blenderMesh, blenderMaterials);
+                Meshes[key] = found;
+                return found;
+            }
             var kit = new MeshKit { Faceted = IsFaceted(key) };
             build(kit);
             found = (kit.Build(key), kit.Materials());
@@ -513,6 +522,10 @@ namespace SignalLost.Mudlands
             renderer.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return part;
         }
+
+        /// <summary>Forgets every cached mesh, so models built after this pick their meshes again (the debug toggle
+        /// between the Blender and the code models).</summary>
+        public static void ForgetMeshes() => Meshes.Clear();
 
         public static Transform Part(Transform parent, string name, Vector3 position, string meshKey, Action<MeshKit> build) =>
             Part(parent, name, position, Quaternion.identity, meshKey, build);
@@ -541,16 +554,19 @@ namespace SignalLost.Mudlands
 
         // ---------- Shared bits ----------
 
-        /// <summary>A pair of cartoon eyes (white ball, dark pupil) on a head, facing +Z. Returns the two eye pivots.</summary>
-        public static (Transform left, Transform right) Eyes(Transform head, Vector3 centre, float spacing, float size, Color white, Color pupil,
+        /// <summary>
+        /// A pair of simple bead eyes (12-05 b3, like the cave and desert bosses': a small dark faceted bead set into the
+        /// head, no white or pupil) on their own pivots, so <see cref="BossFace"/> (or a critter's blink) can squash them.
+        /// The Blender mesh for <paramref name="key"/> replaces the code bead. Every Mudlands creature uses these since
+        /// 12-06 (the old cartoon <c>Eyes</c> with whites and pupils are gone).
+        /// </summary>
+        public static (Transform left, Transform right) BeadEyes(Transform head, Vector3 centre, float spacing, Vector3 radii, Color color,
             string key)
         {
             Transform Eye(float side)
             {
                 Transform pivot = Pivot(head, side < 0 ? "Eye L" : "Eye R", centre + new Vector3(spacing * side, 0f, 0f));
-                Part(pivot, "White", Vector3.zero, Quaternion.identity, key + "_eyewhite", k => k.Ball(Vector3.zero, size, white, 1));
-                Part(pivot, "Pupil", new Vector3(0f, 0f, size * 0.72f), Quaternion.identity, key + "_pupil",
-                    k => k.Ball(Vector3.zero, new Vector3(size * 0.5f, size * 0.55f, size * 0.35f), Quaternion.identity, pupil, 1));
+                Part(pivot, "Bead", Vector3.zero, Quaternion.identity, key, k => k.Ball(Vector3.zero, radii, Quaternion.identity, color, 0));
                 return pivot;
             }
             return (Eye(-1f), Eye(1f));

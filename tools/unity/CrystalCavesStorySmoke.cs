@@ -134,14 +134,45 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
         toggle.SetRaised(true);
         yield return new WaitForSeconds(1f);
         Require(scanner.Silenced && scanner.CurrentTarget == null && scanner.SignalStrength01 == 0f, $"The scanner found {scanner.CurrentTarget} before the first talk with Cavendish.");
-        story.SkipWelcome();
+        story.SkipToKnuckles();
         yield return new WaitForSeconds(1f);
-        Require(!scanner.Silenced && scanner.CurrentTarget is QuestSignalSource, "The scanner didn't pick up the first job's signals after Cavendish.");
+        var forge = Field<QuestTask>(story, "forge");
+        Require(story.Current == CavesStory.Stage.Knuckles, $"Expected Knuckle Down after the welcome, got {story.Current}.");
+        Require(!scanner.Silenced && scanner.CurrentTarget != null && scanner.CurrentTarget.gameObject == forge.gameObject, "The scanner didn't lead to the forge after Cavendish.");
         toggle.SetRaised(false);
         Note("silent until Cavendish");
-        Require(story.Current == CavesStory.Stage.Tasks && story.JobIndex == 0, "Expected job 1's tasks.");
         Require(Vector3.Distance(PlayerSpawnPoint.Current.transform.position, Field<Transform>(story, "campRespawn").position) < 0.1f, "The respawn didn't move to the camp.");
         Note("welcome");
+
+        // Knuckle Down: bare fists before the forge (every player has them since 12-05); Knuckles I (no Moon Shoes) after;
+        // posts break only to punches.
+        var gear = player.GetComponent<PlayerGear>();
+        var bare = player.GetComponent<SignalLost.Melee.MeleeLoadout>();
+        Require(bare != null && bare.KnuckleTier == 0, "Expected bare fists (no knuckles) before the forge.");
+        Require(forge.Interact(interactor), "The forge didn't respond to E.");
+        Require(!forge.Interact(interactor), "The forge could be used twice.");
+        yield return null;
+        var melee = player.GetComponent<SignalLost.Melee.MeleeLoadout>();
+        Require(melee != null && melee.KnuckleTier == 1 && melee.ShoeTier == 0 && gear.CanUseFists && !player.DoubleJump,
+            "Expected Knuckles I and no Moon Shoes after the forge.");
+        Require(SignalLost.Mudlands.MudlandsProgress.Has(SignalLost.Mudlands.MudlandsProgress.KnucklesFlag), "The knuckles flag wasn't set.");
+        var posts = Field<SignalLost.Story.PunchPost[]>(story, "posts");
+        Health first = posts[0].GetComponent<Health>();
+        Require(!first.TakeDamage(999f, player.gameObject) && !posts[0].IsBroken, "A non-melee hit broke a post.");
+        int scrapBefore = SignalLost.Inventory.PlayerInventory.Current.Scrap(SignalLost.Inventory.ScrapType.ScrapMetal);
+        foreach (SignalLost.Story.PunchPost post in posts)
+        {
+            Require(story.Current == CavesStory.Stage.Knuckles, "Knuckle Down ended before every post was broken.");
+            using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee)) post.GetComponent<Health>().TakeDamage(999f, player.gameObject);
+            Require(post.IsBroken, post.name + " didn't break to a punch.");
+        }
+        Require(story.Current == CavesStory.Stage.KnuckleReport, $"Expected the Knuckle Down report, got {story.Current}.");
+        var cavendishSignal = Field<Component>(story, "cavendish").GetComponent<QuestSignalSource>();
+        Require(cavendishSignal != null && cavendishSignal.enabled, "The scanner doesn't lead back to Cavendish after the stones.");
+        story.SkipKnuckleReport();
+        Require(SignalLost.Inventory.PlayerInventory.Current.Scrap(SignalLost.Inventory.ScrapType.ScrapMetal) > scrapBefore, "Knuckle Down's report didn't pay.");
+        Require(story.Current == CavesStory.Stage.Tasks && story.JobIndex == 0, "Expected job 1's tasks after Knuckle Down.");
+        Note("knuckle down");
 
         // The chamber refuses before any part is handed in.
         yield return Visit(lair.transform.position + Vector3.back * 5f, 2f);

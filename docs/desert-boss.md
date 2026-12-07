@@ -170,6 +170,36 @@ The worm is now in the level, as part of the [desert story](desert-story.md):
 
 The test scene is unchanged: walk up to the beacon.
 
+## The grab (12-06, overnight)
+
+Adam's request: the worm grabs the player and drags them underground, in both the desert fight and the finale's Mecha-Worm (the same `Coreworm` script).
+
+- **The attack:** a new move, **Grab**, in every phase's pool.
+  - It marks the ground under the player.
+  - If they're still within about 3.4 m when it bursts up, it catches them.
+  - If not, it's a plain eruption.
+- **Inside:**
+  - The camera switches to the shared drone view (`DroneCam`). It stays above the sand and follows the ridge the worm drags along. The player's mechanic figure stays hidden, because they're inside it.
+  - A **SWALLOWED!** panel (`WormGrabHud`) shows a count to **30** and a damage strip.
+  - Each left click is a punch from the inside (`Coreworm.Punch`).
+- **Damage:** 1% of the player's maximum health a second, unblockable. It never takes more than **10%**.
+- **Getting out:** at 30 punches it surfaces, rears back and spits the player out. If they never punch out, it spits them out anyway after 12 s. Back on their feet, the camera returns to first person.
+- **The combo stun lock:** while the knuckles' boss combo holds the worm, it rises above the sand if needed and sways in place, stunned. It can't dive or attack. 1.2 s after the player lets go, it dives and fights on. While swallowing, it can't be climbed, and a combo can only start while its head is up.
+- **Animation:** the grab's motion was made in Blender (`tools/blender/worm_grab.py` writes `Assets/Resources/SignalLostAnimations/WormGrab.fbx` and `art/desert-bosses/WormGrab.blend`). The worm's body is procedural, so the clips are keyed on a small control rig with five bones: Lift, Rear, Lunge, Jaw and Throat. `WormGrabAnimation` samples them at runtime and lays them over the code motion. There are four clips:
+  - **Bite:** rears up, jaws wide, snaps shut, gulps.
+  - **Drag:** loops while it chews and its throat heaves.
+  - **Flinch:** plays on each punch.
+  - **Spit:** the bulge rides up the throat and it hurls the player out.
+- **Checks:** `tools/unity/FinaleSmoke.cs` checks the grab on the Mecha-Worm:
+  - the clips load;
+  - the drone view stays above the sand with no figure;
+  - the player ends up under the sand with the prompt up;
+  - damage is about 1% a second;
+  - 30 punches get them spat out with no more than 10% lost, then back to first person;
+  - the combo stun lock keeps the head up.
+
+  The desert fight itself has not been played by hand.
+
 ## Open questions
 
 - **Placement:** done on 11-08 (see above). The test scene stays for working on the fight on its own.

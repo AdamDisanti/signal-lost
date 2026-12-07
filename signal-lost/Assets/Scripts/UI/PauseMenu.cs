@@ -12,7 +12,7 @@ namespace SignalLost.UI
     /// Menu. Time and audio stop while it is open. Saving is a placeholder for now. Esc closes other menus and
     /// popups first; only with nothing else open does it pause.
     /// </summary>
-    public sealed class PauseMenu : MonoBehaviour
+    public sealed partial class PauseMenu : MonoBehaviour
     {
         private static PauseMenu instance;
 
@@ -103,6 +103,7 @@ namespace SignalLost.UI
 
         private void Save()
         {
+            if (SaveFromMenu()) return; // save/load (SaveLoad/PauseMenu.Save.cs): opens the save slots
             toast.text = "Saving is coming in a later update. Your progress lasts until you quit.";
             toastUntil = Time.unscaledTime + 3f;
         }

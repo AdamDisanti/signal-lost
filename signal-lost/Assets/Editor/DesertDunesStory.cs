@@ -83,8 +83,8 @@ namespace SignalLost.Editor
 
         // ---------- Arena materials ----------
 
-        private enum AM { Hull, Burnt, Scorch, Oil, Rust, Bone, Feather, FeatherTip, Stick, Egg, Rock, RockDark, Sandstone, Checker, CheckerDark,
-            Red, Brass, Girder, CaveRock, CaveFloor, Crystal, Fang, Amber, Sand, RubbleDark, RubbleDust, Debris, DuneShade }
+        private enum AM { Hull, Burnt, Scorch, Char, Oil, Rust, Bone, Feather, FeatherTip, Stick, Egg, Rock, RockDark, Sandstone, Checker, CheckerDark,
+            Red, Brass, Girder, CaveRock, CaveFloor, Crystal, Fang, Amber, Sand, RubbleDark, RubbleDust, Debris, DuneShade, Track }
 
         private static Dictionary<AM, Material> arenaMats;
 
@@ -95,6 +95,7 @@ namespace SignalLost.Editor
                 [AM.Hull] = wreckMats[0],
                 [AM.Burnt] = wreckMats[1],
                 [AM.Scorch] = ArenaMaterial("ArenaScorch", new Color(0.34f, 0.24f, 0.17f), 0.05f),
+                [AM.Char] = ArenaMaterial("CrashChar", new Color(0.11f, 0.09f, 0.08f), 0.05f), // the Skimmer's crash (12-05): darker than the road, or it reads as more track
                 [AM.Oil] = ArenaMaterial("ArenaOil", new Color(0.07f, 0.055f, 0.045f), 0.55f),
                 [AM.Rust] = ArenaMaterial("ArenaRust", new Color(0.55f, 0.27f, 0.13f), 0.25f),
                 [AM.Bone] = mats["Bone"],
@@ -120,6 +121,7 @@ namespace SignalLost.Editor
                 [AM.RubbleDust] = ArenaMaterial("LairRubbleDust", new Color(0.74f, 0.58f, 0.41f), 0.03f),
                 [AM.Debris] = ArenaMaterial("LairDebris", new Color(0.56f, 0.42f, 0.3f), 0.03f),
                 [AM.DuneShade] = mats["Shade"],
+                [AM.Track] = ArenaMaterial("CircuitTrack", new Color(0.45f, 0.34f, 0.25f), 0.05f),
             };
         }
 
@@ -211,7 +213,8 @@ namespace SignalLost.Editor
             var rng = new Random(20261108);
             Transform group = Group("Chop Shop Arenas", root);
             BuildBuzzardRoost(Group("Old Buzzard's Roost", group), Encounters[0].Center, rng, panel, wreckMats);
-            BuildScorchRaceway(Group("Scorch Raceway", group), Encounters[1].Center, rng);
+            // The Causeway Ruins loop (DesertDunesCircuit.cs; the Dustbowl Speedway circuit until 12-05, the walled oval before 12-02).
+            BuildCircuit(Group("Causeway Ruins", group), rng);
             BuildFuelSump(Group("Fuel Sump", group), Encounters[2].Center, rng);
         }
 
@@ -268,6 +271,104 @@ namespace SignalLost.Editor
             for (int i = 0; i < 14; i++)
                 KitProp("ArenaFeatherLoose", () => FeatherKit(1f), "Feather", feathers, AroundSite(c, Range(rng, 0f, 360f), Range(rng, 2f, 22f), -0.05f),
                     Quaternion.Euler(Range(rng, -6f, 6f), Range(rng, 0f, 360f), Range(rng, -10f, 10f)), Vector3.one * Range(rng, 0.8f, 1.3f));
+
+            BuildBriarGarden(parent, c, toCamp);
+        }
+
+        // ---------- The Roost as Briarwing changes it (12-06, docs/desert-boss-rework.md) ----------
+        // Something to climb and somewhere to hide: a wrecked skiff with a ramp up to its high deck (above the thorn fields
+        // of phase 3, a place to shoot from while it strafes), a stepped stack of cargo crates, and the marks where its
+        // briar hedges grow when it lands (a ring of cover), bloom into a maze in phase 2 and wither into thorns in phase 3
+        // (BriarwingArena). Each spot's local X runs along the hedge; its X scale is the hedge's length.
+        private static void BuildBriarGarden(Transform parent, Vector2 c, float toCamp)
+        {
+            Transform garden = Group("Briar Garden", parent);
+            garden.position = OnGround(c.x, c.y);
+
+            Vector3 skiffAt = AroundSite(c, toCamp + 280f, 12f, 0.3f);
+            KitProp("RoostSkiff", SkiffKit, "Wrecked Skiff", garden, skiffAt, Quaternion.Euler(0f, -(toCamp + 280f), 2f), Vector3.one, true);
+            Vector3 cargoAt = AroundSite(c, toCamp + 80f, 13f, 0.05f);
+            KitProp("RoostCargo", CargoStackKit, "Cargo Stack", garden, cargoAt, Quaternion.Euler(0f, -(toCamp + 80f) + 90f, 0f), Vector3.one, true);
+
+            var hedges = new List<Transform>();
+            foreach (float a in new[] { 45f, 100f, 160f, 205f, 240f, 320f })
+                hedges.Add(HedgeSpot(garden, "Hedge Spot", c, toCamp + a, 9f, true, 6f));
+            foreach (float a in new[] { 60f, 300f })
+                hedges.Add(HedgeSpot(garden, "Hedge Spot", c, toCamp + a, 18.5f, false, 5f));
+            var bloom = new List<Transform>();
+            foreach (float a in new[] { 25f, 115f, 180f, 330f })
+                bloom.Add(HedgeSpot(garden, "Bloom Spot", c, toCamp + a, 5f, false, 3.5f));
+            foreach (float a in new[] { 30f, 130f, 190f, 235f })
+                bloom.Add(HedgeSpot(garden, "Bloom Spot", c, toCamp + a, 20.5f, true, 6f));
+
+            ArenaSky sky = garden.gameObject.AddComponent<ArenaSky>();
+            sky.Configure(new Color(1f, 0.55f, 0.85f), new Color(0.22f, 0.12f, 0.26f), new Color(0.45f, 0.3f, 0.5f), 0.4f, 0.012f);
+
+            var arena = garden.gameObject.AddComponent<BriarwingArena>();
+            var data = new SerializedObject(arena);
+            data.FindProperty("centre").objectReferenceValue = garden;
+            SetObjects(data.FindProperty("hedges"), hedges);
+            SetObjects(data.FindProperty("bloom"), bloom);
+            data.FindProperty("neonMaterial").objectReferenceValue = DesertDuelBossBuilder.ArcMaterial();
+            data.FindProperty("sky").objectReferenceValue = sky;
+            // The thorns are the wyvern's own (its spike mesh and thorn material), read off its prefab.
+            var wyvern = AssetDatabase.LoadAssetAtPath<GameObject>(DesertDuelBossBuilder.BriarwingPath);
+            Briarwing boss = wyvern != null ? wyvern.GetComponent<Briarwing>() : null;
+            if (boss != null)
+            {
+                var bossData = new SerializedObject(boss);
+                data.FindProperty("spikeMesh").objectReferenceValue = bossData.FindProperty("spikeMesh").objectReferenceValue;
+                data.FindProperty("thornMaterial").objectReferenceValue = bossData.FindProperty("thornMaterial").objectReferenceValue;
+            }
+            else Debug.LogWarning("Briar Garden: no Briarwing prefab yet; build the desert bosses first, then the dunes, or its hedges have no thorns.");
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform HedgeSpot(Transform parent, string name, Vector2 c, float degrees, float radius, bool tangent, float length)
+        {
+            var spot = new GameObject(name).transform;
+            spot.SetParent(parent, false);
+            spot.position = AroundSite(c, degrees, radius);
+            float a = degrees * Mathf.Deg2Rad;
+            Vector3 radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            Vector3 along = tangent ? new Vector3(-radial.z, 0f, radial.x) : radial;
+            spot.rotation = Quaternion.FromToRotation(Vector3.right, along);
+            spot.localScale = new Vector3(length, 1f, 1f);
+            return spot;
+        }
+
+        // A wrecked sand skiff 11 m long along local X, listing in the sand: hull sides, a deck 3.2 m up and a plank ramp
+        // down off its stern (about 25 degrees, walkable), a broken mast and a torn sail.
+        private static FlatMeshKit<AM> SkiffKit()
+        {
+            var kit = new FlatMeshKit<AM>();
+            const float deck = 3.2f, half = 4f, ramp = 6.8f;
+            kit.Box(new Vector3(0f, deck - 0.15f, 0f), new Vector3(half * 2f, 0.3f, 3.6f), Quaternion.identity, AM.Hull);
+            foreach (float z in new[] { -1.9f, 1.9f })
+            {
+                kit.Box(new Vector3(0f, deck * 0.5f, z), new Vector3(half * 2f + 1f, deck + 0.4f, 0.25f), Quaternion.identity, AM.Burnt);
+                kit.Box(new Vector3(0f, deck + 0.45f, z), new Vector3(half * 2f, 0.6f, 0.15f), Quaternion.identity, AM.Rust);
+            }
+            kit.Box(new Vector3(half + 1.2f, deck * 0.45f, 0f), new Vector3(1.6f, deck * 0.9f, 3.4f), Quaternion.Euler(0f, 0f, 30f), AM.Burnt);
+            float slope = Mathf.Atan2(deck, ramp) * Mathf.Rad2Deg, length = Mathf.Sqrt(deck * deck + ramp * ramp);
+            kit.Box(new Vector3(-half - ramp * 0.5f, deck * 0.5f - 0.1f, 0f), new Vector3(length, 0.2f, 2f), Quaternion.Euler(0f, 0f, slope), AM.Stick);
+            kit.Add(LowPolyMesh.TaperedPrism("mast", 6, 0.6f), Matrix4x4.TRS(new Vector3(1f, deck, 0f), Quaternion.Euler(-80f, 0f, 10f), new Vector3(0.22f, 0.22f, 5.5f)), AM.Stick);
+            kit.Tri(new Vector3(1.1f, deck + 5f, 0f), new Vector3(3.6f, deck + 1.4f, 0.2f), new Vector3(1.2f, deck + 1.2f, 0f), Vector3.forward, AM.Feather);
+            kit.Tri(new Vector3(1.1f, deck + 5f, 0f), new Vector3(1.2f, deck + 1.2f, 0f), new Vector3(3.6f, deck + 1.4f, 0.2f), Vector3.back, AM.Feather);
+            return kit;
+        }
+
+        // Cargo crates stacked in steps along local X: 1, 2 and 3 crates high (1.1 m each), to climb up and jump off.
+        private static FlatMeshKit<AM> CargoStackKit()
+        {
+            var kit = new FlatMeshKit<AM>();
+            const float size = 1.1f;
+            for (int col = 0; col < 3; col++)
+                for (int row = 0; row <= col; row++)
+                    for (int deep = 0; deep < 2; deep++)
+                        kit.Box(new Vector3((col - 1) * size * 1.6f, size * (row + 0.5f), (deep - 0.5f) * size * 1.6f), new Vector3(size * 1.6f, size, size * 1.6f),
+                            Quaternion.Euler(0f, (col * 7 + row * 3 + deep * 5) % 9 - 4f, 0f), (col + row + deep) % 2 == 0 ? AM.Brass : AM.Rust);
+            return kit;
         }
 
         // A nest about 7 m across: rings of sticks laid round, a few hull scraps woven in and three eggs. Origin at its base.
@@ -471,6 +572,34 @@ namespace SignalLost.Editor
             return kit;
         }
 
+        // A pool of crude oil (12-05, Lawson: the newer oil effect): a domed puddle mesh squashed flat, laid on the ground
+        // with the Fluid Puddle shader set up as black oil. Radii across (x) and along (z) in metres.
+        private static Renderer OilPuddle(string name, Transform parent, Vector3 at, Quaternion facing, float across, float along, int shape)
+        {
+            return Puddle("DesertLavaPuddle" + "ABC"[Mathf.Abs(shape) % 3], name, parent, new Vector2(at.x, at.z), facing,
+                new Vector3(across, 0.25f, along), CrudeOilMaterial(), 0.02f);
+        }
+
+        private static Material crudeOil;
+
+        private static Material CrudeOilMaterial()
+        {
+            if (crudeOil != null) return crudeOil;
+            string path = MaterialFolder + "/ArenaCrudeOil.mat";
+            Shader shader = Shader.Find(DesertDuelBossBuilder.FluidPuddleShader);
+            if (shader == null) throw new InvalidOperationException("Shader " + DesertDuelBossBuilder.FluidPuddleShader + " missing.");
+            crudeOil = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (crudeOil == null)
+            {
+                crudeOil = new Material(shader) { name = "ArenaCrudeOil" };
+                AssetDatabase.CreateAsset(crudeOil, path);
+            }
+            crudeOil.shader = shader;
+            DesertDuelBossBuilder.CrudeOil(crudeOil);
+            EditorUtility.SetDirty(crudeOil);
+            return crudeOil;
+        }
+
         // A flat disc of radius 1 lying on the sand (scale it): oil pools, burnt patches.
         private static FlatMeshKit<AM> DiscKit(AM material)
         {
@@ -501,8 +630,22 @@ namespace SignalLost.Editor
             Vector3 tankAt = AroundSite(c, tankAngle, 20.5f, 2.2f);
             KitProp("SumpTank", TankKit, "Buried Fuel Tank", parent, tankAt, Quaternion.Euler(0f, 90f - tankAngle, 12f), Vector3.one * 1.35f, true); // lying along the rim
 
-            // The derrick, beside the tank.
-            KitProp("SumpDerrick", DerrickKit, "Derrick", parent, AroundSite(c, tankAngle - 65f, 21f, 0.1f), Quaternion.Euler(0f, Range(rng, 0f, 90f), 0f), Vector3.one, true);
+            // The derrick, beside the tank. 12-06 (the storm forge, docs/desert-boss-rework.md): it stands on a pivot at its
+            // foot, facing the middle, so lightning can fell it in phase 3 into a bridge over the flooded low ring.
+            Vector3 derrickAt = AroundSite(c, tankAngle - 65f, 21f, 0.1f);
+            Vector3 toMiddle = OnGround(c.x, c.y) - derrickAt;
+            toMiddle.y = 0f;
+            var derrickPivot = new GameObject("Derrick Pivot").transform;
+            derrickPivot.SetParent(parent, false);
+            derrickPivot.SetPositionAndRotation(derrickAt, Quaternion.LookRotation(toMiddle.normalized));
+            GameObject derrick = KitProp("SumpDerrick", DerrickKit, "Derrick", derrickPivot, derrickAt, derrickPivot.rotation, Vector3.one, true, false, false);
+            // A gangway up its back face (a ladder board while it stands, the bridge's deck once it falls), and the riggers'
+            // stair behind it, which meets the gangway once it's down.
+            KitProp("SumpGangway", () => { var k = new FlatMeshKit<AM>(); Vector3 foot = new Vector3(0f, -2.5f, -2.575f), top = new Vector3(0f, 10f, -0.7f);
+                    k.Box((foot + top) * 0.5f + new Vector3(0f, 0f, -0.12f), new Vector3(1.5f, Vector3.Distance(foot, top), 0.2f),
+                        Quaternion.FromToRotation(Vector3.up, top - foot), AM.Stick); return k; },
+                "Derrick Gangway", derrick.transform, derrickAt, derrickPivot.rotation, Vector3.one, true, true, false);
+            KitProp("SumpRigStair", RigStairKit, "Rig Stair", parent, derrickAt, derrickPivot.rotation, Vector3.one, true, false, true);
 
             // Cover from the fuel cannon: hull slabs and boulders spread round the sump.
             Transform cover = Group("Cover", parent);
@@ -520,10 +663,13 @@ namespace SignalLost.Editor
 
             // Oil pools and drums.
             Transform oil = Group("Oil", parent);
+            // 12-05: the Fluid Puddle shader as crude oil (docs/liquid-effects.md), on the domed puddle meshes laid flat.
             for (int i = 0; i < 14; i++)
-                KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", oil, AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f), -0.04f),
-                    Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), new Vector3(Range(rng, 1.8f, 4f), 1f, Range(rng, 1.4f, 3.2f)));
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Tank Spill", oil, AroundSite(c, tankAngle, 14f, -0.04f), Quaternion.Euler(0f, -tankAngle, 0f), new Vector3(5f, 1f, 3f));
+            {
+                Vector3 p = AroundSite(c, Range(rng, 0f, 360f), Range(rng, 0f, 15f));
+                OilPuddle("Oil Pool", oil, p, Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f), Range(rng, 1.8f, 4f), Range(rng, 1.4f, 3.2f), i);
+            }
+            OilPuddle("Tank Spill", oil, AroundSite(c, tankAngle, 14f), Quaternion.Euler(0f, -tankAngle, 0f), 5f, 3f, 0);
             for (int i = 0; i < 6; i++)
             {
                 float a = tankAngle + Range(rng, -40f, 40f);
@@ -531,6 +677,8 @@ namespace SignalLost.Editor
                 Vector3 at = AroundSite(c, a, Range(rng, 15f, 20f), 0.05f);
                 KitProp("ArenaDrum", DrumKit, "Fuel Drum", oil, at + (tipped ? Vector3.up * 0.4f : Vector3.zero), Quaternion.Euler(tipped ? 90f : 0f, Range(rng, 0f, 360f), 0f), Vector3.one, true, true);
             }
+
+            BuildStormForge(parent, c, tankAngle, derrickPivot);
 
             // Pipes from the tank to the three leaks.
             Transform pipes = Group("Pipes", parent);
@@ -556,6 +704,165 @@ namespace SignalLost.Editor
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = arenaMats[AM.Rust];
             }
+        }
+
+        // 12-06, the storm forge (docs/desert-boss-rework.md): what Pitchclaw's lightning plays on. Hull plates set into the
+        // sand (its Overcharge electrifies them), two catwalks on the buried hull's ribs (high ground over the oil and
+        // the plates), two lightning rods whose capacitors store its bolts for the player to shoot back at it, flood
+        // spots for the burst tank, and the storm sky.
+        private static void BuildStormForge(Transform parent, Vector2 c, float tankAngle, Transform derrickPivot)
+        {
+            Transform forge = Group("Storm Forge", parent);
+            forge.position = OnGround(c.x, c.y);
+
+            var plates = new List<Renderer>();
+            foreach ((float a, float r) in new[] { (20f, 5f), (70f, 8.5f), (150f, 6f), (210f, 9.5f), (290f, 7f), (340f, 10.5f) })
+            {
+                Vector3 at = AroundSite(c, tankAngle + a, r, 0.07f);
+                GameObject plate = KitProp("ForgePlate", () => { var k = new FlatMeshKit<AM>(); k.Box(Vector3.zero, new Vector3(5f, 0.3f, 3.6f), Quaternion.identity, AM.Girder); return k; },
+                    "Hull Plate", forge, at, Quaternion.Euler(0f, -(tankAngle + a), 0f), Vector3.one, true, true, false);
+                plates.Add(plate.GetComponent<Renderer>());
+            }
+
+            Transform walks = Group("Rib Catwalks", forge);
+            foreach (float a in new[] { tankAngle + 100f, tankAngle - 115f })
+            {
+                Vector3 at = AroundSite(c, a, 15f, 0.15f);
+                Vector3 radial = at - forge.position;
+                radial.y = 0f;
+                KitProp("ForgeCatwalk", RibCatwalkKit, "Rib Catwalk", walks, at, Quaternion.LookRotation(radial.normalized), Vector3.one, true);
+            }
+
+            var rods = new List<LightningRod>();
+            Material capacitorGlass = ArenaMaterial("ForgeCapacitor", new Color(0.2f, 0.55f, 0.65f), 0.85f);
+            foreach (float a in new[] { tankAngle + 45f, tankAngle + 235f })
+            {
+                Vector3 at = AroundSite(c, a, 18f, 0.1f);
+                Vector3 inward = forge.position - at;
+                inward.y = 0f;
+                inward.Normalize();
+                GameObject pylon = KitProp("ForgePylon", PylonKit, "Lightning Rod", forge, at, Quaternion.LookRotation(inward), Vector3.one, true);
+                var tip = new GameObject("Tip").transform;
+                tip.SetParent(pylon.transform, false);
+                tip.localPosition = new Vector3(0f, 11.6f, 0f);
+                GameObject cap = KitProp("ForgeCapacitor", () => Single(LowPolyMesh.Icosphere("cap", 1), AM.Brass), "Capacitor", pylon.transform,
+                    at + inward * 1.5f + Vector3.up * 2.6f, Quaternion.identity, Vector3.one * 0.85f, false, false, false);
+                cap.GetComponent<Renderer>().sharedMaterial = capacitorGlass;
+                cap.AddComponent<SphereCollider>().radius = 1.05f;
+                Health health = cap.AddComponent<Health>();
+                LightningRod rod = pylon.AddComponent<LightningRod>();
+                var rodData = new SerializedObject(rod);
+                rodData.FindProperty("tip").objectReferenceValue = tip;
+                rodData.FindProperty("capacitor").objectReferenceValue = health;
+                rodData.FindProperty("glow").objectReferenceValue = cap.GetComponent<Renderer>();
+                rodData.FindProperty("arcMaterial").objectReferenceValue = DesertDuelBossBuilder.ArcMaterial();
+                rodData.ApplyModifiedPropertiesWithoutUndo();
+                rods.Add(rod);
+            }
+
+            var spots = new List<Transform>();
+            for (int i = 0; i < 6; i++)
+            {
+                var spot = new GameObject("Flood Spot").transform;
+                spot.SetParent(forge, false);
+                spot.position = AroundSite(c, tankAngle + 30f + i * 60f, i % 2 == 0 ? 7f : 11f);
+                spots.Add(spot);
+            }
+
+            ArenaSky sky = forge.gameObject.AddComponent<ArenaSky>();
+            sky.Configure(new Color(0.6f, 0.45f, 1f), new Color(0.16f, 0.1f, 0.3f), new Color(0.34f, 0.26f, 0.58f), 0.45f, 0.014f);
+
+            PitchclawArena arena = forge.gameObject.AddComponent<PitchclawArena>();
+            var data = new SerializedObject(arena);
+            data.FindProperty("centre").objectReferenceValue = forge;
+            SetObjects(data.FindProperty("plates"), plates);
+            SetObjects(data.FindProperty("rods"), rods);
+            data.FindProperty("derrick").objectReferenceValue = derrickPivot;
+            data.FindProperty("fallAngle").floatValue = 82f;
+            data.FindProperty("tank").objectReferenceValue = FindChild(parent, "Buried Fuel Tank");
+            SetObjects(data.FindProperty("floodSpots"), spots);
+            data.FindProperty("poolMaterial").objectReferenceValue = DesertDuelBossBuilder.PitchclawPoolMaterial();
+            data.FindProperty("arcMaterial").objectReferenceValue = DesertDuelBossBuilder.ArcMaterial();
+            data.FindProperty("sky").objectReferenceValue = sky;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObjects<T>(SerializedProperty list, List<T> items) where T : Object
+        {
+            list.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        private static Transform FindChild(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+                if (child.name == name) return child;
+            return null;
+        }
+
+        // A catwalk on the buried hull's ribs, 22 m end to end along local X: a deck 2.4 m up under three rib arches,
+        // ramps down at both ends (25 degrees, walkable).
+        private static FlatMeshKit<AM> RibCatwalkKit()
+        {
+            var kit = new FlatMeshKit<AM>();
+            const float deck = 2.4f, half = 6f, ramp = 5f;
+            kit.Box(new Vector3(0f, deck - 0.1f, 0f), new Vector3(half * 2f, 0.2f, 2.2f), Quaternion.identity, AM.Hull);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float slope = Mathf.Atan2(deck, ramp) * Mathf.Rad2Deg, length = Mathf.Sqrt(deck * deck + ramp * ramp);
+                kit.Box(new Vector3(s * (half + ramp * 0.5f), deck * 0.5f - 0.1f, 0f), new Vector3(length, 0.2f, 2.2f), Quaternion.Euler(0f, 0f, -s * slope), AM.Rust);
+                kit.Box(new Vector3(s * (half - 0.5f), deck * 0.5f - 0.2f, 0f), new Vector3(0.5f, deck, 1.6f), Quaternion.identity, AM.Girder);
+            }
+            kit.Box(new Vector3(0f, deck * 0.5f - 0.2f, 0f), new Vector3(0.5f, deck, 1.6f), Quaternion.identity, AM.Girder);
+            foreach (float x in new[] { -4f, 0f, 4f })
+            {
+                var arch = new List<Vector3>();
+                for (int i = 0; i <= 10; i++)
+                {
+                    float z = Mathf.Lerp(-3.4f, 3.4f, i / 10f);
+                    arch.Add(new Vector3(x, -0.4f + 7f * (1f - (z / 3.4f) * (z / 3.4f)), z));
+                }
+                kit.Add(LowPolyMesh.Tube("rib", arch.ToArray(), 0.22f, 6), Matrix4x4.identity, AM.Hull);
+            }
+            return kit;
+        }
+
+        // A lightning rod 11.6 m tall: a three-legged lattice mast, brass coils near the top and a spike.
+        private static FlatMeshKit<AM> PylonKit()
+        {
+            var kit = new FlatMeshKit<AM>();
+            const float h = 9f;
+            var bottoms = new Vector3[3];
+            var tops = new Vector3[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 120f * Mathf.Deg2Rad;
+                bottoms[i] = new Vector3(Mathf.Cos(a) * 1.3f, 0f, Mathf.Sin(a) * 1.3f);
+                tops[i] = new Vector3(Mathf.Cos(a) * 0.3f, h, Mathf.Sin(a) * 0.3f);
+                kit.Add(LowPolyMesh.Tube("leg", new[] { bottoms[i], tops[i] }, 0.12f, 4), Matrix4x4.identity, AM.Girder);
+            }
+            for (int i = 0; i < 3; i++)
+                for (float k = 0.15f; k < 0.95f; k += 0.2f)
+                    kit.Add(LowPolyMesh.Tube("rung", new[] { Vector3.Lerp(bottoms[i], tops[i], k), Vector3.Lerp(bottoms[(i + 1) % 3], tops[(i + 1) % 3], k + 0.1f) }, 0.05f, 4),
+                        Matrix4x4.identity, AM.Rust);
+            kit.Add(LowPolyMesh.Tube("spike", new[] { new Vector3(0f, h - 0.5f, 0f), new Vector3(0f, h + 2.6f, 0f) }, 0.1f, 6), Matrix4x4.identity, AM.Brass);
+            foreach (float y in new[] { h - 0.2f, h + 0.4f, h + 1f })
+                kit.Add(LowPolyMesh.Lathe("coil", new[] { new Vector2(0.15f, y - 0.08f), new Vector2(0.55f, y), new Vector2(0.15f, y + 0.08f) }, 10), Matrix4x4.identity, AM.Brass);
+            kit.Box(new Vector3(0f, 0.15f, 0f), new Vector3(3f, 0.3f, 3f), Quaternion.identity, AM.Hull);
+            return kit;
+        }
+
+        // The drill crew's stair behind the derrick (local +Z faces the middle): up to a landing 2.3 m high, where the
+        // felled derrick's gangway starts.
+        private static FlatMeshKit<AM> RigStairKit()
+        {
+            var kit = new FlatMeshKit<AM>();
+            const float rise = 2.3f, run = 4.4f;
+            float slope = Mathf.Atan2(rise, run) * Mathf.Rad2Deg, length = Mathf.Sqrt(rise * rise + run * run);
+            kit.Box(new Vector3(0f, rise * 0.5f - 0.1f, -2.9f - run * 0.5f), new Vector3(1.8f, 0.2f, length), Quaternion.Euler(-slope, 0f, 0f), AM.Stick);
+            kit.Box(new Vector3(0f, rise - 0.1f, -2.75f), new Vector3(1.8f, 0.2f, 0.7f), Quaternion.identity, AM.Stick);
+            kit.Box(new Vector3(0f, rise * 0.5f - 0.15f, -2.75f), new Vector3(0.4f, rise, 0.4f), Quaternion.identity, AM.Girder);
+            return kit;
         }
 
         private const float SumpLeakRadius = 12f;
@@ -1041,8 +1348,8 @@ namespace SignalLost.Editor
 
         private const float LavaDepth = 7f;
 
-        // Under the arena floor: rock walls down to a lake of lava (the flowing-oil shader in lava colours, its pulses
-        // rippling out from the middle), lit from below. When phase 3 drops the floor tiles, they fall into it.
+        // Under the arena floor: rock walls down to a lake of lava (the Molten Lava shader since 12-05), lit from below.
+        // When phase 3 drops the floor tiles, they fall into it.
         private static void BuildLavaPit(Transform parent, Vector3 centre)
         {
             Transform pit = Group("Lava Pit", parent);
@@ -1059,7 +1366,7 @@ namespace SignalLost.Editor
             }
             KitProp("LairPitWall", () => wall, "Pit Wall", pit, centre, Quaternion.identity);
 
-            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running outward for the shader's ripples.
+            // The lava: rings of vertices out to the wall, gently lumpy, UV.x running from 0 in the middle to 1 at the wall.
             float[] rings = { 0f, 3f, 6f, 9f, 12f, 15f, 18f, 21f, 24f, 27f, 30f, 33f, 35.6f };
             const int around = 40;
             var vertices = new List<Vector3>();
@@ -1072,7 +1379,7 @@ namespace SignalLost.Editor
                     float angle = (s + (r > 0f ? 0.5f * ((int)(r / 3f) % 2) : 0f)) * Mathf.PI * 2f / around;
                     float y = -LavaDepth + (r > 0f && r < 35f ? Range(lumps, -0.12f, 0.12f) : 0f);
                     vertices.Add(new Vector3(Mathf.Cos(angle) * r, y, Mathf.Sin(angle) * r));
-                    uvs.Add(new Vector2(r, s / (float)around));
+                    uvs.Add(new Vector2(r < 32f ? r / 32f * 0.8f : 0.8f + (r - 32f) / 3.6f * 0.2f, s / (float)around)); // 0 middle, 1 wall: the rim crust is the last few metres
                 }
             for (int ring = 0; ring < rings.Length - 1; ring++)
                 for (int s = 0; s < around; s++)
@@ -1110,11 +1417,13 @@ namespace SignalLost.Editor
             }
         }
 
+        // 12-05 (Lawson: use the new lava under the worm fight): the Molten Lava shader (docs/liquid-effects.md), the same
+        // look as Cindermaw's pools: churning molten rock, drifting crust plates with glowing cracks, a crusted rim at the wall.
         private static Material LavaMaterial()
         {
             string path = MaterialFolder + "/LairLava.mat";
-            Shader shader = Shader.Find("Signal Lost/Flowing Oil");
-            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Flowing Oil missing.");
+            Shader shader = Shader.Find("Signal Lost/Molten Lava");
+            if (shader == null) throw new InvalidOperationException("Shader Signal Lost/Molten Lava missing (Assets/Shaders/MoltenLava.shader).");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -1122,16 +1431,12 @@ namespace SignalLost.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.shader = shader;
-            material.SetColor("_BaseColor", new Color(0.28f, 0.05f, 0.02f));
-            material.SetColor("_SheenColor", new Color(1f, 0.45f, 0.1f));
-            material.SetColor("_GlowColor", new Color(1f, 0.5f, 0.12f));
-            material.SetFloat("_Glow", 1.7f);
-            material.SetFloat("_FlowSpeed", 0.9f);
-            material.SetFloat("_PulseSpacing", 4.5f);
-            material.SetFloat("_PulseSharpness", 3f);
-            material.SetFloat("_Swell", 0.1f);
-            material.SetFloat("_Smoothness", 0.35f);
-            material.SetFloat("_Facets", 0.85f);
+            material.SetFloat("_Heat", 1f);
+            material.SetFloat("_CrustAmount", 0.32f);
+            material.SetFloat("_Glow", 2.2f);
+            material.SetFloat("_Scale", 0.35f); // a lake: larger flows and plates than the puddles
+            material.SetFloat("_FlowSpeed", 0.3f);
+            material.SetFloat("_Swell", 0.08f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -2174,6 +2479,7 @@ namespace SignalLost.Editor
             BuildDesertTrophies();
             BuildLairPrefab();
             BaseCampBuilder.BuildDesert();
+            DesertDuelBossBuilder.RefreshFuelPool(); // Pitchclaw's spilled fuel: the Fluid Puddle oil (12-05)
             AssetDatabase.SaveAssets();
 
             Scene scene = EditorSceneManager.OpenScene(ScenePath);
@@ -2194,12 +2500,11 @@ namespace SignalLost.Editor
             DesertMiniBoss burnout = PlaceBoss(DesertDuelBossBuilder.CindermawPath, "Cindermaw", DesertMiniBossBuilder.Theme.MesaPass, Encounters[1].Center, chopShop);
             DesertMiniBoss sludge = PlaceBoss(DesertDuelBossBuilder.PitchclawPath, "Pitchclaw", DesertMiniBossBuilder.Theme.BuriedHull, Encounters[2].Center, chopShop);
 
-            // The tasks along the way to each. (Act 1's eggs replace Briarwing's feathers: InstallBreakfast below.)
-            var fires = new[] { new Vector2(30f, -100f), new Vector2(48f, -76f), new Vector2(62f, -50f) };
+            // The tasks along the way to each. (Act 1's eggs replace Briarwing's feathers: InstallBreakfast below; Act 2's
+            // tryout and waves replace Cindermaw's fires: InstallSpeedway.)
             var leaks = new List<Vector2>();
             foreach (float angle in SumpLeakAngles(Encounters[2].Center))
                 leaks.Add(Encounters[2].Center + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * SumpLeakRadius);
-            QuestTask[] fireTasks = PlaceTasks(tasks, "Fire", fires, FireTask);
             QuestTask[] leakTasks = PlaceTasks(tasks, "Leak", leaks.ToArray(), LeakTask, false);
 
             // The Core Worm: lurking under the camp's new rack, and its lair under its old sand bowl.
@@ -2263,15 +2568,41 @@ namespace SignalLost.Editor
                 "", "",
                 "Briarwing has you at its Roost, and it wants its eggs back. Defeat it!",
                 "Defeat Briarwing. Dodge through its swipes, shoot its glowing throat while it barrages, and get out of its shadow when it climbs.");
-            Job(jobs.GetArrayElementAtIndex(1), "Burning Rubber", burnout, "burnout_thorns", "the Scorch Raceway in the Mesa Pass, east of camp", fireTasks,
-                "Cindermaw set the dunes alight on its way east. Smother its fires with sand.", "Fires out",
-                "Cindermaw, the ash drake, is tearing round the Scorch Raceway in the Mesa Pass, east of camp. Go and stop it.",
+            // Act 2 (11-23, reworked 12-05): no tasks; the salvage, the repair and the kill count bring Cindermaw out of his
+            // hill (InstallSpeedway).
+            Job(jobs.GetArrayElementAtIndex(1), "Smoke Him Out", burnout, "burnout_thorns", "the Causeway Ruins, east of camp", new QuestTask[0],
+                "", "",
+                "Cindermaw has burst out of his hill. Defeat him on the Causeway Ruins from the Skimmer!",
                 "Defeat Cindermaw. Dodge late when its thruster flares, watch the smoke for the glow, and shoot the thruster.");
             Job(jobs.GetArrayElementAtIndex(2), "Oil and Trouble", sludge, "sludge_stinger", "its fuel sump, north-west of camp", leakTasks,
                 "Seal the three leaking fuel lines round Pitchclaw's sump, north-west of camp. That will bring it out.", "Leaks sealed",
                 "Pitchclaw has crawled out of the sump!",
                 "Defeat Pitchclaw. Get out of its fuel when its claws spark; a charged shot to its fuel tank staggers it.");
+            // 12-06 (docs/desert-boss-rework.md): a fight before each of the two. Briarwing circles over its Roost while
+            // its brood comes; Pitchclaw stays down in the sump until three waves are beaten (and each leak sealed draws
+            // a skirmish).
+            string M = DesertFodderBuilder.MeerkatPath, T = DesertFodderBuilder.TickPath, B = DesertFodderBuilder.BeetlePath,
+                E = DesertFodderBuilder.EelPath, A = DesertFodderBuilder.ArmadilloPath;
+            BossGauntlet roostWaves = BuildGauntlet(story.transform, "Briarwing's Brood", buzzard, Encounters[0].Center, false, new[]
+                {
+                    (new[] { (M, 2), (T, 4) }, 2f, "Its brood boils out of the wrecks."),
+                    (new[] { (M, 3), (B, 2) }, 4f, "Keep moving: it's watching from above."),
+                    (new[] { (A, 2), (T, 4), (M, 1) }, 4f, "The last of them. Briarwing is getting restless."),
+                }, new (string, int)[0], "Briarwing's Brood",
+                "Briarwing circles its Roost while its brood defends the nest. Clear them out!",
+                "BRIARWING DIVES!", new Color(0.45f, 1f, 0.55f));
+            BossGauntlet sumpWaves = BuildGauntlet(story.transform, "Sump Last Stand", sludge, Encounters[2].Center, true, new[]
+                {
+                    (new[] { (B, 3), (E, 1) }, 2f, "Things crawl out of the oil."),
+                    (new[] { (E, 2), (A, 2), (T, 4) }, 4f, "The sand's shaking. Something big is waking."),
+                    (new[] { (B, 3), (E, 2), (A, 2) }, 4f, "Lightning crawls over the hull plates..."),
+                }, new[] { (B, 2), (E, 1) }, "Sump Last Stand",
+                "With the leaks sealed, the sump is stirring. Go down into it and hold out.",
+                "PITCHCLAW RISES FROM THE SUMP!", new Color(0.55f, 0.85f, 1f));
+            jobs.GetArrayElementAtIndex(0).FindPropertyRelative("gauntlet").objectReferenceValue = roostWaves;
+            jobs.GetArrayElementAtIndex(2).FindPropertyRelative("gauntlet").objectReferenceValue = sumpWaves;
             InstallBreakfast(data, story.transform, camp, buzzard);
+            InstallSpeedway(data, story.transform);
             SetObjects(data.FindProperty("rack"), rack);
             data.FindProperty("wormAmbush").objectReferenceValue = exit;
             data.FindProperty("lair").objectReferenceValue = lair;
@@ -2291,7 +2622,7 @@ namespace SignalLost.Editor
         /// <summary>
         /// Act 1's pieces: four nests with Briarwing's eggs (on the lookout rock in the Hoodoos, on the Big Arch's deck over
         /// Rattlesnake Canyon, on the rim of Mirage Springs, and in a dead tree in the Dry Wash), the desert's locals (Doris
-        /// at the springs; Marshal Mo and Old Gus wait for Acts 2 and 3), the frying pan on the camp fire, and the snatch.
+        /// at the springs; Old Gus waits for Act 3), the frying pan on the camp fire, and the snatch.
         /// </summary>
         private static void InstallBreakfast(SerializedObject data, Transform story, IslandCamp camp, DesertMiniBoss briarwing)
         {
@@ -2326,15 +2657,27 @@ namespace SignalLost.Editor
             // The locals.
             Transform locals = Group("Locals", act);
             NpcActor doris = PlaceLocal(DesertNpcBuilder.Doris, locals, OasisCentre + Rotate(Vector2.right, 25f) * (PondRadius + 3.5f), OasisCentre);
-            PlaceLocal(DesertNpcBuilder.Mo, locals, Vector2.Lerp(Encounters[1].Center, SaltCentre, 0.55f), Encounters[1].Center);
+            // (Vrenn sits by his wrecked Skimmer at the Causeway Ruins: InstallSpeedway.)
             Vector2 canyonDir = (Canyon[6] - Canyon[5]).normalized;
             PlaceLocal(DesertNpcBuilder.Gus, locals, Canyon[5] + new Vector2(-canyonDir.y, canyonDir.x) * 4f, Canyon[6]);
 
-            // The frying pan on the camp fire.
+            // The frying pan on the camp fire (11-28: a physics pan, tools/blender/desert_fryup.py), and the food it
+            // cooks, as a hidden piece the cook copies: a fried egg with a model per stage of cooking (Raw, Half, Done,
+            // Burnt) that FoodItem switches between. (12-06: egg only; the cactus bacon models are no longer used.)
             var stoveHolder = new GameObject("Cooking Station (camp fire)").transform;
             stoveHolder.SetParent(act, false);
             stoveHolder.position = camp.transform.position;
-            var pan = Scenery("DesertFryingPan", "Frying Pan", stoveHolder, camp.transform.position + Vector3.up * 0.55f, Quaternion.Euler(0f, 30f, 0f), Vector3.one, Collision.None);
+            Transform pan = Prop("DesertFryPan", "Frying Pan", stoveHolder, camp.transform.position + Vector3.up * 0.55f, Quaternion.Euler(0f, 30f, 0f), Collision.None, moves: true);
+            GameObject Template(string model, string name)
+            {
+                var t = new GameObject(name).transform;
+                t.SetParent(stoveHolder, false);
+                t.position = stoveHolder.position + Vector3.up * 0.5f;
+                foreach (string stage in new[] { "Raw", "Half", "Done", "Burnt" })
+                    Prop(model + stage, stage, t, t.position, Quaternion.identity, Collision.None, moves: true).gameObject.SetActive(stage == "Raw");
+                t.gameObject.SetActive(false);
+                return t.gameObject;
+            }
             var box = stoveHolder.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.6f, 0f);
             box.size = new Vector3(1.8f, 1.2f, 1.8f);
@@ -2342,7 +2685,8 @@ namespace SignalLost.Editor
             stoveHolder.gameObject.AddComponent<QuestSignalSource>().enabled = false;
             var stove = stoveHolder.gameObject.AddComponent<CookingStation>();
             var stoveData = new SerializedObject(stove);
-            stoveData.FindProperty("pan").objectReferenceValue = pan.transform;
+            stoveData.FindProperty("pan").objectReferenceValue = pan;
+            stoveData.FindProperty("eggTemplate").objectReferenceValue = Template("DesertFriedEgg", "Fried Egg");
             stoveData.ApplyModifiedPropertiesWithoutUndo();
 
             // The snatch: dropped by the nest, across the Roost from the way in.
@@ -2390,6 +2734,50 @@ namespace SignalLost.Editor
             job.FindPropertyRelative("taskLabel").stringValue = taskLabel;
             job.FindPropertyRelative("huntObjective").stringValue = hunt;
             job.FindPropertyRelative("fightObjective").stringValue = fight;
+        }
+
+        // A boss gauntlet at an arena's middle (12-06): its waves, each a list of (prefab path, count), and its skirmish.
+        private static BossGauntlet BuildGauntlet(Transform parent, string name, DesertMiniBoss boss, Vector2 centre, bool hideBoss,
+            ((string path, int count)[] groups, float delay, string line)[] waves, (string path, int count)[] skirmish, string title, string approach,
+            string release, Color colour)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = OnGround(centre.x, centre.y);
+            go.AddComponent<QuestSignalSource>().enabled = false;
+            var gauntlet = go.AddComponent<BossGauntlet>();
+            var data = new SerializedObject(gauntlet);
+            data.FindProperty("boss").objectReferenceValue = boss;
+            data.FindProperty("hideBoss").boolValue = hideBoss;
+            SerializedProperty list = data.FindProperty("waves");
+            list.arraySize = waves.Length;
+            for (int i = 0; i < waves.Length; i++)
+            {
+                SerializedProperty wave = list.GetArrayElementAtIndex(i);
+                SetGroups(wave.FindPropertyRelative("groups"), waves[i].groups);
+                wave.FindPropertyRelative("delay").floatValue = waves[i].delay;
+                wave.FindPropertyRelative("line").stringValue = waves[i].line;
+            }
+            SetGroups(data.FindProperty("skirmish"), skirmish);
+            data.FindProperty("title").stringValue = title;
+            data.FindProperty("approachObjective").stringValue = approach;
+            data.FindProperty("releaseLine").stringValue = release;
+            data.FindProperty("colour").colorValue = colour;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return gauntlet;
+        }
+
+        private static void SetGroups(SerializedProperty list, (string path, int count)[] groups)
+        {
+            list.arraySize = groups.Length;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                SerializedProperty group = list.GetArrayElementAtIndex(i);
+                GameObject prefab = DesertFodderBuilder.Load(groups[i].path);
+                if (prefab == null) throw new InvalidOperationException("Gauntlet fodder missing: " + groups[i].path);
+                group.FindPropertyRelative("prefab").objectReferenceValue = prefab;
+                group.FindPropertyRelative("count").intValue = groups[i].count;
+            }
         }
 
         private static DesertMiniBoss PlaceBoss(string prefabPath, string label, DesertMiniBossBuilder.Theme theme, Vector2 home, Transform parent)
@@ -2475,25 +2863,6 @@ namespace SignalLost.Editor
                 new Vector3(0f, 0.6f, 0f), new Vector3(1.4f, 1.2f, 1.6f));
         }
 
-        // A patch of burning fuel in a scorched patch, put out with sand (a mound appears).
-        private static QuestTask FireTask(Transform holder)
-        {
-            KitProp("ArenaScorchPatch", () => DiscKit(AM.Scorch), "Scorch", holder, holder.position + Vector3.up * 0.02f, holder.rotation, new Vector3(2.2f, 1f, 1.8f));
-            var fire = new GameObject("Fire");
-            fire.transform.SetParent(holder, false);
-            fire.transform.localPosition = Vector3.up * 0.05f;
-            var effect = fire.AddComponent<FireEffect>();
-            var data = new SerializedObject(effect);
-            data.FindProperty("radius").floatValue = 1.1f;
-            data.FindProperty("height").floatValue = 1.8f;
-            data.FindProperty("smokeAmount").floatValue = 0.7f;
-            data.ApplyModifiedPropertiesWithoutUndo();
-            GameObject mound = KitProp("TaskSandMound", () => Single(LowPolyMesh.Icosphere("m", 0), AM.Sand), "Sand Mound", holder, holder.position,
-                holder.rotation, new Vector3(1.3f, 0.45f, 1.1f), false, false, false);
-            return AddTask(holder.gameObject, "Smother the fire with sand", "Fire out", ParticleBurst.Kind.Sand, new GameObject[0], new[] { mound },
-                new Vector3(0f, 0.7f, 0f), new Vector3(2.2f, 1.4f, 2.2f));
-        }
-
         // The end of a pipe from the tank, spraying fuel into a pool; sealed with a brass clamp.
         private static QuestTask LeakTask(Transform holder)
         {
@@ -2501,7 +2870,7 @@ namespace SignalLost.Editor
             Vector3 toTank = AroundSite(c, SumpTankAngle(c), 14.5f) - holder.position;
             toTank.y = 0f;
             holder.rotation = Quaternion.LookRotation(-toTank.normalized); // facing away from the tank, along the pipe
-            KitProp("ArenaOilPool", () => DiscKit(AM.Oil), "Oil Pool", holder, holder.position + Vector3.up * 0.03f, holder.rotation, new Vector3(1.6f, 1f, 2.2f));
+            OilPuddle("Oil Pool", holder, holder.position, holder.rotation, 1.6f, 2.2f, 1);
             KitProp("TaskPipeEnd", () =>
             {
                 var k = new FlatMeshKit<AM>();
@@ -2567,11 +2936,25 @@ namespace SignalLost.Editor
                 EnemyTestBuilder.Require(Trophy.Find(job.FindPropertyRelative("trophyId").stringValue) != null, $"Job {i + 1}: unknown trophy.");
                 EnemyTestBuilder.Require(Trophy.Find(job.FindPropertyRelative("trophyId").stringValue).LoadModel() != null, $"Job {i + 1}: trophy model missing.");
                 SerializedProperty taskList = job.FindPropertyRelative("tasks");
-                // (11-22) Briarwing's job has no tasks: Act 1's eggs, omelet and snatch lead to it.
-                EnemyTestBuilder.Require(taskList.arraySize == (i == 0 ? 0 : 3), $"Job {i + 1}: expected {(i == 0 ? 0 : 3)} tasks.");
+                // (11-22/23) Briarwing's and Cindermaw's jobs have no tasks: Acts 1 and 2 lead to them.
+                EnemyTestBuilder.Require(taskList.arraySize == (i == 2 ? 3 : 0), $"Job {i + 1}: expected {(i == 2 ? 3 : 0)} tasks.");
                 for (int t = 0; t < taskList.arraySize; t++)
                     EnemyTestBuilder.Require(taskList.GetArrayElementAtIndex(t).objectReferenceValue != null, $"Job {i + 1}: task {t + 1} is missing.");
+                // 12-06: the fights before Briarwing and Pitchclaw.
+                var gauntlet = job.FindPropertyRelative("gauntlet").objectReferenceValue as BossGauntlet;
+                EnemyTestBuilder.Require(i == 1 ? gauntlet == null : gauntlet != null && gauntlet.Boss == boss && gauntlet.WaveCount == 3,
+                    $"Job {i + 1}: gauntlet missing or wrong.");
             }
+            // 12-06: the arenas the two bosses change.
+            BriarwingArena[] roosts = Object.FindObjectsByType<BriarwingArena>(FindObjectsInactive.Include);
+            EnemyTestBuilder.Require(roosts.Length == 1, $"Expected one Briar Garden at the Roost, found {roosts.Length}.");
+            var roostData = new SerializedObject(roosts[0]);
+            EnemyTestBuilder.Require(roostData.FindProperty("hedges").arraySize == 8 && roostData.FindProperty("bloom").arraySize == 8 &&
+                roostData.FindProperty("spikeMesh").objectReferenceValue != null && roostData.FindProperty("thornMaterial").objectReferenceValue != null,
+                "The Briar Garden's hedge spots or thorns are missing (build the desert bosses before the story).");
+            PitchclawArena[] forges = Object.FindObjectsByType<PitchclawArena>(FindObjectsInactive.Include);
+            EnemyTestBuilder.Require(forges.Length == 1 && new SerializedObject(forges[0]).FindProperty("rods").arraySize == 2,
+                $"Expected one Storm Forge with two lightning rods at the sump, found {forges.Length}.");
             // Act 1 (11-22).
             SerializedProperty eggs = data.FindProperty("eggs");
             EnemyTestBuilder.Require(eggs.arraySize == 4, "Expected Act 1's four eggs.");
@@ -2580,7 +2963,11 @@ namespace SignalLost.Editor
                     $"Egg {i + 1} is missing or has no quest signal.");
             foreach (string field in new[] { "doris", "stove", "snatch" })
                 EnemyTestBuilder.Require(data.FindProperty(field).objectReferenceValue != null, "The desert story has no " + field + ".");
-            EnemyTestBuilder.Require(Object.FindObjectsByType<NpcActor>().Length == 5, "Expected Cavendish, Eugene, Doris, Marshal Mo and Old Gus.");
+            var stoveData = new SerializedObject(data.FindProperty("stove").objectReferenceValue);
+            foreach (string field in new[] { "pan", "eggTemplate" })
+                EnemyTestBuilder.Require(stoveData.FindProperty(field).objectReferenceValue != null, "The cooking station has no " + field + ".");
+            ValidateSpeedway(data);
+            EnemyTestBuilder.Require(Object.FindObjectsByType<NpcActor>().Length == 5, "Expected Cavendish, Eugene, Doris, Vrenn and Old Gus.");
             EnemyTestBuilder.Require(data.FindProperty("rack").arraySize == 4, "Expected the desert's four stands (the Chop Shop's three and the Core Worm's).");
             EnemyTestBuilder.Require(Trophy.Find("core_worm_fang")?.LoadModel() != null, "The Core Worm fang trophy is missing.");
             EnemyTestBuilder.Require(EnemyTestBuilder.Count<Coreworm>() == 1 && EnemyTestBuilder.Count<CorewormArena>() == 1 && EnemyTestBuilder.Count<WormLair>() == 1,
