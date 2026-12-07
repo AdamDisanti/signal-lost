@@ -27,7 +27,10 @@ namespace SignalLost.Player
     /// plays the arm clip <see cref="PlayerArms"/> picks (holding and swinging the laser, the scanner, the fists, the
     /// flask) on its own masked layer, and is moved to the camera, so it sits in view where the old hands were. The
     /// Arms mesh (sleeves, cuffs, gloves) shows; the held tool follows the right hand and the flask sits in the left.
-    /// In third person the arm layers fade out and the arms go back to the body clips.</item>
+    /// In third person the arms go back to the body clips, except an arm that is doing something (holding the laser
+    /// or the scanner, the fists, the flask): that one plays its arm clip on the body, reaching from the body's own
+    /// shoulder, with the tool in the body's hand, and while the hands are busy the body under the hat turns to face
+    /// where the player looks (12-06: the gear had no animation in flight).</item>
     /// <item>The drawn arms sit at the camera and are stretched to reach the old hands' places, so in first person
     /// they cast no shadow. A copy of the Arms mesh on its own arm bones casts it instead: it stays on the body's
     /// shoulders and reaches, at the body's own arm length, the way the drawn hands reach (Lawson 12-06: the arms
@@ -62,6 +65,18 @@ namespace SignalLost.Player
         // ---- The first-person arms (PlayerArms picks the clips; tools/blender/player_arms.py made them).
         [Tooltip("Seconds to cross-fade an arm from one arm clip to the next.")]
         [SerializeField, Min(0.01f)] private float armFade = 0.08f;
+        // Switching items (1, 2, 3, the wheel; Christian 12-06: fists to scanner or laser was too sharp): the new item
+        // comes up into view from below, and the arm clips cross-fade more slowly meanwhile.
+        [Tooltip("Seconds for a newly picked item to come up into view.")]
+        [SerializeField, Min(0.05f)] private float drawTime = 0.32f;
+        [Tooltip("Seconds to cross-fade the arm clips while an item comes up (slower than a swing's cross-fade).")]
+        [SerializeField, Min(0.01f)] private float switchFade = 0.18f;
+        [Tooltip("How far below the view (m) and how far tipped down (degrees) a new item starts.")]
+        [SerializeField] private float drawDrop = 0.3f, drawTilt = 28f;
+        private PlayerGear.Held lastHeld = PlayerGear.Held.Nothing;
+        private PlayerGear armsGear;
+        private float drawLeft;   // 1 the moment an item is picked, down to 0 when it is up
+        private bool drawBoth;    // the left arm comes up too (to or from the fists)
         // The clips were made for an eye here, per arm (rig space, x = 0.08 on the right arm's side): each arm's
         // shoulder (0.28, 1.03) less FirstPersonController.RightShoulder. In first person this point goes to the camera.
         private static readonly Vector3 ArmEye = new Vector3(0.08f, 1.35f, 0f);
@@ -96,6 +111,22 @@ namespace SignalLost.Player
         private static readonly string[] ArmChain = { "Arm", "Forearm", "Hand" };
         private float firstPerson = 1f;
         private bool armsShown = true;
+        // Third person (the propeller hat's flight view, 12-06): an arm that is doing something (holding the laser or
+        // the scanner, the fists, the flask) plays its arm clip on the body itself, reaching from the body's own
+        // shoulder the way the first-person shadow does, and the tool sits in the body's hand. 0-1 per arm (0 right,
+        // 1 left): how far the arm has come up out of the body's clip.
+        private readonly float[] bodyArms = new float[2];
+        private readonly Vector3[][] armRestPosition = { new Vector3[3], new Vector3[3] };
+        private readonly Vector3[][] armRestScale = { new Vector3[3], new Vector3[3] };
+        private readonly Quaternion[][] bodyClipRotation = { new Quaternion[3], new Quaternion[3] };
+        private readonly Vector3[][] bodyClipPosition = { new Vector3[3], new Vector3[3] };
+        private readonly Vector3[][] bodyClipScale = { new Vector3[3], new Vector3[3] };
+        private readonly Vector3[] armReach = new Vector3[2];
+        private readonly Quaternion[] armHand = new Quaternion[2];
+        // Under the hat the body turns to face where the player looks while the hands are busy (aiming, punching,
+        // drinking), until this time; otherwise it trails along the flight.
+        private float faceLookUntil;
+        private const float ArmRiseTime = 0.15f, FaceLookHold = 0.6f;
 
         private FirstPersonController controller;
         private PropellerHat hat;
@@ -128,6 +159,11 @@ namespace SignalLost.Player
         public Transform LeftGrip => grips[1];
         /// <summary>How much the arms are in first person (1) or on the body's own clips (0).</summary>
         public float FirstPersonArms => firstPerson;
+        /// <summary>
+        /// In third person: the tool the body's right hand holds this frame (the laser's held model or the scanner), or
+        /// null. <see cref="HatCamera"/> keeps it drawn while it hides the rest of what hangs in front of the eyes.
+        /// </summary>
+        public Transform ThirdPersonTool { get; private set; }
 
         private void Awake()
         {
@@ -283,8 +319,10 @@ namespace SignalLost.Player
 
             Choose(dt, speed);
             Steer(dt, flat, speed);
+            TrackSwitch(dt);
             PlayArms(dt);
             Play(dt, speed);
+            PoseArmsOnBody();
             ToCamera();
 
             if (propeller != null && hat != null)
@@ -399,7 +437,9 @@ namespace SignalLost.Player
             bool airborne = hat != null && hat.Airborne;
             // On foot the body faces where the player looks; under the hat it turns to trail along the flight.
             float targetYaw = 0f;
-            if (airborne && speed > 0.8f) targetYaw = Vector3.SignedAngle(transform.forward, flat, Vector3.up);
+            if (airborne && HandsBusy()) faceLookUntil = Time.time + FaceLookHold;
+            if (airborne && Time.time < faceLookUntil) targetYaw = 0f; // using the gear: face the aim
+            else if (airborne && speed > 0.8f) targetYaw = Vector3.SignedAngle(transform.forward, flat, Vector3.up);
             else if (airborne) targetYaw = yaw;
             yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, (airborne ? 220f : 600f) * dt);
 
@@ -483,6 +523,8 @@ namespace SignalLost.Player
                     drawnBones[side][j] = bone;
                     shadowBones[side][j] = copy;
                     shadowRest[side][j] = bone.localRotation;
+                    armRestPosition[side][j] = bone.localPosition;
+                    armRestScale[side][j] = bone.localScale;
                     swap[bone] = copy;
                     parent = copy;
                 }
@@ -570,6 +612,12 @@ namespace SignalLost.Player
         private void PlayArms(float dt)
         {
             firstPerson = Mathf.MoveTowards(firstPerson, ThirdPerson ? 0f : 1f, dt / 0.2f);
+            for (int side = 0; side < 2; side++)
+            {
+                bool engaged = ThirdPerson && arms != null && arms.Visible && armNames.Count > 0 &&
+                               (side == 0 ? arms.RightClip != "RestR" : arms.LeftClip != "RestL");
+                bodyArms[side] = Mathf.MoveTowards(bodyArms[side], engaged ? 1f : 0f, dt / ArmRiseTime);
+            }
             if (!armMixers[0].IsValid() || armNames.Count == 0) return;
             for (int side = 0; side < 2; side++)
             {
@@ -587,7 +635,7 @@ namespace SignalLost.Player
                 for (int i = 0; i < w.Length; i++)
                 {
                     float goal = i == target ? 1f - runWeight : i == run ? runWeight : 0f;
-                    w[i] = Mathf.MoveTowards(w[i], goal, dt / armFade);
+                    w[i] = Mathf.MoveTowards(w[i], goal, dt / (drawLeft > 0f ? switchFade : armFade));
                     sum += w[i];
                 }
                 if (sum <= 0f && target >= 0) { w[target] = 1f; sum = 1f; }
@@ -598,6 +646,96 @@ namespace SignalLost.Player
                     else if (i == run) armPlayables[side][i].SetTime(runT * armLengths[i]);
                 }
                 layers.SetInputWeight(1 + side, firstPerson);
+            }
+        }
+
+        // Starts the draw when what the right hand holds changes to an item (not when it is put away).
+        private void TrackSwitch(float dt)
+        {
+            if (armsGear == null && arms != null) armsGear = arms.GetComponent<PlayerGear>();
+            PlayerGear.Held held = armsGear != null ? armsGear.InHand : PlayerGear.Held.Nothing;
+            if (held == lastHeld)
+            {
+                drawLeft = Mathf.MoveTowards(drawLeft, 0f, dt / drawTime);
+                return;
+            }
+            if (held != PlayerGear.Held.Nothing && lastHeld != PlayerGear.Held.Nothing)
+            {
+                drawLeft = 1f;
+                drawBoth = held == PlayerGear.Held.Fists || lastHeld == PlayerGear.Held.Fists;
+            }
+            lastHeld = held;
+        }
+
+        // True while the hands are doing more than carrying: a swing, a charge, a smash, the scanner up, the fists out, a
+        // swig. (Just holding the laser, or empty hands, doesn't count.)
+        private bool HandsBusy()
+        {
+            if (arms == null || !arms.Visible) return false;
+            string right = arms.RightClip;
+            return (right != "RestR" && right != "LaserHold") || arms.LeftClip != "RestL";
+        }
+
+        // Third person (12-06): each busy arm plays its arm clip on the body. The clips were made for the first-person
+        // view (stretched toward the old hands' places), so, as the first-person shadow does, the arm is not taken
+        // as it is: it reaches from the body's shoulder toward where the clip puts the hand, scaled to the body's arm,
+        // elbow out and down, and the hand turns as the clip turns it (fingers too). Eased in and out over the body's
+        // own clip (the dangle under the hat).
+        private void PoseArmsOnBody()
+        {
+            if (firstPerson > 0f || (bodyArms[0] <= 0f && bodyArms[1] <= 0f) || !armMixers[0].IsValid()) return;
+            if (drawnBones[0][2] == null || drawnBones[1][2] == null) return;
+            // The body's clips as Play left them.
+            for (int side = 0; side < 2; side++)
+                for (int j = 0; j < 3; j++)
+                {
+                    Transform bone = drawnBones[side][j];
+                    bodyClipRotation[side][j] = bone.localRotation;
+                    bodyClipPosition[side][j] = bone.localPosition;
+                    bodyClipScale[side][j] = bone.localScale;
+                }
+            // The arm clips on top, for the arms in use: where their hands go.
+            for (int side = 0; side < 2; side++) layers.SetInputWeight(1 + side, bodyArms[side] > 0f ? 1f : 0f);
+            graph.Evaluate(0f);
+            for (int side = 0; side < 2; side++)
+            {
+                layers.SetInputWeight(1 + side, firstPerson);
+                Transform[] bone = drawnBones[side];
+                armReach[side] = (bone[2].position - bone[0].position) * shadowReach;
+                armHand[side] = bone[2].rotation;
+            }
+            for (int side = 0; side < 2; side++)
+            {
+                float w = Mathf.SmoothStep(0f, 1f, bodyArms[side]);
+                if (w <= 0f) continue;
+                Transform[] bone = drawnBones[side];
+                for (int j = 0; j < 3; j++)
+                {
+                    bone[j].localPosition = armRestPosition[side][j];
+                    bone[j].localRotation = shadowRest[side][j];
+                    bone[j].localScale = armRestScale[side][j];
+                }
+                Vector3 a = bone[0].position, f = bone[1].position, h = bone[2].position;
+                float l1 = Vector3.Distance(a, f), l2 = Vector3.Distance(f, h);
+                Vector3 to = armReach[side];
+                float d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.001f, (l1 + l2) * 0.999f);
+                Vector3 u = to.sqrMagnitude > 1e-8f ? to.normalized : -rig.up;
+                Vector3 pole = rig.TransformDirection(new Vector3(side == 0 ? 0.5f : -0.5f, -0.8f, -0.3f));
+                Vector3 v = pole - u * Vector3.Dot(pole, u);
+                v = v.sqrMagnitude > 1e-8f ? v.normalized : -rig.up;
+                float along = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+                Vector3 elbow = a + u * along + v * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - along * along));
+                bone[0].rotation = Quaternion.FromToRotation(f - a, elbow - a) * bone[0].rotation;
+                bone[1].rotation = Quaternion.FromToRotation(bone[2].position - bone[1].position, a + u * d - elbow) * bone[1].rotation;
+                bone[2].rotation = armHand[side];
+                if (w >= 1f) continue;
+                for (int j = 0; j < 3; j++)
+                {
+                    Quaternion reached = bone[j].localRotation;
+                    bone[j].localRotation = Quaternion.Slerp(bodyClipRotation[side][j], reached, w);
+                    bone[j].localPosition = Vector3.Lerp(bodyClipPosition[side][j], armRestPosition[side][j], w);
+                    bone[j].localScale = Vector3.Lerp(bodyClipScale[side][j], armRestScale[side][j], w);
+                }
             }
         }
 
@@ -614,7 +752,13 @@ namespace SignalLost.Player
                 foreach (Transform grip in grips) if (grip != null) grip.gameObject.SetActive(visible);
             }
             if (heldFlask != null) heldFlask.gameObject.SetActive(arms != null && arms.HoldingFlask);
-            if (view == null || firstPerson <= 0f) return;
+            ThirdPersonTool = null;
+            if (view == null) return;
+            if (firstPerson <= 0f)
+            {
+                HoldOnBody();
+                return;
+            }
             PoseShadowArms();
             Matrix4x4 rigWorld = rig.localToWorldMatrix;
             for (int side = 0; side < 2; side++)
@@ -624,7 +768,12 @@ namespace SignalLost.Player
                 float s = side == 0 ? 1f : -1f;
                 Matrix4x4 eye = rigWorld * Matrix4x4.Translate(new Vector3(ArmEye.x * s, ArmEye.y, ArmEye.z));
                 Matrix4x4 onBody = rigWorld * armParentRest[side] * Matrix4x4.TRS(arm.localPosition, arm.localRotation, arm.localScale);
-                Matrix4x4 inView = view.localToWorldMatrix * eye.inverse * onBody;
+                // A newly picked item rises from below the view (ease-out), and the arm with it.
+                float drop = side == 0 || drawBoth ? drawLeft * drawLeft : 0f;
+                Matrix4x4 rise = drop > 0f
+                    ? Matrix4x4.TRS(new Vector3(0f, -drawDrop * drop, 0f), Quaternion.Euler(drawTilt * drop, 0f, 0f), Vector3.one)
+                    : Matrix4x4.identity;
+                Matrix4x4 inView = view.localToWorldMatrix * rise * eye.inverse * onBody;
                 Vector3 position = Vector3.Lerp(arm.position, inView.GetColumn(3), firstPerson);
                 Quaternion rotation = Quaternion.Slerp(arm.rotation, inView.rotation, firstPerson);
                 arm.SetPositionAndRotation(position, rotation);
@@ -636,6 +785,26 @@ namespace SignalLost.Player
                 Hold(gear.Laser.HeldTool, MechanicModel.LaserHold);
             else if (arms.RightClip == "ScannerHold" && gear.Scanner != null && gear.Scanner.Visual != null)
                 Hold(gear.Scanner.Visual.transform, MechanicModel.ScannerHold);
+        }
+
+        // Third person: the laser or the scanner in the body's right hand, once the arm is up (HatCamera keeps it drawn).
+        private void HoldOnBody()
+        {
+            if (bodyArms[0] < 0.5f || arms == null || !arms.Visible || grips[0] == null) return;
+            PlayerGear gear = arms.GetComponent<PlayerGear>();
+            if (gear == null) return;
+            Transform tool = null;
+            if (arms.RightClip.StartsWith("Laser") && gear.Laser != null && gear.Laser.HeldTool != null)
+            {
+                tool = gear.Laser.HeldTool;
+                Hold(tool, MechanicModel.LaserHold);
+            }
+            else if (arms.RightClip == "ScannerHold" && gear.Scanner != null && gear.Scanner.Visual != null)
+            {
+                tool = gear.Scanner.Visual.transform;
+                Hold(tool, MechanicModel.ScannerHold);
+            }
+            ThirdPersonTool = tool;
         }
 
         // Puts a tool where the right hand holds it: the old hands sat at hold.HandPosition/HandRotation in the tool.

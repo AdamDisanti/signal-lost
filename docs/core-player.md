@@ -17,7 +17,7 @@ Player components:
 
 | Component | Job |
 | --- | --- |
-| `PlayerGear` | Items (laser, scanner, flask), picking with Q (scanner), 1 (laser), 2 (fists) and the mouse wheel, holstering, starting items, "new gear" cards |
+| `PlayerGear` | Items (laser, scanner, flask), picking with 1 (laser), 2 (scanner), 3 (fists) and the mouse wheel (up 1-2-3, down 3-2-1), holstering, starting items, "new gear" cards |
 | `PlayerFlask` | F to sip (1 s): heals 35 / 28 / 22 / 17 / 13 as you get drunker; one drink wears off every 15 s; the 6th sip blacks out ("SIGNAL LOST - BLACKOUT"). From the 3rd sip on, each one ends in a burp |
 | `PlayerLife` | Death ("SIGNAL LOST") and blackout, fade, respawn at the spawn point, short wake-up |
 | `PlayerStun` | Added when needed: a short stun (the Chief Toad's scream) with no moving, jumping, tools or flask, and a screen effect (`FirstPersonController.Stun`) |
@@ -94,7 +94,7 @@ Use **Signal Lost > Scenes**, or `CoreSceneSetup.UpgradeToCorePlayer(scene, star
 The hands stay fixed at the bottom of the screen, just above the status bar.
 
 - **Look:** pudgy gloved hands: a puffy palm, short thick two-jointed fingers and a chunky thumb, with the cream cuff and the orange suit sleeve.
-- **Right hand:** holds the laser (1), the scanner (Q) or the fists (2); the mouse wheel cycles them. Laser swings carry it along. With nothing out it closes into a fist.
+- **Right hand:** holds the laser (1), the scanner (2) or the fists (3); the mouse wheel cycles them (up forward, down back). Laser swings carry it along. With nothing out it closes into a fist.
   - **Laser:** the fist is wrapped round the real pistol grip, index finger under the trigger guard. The laser is carried 6 cm higher and 16 cm further out than before (`gripPosition` on the Player prefab, set by `CorePrefabBuilder`), so the arm holding it shows above the status bar.
   - **Scanner:** the fist grips the scanner's right-hand side rail, wrist tipped so the arm comes up from below.
   - The grips are measured against the real models and kept in `MechanicModel.LaserHold` / `ScannerHold`; the fingers use `Hand.Wrap(radius)`, which bends each finger round a handle of that thickness. They assume the hand scale of 1.2.

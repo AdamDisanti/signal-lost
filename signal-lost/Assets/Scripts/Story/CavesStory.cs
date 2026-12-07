@@ -329,7 +329,7 @@ namespace SignalLost.Story
             if (pockets != null && !pockets.HasKeyItem(KeyItems.GaussKnuckles)) pockets.AddKeyItem(KeyItems.GaussKnuckles); // KnuckleUnlock raises the fists to Knuckles I
             GameplayOverlay.Instance.ShowItemCard("Gaussian Brass Knuckles",
                 "Brass dusters with a gauss coil on the back of the hand: your fists hit harder, and every melee hit heals a little.\n" +
-                $"<b>{SignalLost.Core.KeyBindings.Hint("fists")}</b>  fists, <b>{SignalLost.Core.KeyBindings.Hint("laser")}</b>  laser, <b>{SignalLost.Core.KeyBindings.Hint("swap")}</b>  scanner (or the mouse wheel).\n" +
+                $"<b>{SignalLost.Core.KeyBindings.Hint("fists")}</b>  fists (<b>{SignalLost.Core.KeyBindings.Hint("laser")}</b>  laser, <b>{SignalLost.Core.KeyBindings.Hint("swap")}</b>  scanner, or the mouse wheel).\n" +
                 "Punch an enemy in your sights up to 9 m away and the coil flings you onto it.\n" +
                 $"<b>{SignalLost.Core.KeyBindings.Hint("attack")} + {SignalLost.Core.KeyBindings.Hint("charge")}</b>  ground smash: hits everything around you.",
                 new Color(0.45f, 0.9f, 1f), "NEW GEAR: KNUCKLES");

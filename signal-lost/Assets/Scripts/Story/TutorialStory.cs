@@ -83,7 +83,7 @@ namespace SignalLost.Story
             "You found them both! Look at you, all tooled up.",
             "Now, I didn't want to worry you earlier, but while I was dragging you out of there...",
             "...a big crab scuttled out of your wreck hugging a massive bottle. Held it like a newborn.",
-            "It went north-east, past the rocks. Raise your scanner with Q and it should sniff the creature out.",
+            "It went north-east, past the rocks. Raise your scanner (press 2) and it should sniff the creature out.",
             "Fetch that bottle back. And do mind the claws."
         };
         private static readonly string[] MerchantIntro =
@@ -360,7 +360,7 @@ namespace SignalLost.Story
             string crab = merchant.IsDefeated ? "[x] The big crab gave up" : "[  ] Get the bottle back from the big crab";
             string cousins = left > 0 ? $"[  ] Bucket Brothers still swinging: {left}" : "[x] Bucket Brothers";
             GameplayOverlay.Instance.SetQuest(CrabTitle,
-                "Find the crab north-east of camp, past the rocks. Raise the scanner with Q.\n" + crab + "\n" + cousins);
+                $"Find the crab north-east of camp, past the rocks. Raise the scanner with {SignalLost.Core.KeyBindings.Display("swap")}.\n" + crab + "\n" + cousins);
         }
 
         private void EnterMerchantComing()

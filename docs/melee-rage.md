@@ -25,13 +25,13 @@ All numbers are provisional: they haven't been playtested.
 
 | Key | With the fists up |
 | --- | --- |
-| **2** | Fists up (once the laser is found). **1** is the laser, **Q** the scanner, and the mouse wheel cycles laser → scanner → fists (12-06). |
+| **3** | Fists up (once the laser is found). **1** is the laser, **2** the scanner, and the mouse wheel cycles laser → scanner → fists going up, and back going down (12-06). |
 | **Left click** | Punch combo: jab, cross, then a heavy hook that shoves and jolts small enemies. |
 | **Right click** | Magnet pull (Knuckles II+). |
 | **Left + right click together** | **Smash** (Knuckles I+): a ground smash, or an air slam in mid-air (Knuckles II+). Works on a gamepad too (both attack buttons). |
 | **Space in mid-air** | Double jump (Moon Shoes III), in any hand. |
 
-When the fists are up, both hands come up in a boxer's guard. The guard pumps when you sprint. The melee HUD lays its own panel over the status bar's hand section, saying **FISTS** (or **GAUSS KNUCKLES**). It shows what the knuckles can do now, and the magnet pull's recharge on the bar. The crosshair flashes when a punch lands.
+When the fists are up, both hands come up in a boxer's guard. The guard pumps when you sprint. The status bar's hand section shows them like the laser and scanner (12-06; it was a separate dark-blue panel laid over it): **FISTS** (or **GAUSS KNUCKLES II**) with the other items' keys, the combo in the pips, the magnet pull's recharge on the bar (the smash's before the pull is unlocked), and what the knuckles can do now. The crosshair flashes when a punch lands.
 
 ## Gaussian Brass Knuckles
 
@@ -182,7 +182,7 @@ Both scenes give tier III. The arena's 8 key steps through the tiers.
 
 | Key | Testing tool |
 | --- | --- |
-| 1 / 2 / 3 / 4 | Burn-Bot / Witch-Bot / Mecha-Buzzard / Robo-Toad (the finale's robot mini-bosses at half health) |
+| F1 / F2 / F3 / F4 | Burn-Bot / Witch-Bot / Mecha-Buzzard / Robo-Toad (the finale's robot mini-bosses at half health) |
 | 5 | Boss dummy: 20 000 health, never fights back, shows damage per second, biggest hit and the rage multiplier |
 | 6 | Pause or resume the horde |
 | 7 | Knuckle tier: III → off → I → II → III |

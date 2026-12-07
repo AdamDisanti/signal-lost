@@ -12,7 +12,9 @@ namespace SignalLost.Player
     /// the interaction ray and the hat's steering all still work from the eyes.</item>
     /// <item>It pulls in in front of walls (a sphere cast from the eyes).</item>
     /// <item>While it is out, <see cref="PlayerBody.ThirdPerson"/> is on (the whole body draws), and everything
-    /// held in front of the camera (the laser and the scanner) is hidden; the arms go back to the body's own clips.</item>
+    /// held in front of the camera (the laser and the scanner) is hidden; the arms go back to the body's own clips.
+    /// Except (12-06) the tool the body is holding in its own hand (<see cref="PlayerBody.ThirdPersonTool"/>): that
+    /// stays drawn, and is held still in the body's hand while the camera is pulled back to draw.</item>
     /// </list>
     /// Added by <see cref="FirstPersonController"/> at start-up. Numbers are provisional.
     /// </summary>
@@ -29,7 +31,11 @@ namespace SignalLost.Player
         [SerializeField, Min(0.01f)] private float wallMargin = 0.25f;
 
         private FirstPersonController runner;
+        private PlayerBody body;
         private Camera view;
+        private Transform keptTool;
+        private Vector3 keptPosition;
+        private Quaternion keptRotation;
         private float blend;            // 0 = in the eyes, 1 = all the way out
         private float reach;            // how far out the camera may go this frame (walls pull it in)
         private bool ownsThirdPerson, moved;
@@ -45,6 +51,7 @@ namespace SignalLost.Player
         private void Awake()
         {
             runner = GetComponent<FirstPersonController>();
+            body = GetComponent<PlayerBody>();
             view = GetComponentInChildren<Camera>(true);
             reach = distance;
         }
@@ -63,8 +70,9 @@ namespace SignalLost.Player
         private void LateUpdate()
         {
             PropellerHat hat = runner != null ? runner.Hat : null;
+            if (body == null) body = GetComponent<PlayerBody>(); // added by the controller at start-up
             bool active = runner != null && runner.enabled && runner.isActiveAndEnabled &&
-                          TryGetComponent(out CharacterController body) && body.enabled;
+                          TryGetComponent(out CharacterController capsule) && capsule.enabled;
             bool flying = active && hat != null && hat.Airborne;
             // Cars, the voyage and cutscenes take the camera over: snap back at once rather than ease.
             blend = !active ? 0f : Mathf.MoveTowards(blend, flying ? 1f : 0f, Time.deltaTime / easeTime);
@@ -101,15 +109,21 @@ namespace SignalLost.Player
             return eyes.position + direction * (Mathf.Min(reach, length) * eased);
         }
 
-        // Hide or show everything held in front of the camera (the laser, the scanner).
+        // Hide or show everything held in front of the camera (the laser, the scanner), all but the tool the body holds.
         // forceRenderingOff is a separate switch from enabled, so it doesn't fight code that shows or hides those parts.
         private void ShowHeld(bool hide)
         {
             if (hide && view != null)
             {
+                Transform keep = body != null ? body.ThirdPersonTool : null;
                 view.GetComponentsInChildren(true, held);
                 foreach (Renderer part in held)
                 {
+                    if (keep != null && part.transform.IsChildOf(keep))
+                    {
+                        if (hidden.Remove(part)) part.forceRenderingOff = false;
+                        continue;
+                    }
                     if (part.forceRenderingOff) continue;
                     part.forceRenderingOff = true;
                     hidden.Add(part);
@@ -126,7 +140,12 @@ namespace SignalLost.Player
         {
             if (camera != view || blend <= 0f || moved) return;
             eyePosition = view.transform.position;
+            // The tool in the body's hand hangs under the camera: keep it where the hand has it while the camera moves.
+            keptTool = body != null ? body.ThirdPersonTool : null;
+            if (keptTool != null && !keptTool.IsChildOf(view.transform)) keptTool = null;
+            if (keptTool != null) { keptPosition = keptTool.position; keptRotation = keptTool.rotation; }
             view.transform.position = DrawPosition;
+            if (keptTool != null) keptTool.SetPositionAndRotation(keptPosition, keptRotation);
             moved = true;
             RenderPipelineManager.endCameraRendering += AfterDraw;
         }
@@ -137,6 +156,8 @@ namespace SignalLost.Player
             RenderPipelineManager.endCameraRendering -= AfterDraw;
             if (!moved) return;
             view.transform.position = eyePosition;
+            if (keptTool != null) keptTool.SetPositionAndRotation(keptPosition, keptRotation);
+            keptTool = null;
             moved = false;
         }
     }

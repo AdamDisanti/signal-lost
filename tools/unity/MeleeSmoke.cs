@@ -118,13 +118,13 @@ public static class MeleeSmoke
         life.transform.rotation = facingBefore;
         yield return null;
 
-        // ---------- Gear keys (12-06): Q scanner, 1 laser, 2 fists ----------
+        // ---------- Gear keys (12-06): 1 laser, 2 scanner, 3 fists ----------
         Check(gear.InHand == PlayerGear.Held.Laser, "The laser is out to start with.");
-        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "Q raises the scanner.");
-        Check(gear.Scanner.SwapPressed(), "The scanner hands Q to the gear (so Q again doesn't lower it).");
+        Check(gear.Select(PlayerGear.Held.Scanner) && gear.InHand == PlayerGear.Held.Scanner, "2 raises the scanner.");
+        Check(gear.Scanner.SwapPressed(), "The scanner hands its key (2) to the gear (so 2 again doesn't lower it).");
         yield return null;
-        Check(gear.InHand == PlayerGear.Held.Scanner, "Q with the scanner out does nothing.");
-        Check(gear.Select(PlayerGear.Held.Fists), "2...");
+        Check(gear.InHand == PlayerGear.Held.Scanner, "2 with the scanner out does nothing.");
+        Check(gear.Select(PlayerGear.Held.Fists), "3...");
         yield return null;
         Check(gear.InHand == PlayerGear.Held.Fists && fists.enabled && !gear.Laser.enabled && !gear.Scanner.IsRaised, "...puts the fists up.");
         Check(Near(movement.SpeedBonus, 1.22f * 1.16f), $"With the knuckles up the player runs faster (x{movement.SpeedBonus:0.00}).");

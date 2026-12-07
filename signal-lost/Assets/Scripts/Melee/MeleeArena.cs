@@ -135,8 +135,9 @@ namespace SignalLost.Melee
         {
             Keyboard keys = Keyboard.current;
             if (keys == null || player == null || UiMenus.AnyOpen) return;
+            // F1-F4 (12-06: 1, 2 and 3 pick the laser, scanner and fists everywhere now).
             for (int i = 0; i < Robots.Length; i++)
-                if (keys[Key.Digit1 + i].wasPressedThisFrame) SpawnRobot(Robots[i]);
+                if (keys[Key.F1 + i].wasPressedThisFrame) SpawnRobot(Robots[i]);
             if (keys.digit5Key.wasPressedThisFrame) SpawnDummy();
             if (keys.digit6Key.wasPressedThisFrame) paused = !paused;
             if (keys.digit7Key.wasPressedThisFrame) SetKnuckleLimit((knuckleLimit + 1) % 4);
@@ -220,8 +221,8 @@ namespace SignalLost.Melee
             string hex = UiTheme.Hex(GaussFx.Energy);
             help.text =
                 $"<b><color={hex}>MELEE ARENA</color></b>   alive {Alive}/{Cap}   kills {kills}{(paused ? "   <color=#FF6A5A>PAUSED</color>" : "")}\n" +
-                $"<color=#A9B4CC>Q cycle to fists   LMB punch   RMB magnet pull   LMB+RMB smash (in the air: air slam)   Space twice: double jump</color>\n\n" +
-                "<b>1</b> Burn-Bot   <b>2</b> Witch-Bot   <b>3</b> Mecha-Buzzard   <b>4</b> Robo-Toad\n" +
+                $"<color=#A9B4CC>{SignalLost.Core.KeyBindings.Display("fists")} fists (wheel cycles)   LMB punch   RMB magnet pull   LMB+RMB smash (in the air: air slam)   Space twice: double jump</color>\n\n" +
+                "<b>F1</b> Burn-Bot   <b>F2</b> Witch-Bot   <b>F3</b> Mecha-Buzzard   <b>F4</b> Robo-Toad\n" +
                 "<b>5</b> boss dummy (damage per second)\n" +
                 $"<b>6</b> {(paused ? "resume" : "pause")} the horde\n" +
                 $"<b>7</b> knuckle tier: <b>{Tier(knuckleLimit)}</b>   <b>8</b> Moon Shoe tier: <b>{Tier(shoeLimit)}</b>\n" +
