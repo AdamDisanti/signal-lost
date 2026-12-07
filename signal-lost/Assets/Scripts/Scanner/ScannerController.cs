@@ -134,6 +134,9 @@ namespace SignalLost.Scanner
                 }
             }
         }
+        /// <summary>Hidden route chameleons close by may outrank the quest signal (off once a level's story is over).</summary>
+        public bool QuestOverrides { get; set; } = true;
+
         private void ScanForNearestTarget()
         {
             // Quest objectives outrank creatures and are tracked at any distance (meeting notes 2026-10-20).
@@ -141,7 +144,7 @@ namespace SignalLost.Scanner
             if (quest != null)
             {
                 // Except a hidden route chameleon close by, once the Crystal Disruptor is owned (no tell: same beeps).
-                SetCurrentTarget(disruptsCamouflage ? (TrackableTarget)NearestQuestOverride() ?? quest : quest);
+                SetCurrentTarget(disruptsCamouflage && QuestOverrides ? (TrackableTarget)NearestQuestOverride() ?? quest : quest);
                 return;
             }
 

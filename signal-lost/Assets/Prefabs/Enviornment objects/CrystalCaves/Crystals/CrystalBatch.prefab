@@ -130,8 +130,8 @@ Transform:
   - {fileID: 195223203877851226}
   - {fileID: 2803625011993517378}
   - {fileID: 476743155706323356}
-  - {fileID: 5560628863083012390}
-  - {fileID: 2461289353827890232}
+  - {fileID: 5606585043877834686}
+  - {fileID: 5221290955370549067}
   - {fileID: 307361399309691898}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -149,7 +149,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Effects.CrystalBatch
   crystalMaterial: {fileID: 2100000, guid: e137357ebd54775429a7da94aca7a5c5, type: 2}
   glow: {fileID: 395129683065190387}
---- !u!1001 &1886510717962940933
+--- !u!1001 &1930916800516996253
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -218,12 +218,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6264c9dedb630d947b3cf3630bd902f0, type: 3}
---- !u!4 &5560628863083012390 stripped
+--- !u!4 &5606585043877834686 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6270534595674706723, guid: 6264c9dedb630d947b3cf3630bd902f0, type: 3}
-  m_PrefabInstance: {fileID: 1886510717962940933}
+  m_PrefabInstance: {fileID: 1930916800516996253}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &4865028314453325991
+--- !u!1001 &3015596097855538132
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -292,10 +292,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 491c46f138ec17540a2bf2b6182e5e43, type: 3}
---- !u!4 &2461289353827890232 stripped
+--- !u!4 &5221290955370549067 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7038084815272905887, guid: 491c46f138ec17540a2bf2b6182e5e43, type: 3}
-  m_PrefabInstance: {fileID: 4865028314453325991}
+  m_PrefabInstance: {fileID: 3015596097855538132}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6174711641027937145
 PrefabInstance:

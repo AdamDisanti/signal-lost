@@ -48,6 +48,14 @@ namespace SignalLost.Editor
         private const float ForgePadInner = 3.5f, ForgePadOuter = 9f;
         /// <summary>No bushes, rocks or trees this close to the forge.</summary>
         public const float ForgePadClearRadius = 6f;
+        /// <summary>
+        /// The forge mini-game's three gather nodes (12-06, docs/caves-knuckle-quest.md), spread round the ledge: on its
+        /// west side, between the camp and the cave mouth, and south-east of the camp. Each spot is eased level like the
+        /// forge's, last of all (see Outdoor), so a node stands flat on the ledge's own ground. On grid corners (Step), so the
+        /// 4 m facets around a node all lie on the pad's flat middle.
+        /// </summary>
+        public static readonly Vector2[] NodePads = { new Vector2(104f, -168f), new Vector2(128f, -160f), new Vector2(156f, -188f) };
+        private const float NodePadInner = 6f, NodePadOuter = 8f;
 
         // The cove: rocks stepping down from the ledge to the water, where the dock starts. It points at the cave mouth,
         // so the mouth can be seen from the dock up the cove.
@@ -266,7 +274,7 @@ namespace SignalLost.Editor
 
         // The ground without the cave: sea floor, ledge, cove and mountains, with the open cut in front of the mouth if asked.
         // carved: the old jagged rock in place of the sea cliffs (for the cave walls only).
-        private static float Outdoor(float x, float z, bool notch, bool carved = false)
+        private static float Outdoor(float x, float z, bool notch, bool carved = false, bool nodePads = true)
         {
             CliffTop(x, z, out float land, out float mountain);
             float cove = CoveAmount(x, z, out float down);
@@ -295,6 +303,12 @@ namespace SignalLost.Editor
                 float d = DistanceToPath(new Vector2(x, z), MouthPath, 0, 1, out _);
                 h = Mathf.Lerp(h, MouthFloor(new Vector2(x, z)), Smooth(0f, 5f, NotchHalfWidth - d));
             }
+            // The forge nodes' pads go over everything above (the camp's pad, the cove, the cliffs), at the ground's own
+            // height under each node, so every node stands on level ground.
+            if (nodePads && !carved)
+                foreach (Vector2 pad in NodePads)
+                    if ((new Vector2(x, z) - pad).sqrMagnitude < NodePadOuter * NodePadOuter)
+                        h = Pad(h, x, z, pad, NodePadInner, NodePadOuter, Outdoor(pad.x, pad.y, notch, false, false));
             return h;
         }
 

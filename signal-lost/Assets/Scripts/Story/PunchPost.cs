@@ -11,9 +11,9 @@ using UnityEngine;
 namespace SignalLost.Story
 {
     /// <summary>
-    /// A cracked stone at the cave mouth for the Crystal Caves' "Knuckle Down" quest (docs/crystal-caves-flow.md): only
+    /// A cracked crystal sealing the cave mouth for the Crystal Caves' "Knuckle Down" quest (docs/crystal-caves-flow.md): only
     /// punches hurt it, and only while the story has it <see cref="Armed"/>. Laser bolts do nothing and say to use the
-    /// fists. Each punch shows more of its cracks; broken, it crumbles, hides and raises <see cref="Broken"/>; it stays broken.
+    /// fists. Each punch shows more of its cracks; broken, it shatters, hides and raises <see cref="Broken"/>; it stays broken.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public sealed partial class PunchPost : MonoBehaviour
@@ -27,6 +27,10 @@ namespace SignalLost.Story
         private QuestSignalSource signal;
         private bool armed;
         private float nextHint;
+        // One punch (or smash) breaks into one crystal only: the crystals stand shoulder to shoulder, and a hit landing
+        // between two used to damage both (Amanda, 12-07: breaking one took a second with it).
+        private static int punchFrame = -1;
+        private static PunchPost punched;
 
         public event Action<PunchPost> Broken;
         public bool IsBroken => health != null && health.IsDead;
@@ -73,13 +77,19 @@ namespace SignalLost.Story
         {
             ShowCracks();
             if (health.IsDead) return;
-            Vector3 at = transform.position + Vector3.up * 1f;
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, at, Vector3.up, 10, 0.4f, 2.5f, 60f);
+            Vector3 at = transform.position + Vector3.up * 1.5f;
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, Vector3.up, 12, 0.3f, 3f, 60f);
         }
 
         private float Filter(float amount, GameObject source)
         {
-            if (armed && RageMeter.DealingMelee) return amount;
+            if (armed && RageMeter.DealingMelee)
+            {
+                if (punchFrame == Time.frameCount && punched != this && punched != null) return 0f;
+                punchFrame = Time.frameCount;
+                punched = this;
+                return amount;
+            }
             bool fromPlayer = source != null && source.GetComponentInParent<PlayerLife>() != null;
             if (armed && fromPlayer && Time.time >= nextHint)
             {
@@ -91,8 +101,8 @@ namespace SignalLost.Story
 
         private void OnDied(Health _)
         {
-            Vector3 at = transform.position + Vector3.up * 1f;
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sand, at, Vector3.up, 40, 0.8f, 4f, 80f);
+            Vector3 at = transform.position + Vector3.up * 3f; // the middle of a crystal several metres high
+            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, at, Vector3.up, 60, 0.5f, 6f, 120f);
             ParticleBurst.Spawn(ParticleBurst.Kind.Smoke, at, Vector3.up, 20, 1.2f, 2f, 60f, new Color(0.5f, 0.45f, 0.4f, 0.7f));
             Sfx.PlayAt("stone_rise", at, 1f, 0.7f, 40f); // the rumble the cave's stones use, lower
             if (model != null) model.SetActive(false);
