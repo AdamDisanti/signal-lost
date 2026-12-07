@@ -32,8 +32,22 @@ public static class FinaleSmoke
 
     static FinaleSmoke() { EditorApplication.update += Tick; }
 
+    // The camp save is shared with the real game (same data folder): set aside here, put back on exit (12-06: the boss
+    // combo now remembers it has been used, in the save).
+    private static string Backup => CampSave.FilePath + ".finale-smoke-backup";
+
+    private static void RestoreSave()
+    {
+        if (SessionState.GetBool(Key + "HadSave", false) && File.Exists(Backup)) File.Copy(Backup, CampSave.FilePath, true);
+        else File.Delete(CampSave.FilePath);
+        File.Delete(Backup);
+    }
+
     public static void Start()
     {
+        if (File.Exists(CampSave.FilePath)) File.Copy(CampSave.FilePath, Backup, true);
+        SessionState.SetBool(Key + "HadSave", File.Exists(CampSave.FilePath));
+        File.Delete(CampSave.FilePath);
         EditorSceneManager.OpenScene(Scene);
         SessionState.SetBool(Key, true);
         SessionState.SetFloat(Key + "Time", (float)EditorApplication.timeSinceStartup);
@@ -60,6 +74,7 @@ public static class FinaleSmoke
             Directory.CreateDirectory("Logs");
             File.WriteAllLines("Logs/FinaleSmoke.txt", report);
             Debug.Log("FINALE_SMOKE_PASS\n" + string.Join("\n", report));
+            RestoreSave();
             EditorApplication.Exit(0);
         }
         catch (Exception ex) { Fail(ex); }
@@ -85,6 +100,7 @@ public static class FinaleSmoke
         Check(pockets.Has(PlayerItem.MiningLaser) && pockets.Has(PlayerItem.Scanner) && pockets.Has(PlayerItem.Flask), "The player arrives with the laser, scanner and flask.");
         int lines = UpgradeCatalog.All.Count(u => u.OneOff);
         Check(UpgradeCatalog.All.Where(u => u.OneOff).All(u => pockets.Owns(u.Id)), $"Every upgrade tier that exists is installed ({lines}).");
+        Check(life.GetComponent<PropellerHat>() != null && life.GetComponent<PropellerHat>().Owned, "Skipping to the final boss, the player has the propeller hat (12-06).");
         Check(Mathf.Approximately(life.Health.Max, 130f) && Mathf.Approximately(life.Health.Current, 130f), $"End-game health: {life.Health.Current:0} / {life.Health.Max:0}.");
         Check(pockets.HasKeyItem(KeyItems.LearnersPermit), "The Learner's Permit is in the pockets (Drunk Driving works here).");
         Check(mech.Current == CavendishMech.State.Dormant && mech.Health.Invulnerable && Mathf.Approximately(mech.Health.Max, 6000f), "The mech (6000 health) kneels by the wreck, powered down.");
@@ -362,6 +378,9 @@ public static class FinaleSmoke
         // The instructions (12-06): the robots, then the motes; slowed world, immune player, paused clock, 12 s lock.
         Check(SignalLost.UI.MechanicBriefing.Showing && Mathf.Abs(Time.timeScale - SignalLost.UI.MechanicBriefing.SlowScale) < 0.001f && life.Health.Invulnerable,
             $"The shield's instructions open in the middle of the screen: the game at {Time.timeScale:P0} speed and the player immune.");
+        var briefingView = UnityEngine.Object.FindFirstObjectByType<SignalLost.Player.BriefingCamera>();
+        Check(briefingView != null && !briefingView.transform.IsChildOf(life.transform) && briefingView.GetComponent<Camera>().depth > (Camera.main != null ? Camera.main.depth : 0f),
+            "Behind it, a wide view on a camera of its own, not attached to the player, drawn over the player's camera (12-06: no combo camera glitches).");
         float clockAtOpen = encounter.WipeLeft;
         yield return CaptureUi("Briefing_Robots", view);
         yield return 2f;
@@ -375,6 +394,9 @@ public static class FinaleSmoke
         yield return SignalLost.UI.MechanicBriefing.LockLeft + 0.3f;
         Check(SignalLost.UI.MechanicBriefing.TryClose() && !SignalLost.UI.MechanicBriefing.Showing && Mathf.Approximately(Time.timeScale, 1f) && !life.Health.Invulnerable,
             "Closed with E: full speed again and the player can be hurt.");
+        yield return 0.1f;
+        Check(UnityEngine.Object.FindFirstObjectByType<SignalLost.Player.BriefingCamera>() == null && !SignalLost.Player.PlayerBody.ThirdPerson,
+            "Its camera is gone and the player's own view is back (first person).");
         SignalLost.UI.MechanicBriefing.Suppressed = true;
         life.Health.Invulnerable = true;
         Check(mech.Shielded && Mathf.Abs(mech.HealthFraction - 0.66f) < 0.005f && mech.Health.Invulnerable, "At 66% the shield goes up and the mech is immune.");
@@ -626,9 +648,9 @@ public static class FinaleSmoke
         Check(legs.enabled && legs.isOnNavMesh, "The mech lands back on the NavMesh, free to move.");
 
         // ---------- The last stand beam (12-06): phase 3's wipe ----------
-        Vector3 stripFrom = Vector3.zero, stripDir = Vector3.forward;
-        float stripLength = 0f, stripWidth = 0f;
-        mech.LastStandWarned += (o, d, l, w, sec) => { stripFrom = o; stripDir = d; stripLength = l; stripWidth = w; };
+        Vector3 circleAt = Vector3.zero;
+        float circleRadius = 0f;
+        mech.LastStandWarned += (o, r, sec) => { circleAt = o; circleRadius = r; };
         yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
         life.Health.Invulnerable = false;
         Teleport(life, mech.transform.position + mech.transform.forward * 16f);
@@ -639,20 +661,23 @@ public static class FinaleSmoke
         var droneCam = life.GetComponent<DroneCam>();
         Check(encounter.LastStandZoom && Mathf.Abs(Time.timeScale - FinaleEncounter.LastStandSlow) < 0.001f && life.Health.Invulnerable && droneCam != null && droneCam.Showing,
             $"The moment it charges: slow motion ({Time.timeScale:P0}), the drone zooms out over the arena, the player can't be hurt meanwhile.");
-        Check(stripLength > 40f && stripWidth >= 16f && CavendishMech.InStrip(life.transform.position, stripFrom, stripDir, stripLength, stripWidth),
-            $"A huge red strip on the ground ({stripWidth:0} x {stripLength:0} m) runs from its feet through the player.");
+        Check(circleRadius >= 30f && CavendishMech.InCircle(life.transform.position, circleAt, circleRadius),
+            $"A huge red circle on the ground ({circleRadius:0} m round the mech, about half the island) with the player in it.");
         yield return 1f; // about a second into the 3 s zoom-out
         yield return CaptureUi("LastStand_Zoom", droneCam.Camera);
         yield return WaitFor(() => !encounter.LastStandZoom, 6f, "After about 3 s it's back to full speed.");
         Check(Mathf.Approximately(Time.timeScale, 1f) && !life.Health.Invulnerable, "Full speed again, and the player can be hurt.");
-        // Step out sideways: the beam fires down the strip and misses. (The horde is cleared first, so only the beam counts.)
+        // Run out of the circle: the blast misses. (The horde is cleared first, so only the beam counts.)
         foreach (FinaleEncounter.Add add in FinaleEncounter.Adds.ToArray()) if (add.Go != null) UnityEngine.Object.Destroy(add.Go);
         life.Health.Restore();
-        Teleport(life, life.transform.position + Vector3.Cross(Vector3.up, stripDir) * (stripWidth * 0.5f + 5f));
+        Vector3 outward = life.transform.position - circleAt;
+        outward.y = 0f;
+        Teleport(life, circleAt + outward.normalized * (circleRadius + 4f));
         yield return WaitFor(() => !droneCam.Showing, 3f, "Feet on the ground: back to first person.");
         yield return WaitFor(() => !mech.LastStanding, 10f, "The beam fires and the mech recovers.");
         Check(!life.Health.IsDead && !life.IsRespawning && mech.LastStandsFired == 1, $"Out of the red zone, the player survives the beam ({life.Health.Current:0} health).");
-        // Inside the strip it's a wipe: the phase restarts.
+        // Inside the circle it's a wipe: the phase restarts.
+        Teleport(life, mech.transform.position + mech.transform.forward * 16f);
         yield return WaitFor(() => string.IsNullOrEmpty(mech.AttackName), 15f, "The mech finishes its attack.");
         Check(mech.ForceLastStand(), "Forced again with the player standing in it...");
         yield return WaitFor(() => !encounter.LastStandZoom, 6f, "(the zoom-out passes)");
@@ -697,6 +722,15 @@ public static class FinaleSmoke
             yield return 1f;
             yield return CaptureUi("Ending_Rebuilt", Cam());
             yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Goodbyes && !SignalLost.Cutscenes.CutscenePlayer.Playing, 25f, "Back in play: thank Eugene and the cousins.");
+            // First Cavendish's flag, the last trophy, goes on the new stand (12-06); then Eugene can be thanked.
+            if (ending.FlagStand != null)
+            {
+                var interactor = life.GetComponentInChildren<PlayerInteractor>();
+                Check(PlayerInventory.Current.HasKeyItem(FinaleEnding.FlagTrophy) && ending.Eugene.GetComponent<EndingInteraction>() == null,
+                    "Eugene hands over Cavendish's White Flag first: set it on the new stand before the goodbyes.");
+                Check(interactor != null && ending.FlagStand.Interact(interactor), "E on the stand: the flag is placed.");
+                yield return 0.5f;
+            }
             var thank = ending.Eugene != null ? ending.Eugene.GetComponent<EndingInteraction>() : null;
             Check(thank != null && thank.Prompt.Contains("Thank") && life.GetComponent<CharacterController>().enabled, "Eugene waits by the ship to be thanked (E), the player free to walk up.");
             yield return CaptureUi("Ending_Goodbyes", Cam());
@@ -710,13 +744,16 @@ public static class FinaleSmoke
             yield return CaptureUi("Ending_Cockpit", Cam());
             yield return 7.5f;
             yield return CaptureUi("Ending_TakeOff", Cam());
-            yield return WaitFor(() => GameObject.Find("Nav Computer") != null, 30f, "Out in space, the mechanic plots a course.");
+            // The whole flight (EndingSmoke checks it beat by beat): lift-off, camp, whale, clouds, junk, sunrise, then the nav.
+            yield return WaitFor(() => GameObject.Find("Nav Computer") != null, 150f, "Out in space, the mechanic plots a course.");
             yield return 2.4f;
             yield return CaptureUi("Ending_Nav", Cam());
-            yield return WaitFor(() => GameObject.Find("SpaceCasino") != null, 15f, "The space casino comes into view.");
+            yield return WaitFor(() => GameObject.Find("SpaceCasino") != null, 45f, "Warp: the space casino comes into view.");
             yield return 2.5f;
             yield return CaptureUi("Ending_Casino", Cam());
-            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 20f, "Into orbit round it...");
+            yield return WaitFor(() => ending.ReceiptWaiting, 40f, "The bar tab, waiting for a key (12-06)...");
+            ending.ContinueFromReceipt();
+            yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "...a key: on to the credits.");
             yield return 1.5f;
             Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
             yield return CaptureUi("Ending_Credits", Cam());
@@ -877,7 +914,9 @@ public static class FinaleSmoke
     // A capture with the screen-space HUD in it: overlay canvases are drawn by this camera for the shot.
     private static IEnumerator CaptureUi(string name, Camera cam)
     {
-        Camera shot = Camera.main != null ? Camera.main : cam;
+        // The instruction pop-ups' view is a camera of its own (12-06): film from it while one is open.
+        var briefing = UnityEngine.Object.FindFirstObjectByType<SignalLost.Player.BriefingCamera>();
+        Camera shot = briefing != null ? briefing.GetComponent<Camera>() : Camera.main != null ? Camera.main : cam;
         var switched = new List<Canvas>();
         foreach (Canvas canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude))
         {
@@ -933,6 +972,7 @@ public static class FinaleSmoke
         Directory.CreateDirectory("Logs");
         File.WriteAllLines("Logs/FinaleSmoke.txt", report.Concat(new[] { "FAILED: " + ex.Message }));
         Debug.LogError("FINALE_SMOKE_FAIL " + ex + "\n" + string.Join("\n", report));
+        RestoreSave();
         EditorApplication.Exit(1);
     }
 }

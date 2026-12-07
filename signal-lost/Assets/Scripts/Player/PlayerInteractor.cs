@@ -15,6 +15,8 @@ namespace SignalLost.Player
         [Tooltip("The camera the interaction ray starts from. Empty: the player's camera.")]
         [SerializeField] private Camera view;
         [SerializeField, Min(0.5f)] private float reach = 3f;
+        [Tooltip("How far away a trophy on a stand can be looked at for its pop-up.")]
+        [SerializeField, Min(0.5f)] private float admireReach = 8f;
 
         private InputActionAsset runtimeActions;
         private InputAction interact;
@@ -26,6 +28,8 @@ namespace SignalLost.Player
         public Transform Root => transform;
         /// <summary>The thing under the crosshair that can be used right now, or null.</summary>
         public IInteractable Target { get; private set; }
+        /// <summary>The trophy stand under the crosshair with a trophy on it (within <see cref="admireReach"/>), or null.</summary>
+        public SignalLost.Progression.TrophyStand Admiring { get; private set; }
         /// <summary>"E  Talk to Cavendish", or empty.</summary>
         public string Prompt => Target != null && !string.IsNullOrEmpty(Target.Prompt) && !UiMenus.AnyOpen && !CardWaiting ? "E  " + Target.Prompt : "";
 
@@ -60,6 +64,7 @@ namespace SignalLost.Player
         private void Update()
         {
             Target = Busy ? null : FindTarget();
+            Admiring = Busy ? null : FindTrophy();
             bool controllable = Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
             if (controllable && !UiMenus.AnyOpen && !UiMenus.ChangedThisFrame && interact != null && interact.WasPressedThisFrame())
                 TryInteract();
@@ -78,6 +83,16 @@ namespace SignalLost.Player
             if (overlay != null && overlay.CardOpen) return overlay.DismissCard();
             IInteractable target = FindTarget();
             return target != null && target.Interact(this);
+        }
+
+        // A trophy on a stand under the crosshair, for its hover pop-up (12-06). The trophy models have no colliders, so a
+        // thin sphere finds the stand under them; walls still block it.
+        private SignalLost.Progression.TrophyStand FindTrophy()
+        {
+            if (view == null || !Physics.SphereCast(view.transform.position, 0.12f, view.transform.forward, out RaycastHit hit, admireReach, ~0,
+                    QueryTriggerInteraction.Ignore)) return null;
+            var stand = hit.collider.GetComponentInParent<SignalLost.Progression.TrophyStand>();
+            return stand != null && stand.TrophyId != null ? stand : null;
         }
 
         private IInteractable FindTarget()

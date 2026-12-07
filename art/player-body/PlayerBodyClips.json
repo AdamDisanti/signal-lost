@@ -87,6 +87,44 @@
    "events": []
   },
   {
+   "name": "CabIdle",
+   "length": 2.4,
+   "loop": true,
+   "events": []
+  },
+  {
+   "name": "CabBite",
+   "length": 1.7333,
+   "loop": false,
+   "events": [
+    {
+     "name": "bite",
+     "times": [
+      0.4667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CabSwig",
+   "length": 2.0,
+   "loop": false,
+   "events": [
+    {
+     "name": "glug",
+     "times": [
+      0.4667
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Dragged",
+   "length": 1.6,
+   "loop": true,
+   "events": []
+  },
+  {
    "name": "RestR",
    "length": 0.0333,
    "loop": true,

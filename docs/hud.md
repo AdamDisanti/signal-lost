@@ -23,6 +23,7 @@ After that, edit `PlayerHUD.prefab` directly in Unity (layout, colors, sprites).
 | Top center | Scanner: needle points toward the signal (straight up = ahead), five signal-strength bars, `SIGNAL` / `NO SIGNAL` |
 | Top right | Objective tracker |
 | Center | Crosshair that grows and turns yellow on hits; enemy name and health above it; charge bar below it while charging or cooling |
+| Below the center | The trophy card while you look at a trophy on a camp stand: its name, where it was won, and a line about the fight ([trophy stands](trophy-stands.md#hover-pop-ups-12-06)) |
 | Full screen | Red flash when hurt; `SIGNAL LOST` while respawning; `Click to resume` when the cursor is free |
 
 ## Connecting other systems

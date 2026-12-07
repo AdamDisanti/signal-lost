@@ -140,6 +140,11 @@ namespace SignalLost.Story
         private int nextReminder;
 
         public Stage Current => stage;
+        public NpcActor Cavendish => cavendish;
+        public MerchantCrab Merchant => merchant;
+        public ChiefToadEncounter Toad => toad;
+        /// <summary>The laser and scanner are back (the search is over once Cavendish hears it).</summary>
+        public bool GearFound => HasAllGear;
         /// <summary>Tutorial completion time, for playtests.</summary>
         public TutorialRunTimer Timer { get; } = new TutorialRunTimer();
         public event Action<Stage> StageChanged;
@@ -524,6 +529,82 @@ namespace SignalLost.Story
             if (owner != null && owner.TryGetComponent(out QuestSignalSource signal)) signal.enabled = on;
         }
 
+        // ---------- Testing (the developer menu, docs/dev-menu.md) ----------
+
+        /// <summary>
+        /// Testing: finishes the current step as if played, through the story's own paths: conversations are taken as
+        /// heard, the tools and the flask are picked up, the crab gives up and goes home, the first upgrade is bought
+        /// (Padded Overalls I, with the scrap the cousins would have dropped), the frogs are cleared and the cooling system
+        /// is handed over. The Chief Toad's fight is left to the caller (bring him down; his loot drops the usual way).
+        /// Returns what it did.
+        /// </summary>
+        public string CompleteCurrentForTests()
+        {
+            DialogueUi.Instance.CloseAll();
+            Stage before = stage;
+            var interactor = player.GetComponent<PlayerInteractor>();
+            switch (stage)
+            {
+                case Stage.Opening:
+                    SkipOpening();
+                    break;
+                case Stage.Greeting:
+                    EnterSearch();
+                    break;
+                case Stage.SearchGear when !HasAllGear:
+                    foreach (ItemPickup pickup in new[] { scannerPickup, laserPickup })
+                        if (pickup != null && !gear.Has(pickup.Gear))
+                        {
+                            if (interactor == null || !pickup.Interact(interactor)) gear.Collect(pickup.Gear);
+                            pickup.gameObject.SetActive(false);
+                        }
+                    UpdateSearchObjective();
+                    break;
+                case Stage.SearchGear:
+                    EnterFight();
+                    break;
+                case Stage.Fight:
+                case Stage.MerchantComing:
+                    merchant.SettleForTests();
+                    if (!gear.Has(PlayerItem.Flask)) gear.Collect(PlayerItem.Flask);
+                    if (stage == Stage.Fight) EnterMerchantComing();
+                    if (stage == Stage.MerchantComing) OnMerchantHome();
+                    DialogueUi.Instance.CloseAll();
+                    break;
+                case Stage.MerchantIntro:
+                    EnterFirstUpgrade();
+                    break;
+                case Stage.FirstUpgrade:
+                    Upgrade first = UpgradeCatalog.Find("padded_overalls");
+                    if (first != null)
+                    {
+                        foreach ((ScrapType type, int amount) in first.Cost) pockets.AddScrap(type, amount);
+                        if (!pockets.Buy(first)) EnterShowCavendish();
+                    }
+                    else EnterShowCavendish();
+                    break;
+                case Stage.ShowCavendish:
+                    EnterFrogs();
+                    break;
+                case Stage.Frogs:
+                    if (frogs != null) frogs.FinishForTests();
+                    else OnFrogsCleared();
+                    break;
+                case Stage.FrogsDone:
+                    EnterChiefToad();
+                    break;
+                case Stage.ToadBeaten when CarryingPart:
+                    OnPartGiven();
+                    break;
+                case Stage.TrophyPlaced:
+                    EnterDemoComplete();
+                    break;
+                default:
+                    return "nothing to complete at " + stage;
+            }
+            return $"{before} -> {stage}";
+        }
+
         // ---------- Opening ----------
 
         private IEnumerator Opening()
@@ -759,6 +840,27 @@ namespace SignalLost.Story
         /// to inside; Cavendish climbing up to the smashed window and hauling them out; two shots of him dragging them
         /// across the meadow by the shoulders; black, then the old wake-up by the campfire.
         /// </summary>
+        private CrashFall crashFall;
+        // The mechanic hauled out and dragged (12-06 playtest): the rigged body, limp, its hands held in Cavendish's mouth.
+        private CutsceneMechanic hauled;
+
+        // Where Cavendish has hold of the mechanic's wrists: in his mouth, under the front of his helmet.
+        private Vector3 CavendishGrip()
+        {
+            Transform cav = cavendish.transform;
+            return cav.position + cav.forward * (SignalLost.NPC.CavendishPose.ReachOf(cavendish) * 0.9f) + Vector3.up * CavendishHeadHeight() * 0.5f;
+        }
+
+        // Lies the rigged mechanic in the cockpit, head out of the window, its hands pinned to Cavendish's grip from here
+        // to the end of the drag (the old figure's hands floated well short of him).
+        private void SpawnHauled(CutscenePlayer p, Vector3 window, Vector3 outward)
+        {
+            hauled = CutsceneMechanic.Spawn(p, window - outward * 1.2f, Quaternion.LookRotation(Vector3.up, outward), false, "Dragged");
+            if (hauled == null) return;
+            hauled.PinHands(CavendishGrip, () => cavendish.transform.position);
+            if (p.Drone != null) p.Drone.FigureLean = 0f;
+        }
+
         private void DroneOpening()
         {
             SetStage(Stage.Opening);
@@ -781,12 +883,17 @@ namespace SignalLost.Story
             Vector3 wreck = window + outward * 0.8f;
             Vector3 Root() => player.transform.position;
 
+            // 0. After the Prologue's blackout (12-06): the ship falls burning out of the sky, breaks up and hits.
+            Transform hull = cockpitWindow != null ? cockpitWindow.parent : (cockpitView != null ? cockpitView.parent : null);
+            Cutscene fall = CrashFall.Make(hull, out crashFall);
+
             Cutscene scene = Cutscene.Make("Opening: the crash")
                 .Add(p =>
                 {
                     if (cockpitView != null) PlaceEyes(cockpitView.position, cockpitView.rotation);
                     return null;
                 })
+                .Then(fall)
                 // 1. The wreck burning in the meadow; the mechanic inside, coming to.
                 .Orbit(() => wreck + Vector3.up * 0.5f, 20f, 8f, 6f, Mathf.Atan2(outward.x + side.x, outward.z + side.z) * Mathf.Rad2Deg, 50f, false)
                 .FadeIn(1.6f)
@@ -798,7 +905,8 @@ namespace SignalLost.Story
                 .Run(p => ClimbToWindow(p, window, outward, reach))
                 .Say("Cavendish", "Good heavens. Right, out you come, mechanic. Upsy-daisy.")
                 // 3. Hauled out through the frame onto the grass.
-                .Shot(() => window + outward * 6f + side * 8f + Vector3.up * 2f, () => window + outward * 3f - Vector3.up * 0.6f, 48f)
+                .Shot(() => window + outward * 6f + side * 8f + Vector3.up * 2f, () => window + outward * 3f - Vector3.up * 0.6f, 48f, showPlayer: false)
+                .Add(p => { SpawnHauled(p, window, outward); return null; })
                 .Run(p => HaulOut(p, window, outward, reach))
                 .Line("Mechanic", "...hhh...", 2f)
                 .Wait(1.2f);
@@ -820,12 +928,12 @@ namespace SignalLost.Story
                         return null;
                     });
                 if (!last)
-                    scene.Shot(() => Root() - back * 1.2f + across * 5.5f + Vector3.up * 1.3f, () => Root() - back * 1.2f + Vector3.up * 0.4f, 45f)
+                    scene.Shot(() => Root() - back * 1.2f + across * 5.5f + Vector3.up * 1.3f, () => Root() - back * 1.2f + Vector3.up * 0.4f, 45f, showPlayer: false)
                         .FadeIn(0.7f)
                         .Say("Cavendish", "Hang on, mate. I've got you.")
                         .Wait(1.2f);
                 else
-                    scene.Shot(() => Root() - back * 1f + across * 1.5f + Vector3.up * 8f, () => Root() - back * 1.4f, 50f)
+                    scene.Shot(() => Root() - back * 1f + across * 1.5f + Vector3.up * 8f, () => Root() - back * 1.4f, 50f, showPlayer: false)
                         .FadeIn(0.7f)
                         .Say("Cavendish", "You're heavier than you look, you know.")
                         .Say("Mechanic", "...capybara...?", 2f)
@@ -838,6 +946,9 @@ namespace SignalLost.Story
             {
                 // 5. Awake by the fire, Cavendish across from them (the eyelids open on the camp).
                 openingCutscene = null;
+                hauled = null;
+                crashFall?.Restore();
+                crashFall = null;
                 dragging = -1;
                 DialogueUi.Instance?.ClearSubtitle();
                 cav.SetPositionAndRotation(seat, seatFacing);

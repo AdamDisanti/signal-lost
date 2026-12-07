@@ -269,8 +269,7 @@ namespace SignalLost.Mudlands
             glow.range = 6f;
             glow.intensity = 3f;
             glow.shadows = LightShadows.None;
-            Transform fireTrail = Trail(model, "Fire Trail", EffectMaterials.Additive(EffectMaterials.Look.Flame), 0.45f, 0.35f,
-                new Color(1f, 0.75f, 0.3f, 1f), new Color(1f, 0.25f, 0.05f, 0f));
+            Transform fireTrail = FireEffect.Trail(model, 0.07f, 140f).transform; // voxel fire, like every fire (12-06)
             Transform smokeTrail = SmokeTrail(model, new Color(0.35f, 0.33f, 0.3f, 0.55f));
             ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, from, Vector3.up, 3, 0.2f, 0.5f);
             Say(Random.value < 0.5f ? "CATCH!" : "HUP!", new Color(1f, 0.7f, 0.3f), 0.8f, 3.2f);
@@ -291,24 +290,6 @@ namespace SignalLost.Mudlands
                 FireZone.Spawn(JugFire, at, 1.4f, owner, null);
             }, 1.6f, new Color(1f, 0.55f, 0.15f, 0.5f), 1f);
             Sfx.PlayAt("chain_swish", from, 0.4f, 0.8f, 25f);
-        }
-
-        private static Transform Trail(Transform parent, string name, Material material, float seconds, float width, Color head, Color tail)
-        {
-            var holder = new GameObject(name).transform;
-            holder.SetParent(parent, false);
-            var trail = holder.gameObject.AddComponent<TrailRenderer>();
-            trail.sharedMaterial = material;
-            trail.time = seconds;
-            trail.minVertexDistance = 0.12f;
-            trail.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, width * 0.15f));
-            var colours = new Gradient();
-            colours.SetKeys(new[] { new GradientColorKey(head, 0f), new GradientColorKey(tail, 1f) },
-                new[] { new GradientAlphaKey(head.a, 0f), new GradientAlphaKey(tail.a, 1f) });
-            trail.colorGradient = colours;
-            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            trail.receiveShadows = false;
-            return holder;
         }
 
         // Voxel smoke puffing off the flying canister (12-05: blocks, like all the game's smoke), left behind in the air.

@@ -48,6 +48,17 @@ namespace SignalLost.Progression
             MainPartRecovered = null;
         }
 
+        /// <summary>
+        /// Testing tool (the developer menu): forgets every cleared and unlocked stage and main part, as at the start of
+        /// a run, so a jump back to an earlier island doesn't keep the later islands' progress. Listeners stay subscribed.
+        /// </summary>
+        public static void ResetAll()
+        {
+            Cleared.Clear();
+            Unlocked.Clear();
+            MainParts.Clear();
+        }
+
         public static IReadOnlyList<string> MainShipParts => MainParts;
         public static bool HasMainPart(string part) => MainParts.Contains(part);
         public static bool IsCleared(string stage) => Cleared.Contains(stage);

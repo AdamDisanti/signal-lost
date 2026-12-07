@@ -31,16 +31,19 @@ You sail between islands from each camp's dock once its stage is cleared.
 
 ## Testing tools
 
-These work in the editor and in the playtest build. Please say in your report if you used one.
+These are on the **Developer** tab of Settings (Esc, then Settings; or Settings on the title screen). They work in the editor and in the playtest build. Please say in your report if you used one.
 
-| Key | Tool |
+| Tool | What it does |
 | --- | --- |
-| **Right / Left arrow** | Next / previous island. Everything before the island you land on counts as finished: its parts, trophies and knuckle tiers. |
-| **End** | Cheat (god) mode: you take no damage, your hits do 9999, and you fly and pass through walls. |
-| **]** | Desert: skip Act 1 and go to Cavendish's camp as Act 2 starts. |
-| **Hold Space** | Skip a cutscene (to its next choice, or its end). |
+| **Islands and quests** | A table of contents of the game. **From the start** on an island's first quest sails you there (Crash Meadow plays its opening); **Go** on a later quest plays everything before it for you and stands you in front of its quest-giver. Your pockets get what playing through would have given you. See the [developer menu](dev-menu.md). |
+| **Complete current quest** | Plays the quest you're on through for you. |
+| **God mode** | You take no damage, your hits do 9999, and you fly and pass through walls (Space up, C down). |
+| **Previous / Next island** | The start of the island before or after this one. |
+| **Hold Space** | Skip a cutscene (to its next choice, or its end). This one is still a key. |
 
-**Upgrades and pockets don't carry between scenes yet**, because there is no save system. On the Wasteland the playtest loadout gives every upgrade, so the final fight is tested as intended.
+The old testing keys (End, the arrow keys, `]`) were removed on 12-06.
+
+Upgrades and pockets still don't carry over when you sail between islands normally, because there is no save system yet. Jumping with the developer menu fills them in.
 
 ## What to look at
 
@@ -71,4 +74,4 @@ After the tutorial, send `tutorial-times.csv` too (the end card shows where it i
 - The real credits aren't in yet. The ending fades to "[insert credits]", and any key returns to the title screen.
 - The ending's cockpit shot shows the mechanic standing on the ship's hull, because the ship has no interior.
 - There is no music in the cutscenes yet.
-- No save system: quitting loses progress, and upgrades don't carry between islands.
+- No save system: quitting loses progress, and upgrades don't carry between islands when you sail. The developer menu's jumps fill them in.

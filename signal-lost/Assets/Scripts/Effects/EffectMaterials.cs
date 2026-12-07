@@ -87,6 +87,60 @@ namespace SignalLost.Effects
             return renderer;
         }
 
+        // ---------- Voxel fire (Adam's 12-06 playtest: "small voxels in high quantity", like the voxel smoke) ----------
+
+        private static Material voxelFire;
+
+        /// <summary>
+        /// Glowing cubes for fire (the "Signal Lost/Voxel Fire" shader, saved in Resources so builds keep it): each block
+        /// lights itself in its particle colour, brighter than white for the bloom. Falls back to the additive glow if the
+        /// shader is missing.
+        /// </summary>
+        public static Material VoxelFire()
+        {
+            if (voxelFire != null) return voxelFire;
+            var template = Resources.Load<Material>("SignalLostEffects/VoxelFire");
+            if (template != null && template.shader != null && template.shader.isSupported) return voxelFire = template;
+            Shader shader = Shader.Find("Signal Lost/Voxel Fire");
+            if (shader != null && shader.isSupported) return voxelFire = new Material(shader) { name = "Voxel Fire", hideFlags = HideFlags.DontSave };
+            return Additive(Look.Glow);
+        }
+
+        /// <summary>
+        /// Turns a particle renderer into voxel fire: world-aligned cubes on the Voxel Fire material, sorted by distance,
+        /// no shadows. Pair it with <see cref="VoxelFireAge"/> and <see cref="VoxelFireSize"/>, start the particles
+        /// unrotated, and use many small blocks rather than a few big ones.
+        /// </summary>
+        public static ParticleSystemRenderer MakeVoxelFire(ParticleSystemRenderer renderer)
+        {
+            MakeVoxelSmoke(renderer, VoxelFire());
+            renderer.maxParticleSize = 3f;
+            return renderer;
+        }
+
+        /// <summary>
+        /// Colour over a fire block's life: white-hot, then yellow, orange, red, and a dark ember red as it dies. Solid
+        /// throughout: blocks shrink away (<see cref="VoxelFireSize"/>) rather than fade.
+        /// </summary>
+        public static Gradient VoxelFireAge()
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.97f, 0.82f), 0f),
+                    new GradientColorKey(new Color(1f, 0.84f, 0.26f), 0.18f),
+                    new GradientColorKey(new Color(1f, 0.5f, 0.08f), 0.42f),
+                    new GradientColorKey(new Color(0.86f, 0.18f, 0.04f), 0.72f),
+                    new GradientColorKey(new Color(0.32f, 0.06f, 0.03f), 1f),
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0.85f, 1f) });
+            return gradient;
+        }
+
+        /// <summary>Size over a fire block's life: it pops in, holds while it's hot, then dwindles to nothing as it cools.</summary>
+        public static AnimationCurve VoxelFireSize(float swell = 1f) => new AnimationCurve(
+            new Keyframe(0f, 0.55f), new Keyframe(0.12f, swell), new Keyframe(0.55f, swell * 0.85f), new Keyframe(1f, 0f));
+
         /// <summary>Size over a voxel smoke block's life: it pops in, swells as it rises, then shrinks away to nothing
         /// (blocks dwindle rather than fade).</summary>
         public static AnimationCurve VoxelSmokeSize(float swell = 1.35f) => new AnimationCurve(

@@ -93,6 +93,11 @@ namespace SignalLost.Mudlands
             Signal(true);
         }
 
+        private BossEntrance entrance;
+
+        /// <summary>Skips the boss's entrance cutscene, as Space would (the developer menu's fast-forward).</summary>
+        public void SkipEntrance() => entrance?.Skip();
+
         /// <summary>The story has given the directions: the boss waits for the player.</summary>
         public void Arm()
         {
@@ -116,6 +121,7 @@ namespace SignalLost.Mudlands
             diedInEntrance = false;
             Signal(false);
             var cine = new BossEntrance(this);
+            entrance = cine;
             cine.Begin();
             boss.enabled = false;
             var agent = boss.GetComponent<NavMeshAgent>();
@@ -131,6 +137,7 @@ namespace SignalLost.Mudlands
             if (boss.WalksAfterEntrance) AgentUtil.Reenable(agent, 8f);
             boss.enabled = true;
             cine.End();
+            entrance = null;
             if (diedInEntrance || (playerHealth != null && playerHealth.IsDead))
             {
                 // The player died while it made its entrance: nobody to fight, so it leaves and waits again (unhurt:

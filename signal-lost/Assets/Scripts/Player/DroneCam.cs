@@ -349,6 +349,7 @@ namespace SignalLost.Player
             body.SetParent(figureRoot, false);
             figure = MechanicModel.BuildFigure(body, Outfits.Paint, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, -10f), 1f, 1f,
                 Outfits.Mechanic(StageTheme.Current));
+            MechanicModel.WearPropellerHat(figure, SignalLost.Player.PropellerHat.PlayerOwns);
             foreach (Renderer r in figureRoot.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = ShadowCastingMode.On;

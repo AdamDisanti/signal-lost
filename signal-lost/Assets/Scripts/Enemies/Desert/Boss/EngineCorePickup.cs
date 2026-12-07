@@ -19,6 +19,8 @@ namespace SignalLost.Enemies.Desert
         private string unlocks;
         private string stage = StageProgress.Desert;
         private Transform display; // the core, centred and scaled to the shared collectable size (GroundItem)
+        /// <summary>The floating model the player walks up to (the developer menu's fast-forward walks the player onto it).</summary>
+        public Transform Display => display;
         private Vector3 near, from, rest;
         private Quaternion fromRotation;
         private float born;

@@ -48,6 +48,10 @@ namespace SignalLost.Enemies.Caves
         public System.Func<int> PartCount { get; set; }
 
         public bool InCutsceneOrFight => stage == Stage.Cutscene || stage == Stage.Fighting;
+        /// <summary>The boss (the developer menu's fast-forward brings it down).</summary>
+        public CaveAxolotl Axolotl => axolotl;
+        /// <summary>The chameleons that rise in the second phase.</summary>
+        public System.Collections.Generic.IReadOnlyList<CrystalChameleon> ChamberChameleons => chamberChameleons;
         public bool Cleared => stage == Stage.Cleared;
 
         private void Start()

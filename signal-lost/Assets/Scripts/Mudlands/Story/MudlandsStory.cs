@@ -107,6 +107,23 @@ namespace SignalLost.Mudlands
         }
 
         public Step Current => step;
+        public NpcActor Cavendish => cavendish;
+
+        /// <summary>
+        /// The developer menu's quest number for a step (docs/dev-menu.md): a report hands over the next job, so it counts
+        /// as that job's start. 0 is the arrival and the Written Test, 10 the wrap-up, 11 done.
+        /// </summary>
+        public static int DevQuestIndex(Step s) => s == Step.Done ? 11 : IsReport(s) ? QuestNumber(s) : QuestNumber(s) - 1;
+
+        /// <summary>The boss fight the current step is about, or null.</summary>
+        public MudBossEncounter CurrentFight => step switch
+        {
+            Step.Kong or Step.KongLoot => kong,
+            Step.Silt or Step.SiltLoot => otter,
+            Step.Witch or Step.WitchLoot => witch,
+            Step.Clutch or Step.ClutchLoot => clutch,
+            _ => null
+        };
 
         public void Configure(NpcActor cav, MerchantCrab crab, Transform pile, DrivingTestKiosk testKiosk, Destructible[] roadBarricades,
             Destructible moonshineStill, Destructible jam, MudBossEncounter kongFight, SpiritGong[] bogGongs, SpiritRoad road, Destructible mudDam,
@@ -983,10 +1000,13 @@ namespace SignalLost.Mudlands
                     dam?.SmashByCar(null, Vector3.zero);
                     break;
                 case Step.Lanterns:
-                    foreach (CursedLantern lantern in lanterns) if (lantern != null && !lantern.Out) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
+                    foreach (CursedLantern lantern in lanterns)
+                        if (lantern != null && !lantern.Out && lantern.isActiveAndEnabled) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
                     break;
                 case Step.HexLanterns:
-                    foreach (CursedLantern lantern in hexLanterns) if (lantern != null && !lantern.Out) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
+                    // They flare up one by one (RevealHex): smash the ones lit so far; the rest on the next call.
+                    foreach (CursedLantern lantern in hexLanterns)
+                        if (lantern != null && !lantern.Out && lantern.isActiveAndEnabled) lantern.GetComponent<Destructible>().SmashByCar(null, Vector3.zero);
                     break;
                 case Step.Kong: case Step.Silt: case Step.Witch: case Step.Clutch:
                 case Step.KongLoot: case Step.SiltLoot: case Step.WitchLoot: case Step.ClutchLoot:

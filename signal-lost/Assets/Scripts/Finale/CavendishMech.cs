@@ -99,8 +99,9 @@ namespace SignalLost.Finale
         [SerializeField] private float[] lastStandAt = { 0.25f, 0.12f };
         [Tooltip("Seconds of warning (the red zone on the ground) before it fires; the slow-motion zoom-out comes first.")]
         [SerializeField, Min(2f)] private float lastStandWindup = 5f;
-        [Tooltip("Width of the zone the beam blasts: anyone inside when it fires is wiped.")]
-        [SerializeField, Min(6f)] private float lastStandWidth = 18f;
+        [Tooltip("Radius of the red circle round the mech that the blast wipes (Adam, 12-06: about half the island, so a " +
+                 "player fighting up close has to run far away).")]
+        [SerializeField, Min(6f)] private float lastStandRadius = 32f;
         [SerializeField, Min(0.3f)] private float lastStandFire = 1.8f;
 
         [Header("Repairing (while shielded)")]
@@ -121,7 +122,9 @@ namespace SignalLost.Finale
         /// The last stand beam is charging (phase 3): the zone's start on the ground, its direction, length and width,
         /// and the seconds until it fires. The encounter shows the slow-motion zoom-out.
         /// </summary>
-        public event Action<Vector3, Vector3, float, float, float> LastStandWarned;
+        /// <summary>The last stand's warning: the circle's centre, its radius and the seconds until it fires.</summary>
+        public event Action<Vector3, float, float> LastStandWarned;
+        public float LastStandRadius => lastStandRadius;
         /// <summary>The last stand beam is charging or firing.</summary>
         public bool LastStanding { get; private set; }
         /// <summary>Last stand beams fired since phase 3 started (for tests).</summary>
@@ -820,13 +823,13 @@ namespace SignalLost.Finale
             Vector3 toward = Flat3(player.transform.position - origin);
             Vector3 direction = toward.sqrMagnitude > 0.01f ? toward.normalized : Flat3(transform.forward).normalized;
             Quaternion facing = Quaternion.LookRotation(direction);
-            float length = Mathf.Max(arenaRadius * 2f + 14f, Flat(player.transform.position - origin) + 30f);
             var warning = new Color(1f, 0.12f, 0.08f, 0.6f);
-            Telegraph zone = Paint(Telegraph.Shape.Strip, origin, facing, new Vector2(lastStandWidth, length), warning);
-            // The flat paint sinks under the hills past the levelled arena: glowing edges drawn over the ground show it all.
-            GameObject edges = StripEdges(origin, direction, length, lastStandWidth);
+            // A circle round the mech (Adam, 12-06): everything within lastStandRadius is wiped, so run far away.
+            Telegraph zone = Paint(Telegraph.Shape.Disc, origin, facing, new Vector2(lastStandRadius, lastStandRadius), warning);
+            // The flat paint sinks under the hills past the levelled arena: a glowing rim drawn over the ground shows it all.
+            GameObject edges = RingEdge(origin, lastStandRadius);
             temporaries.Add(edges);
-            LastStandWarned?.Invoke(origin, direction, length, lastStandWidth, lastStandWindup);
+            LastStandWarned?.Invoke(origin, lastStandRadius, lastStandWindup);
             doors = 1f;
             armsWide = 1f;
             crouch = 0.5f;
@@ -836,7 +839,7 @@ namespace SignalLost.Finale
             for (float t = 0f; t < lastStandWindup; t += Time.deltaTime)
             {
                 float k = t / lastStandWindup;
-                Face(origin + direction * 10f, Time.deltaTime, 3f);
+                if (player != null) Face(player.transform.position, Time.deltaTime, 3f);
                 zone.Progress = k;
                 reactorBoost = 1f + k;
                 laserLight.intensity = Mathf.Lerp(4f, 28f, k);
@@ -857,35 +860,37 @@ namespace SignalLost.Finale
             temporaries.Remove(edges);
             Destroy(edges);
 
-            // Fire.
+            // Fire: the reactor dumps into the ground at its feet, and the blast rolls out across the whole circle.
             Transform beamTransform = Beam();
             beamTransform.gameObject.SetActive(true);
             SignalLost.Audio.Sfx.PlayAt("laser_blast", Rig.ChestMuzzle.position, 1f, 0.25f, 400f);
             SignalLost.Audio.Sfx.PlayAt("car_explode", Rig.ChestMuzzle.position, 1f, 0.4f, 400f);
             CameraShake.Add(1f);
-            Vector3 end = origin + direction * length + Vector3.up * 0.4f;
+            Vector3 end = origin + Flat3(transform.forward).normalized * 5f + Vector3.up * 0.4f;
+            ExpandingRing.Spawn(EffectMaterials.Additive(EffectMaterials.Look.Glow), origin + Vector3.up * 0.5f, lastStandRadius, lastStandFire * 0.6f, 1.2f);
             float nextBlast = 0f, nextCheck = 0f;
             for (float t = 0f; t < lastStandFire; t += Time.deltaTime)
             {
                 Vector3 muzzle = Rig.ChestMuzzle.position;
                 PlaceBeam(muzzle, end);
-                float width = lastStandWidth * 0.28f * (1f + Mathf.Sin(Time.time * 50f) * 0.08f);
+                float width = 5f * (1f + Mathf.Sin(Time.time * 50f) * 0.08f);
                 beamShaft.localScale = new Vector3(width, width, (end - muzzle).magnitude);
                 laserLight.intensity = 30f + Random.Range(-4f, 4f);
+                float reach = lastStandRadius * Mathf.Clamp01(t / (lastStandFire * 0.6f));
                 if (Time.time >= nextBlast)
                 {
-                    // The ground erupts all along the strip.
-                    nextBlast = Time.time + 0.06f;
-                    Vector3 at = origin + direction * Random.Range(4f, length) + Vector3.Cross(Vector3.up, direction) * Random.Range(-0.5f, 0.5f) * lastStandWidth;
-                    ParticleBurst.Explosion(Ground(at), Random.Range(3f, 5.5f));
+                    // The ground erupts across the circle, rolling outward with the blast.
+                    nextBlast = Time.time + 0.04f;
+                    Vector2 spot = Random.insideUnitCircle.normalized * Random.Range(Mathf.Max(3f, reach - 8f), Mathf.Max(4f, reach));
+                    ParticleBurst.Explosion(Ground(origin + new Vector3(spot.x, 0f, spot.y)), Random.Range(3f, 5.5f));
                 }
                 if (Time.time >= nextCheck)
                 {
                     nextCheck = Time.time + 0.1f;
-                    if (player != null && !player.IsRespawning && InStrip(player.transform.position, origin, direction, length, lastStandWidth))
+                    if (player != null && !player.IsRespawning && InCircle(player.transform.position, origin, lastStandRadius))
                         playerHealth.TakeUnblockableDamage(playerHealth.Max * 50f, gameObject);
                     foreach (AllyCrab crab in AllyCrab.Live)
-                        if (crab != null && InStrip(crab.transform.position, origin, direction, length, lastStandWidth)) crab.Knock(direction);
+                        if (crab != null && InCircle(crab.transform.position, origin, lastStandRadius)) crab.Knock(Flat3(crab.transform.position - origin));
                 }
                 yield return null;
             }
@@ -902,32 +907,25 @@ namespace SignalLost.Finale
             yield return new WaitForSeconds(1f);
         }
 
-        // The strip's outline over the real ground: both long edges and the far end, red and glowing, a little above it.
-        private GameObject StripEdges(Vector3 origin, Vector3 direction, float length, float width)
+        // The circle's rim over the real ground, red and glowing, a little above it (it rides up the hills past the arena).
+        private GameObject RingEdge(Vector3 origin, float radius)
         {
-            var root = new GameObject("Last Stand Zone Edges");
-            Vector3 side = Vector3.Cross(Vector3.up, direction) * width * 0.5f;
-            var material = SignalLost.Melee.GaussFx.SoftMaterial;
-            void Edge(Vector3 a, Vector3 b)
+            var root = new GameObject("Last Stand Zone Edge");
+            var line = new GameObject("Rim").AddComponent<LineRenderer>();
+            line.transform.SetParent(root.transform, false);
+            line.sharedMaterial = SignalLost.Melee.GaussFx.SoftMaterial;
+            line.useWorldSpace = true;
+            line.loop = true;
+            line.widthMultiplier = 0.9f;
+            line.startColor = line.endColor = new Color(1f, 0.15f, 0.1f, 0.95f);
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            int points = Mathf.Clamp(Mathf.CeilToInt(radius * Mathf.PI * 2f / 2.5f), 24, 120);
+            line.positionCount = points;
+            for (int i = 0; i < points; i++)
             {
-                var line = new GameObject("Edge").AddComponent<LineRenderer>();
-                line.transform.SetParent(root.transform, false);
-                line.sharedMaterial = material;
-                line.useWorldSpace = true;
-                line.widthMultiplier = 0.9f;
-                line.startColor = line.endColor = new Color(1f, 0.15f, 0.1f, 0.95f);
-                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                int points = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a, b) / 2.5f) + 1, 2, 60);
-                line.positionCount = points;
-                for (int i = 0; i < points; i++)
-                {
-                    Vector3 p = Vector3.Lerp(a, b, i / (float)(points - 1));
-                    line.SetPosition(i, HighGround(p) + Vector3.up * 0.35f);
-                }
+                float a = i / (float)points * Mathf.PI * 2f;
+                line.SetPosition(i, HighGround(origin + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius) + Vector3.up * 0.35f);
             }
-            Edge(origin + side, origin + side + direction * length);
-            Edge(origin - side, origin - side + direction * length);
-            Edge(origin + side + direction * length, origin - side + direction * length);
             return root;
         }
 
@@ -944,14 +942,8 @@ namespace SignalLost.Finale
             return new Vector3(point.x, float.IsNegativeInfinity(best) ? Home.y : best, point.z);
         }
 
-        /// <summary>Whether <paramref name="point"/> is inside a strip on the ground (start, direction, length, width).</summary>
-        public static bool InStrip(Vector3 point, Vector3 origin, Vector3 direction, float length, float width)
-        {
-            Vector3 d = Flat3(point - origin);
-            float along = Vector3.Dot(d, direction);
-            float across = Vector3.Dot(d, Vector3.Cross(Vector3.up, direction));
-            return along >= -2f && along <= length && Mathf.Abs(across) <= width * 0.5f;
-        }
+        /// <summary>Whether <paramref name="point"/> is inside the last stand's circle on the ground.</summary>
+        public static bool InCircle(Vector3 point, Vector3 origin, float radius) => Flat3(point - origin).magnitude <= radius;
 
         // The beam floods the ground along its line, from the mech's feet to where it lands: the player (or a crab)
         // standing on that line is hit, unless something solid is between them and the reactor.

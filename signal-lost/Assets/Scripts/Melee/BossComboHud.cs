@@ -112,8 +112,12 @@ namespace SignalLost.Melee
             }
             if (combo.Current != BossCombo.Step.None) return false;
 
+            // Once the player has done a boss combo, stop telling them to use it (Adam, 12-06): no "ready" or "selected"
+            // boxes for the rest of the run. The rage counter and the prompts during a combo stay.
+            bool learned = SignalLost.Progression.CampSave.ComboUsed;
+
             // A boss is outlined in blue: one click away (Adam, 12-06).
-            if (combo.Selected != null)
+            if (combo.Selected != null && !learned)
             {
                 Set($"{combo.Selected.ClimbName.ToUpperInvariant()} SELECTED", $"<b>{magnet}</b>  Start the boss combo!",
                     Color.Lerp(ComboTargetFx.Blue, Color.white, 0.3f + pulse * 0.4f), 1f, ComboTargetFx.Blue);
@@ -127,7 +131,7 @@ namespace SignalLost.Melee
             if (fists == null || fists.KnuckleTier < combo.TierNeeded || rage == null) return false;
             IBossClimb boss = BossClimbs.Nearest(combo.transform.position, PromptRange);
             if (boss == null || !boss.CanBeClimbed) return false;
-            if (rage.Stacks >= combo.RageNeeded)
+            if (rage.Stacks >= combo.RageNeeded && !learned)
             {
                 var gear = combo.GetComponent<PlayerGear>();
                 bool fistsOut = gear == null || gear.InHand == PlayerGear.Held.Fists;
@@ -140,7 +144,8 @@ namespace SignalLost.Melee
                 return true;
             }
             if (rage.Stacks == 0) return false;
-            Set($"RAGE {rage.Stacks} / {combo.RageNeeded}", "Defeat enemies to build rage for a boss combo",
+            Set($"RAGE {Mathf.Min(rage.Stacks, combo.RageNeeded)} / {combo.RageNeeded}",
+                rage.Stacks >= combo.RageNeeded ? "Rage full" : "Defeat enemies to build rage for a boss combo",
                 new Color(RageHud.Gauss.r, RageHud.Gauss.g, RageHud.Gauss.b, 0.8f), rage.Stacks / (float)combo.RageNeeded,
                 new Color(0.45f, 0.55f, 0.7f));
             return true;

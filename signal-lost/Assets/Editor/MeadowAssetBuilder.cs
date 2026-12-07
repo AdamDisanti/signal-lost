@@ -401,6 +401,97 @@ namespace SignalLost.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>
+        /// Turns the flames and embers in the Campfire and ElectricalFire prefabs into voxel fire in place (Adam's 12-06
+        /// playtest: "small voxels in high quantity", like the voxel smoke), keeping each prefab's objects and ids so the
+        /// scenes' instances stay intact: many small glowing cubes, white-hot to red, that shrink away. The arcs, sparks,
+        /// glows and lights stay as they are. Running it again changes nothing.
+        /// </summary>
+        [MenuItem("Signal Lost/Tutorial/Voxelize Meadow Fire")]
+        public static void VoxelizeFire()
+        {
+            foreach ((string prefab, string[] emitters) in new[]
+            {
+                ("Campfire", new[] { "Flames", "Embers" }),
+                ("ElectricalFire", new[] { "Flame Body", "Flames", "Embers" }),
+            })
+            {
+                string path = EffectPath(prefab);
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) { Debug.LogWarning("No " + path); continue; }
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                bool changed = false;
+                try
+                {
+                    foreach (string emitter in emitters)
+                    {
+                        Transform child = root.transform.Find(emitter);
+                        var system = child != null ? child.GetComponent<ParticleSystem>() : null;
+                        if (system == null) { Debug.LogWarning(prefab + " has no " + emitter + " emitter"); continue; }
+                        if (system.GetComponent<ParticleSystemRenderer>().renderMode == ParticleSystemRenderMode.Mesh) continue; // done already
+                        VoxelFireLook(system, emitter == "Embers", emitter == "Flame Body");
+                        changed = true;
+                        Debug.Log("MEADOW_FIRE_VOXEL " + prefab + "/" + emitter);
+                    }
+                    if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void VoxelFireLook(ParticleSystem fire, bool embers, bool deep)
+        {
+            var main = fire.main;
+            float tongue = main.startSize.constantMax;
+            var emission = fire.emission;
+            if (embers)
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f);
+                emission.rateOverTimeMultiplier *= 2.5f;
+                main.startColor = new Color(1f, 0.8f, 0.45f);
+            }
+            else
+            {
+                // A flame tongue becomes a swarm of small cubes filling it: many more of them, much smaller.
+                float cube = Mathf.Clamp(tongue * 0.18f, 0.04f, 0.12f);
+                main.startSize = new ParticleSystem.MinMaxCurve(cube * 0.7f, cube * 1.25f);
+                emission.rateOverTimeMultiplier = Mathf.Min(emission.rateOverTimeMultiplier * 7f, 420f);
+                main.startColor = deep ? new Color(1f, 0.7f, 0.45f) : Color.white;
+                var shape = fire.shape;
+                shape.radius *= 1.15f;
+            }
+            main.maxParticles = Mathf.Max(main.maxParticles, Mathf.CeilToInt(emission.rateOverTimeMultiplier * main.startLifetime.constantMax * 1.4f) + 20);
+            main.startSize3D = false;
+            main.startRotation = 0f;
+            var rotation = fire.rotationOverLifetime;
+            rotation.enabled = false;
+            var size01 = fire.sizeOverLifetime;
+            size01.enabled = true;
+            size01.size = new ParticleSystem.MinMaxCurve(1f, embers
+                ? new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(1f, 0f))
+                : EffectMaterials.VoxelFireSize());
+            var color01 = fire.colorOverLifetime;
+            color01.enabled = true;
+            color01.color = embers ? EmberAge() : EffectMaterials.VoxelFireAge();
+            EffectMaterials.MakeVoxelFire(fire.GetComponent<ParticleSystemRenderer>());
+            fire.GetComponent<ParticleSystemRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SignalLostEffects/VoxelFire.mat");
+        }
+
+        private static Gradient EmberAge()
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.9f, 0.55f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.1f), 0.5f),
+                    new GradientColorKey(new Color(0.6f, 0.1f, 0.03f), 1f),
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            return gradient;
+        }
+
         private static void BuildEffects()
         {
             EnsureFolder(Folder + "/Effects/Textures");
