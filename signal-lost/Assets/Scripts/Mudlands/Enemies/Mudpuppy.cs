@@ -45,6 +45,11 @@ namespace SignalLost.Mudlands
             swatFrame = -1;
         }
 
+        [Tooltip("One of Silt's students (12-06): a cream headband with two tails, like their master's sash.")]
+        [SerializeField] private bool student;
+
+        public void MakeStudent() => student = true;
+
         private Vector3 leapFrom, leapTo;
         private int slot;
         private float nextChew, nextLeap;
@@ -53,7 +58,7 @@ namespace SignalLost.Mudlands
 
         // Alien colours: teal skin, a mint belly, violet spots and glowing magenta gills.
         private static readonly Color Skin = new Color(0.27f, 0.52f, 0.56f), Belly = new Color(0.72f, 0.9f, 0.82f),
-            Gill = new Color(1f, 0.4f, 0.78f), Spot = new Color(0.4f, 0.26f, 0.58f);
+            Gill = new Color(1f, 0.4f, 0.78f), Spot = new Color(0.4f, 0.26f, 0.58f), StudentBand = new Color(0.93f, 0.88f, 0.72f);
 
         private State state = State.Lurk;
         private float stateTime, hopTime, nextZig = 1f, lurkFor, bob;
@@ -87,6 +92,15 @@ namespace SignalLost.Mudlands
                     k.Ball(new Vector3(x, 0.21f, 0.145f), 0.045f, Skin, 0);
                 }
             });
+            if (student)
+                MudArt.Part(Head, "Headband", Vector3.zero, Quaternion.identity, "pup_headband", k =>
+                {
+                    // A flat band round the skull above the eyes (most of it is inside the head; the rim shows as the band),
+                    // with two tails trailing behind.
+                    k.Ball(new Vector3(0f, 0.055f, 0.075f), new Vector3(0.212f, 0.032f, 0.182f), Quaternion.identity, StudentBand, 1);
+                    k.Box(new Vector3(0.035f, 0.02f, -0.13f), new Vector3(0.04f, 0.012f, 0.16f), Quaternion.Euler(30f, 15f, 0f), StudentBand);
+                    k.Box(new Vector3(-0.035f, 0.01f, -0.12f), new Vector3(0.04f, 0.012f, 0.14f), Quaternion.Euler(40f, -20f, 0f), StudentBand);
+                });
             mouth = MudArt.Part(Head, "Smile", new Vector3(0f, -0.04f, 0.25f), Quaternion.identity, "pup_mouth",
                 k => k.Box(Vector3.zero, new Vector3(0.22f, 0.02f, 0.03f), Quaternion.identity, Spot));
             tongue = MudArt.Part(Head, "Tongue", new Vector3(0.03f, -0.07f, 0.26f), Quaternion.Euler(30f, 0f, 0f), "pup_tongue",

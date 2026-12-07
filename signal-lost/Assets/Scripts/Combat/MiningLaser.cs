@@ -551,15 +551,20 @@ namespace SignalLost.Combat
 
         private void OnBoltHit(Health target) => LastHitTime = Time.time;
 
-        private void UpdateTarget()
+        private void UpdateTarget() => CurrentTarget = TargetUnderCrosshair();
+
+        /// <summary>
+        /// The living damageable object under the crosshair within shot range, or null. Works with the laser put away too:
+        /// the HUD uses it for the fists' target readout.
+        /// </summary>
+        public Health TargetUnderCrosshair()
         {
-            CurrentTarget = null;
-            if (!TryNearestHit(aimOrigin.position, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) return;
+            if (aimOrigin == null || !TryNearestHit(aimOrigin.position, aimOrigin.forward, MaxShotRange, out RaycastHit hit)) return null;
             Health target = hit.collider.GetComponentInParent<Health>();
-            if (target == null || target.IsDead) return;
+            if (target == null || target.IsDead) return null;
             var merchant = target.GetComponent<SignalLost.NPC.MerchantCrab>();
-            if (merchant != null && merchant.IsDefeated) return;
-            CurrentTarget = target;
+            if (merchant != null && merchant.IsDefeated) return null;
+            return target;
         }
 
         /// <summary>Nearest raycast hit that is not part of the player.</summary>

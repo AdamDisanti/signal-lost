@@ -40,7 +40,10 @@ namespace SignalLost.Mudlands
     /// gasping or mourning when an ally dies close by, panic at a horn or an oncoming car;</item>
     /// <item>squash and stretch, a head that watches you, blinking;</item>
     /// <item>being launched (run over, blasted): a ballistic tumble, then landing dazed (or dead);</item>
-    /// <item>a buff hook the Banjo Toad uses (<see cref="Tempo"/>).</item>
+    /// <item>a buff hook the Banjo Toad uses (<see cref="Tempo"/>);</item>
+    /// <item>being held (12-06, <see cref="Hold"/>): waiting in the DMV's line, cheering in the grandstand, sleepwalking.
+    /// A held creature ignores the player and stands on (or walks back to) its spot until something lets it go
+    /// (<see cref="Release"/>, usually its <see cref="CritterGroup"/>) or it is hit (<see cref="Disturbed"/>).</item>
     /// </list>
     /// Each creature only writes its own states and model.
     /// </summary>
@@ -120,6 +123,7 @@ namespace SignalLost.Mudlands
             base.OnEnable();
             All.Add(this);
             CritterDied += OnAnyCritterDied;
+            Health.Damaged += OnHitWhileHeld;
         }
 
         protected override void OnDisable()
@@ -127,11 +131,19 @@ namespace SignalLost.Mudlands
             base.OnDisable();
             All.Remove(this);
             CritterDied -= OnAnyCritterDied;
+            Health.Damaged -= OnHitWhileHeld;
             if (TargetHealth != null) TargetHealth.Damaged -= OnPlayerDamaged;
         }
 
         protected override void OnStarted()
         {
+            if (holdHasSpot)
+            {
+                // Held before it woke (a group set it up): its spot is home, so a chase ends back there.
+                Home = holdSpot;
+                territory.SetHome(holdSpot);
+            }
+            runSpeed = Agent != null ? Mathf.Max(Agent.speed, 2.5f) : 3f;
             if (TargetHealth != null) TargetHealth.Damaged += OnPlayerDamaged;
             nextBlink = Time.time + Random.Range(1f, 4f);
             nextIdleEmote = Time.time + Random.Range(6f, 14f);
@@ -146,6 +158,7 @@ namespace SignalLost.Mudlands
         {
             if (airborne) return; // flying through the air (LateUpdate moves it)
             if (Time.time >= tempoUntil) Tempo = 1f;
+            if (Held) { HeldTick(dt); return; }
             if (!Spotted && Notices())
             {
                 Spotted = true;
@@ -373,6 +386,85 @@ namespace SignalLost.Mudlands
         }
 
         protected virtual void OnCritterDeath() { }
+
+        // ---------- Held (12-06) ----------
+
+        private Vector3 holdSpot, holdFacing;
+        private bool holdHasSpot;
+        private float runSpeed = 3f, nextHeldEmote;
+        private string[] heldEmotes;
+        private Color heldColor = new Color(0.85f, 0.85f, 0.8f);
+
+        /// <summary>Held: it ignores the player and keeps to its spot (waiting in line, cheering, asleep).</summary>
+        public bool Held { get; private set; }
+        /// <summary>Where it's held (its spot), if it has one.</summary>
+        public Vector3 HoldSpot => holdHasSpot ? holdSpot : transform.position;
+        /// <summary>It was hit while held (it lets go by itself; its group usually lets the rest go too).</summary>
+        public event Action<MudCritter> Disturbed;
+
+        /// <summary>
+        /// Holds it at <paramref name="spot"/>, facing <paramref name="facing"/> (a direction): it walks there if it isn't
+        /// (the DMV line running back into place) and stands still. Now and then it shows one of <paramref name="emotes"/>.
+        /// </summary>
+        public void Hold(Vector3 spot, Vector3 facing, string[] emotes = null, Color? color = null)
+        {
+            Held = true;
+            Spotted = false; // it notices you afresh once it's let go
+            holdSpot = spot;
+            holdHasSpot = true;
+            facing.y = 0f;
+            holdFacing = facing.sqrMagnitude > 0.001f ? facing.normalized : transform.forward;
+            heldEmotes = emotes;
+            if (color.HasValue) heldColor = color.Value;
+            nextHeldEmote = Time.time + Random.Range(1.5f, 6f);
+            if (Started)
+            {
+                Home = spot;
+                territory.SetHome(spot);
+            }
+        }
+
+        /// <summary>Lets it go: from now on it fights like any other creature (if the player is in its fight radius).</summary>
+        public void Release()
+        {
+            if (!Held) return;
+            Held = false;
+            LastSeen = Time.time;
+        }
+
+        /// <summary>Back at its spot (or near enough) and not fighting: a group can hold it again.</summary>
+        public bool Settled => !IsDead && !airborne && !ReturningHome && FlatDistance(HoldSpot) < 2.5f &&
+                               (Target == null || !territory.Contains(Target.position));
+
+        private void HeldTick(float dt)
+        {
+            float off = holdHasSpot ? FlatDistance(holdSpot) : 0f;
+            if (off > 0.3f)
+            {
+                // 12-06: quicker back into place, slowing over the last couple of metres and turning to face the line as it
+                // arrives, so it settles instead of stopping dead and spinning round.
+                MoveTo(holdSpot, runSpeed * 1.8f * Mathf.Clamp(off / 2f, 0.35f, 1f));
+                if (off > 1.5f) TurnToward(holdSpot, 420f * dt);
+                else TurnToward(transform.position + holdFacing, 300f * dt);
+            }
+            else
+            {
+                Halt();
+                TurnToward(transform.position + holdFacing, 300f * dt);
+            }
+            if (heldEmotes != null && heldEmotes.Length > 0 && Time.time >= nextHeldEmote)
+            {
+                nextHeldEmote = Time.time + Random.Range(5f, 11f);
+                Say(heldEmotes[Random.Range(0, heldEmotes.Length)], heldColor, 1.6f, 3f);
+            }
+        }
+
+        private void OnHitWhileHeld(Health _, float amount, GameObject source)
+        {
+            if (!Held || IsDead) return;
+            Release();
+            Disturbed?.Invoke(this);
+        }
 
         // ---------- Buffs ----------
 

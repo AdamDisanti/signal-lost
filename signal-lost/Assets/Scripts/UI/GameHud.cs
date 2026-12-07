@@ -571,14 +571,28 @@ namespace SignalLost.UI
             }
 
             Health target = laser != null ? laser.CurrentTarget : null;
+            // Fists and knuckles show the same readout as the laser (12-06, Christian): what's under the crosshair.
+            if (laser == null && gear != null && gear.InHand == PlayerGear.Held.Fists)
+            {
+                if (gear.Fists != null) target = gear.Fists.CurrentTarget;
+                if (target == null && gear.Laser != null) target = gear.Laser.TargetUnderCrosshair();
+            }
             if (target != null && target.ReadoutAs != null) target = target.ReadoutAs;
             targetGroup.gameObject.SetActive(target != null && !target.Invulnerable && !target.HideReadout);
             if (target != null)
             {
-                if (Stale(targetName, Key(target.GetHashCode()))) targetName.text = target.name.Replace("(Clone)", "").Trim();
+                if (Stale(targetName, Key(target.GetHashCode()))) targetName.text = ReadoutName(target.name);
                 targetFill.rectTransform.anchorMax = new Vector2(target.Normalized, 1f);
             }
             prompt.text = interactor != null ? interactor.Prompt : "";
+        }
+
+        /// <summary>The name over a target's bar, without "(Clone)", "(in line)", "(1)" and the like (12-06, Christian).</summary>
+        private static string ReadoutName(string name)
+        {
+            name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\([^)]*\)", "").Trim();
+            // Prefab names have no spaces ("HogBrute", the DMV line, 12-06): split the words ("Mc" stays joined).
+            return System.Text.RegularExpressions.Regex.Replace(name, @"(?<=[a-z])(?<!Mc)(?=[A-Z])", " ");
         }
 
         // ---------- Layout ----------

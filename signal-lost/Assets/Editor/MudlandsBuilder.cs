@@ -171,6 +171,7 @@ namespace SignalLost.Editor
             EnsureFolder(EnemyFolder);
             MakeTemplateMaterials();
             Dictionary<Type, GameObject> creatures = BuildCreaturePrefabs();
+            MudlandsNpcBuilder.Build(MudlandsNpcBuilder.Speedy); // the DMV clerk (12-06)
             BuildTrophy();
             MudlandsUpgradeIcons.MergeIntoCatalog();
 
@@ -1786,11 +1787,11 @@ namespace SignalLost.Editor
             themeLook.FindProperty("look").enumValueIndex = (int)global::SignalLost.World.IslandLook.Swamp;
             themeLook.ApplyModifiedPropertiesWithoutUndo();
 
-            // Line 1: the kiosk, the haul road's barricades, the still.
+            // Line 1: the DMV (12-06: Speedy at the test terminal, and the line), the haul road's barricades, the still.
             MudProp kiosk = Prop(world, MudModels.Kind.Kiosk, School + new Vector2(0f, 7f), Yaw(School, Rotwood), "Driving Test Kiosk", sign: "TEST", parent: gameplay);
             world.Kiosk = kiosk.gameObject.AddComponent<DrivingTestKiosk>();
-            world.Kiosk.Configure(creatures[typeof(Mudpuppy)]);
             kiosk.gameObject.AddComponent<QuestSignalSource>().enabled = false;
+            BuildDmv(world, gameplay, kiosk.transform, creatures);
             // 12-04: each barricade closes the haul road's cutting from bank to bank: the signed one in the middle, a plain
             // one each side, wedged into the foot of the banks, on one breakable root (they go down together).
             var wingRandom = new System.Random(20261205);
@@ -1941,6 +1942,11 @@ namespace SignalLost.Editor
                 var lantern = pole.gameObject.AddComponent<CursedLantern>();
                 PlaceLanternGroup(group.transform, i, p, creatures);
                 lantern.Configure(group);
+                // 12-06: a lamplighter tends each one. While he's about, a lantern you put out only goes dark for a
+                // moment, then he lights it again.
+                CritterGroup lighter = Group(gameplay, "Lamplighter " + (i + 1), CritterGroup.StartAs.Awake);
+                SetZone(Possum(creatures, lighter.transform, GroundAt(p + new Vector2(7f, 1.5f)), false), Zone(lighter.transform, "Lamplighter Zone", p + new Vector2(5f, 0f), 13f));
+                pole.gameObject.AddComponent<Keepers>().Configure(lighter, new[] { "RELIGHT!", "HEE HEE!", "NOT ON MY WATCH!" }, 6f);
                 return lantern;
             }).ToArray();
             // Warm lanterns that go up where the cursed ones stood, once the witch is beaten (inactive until then).
@@ -1958,6 +1964,60 @@ namespace SignalLost.Editor
             pile.SetPositionAndRotation(GroundAt(SafeKeepingAt), Quaternion.Euler(0f, Yaw(SafeKeepingAt, Camp), 0f));
             world.Pile = pile;
             return gameplay;
+        }
+
+        // The Bayou DMV (12-06, quest "The Written Test"): Speedy the chimpanzee clerk stands beside the test terminal,
+        // and the locals queue in front of it: three deep out from the window, then along the front of the school toward
+        // the Logging Chute (where you arrive from camp), so you meet the back of the line first. It never moves.
+        // The line is spawned in Play (DmvLine), on these spots, so it can run back out of the school after a fail.
+        private static readonly Type[] DmvQueue =
+        {
+            typeof(JugPossum), typeof(HogBrute), typeof(JugPossum), typeof(BanjoToad), typeof(JugPossum),
+            typeof(RoadblockTurtle), typeof(JugPossum), typeof(HogBrute), typeof(JugPossum)
+        };
+
+        private static void BuildDmv(World world, Transform gameplay, Transform kiosk, Dictionary<Type, GameObject> creatures)
+        {
+            Vector2 at = new Vector2(kiosk.position.x, kiosk.position.z);
+            Vector2 forward = (Rotwood - School).normalized; // the terminal's screen side, where customers stand
+            Vector2 right = new Vector2(forward.y, -forward.x);
+            var root = new GameObject("Bayou DMV");
+            root.transform.SetParent(gameplay, false);
+            root.transform.position = kiosk.position;
+
+            // Speedy, on the terminal's right as you face it (its left side is up against the school), facing the customers.
+            GameObject clerk = Instance(MudlandsNpcBuilder.PrefabPath(MudlandsNpcBuilder.Speedy), root.transform);
+            clerk.name = "Speedy";
+            Vector2 clerkAt = at + right * 1.05f + forward * 0.1f;
+            clerk.transform.SetPositionAndRotation(GroundAt(clerkAt), Quaternion.LookRotation(new Vector3(forward.x, 0f, forward.y)));
+
+            Transform Mark(string name, Vector2 p, Vector2 face)
+            {
+                var t = new GameObject(name).transform;
+                t.SetParent(root.transform, false);
+                t.SetPositionAndRotation(GroundAt(p), Quaternion.LookRotation(new Vector3(face.x, 0f, face.y)));
+                return t;
+            }
+
+            Vector2 window = at + forward * 1.0f + right * 0.5f;
+            Transform windowMark = Mark("Window", window, forward);
+            var spots = new List<Transform>();
+            Vector2 p = window + forward * 1.5f, previous = window;
+            for (int i = 0; i < DmvQueue.Length; i++)
+            {
+                spots.Add(Mark("Line Spot " + (i + 1), p, (previous - p).normalized)); // facing the back of the one in front
+                previous = p;
+                // Three deep out from the window, then along the front of the school, a little ragged.
+                Vector2 step = i < 2 ? forward : right;
+                p += step * (DmvQueue[i] == typeof(HogBrute) || DmvQueue[i] == typeof(RoadblockTurtle) ? 2f : 1.6f) + (i >= 2 ? forward * ((i % 3) - 1) * 0.25f : Vector2.zero);
+            }
+            Transform back = Mark("Back of the Line", p + right * 1.2f, -right);
+            Transform door = Mark("School Door", School + forward * 4.4f, forward);
+            Vector2 middle = Vector2.Lerp(window, p, 0.5f);
+            CombatZone zone = Zone(root.transform, "DMV Zone", middle, 15f);
+            var line = root.AddComponent<DmvLine>();
+            line.Configure(DmvQueue.Select(t => creatures[t]).ToArray(), spots.ToArray(), windowMark, back, door, zone);
+            world.Kiosk.Configure(clerk.GetComponent<NpcActor>(), line);
         }
 
         // The Spirit Road (11-20): slabs from the bog road straight across the bog to the far shore below the dam, each
@@ -2120,6 +2180,55 @@ namespace SignalLost.Editor
             return go;
         }
 
+        // ---------- Quest crowds (12-06) ----------
+
+        private static CritterGroup Group(Transform parent, string name, CritterGroup.StartAs how, string[] emotes = null, float wake = 0f, float hear = 0f,
+            bool settle = false, Color? color = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var group = go.AddComponent<CritterGroup>();
+            group.Configure(how, emotes, wake, hear, settle);
+            if (color.HasValue)
+            {
+                var data = new SerializedObject(group);
+                data.FindProperty("emoteColor").colorValue = color.Value;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return group;
+        }
+
+        private static GameObject SetZone(GameObject go, CombatZone zone)
+        {
+            var data = new SerializedObject(go.GetComponent<MudCritter>());
+            data.FindProperty("territory.zone").objectReferenceValue = zone;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return go;
+        }
+
+        // One of Silt's students: a Mudpuppy in a headband.
+        private static GameObject Student(GameObject pup)
+        {
+            var data = new SerializedObject(pup.GetComponent<Mudpuppy>());
+            data.FindProperty("student").boolValue = true;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return pup;
+        }
+
+        // The highest ground 4-12 m out to one side of a point on the haul road: the top of the cutting's bank.
+        private static Vector3 BankTop(Vector2 along, Vector2 side)
+        {
+            Vector2 best = along + side * 6f;
+            float top = float.MinValue;
+            for (float d = 4f; d <= 12f; d += 0.5f)
+            {
+                Vector2 q = along + side * d;
+                float h = MeshHeight(q.x, q.y);
+                if (h > top) { top = h; best = q; }
+            }
+            return GroundAt(best + side * 0.6f);
+        }
+
         private static void PlaceLanternGroup(Transform group, int index, Vector2 at, Dictionary<Type, GameObject> creatures)
         {
             CombatZone zone = Zone(group, "Lantern Zone", at, 16f);
@@ -2151,10 +2260,7 @@ namespace SignalLost.Editor
             Den(creatures, enemies, Flats + new Vector2(-12f, 0f), 4);
             Den(creatures, enemies, Flats + new Vector2(16f, -8f), 5);
             Spawn(creatures, typeof(HogBrute), enemies, Flats + new Vector2(4f, 6f), 180f);
-            // The driving school: possums on the roof over a den.
-            Possum(creatures, enemies, GroundAt(School) + new Vector3(0f, 4.6f, 1.2f), true);
-            Possum(creatures, enemies, GroundAt(School) + new Vector3(2.4f, 4.6f, -1f), true);
-            Den(creatures, enemies, School + new Vector2(9f, 8f), 5);
+            // The driving school: the DMV line (BuildDmv; 12-06, it replaced the roof possums and the den).
             // The haul road: a turtle behind barricade 2, possums on a shack porch, two brutes arguing by the still.
             CombatZone haul = Zone(enemies, "Haul Road Zone", Vector2.Lerp(HaulBarricades[1], HaulBarricades[3], 0.5f), 18f);
             // The turtle (11-20): beside the road between barricades 2 and 3, where you see it coming, instead of 4 m behind
@@ -2168,6 +2274,15 @@ namespace SignalLost.Editor
             Possum(creatures, enemies, GroundAt(Vector2.Lerp(HaulBarricades[3], HaulEnd, 0.45f) + new Vector2(haulDir.y, -haulDir.x) * 2.5f), false);
             Spawn(creatures, typeof(HogBrute), enemies, HaulEnd + new Vector2(5f, 6f), 0f);
             Spawn(creatures, typeof(HogBrute), enemies, HaulEnd + new Vector2(7f, 4f), 270f);
+            // 12-06: the still's moonshiners. Hidden until the first barricade goes down (MudlandsStory), then up on the
+            // cutting's banks either side, lobbing jugs at you for the rest of the timed run.
+            CritterGroup moonshiners = Group(gameplay, "Moonshiners", CritterGroup.StartAs.Hidden);
+            foreach ((int a, float k, float side) in new[] { (0, 0.55f, 1f), (1, 0.4f, -1f), (2, 0.5f, 1f), (2, 0.8f, -1f) })
+            {
+                Vector2 along = Vector2.Lerp(HaulBarricades[a], HaulBarricades[a + 1], k);
+                Vector2 dir = (HaulBarricades[a + 1] - HaulBarricades[a]).normalized;
+                Possum(creatures, moonshiners.transform, BankTop(along, new Vector2(dir.y, -dir.x) * side), true);
+            }
             // A brute pair arguing at the Lantern Road bridge, a mixed band near the witch's road.
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(16f, 30f), 90f);
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(19f, 32f), 270f);
@@ -2176,14 +2291,14 @@ namespace SignalLost.Editor
             Spawn(creatures, typeof(HogBrute), enemies, new Vector2(98f, 92f), 200f, band);
             for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), enemies, new Vector2(96f + i * 1.5f, 98f), -1f, band);
 
-            // Gong guards (woken when each gong rings).
+            // Gong guards (woken when each gong rings). 12-06: the pups are Silt's students (headbands).
             for (int g = 0; g < world.Gongs.Length; g++)
             {
                 Transform guards = FindGuards(gameplay, g);
                 Vector2 shore = GuardSpots[g];
                 CombatZone zone = Zone(guards, "Gong Zone", shore, 16f);
-                if (g == 0) { Spawn(creatures, typeof(HogBrute), guards, shore, -1f, zone); for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, 3f), -1f, zone); }
-                else if (g == 1) { Spawn(creatures, typeof(BanjoToad), guards, shore, -1f, zone); for (int i = 0; i < 4; i++) Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, -3f), -1f, zone); }
+                if (g == 0) { Spawn(creatures, typeof(HogBrute), guards, shore, -1f, zone); for (int i = 0; i < 3; i++) Student(Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, 3f), -1f, zone)); }
+                else if (g == 1) { Spawn(creatures, typeof(BanjoToad), guards, shore, -1f, zone); for (int i = 0; i < 4; i++) Student(Spawn(creatures, typeof(Mudpuppy), guards, shore + new Vector2(i * 1.5f, -3f), -1f, zone)); }
                 else { Spawn(creatures, typeof(RoadblockTurtle), guards, shore, -1f, zone); Possum(creatures, guards, GroundAt(shore + new Vector2(4f, 4f)), false); }
             }
 
@@ -2191,6 +2306,21 @@ namespace SignalLost.Editor
             // Phase 2 at 65% (Kong: his Going Bananas at 30%; his phase 2 is the kart breaking); phase 3 at 30% in each boss (12-04).
             MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.3f, 28f);
             AddSpawner(kong, creatures[typeof(Mudpuppy)], 4, 7f);
+            // 12-06: Kong's fans, booing you from the front of the grandstand; when his kart breaks they pour onto the track.
+            {
+                CritterGroup fans = Group(gameplay, "Kong's Fans", CritterGroup.StartAs.Held, new[] { "BOO!", "BOOO!", "KONG! KONG!", "GO KONG!" }, settle: true);
+                CombatZone zone = Zone(fans.transform, "Fans Zone", Speedway + new Vector2(0f, 12f), 26f);
+                // 12-06 (Christian): fewer fans, and only the throwers (jug possums and banjo toads).
+                Type[] crowd = { typeof(JugPossum), typeof(BanjoToad), typeof(JugPossum) };
+                for (int i = 0; i < crowd.Length; i++)
+                {
+                    Vector2 seat = Speedway + new Vector2(-5f + i * 5f, 22.5f);
+                    GameObject fan = crowd[i] == typeof(JugPossum) ? Possum(creatures, fans.transform, GroundAt(seat), false) : Spawn(creatures, crowd[i], fans.transform, seat, 180f, zone);
+                    fan.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                    SetZone(fan, zone);
+                }
+                fans.gameObject.AddComponent<CrowdJoinsFight>().Configure(kong, 2);
+            }
             MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.65f, 17f);
             MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.65f, 22f);
             for (int i = 0; i < 8; i++)
@@ -2236,6 +2366,42 @@ namespace SignalLost.Editor
             clutch.Boss.GetComponent<ClutchMcCheddar>().Configure(creatures[typeof(BikerMouse)], doors.ToArray(), world.Ramp, route.ToArray(), world.Pumps);
             EditorUtility.SetDirty(clutch.Boss);
 
+            // 12-06: Silt's students were cut (Christian): he's armed straight away.
+            BossGatekeepers siltGate = null;
+            // 12-06: the witch's sleepwalkers, cursed asleep along the roads to her clearing. Quiet past them and they
+            // sleep on; be loud (sprint, jump, the laser, the car) or bump into them and they wake.
+            foreach ((Vector2 at, Type[] who) in new[]
+                     {
+                         (new Vector2(36f, 72f), new[] { typeof(HogBrute), typeof(JugPossum), typeof(HogBrute) }),
+                         (new Vector2(102f, 96f), new[] { typeof(HogBrute), typeof(BanjoToad), typeof(JugPossum) }),
+                         (new Vector2(18f, 47f), new[] { typeof(JugPossum), typeof(HogBrute), typeof(JugPossum) })
+                     })
+            {
+                CritterGroup sleepers = Group(gameplay, "Sleepwalkers", CritterGroup.StartAs.Held, new[] { "zzz", "Zzz...", "mmph", "*snore*" },
+                    wake: 2.6f, hear: 13f, settle: true, color: new Color(0.75f, 0.65f, 1f));
+                CombatZone zone = Zone(sleepers.transform, "Sleepwalkers Zone", at, 12f);
+                for (int i = 0; i < who.Length; i++)
+                {
+                    Vector2 spot = at + new Vector2(Mathf.Cos(i * 2.1f), Mathf.Sin(i * 2.1f)) * 2.4f;
+                    GameObject sleeper = who[i] == typeof(JugPossum) ? Possum(creatures, sleepers.transform, GroundAt(spot), false) : Spawn(creatures, who[i], sleepers.transform, spot, -1f, zone);
+                    SetZone(sleeper, zone);
+                }
+            }
+
+            // 12-06: more in your way on the ways there and back.
+            // The Logging Chute, past the cutting: two brutes arguing on the track.
+            Spawn(creatures, typeof(HogBrute), enemies, new Vector2(-67f, -71f), 135f);
+            Spawn(creatures, typeof(HogBrute), enemies, new Vector2(-69f, -73.5f), 315f);
+            // The Spirit Trail: a den by the track with a possum keeping watch.
+            Den(creatures, enemies, new Vector2(40f, -79f), 4);
+            Possum(creatures, enemies, GroundAt(new Vector2(46f, -86f)), false);
+            // The camp road, halfway to the Flats: a toad busking for a couple of pups.
+            {
+                CombatZone zone = Zone(enemies, "Busker Zone", new Vector2(-9f, -92f), 12f);
+                Spawn(creatures, typeof(BanjoToad), enemies, new Vector2(-10f, -92f), 90f, zone);
+                for (int i = 0; i < 3; i++) Spawn(creatures, typeof(Mudpuppy), enemies, new Vector2(-7f + i * 1.4f, -89.5f), -1f, zone);
+            }
+
             // ---------- The story ----------
             var storyRoot = new GameObject("Mudlands Story");
             storyRoot.transform.SetParent(gameplay, false);
@@ -2247,6 +2413,7 @@ namespace SignalLost.Editor
             story.Configure(cavendish, gameplay.GetComponentInChildren<MerchantCrab>(true), world.Pile, world.Kiosk, world.Barricades, world.Still,
                 world.LogJam, kong, world.Gongs, world.SpiritRoad, world.Dam, world.Flood, otter, world.Lanterns, world.HexLanterns, world.Relit,
                 witch, world.Gate, clutch);
+            story.ConfigureCrowds(moonshiners, siltGate);
             EditorUtility.SetDirty(story);
         }
 
