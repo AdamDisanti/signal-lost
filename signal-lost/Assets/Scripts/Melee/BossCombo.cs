@@ -196,6 +196,7 @@ namespace SignalLost.Melee
             MakeInvulnerable();
             rage?.KeepUp();
             boss.ComboStarted();
+            SignalLost.Progression.CampSave.MarkComboUsed(); // its "ready" prompts stop after the first (Adam, 12-06)
             beam = BeamLine();
             ClimbPoint(0f, out Vector3 feet, out Vector3 outward);
             Face(outward);

@@ -136,6 +136,7 @@ Adam: "make it more clear when the player can select the boss for the combo ... 
 - **The knuckles:** while a boss is selected they blaze the outline's blue, pulse, and crackle with little arcs and sparks off both gloves (`PlayerFists.KnucklesSparking`).
 - **Easier to aim:** the aim-assist cone went from 9 to 14 degrees, and once selected a boss stays selected while it's within 28 degrees of the crosshair, so a quick flier doesn't flicker in and out.
 - **The HUD** says "<NAME> SELECTED: right click, start the boss combo!" in blue, and before that "Aim at <name> until it's outlined in blue". The combo's instruction window says the same.
+- **Only until the first combo** (Adam, playtest round 2, 12-06): once the player has started a boss combo in the run (`CampSave.ComboUsed`, set by `BossCombo`, cleared by New Game), the READY and SELECTED boxes don't show again. The rage counter stays, and reads "Rage full" at 8.
 
 ## Rage
 

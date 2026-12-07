@@ -92,6 +92,8 @@ namespace SignalLost.Progression
             public bool propellerHat;
             /// <summary>Eugene has pointed the hat out in the desert's shop (once per run).</summary>
             public bool hatOffered;
+            /// <summary>A boss combo has been started: its "ready" prompts stop (once per run, 12-06).</summary>
+            public bool comboUsed;
         }
 
         private static Data data;
@@ -168,6 +170,16 @@ namespace SignalLost.Progression
         {
             if (Current.hatOffered) return;
             Current.hatOffered = true;
+            Write();
+        }
+
+        /// <summary>Whether a boss combo has been started this run (its "ready" prompts stop after the first).</summary>
+        public static bool ComboUsed => Current.comboUsed;
+
+        public static void MarkComboUsed()
+        {
+            if (Current.comboUsed) return;
+            Current.comboUsed = true;
             Write();
         }
 
