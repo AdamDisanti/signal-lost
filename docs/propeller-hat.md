@@ -4,6 +4,8 @@ Lawson's request (12-06): a propeller hat item. When it isn't on cooldown, the p
 
 Adam's playtest round 2 (12-06): the hat is sold only in the desert, and Eugene points it out the first time that shop opens; a jump to the final boss comes with it; 8 s of flight and a 60 s cooldown; the propeller is no longer seen when looking up in first person.
 
+Adam's playtest round 3 (12-07): the hat is sold at the very start, in the Tutorial's shop, once the Chief Toad is beaten, for the same 5 scrap metal. Eugene's pitch moved with it.
+
 Lawson's second pass (12-06): the hat replaces the player's own hat on their model, in the world and in the menu, so the two never stack; less vertical control; a hard height limit the hat can reach; 10 s of flight and a 40 s cooldown; and a pixel-art icon drawn from the model.
 
 Lawson's third pass (12-06): a chin strap that holds the hat on, the whole player body in the world, and Blender animations of the player hanging limp and being dragged about by the hat, which the shadow shows. That part is in [player body](player-body.md).
@@ -55,16 +57,16 @@ Other things that end a flight:
 
 ## Buying it
 
-Adam's request (12-06): Eugene sells the hat cheaply. At first every shop stocked it; since playtest round 2 only the desert's does. The shop never mentions flying, and once bought it replaces the orange cap for the rest of the game, cutscenes included.
+Adam's request (12-06): Eugene sells the hat cheaply. At first every shop stocked it; in playtest round 2 only the desert's; since round 3 (12-07) the Tutorial's, from the Chief Toad's defeat on. The shop never mentions flying, and once bought it replaces the orange cap for the rest of the game, cutscenes included.
 
-- **The upgrade:** `propeller_hat`, "Propeller Hat", in the Suit tab, for 5 scrap metal. Its description is just "A propeller hat...?". Its region is `UpgradeRegion.DesertDunes`, so only the desert's shop stocks it, until it's bought. (`Upgrade.AnyShop` still exists but nothing uses it now.)
-- **Eugene's pitch:** the first time the desert's shop opens in a run, if the hat isn't owned, `MerchantMenuUi.OfferPropellerHat` opens the Suit tab with the hat selected and shows Eugene's line under the list: Eugene: "A propeller hat...?". It happens once per run: `CampSave.HatOffered` is saved, and New Game clears it. Its icon is the first frame of the HUD's pixel-art hat (`ItemCatalog.Icon` falls back to it).
+- **The upgrade:** `propeller_hat`, "Propeller Hat", in the Suit tab, for 5 scrap metal. Its description is just "A propeller hat...?". Its region is `UpgradeRegion.Tutorial`, so only the Tutorial's shop stocks it, until it's bought, and only once the Chief Toad is beaten (`MerchantMenuUi.HatOnSale`: the Tutorial's story is at `ToadBeaten` or later; outside the Tutorial's story nothing holds it back). (`Upgrade.AnyShop` still exists but nothing uses it now.)
+- **Eugene's pitch:** the first time the Tutorial's shop opens after the Chief Toad's defeat, if the hat isn't owned, `MerchantMenuUi.OfferPropellerHat` opens the Suit tab with the hat selected and shows Eugene's line under the list: Eugene: "A propeller hat...?". It happens once per run: `CampSave.HatOffered` is saved, and New Game clears it. Its icon is the first frame of the HUD's pixel-art hat (`ItemCatalog.Icon` falls back to it).
 - **Ownership:** `PropellerHat.Owned` is true if any of these is true:
   - the pockets hold an upgrade with `Upgrade.PropellerHat` (`PlayerUpgrades.Apply`);
   - the purchase is saved: the pockets don't carry between scenes yet, so a purchase from the shop is kept in the camp save (`CampSave.HasPropellerHat`), which New Game clears;
   - `PropellerHat.OwnedForTesting` is set. It is now `false`.
 - **Who wears it:** the player's body, the pockets-menu figure, the voyage figure, the drone-cam and boss-combo stand-ins (`PropellerHat.PlayerOwns`) and the ending's cockpit pilot. The opening, the Tutorial drag-out and anything before the desert come before the shop, so they keep the cap.
-- **Dev menu:** a jump buys the upgrades of the islands already passed, so a jump to the desert arrives without the hat (that shop sells it), and the Wasteland's playtest loadout buys everything, hat included. Neither touches the save.
+- **Dev menu:** a jump buys the upgrades of the islands already passed, so any jump past the Tutorial arrives with the hat, and the Wasteland's playtest loadout buys everything, hat included. Neither touches the save.
 - **Possible follow-up:** tiers that change `flightSeconds` and `cooldownSeconds`. That needs new fields on `Upgrade`, applied in `PlayerUpgrades.Apply`.
 
 **Checked (12-06):** `tools/unity/HatShopSmoke.cs`, in batch Play mode in a copy of the project, passed all 23 checks:

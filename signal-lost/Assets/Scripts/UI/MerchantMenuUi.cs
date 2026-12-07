@@ -107,12 +107,13 @@ namespace SignalLost.UI
         private const string NoteText = "All sales final. Installation free. Claws optional.";
 
         /// <summary>
-        /// The propeller hat (Adam, 12-06): the first time the desert's shop opens, Eugene points it out, in the same
-        /// words as its listing, and the shop opens on it, selected, one press from buying. Once per run (the save).
+        /// The propeller hat (Adam, 12-07): sold in the tutorial's shop once the Chief Toad is beaten. The first time the
+        /// shop opens after that, Eugene points it out, in the same words as its listing, and the shop opens on it,
+        /// selected, one press from buying. Once per run (the save).
         /// </summary>
         private void OfferPropellerHat()
         {
-            if (Region != UpgradeRegion.DesertDunes || SignalLost.Progression.CampSave.HatOffered || SignalLost.Progression.CampSave.HasPropellerHat) return;
+            if (Region != UpgradeRegion.Tutorial || !HatOnSale || SignalLost.Progression.CampSave.HatOffered || SignalLost.Progression.CampSave.HasPropellerHat) return;
             Upgrade hat = UpgradeCatalog.All.FirstOrDefault(u => u.PropellerHat);
             PlayerInventory inventory = PlayerInventory.Current;
             if (hat == null || (inventory != null && inventory.Owns(hat.Id))) return;
@@ -124,6 +125,19 @@ namespace SignalLost.UI
             note.text = $"Eugene: \"{hat.Description}\"";
             note.color = UiTheme.Accent;
             SignalLost.Audio.Sfx.Play("ui_click", 0.6f);
+        }
+
+        /// <summary>
+        /// The hat is on the tutorial's shelf from the Chief Toad's defeat on (12-07). Outside the tutorial's story (a
+        /// test scene, a jump) nothing holds it back.
+        /// </summary>
+        public static bool HatOnSale
+        {
+            get
+            {
+                var story = FindAnyObjectByType<SignalLost.Story.TutorialStory>();
+                return story == null || story.Current >= SignalLost.Story.TutorialStory.Stage.ToadBeaten;
+            }
         }
 
         public void Close()
@@ -202,7 +216,7 @@ namespace SignalLost.UI
             UpgradeSlot type = Filters[tab].slot;
             // Only the next tier of each upgrade: the first one not owned yet.
             return UpgradeCatalog.All.Where(u => u.Slot == type && (u.Region == Region || !u.OneOff || u.AnyShop) &&
-                !(u.PropellerHat && SignalLost.Progression.CampSave.HasPropellerHat) &&
+                !(u.PropellerHat && (SignalLost.Progression.CampSave.HasPropellerHat || !HatOnSale)) &&
                 !(u.OneOff && inventory != null && (inventory.Owns(u.Id) || (u.Requires != null && !inventory.Owns(u.Requires)))) &&
                 (!stockedOnly || Stocked == null || Stocked(u)));
         }

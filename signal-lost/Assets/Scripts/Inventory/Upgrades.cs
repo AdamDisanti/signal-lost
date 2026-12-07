@@ -203,11 +203,12 @@ namespace SignalLost.Inventory
             },
 
             // ---------- The propeller hat (12-06) ----------
-            // Cheap, in the desert's shop (moved there from every shop, Adam's second playtest); Eugene points it out the
-            // first time that shop opens. The description never says it flies (Adam).
+            // Cheap, in the tutorial's shop once the Chief Toad is beaten (Adam, 12-07; it was the desert's, and before
+            // that every shop's: MerchantMenuUi.HatOnSale); Eugene points it out the first time the shop opens after the
+            // fight. The description never says it flies (Adam).
             new Upgrade
             {
-                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.DesertDunes,
+                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.Tutorial,
                 Description = "A propeller hat...?",
                 Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
             },
