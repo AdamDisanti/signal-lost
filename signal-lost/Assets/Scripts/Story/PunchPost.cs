@@ -12,7 +12,8 @@ namespace SignalLost.Story
 {
     /// <summary>
     /// A cracked crystal sealing the cave mouth for the Crystal Caves' "Knuckle Down" quest (docs/crystal-caves-flow.md): only
-    /// punches hurt it, and only while the story has it <see cref="Armed"/>. Laser bolts do nothing and say to use the
+    /// punches hurt it, and only while the story has it <see cref="Armed"/> (from telling Cavendish about the knuckles,
+    /// 12-07; until then it shows no health bar either). Laser bolts do nothing and say to use the
     /// fists. Each punch shows more of its cracks; broken, it shatters, hides and raises <see cref="Broken"/>; it stays broken.
     /// </summary>
     [RequireComponent(typeof(Health))]
@@ -43,6 +44,8 @@ namespace SignalLost.Story
             {
                 armed = value;
                 if (signal != null) signal.enabled = armed && !IsBroken;
+                // No health bar under the crosshair until it can be broken (Adam, 12-07).
+                if (health != null) health.HideReadout = !armed;
             }
         }
 

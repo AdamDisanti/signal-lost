@@ -42,6 +42,7 @@ namespace SignalLost.Story
             data.Set("job", job);
             data.Set("handedIn", partsHandedIn);
             if (stage >= Stage.FinaleLoot) data.SetFlag("moduleTaken", moduleTaken);
+            if (stage == Stage.Knuckles || stage == Stage.KnuckleReport) data.SetFlag("postsArmed", postsArmed || stage == Stage.KnuckleReport);
             bool onJob = stage == Stage.Tasks || stage == Stage.Hunt || stage == Stage.Fight || stage == Stage.Loot || stage == Stage.Report;
             if (!onJob) return;
             data.Set("partsAtStart", partsAtStart);
@@ -89,8 +90,9 @@ namespace SignalLost.Story
                     BeginKnuckles();
                     if (forge != null && forge.IsDone)
                     {
-                        foreach (PunchPost post in posts) if (post != null) post.Armed = true;
-                        UpdatePosts(); // all punched away: the report
+                        // Cavendish already told (12-07): the crystals can be punched; else he's still to be told.
+                        if (save.HasFlag("postsArmed") || saved == Stage.KnuckleReport) ArmPosts();
+                        else UpdatePosts();
                     }
                     break;
 

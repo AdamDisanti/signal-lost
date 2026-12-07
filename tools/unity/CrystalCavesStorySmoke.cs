@@ -227,6 +227,13 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
             "Expected Knuckles I and no Moon Shoes after the forge.");
         Require(SignalLost.Mudlands.MudlandsProgress.Has(SignalLost.Mudlands.MudlandsProgress.KnucklesFlag), "The knuckles flag wasn't set.");
         var posts = Field<SignalLost.Story.PunchPost[]>(story, "posts");
+        // 12-07: the crystals stay whole, with no health bar, until Cavendish has been told about the knuckles.
+        using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee)) posts[0].GetComponent<Health>().TakeDamage(999f, player.gameObject);
+        Require(!posts[0].IsBroken && !posts[0].Armed && posts[0].GetComponent<Health>().HideReadout, "A sealing crystal could be punched, or showed a health bar, before Cavendish was told.");
+        Require(Field<Component>(story, "cavendish").GetComponent<QuestSignalSource>().enabled, "The scanner doesn't lead to Cavendish after the forge.");
+        story.TellCavendishForTests();
+        Require(posts[0].Armed && !posts[0].GetComponent<Health>().HideReadout, "Telling Cavendish didn't arm the crystals.");
+        Note("crystals wait for Cavendish");
         Health first = posts[0].GetComponent<Health>();
         Require(!first.TakeDamage(999f, player.gameObject) && !posts[0].IsBroken, "A non-melee hit broke a post.");
         int scrapBefore = SignalLost.Inventory.PlayerInventory.Current.Scrap(SignalLost.Inventory.ScrapType.ScrapMetal);

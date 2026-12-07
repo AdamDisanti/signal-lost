@@ -101,6 +101,15 @@ namespace SignalLost.Story
             "Now, the Beetles. A band, apparently, up on the ledge at the far west of the cave. They've dropped concert tickets all over the place. Follow the litter."
         };
         private const int KnuckleScrapPay = 5;
+        // Telling Cavendish about the knuckles (in person or by radio) is what lets them at the crystals (Adam, 12-07:
+        // the sealing crystals had a health bar and could be punched before the quest got there).
+        private static readonly string[] KnucklesShown =
+        {
+            "Brass knuckles! Proper ones, coil and all. You look positively dangerous.",
+            "Now, those crystals sealing the cave mouth. Bolts bounce off them, but a good thump should do it.",
+            "Fists up, and punch your way in."
+        };
+        private bool postsArmed;
         private static readonly string[][] Reports =
         {
             new[]
@@ -269,9 +278,12 @@ namespace SignalLost.Story
                 case Stage.Welcome:
                     Converse(StoryTitle, Welcome, HasKnuckleQuest ? BeginKnuckles : () => BeginJob(0));
                     return true;
+                case Stage.Knuckles when forge.IsDone && !postsArmed:
+                    Converse(KnuckleTitle, KnucklesShown, ArmPosts);
+                    return true;
                 case Stage.Knuckles:
                     return Remind(bubble, !forge.Ready
-                        ? new[] { "Brass scrap, gauss ore, an old machine casing. They're lying about the ledge. Take the forge hammer to them.",
+                        ? new[] { "Brass scrap, gauss ore, an old machine casing. They're lying about the ledge. Your scanner will find them. Take the forge hammer to them.",
                                   "Three good knocks and it comes apart. Mind your fingers." }
                         : forge.Forged && !forge.IsDone
                             ? new[] { "Don't leave them lying on the bench! Go on, put them on." }
@@ -363,8 +375,8 @@ namespace SignalLost.Story
             forge.MissingParts = string.Join(", ", missing);
             forge.Ready = missing.Count == 0;
             if (!forge.Ready)
-                Quest(KnuckleTitle, "Gather the makings of the knuckles around the ledge: E takes up the forge hammer, left click swings. " +
-                                    $"Break each one open with the forge hammer.\nParts: {nodes.Length - missing.Count} / {nodes.Length}");
+                Quest(KnuckleTitle, $"Raise your scanner ({SignalLost.Core.KeyBindings.Hint("swap")}) to find the mining spots around the ledge: it points at the nearest. " +
+                                    $"At each one, E takes up the forge hammer and left click swings: break it open for a part.\nParts: {nodes.Length - missing.Count} / {nodes.Length}");
             else
                 Quest(KnuckleTitle, "Forge the Gaussian Brass Knuckles at the gauss forge below the camp, to the west.");
         }
@@ -394,6 +406,14 @@ namespace SignalLost.Story
                 "Punch an enemy in your sights up to 9 m away and the coil flings you onto it.\n" +
                 $"<b>{SignalLost.Core.KeyBindings.Hint("attack")} + {SignalLost.Core.KeyBindings.Hint("charge")}</b>  ground smash: hits everything around you.",
                 new Color(0.45f, 0.9f, 1f), "NEW GEAR: KNUCKLES");
+            UpdatePosts();
+        }
+
+        // Cavendish has heard about the knuckles: the crystals can be punched now.
+        private void ArmPosts()
+        {
+            postsArmed = true;
+            Signal(cavendish, false);
             foreach (PunchPost post in posts) if (post != null) post.Armed = true;
             UpdatePosts();
         }
@@ -405,6 +425,12 @@ namespace SignalLost.Story
 
         private void UpdatePosts()
         {
+            if (!postsArmed)
+            {
+                Signal(cavendish, true);
+                Quest(KnuckleTitle, "Knuckles on! Tell Cavendish (talk to him, or radio him).");
+                return;
+            }
             if (PostsBroken < posts.Length)
             {
                 Quest(KnuckleTitle, $"Punch through the crystals sealing the cave mouth. Fists up ({SignalLost.Core.KeyBindings.Hint("fists")}).\nCrystals: {PostsBroken} / {posts.Length}");
@@ -699,6 +725,12 @@ namespace SignalLost.Story
         }
 
         /// <summary>Talks the Knuckle Down report through: pay, then job 1 (tests and debugging).</summary>
+        /// <summary>Tells Cavendish about the knuckles as if talked to (tests): the sealing crystals can be punched.</summary>
+        public void TellCavendishForTests()
+        {
+            if (stage == Stage.Knuckles && forge.IsDone && !postsArmed) ArmPosts();
+        }
+
         public void SkipKnuckleReport()
         {
             if (stage == Stage.KnuckleReport) FinishKnuckles();
@@ -721,6 +753,7 @@ namespace SignalLost.Story
                     break;
                 case Stage.Knuckles:
                     if (!forge.IsDone) { forge.Complete(); forge.Equip(); } // forged straight onto the bench, then picked up
+                    if (!postsArmed) ArmPosts(); // Cavendish told
                     foreach (PunchPost post in posts)
                         if (post != null && !post.IsBroken)
                             using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee))
