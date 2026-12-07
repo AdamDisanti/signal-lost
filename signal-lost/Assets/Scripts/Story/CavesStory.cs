@@ -87,7 +87,7 @@ namespace SignalLost.Story
         {
             "Ah, there you are! Mind your step. The rocks are slippery and I've already lost a biscuit to the sea.",
             "Splendid news: the Flight Control Module is in that cave. My whiskers are quite certain of it.",
-            "Less splendid news: something big is curled up in the deepest chamber, sitting on it like an egg.",
+            "Less splendid news: something big is curled up in a chamber at the end of the ledge, sitting on it like an egg.",
             "And three smaller bits of your ship have wandered off with the locals: a signal amplifier, an antenna array and a power cell.",
             "Bring them to me one at a time, and a little something from each thief for the trophy stands. I'll keep the parts safe.",
             "Before anything else: crystal has grown right across the cave mouth, and you can't punch through that with bare hands.",
@@ -98,7 +98,7 @@ namespace SignalLost.Story
         {
             "Look at you, all brass and sparks! And the cave mouth's clear. Those will do nicely on the cave's rougher residents.",
             "Here, a little scrap for the trouble. Don't spend it all on Eugene.",
-            "Now, the Beetles. A band, apparently, up on the ledge at the far west of the cave. They've dropped concert tickets all over the place. Follow the litter."
+            "Now, the Beetles. A band, apparently, rehearsing at the far end of the ledge, south-west of the way in. They've dropped concert tickets all over the place. Your scanner will find them."
         };
         private const int KnuckleScrapPay = 5;
         // Telling Cavendish about the knuckles (in person or by radio) is what lets them at the crystals (Adam, 12-07:
@@ -115,21 +115,21 @@ namespace SignalLost.Story
             new[]
             {
                 "The signal amplifier! And a wing case. Very shiny. Hand the amplifier here; I'll keep it safe.",
-                "Next: the Shard Mole. It's been tunnelling about down on the deep level and knocking the cave's crystals loose.",
-                "There's a ramp down just past where the Beetles were playing. Or you could simply jump. I wouldn't. But you could.",
-                "Put the loose crystals back in their sockets as you go. The digging should lead you right to it."
+                "Next: the Shard Mole. It's been tunnelling under the south end of the ledge and knocking the cave's crystals loose.",
+                "Raise your scanner to find the red crystals, and put them back in their sockets. The digging should lead you right to it.",
+                "And don't go near the edge. That drop goes a long way down."
             },
             new[]
             {
                 "The antenna array! A bit muddy, but aren't we all. And a hide! I shall use it as a rug. Safe keeping, as ever.",
                 "Last of the three: the Geode Bear. Big, sleepy, made of rock and very grumpy about it.",
-                "It's sitting on your power cell by the east wall of the deep level, and it drained the old power nodes on the way.",
+                "It's curled up on your power cell at the north-east end of the ledge, just inside the way in, and it drained the old power nodes round about.",
                 "Get those nodes running again and it'll come stomping. And if it yawns, look away. Trust me."
             },
             new[]
             {
                 "The power cell! That's all three. I'll hang on to them. They're quite safe in my pockets. Mostly.",
-                "Now for the big one. At the very back of the cave is a chamber, and in it the Cave Axolotl, sitting on your Flight Control Module.",
+                "Now for the big one. At the north-west end of the ledge is a chamber, and in it the Cave Axolotl, sitting on your Flight Control Module.",
                 "It hides as a crystal. A perfectly ordinary-looking crystal. Your scanner won't see through it without the Crystal Disruptor.",
                 "Eugene sells one, if you've the scrap. Then walk in, and go for the gills. That's where it's soft."
             }
@@ -314,7 +314,7 @@ namespace SignalLost.Story
                 case Stage.Finale:
                 case Stage.FinaleFight:
                     return Remind(bubble, HasDisruptor
-                        ? new[] { "The chamber's right at the back of the cave. Go for the gills.", "If a crystal looks at you funny, raise your scanner." }
+                        ? new[] { "The chamber's at the north-west end of the ledge. Go for the gills.", "If a crystal looks at you funny, raise your scanner." }
                         : new[] { "Eugene sells the Crystal Disruptor. Without it, that axolotl is just another crystal.", "Scrap for Eugene, Disruptor for you, axolotl for nobody." });
                 case Stage.FinaleLoot:
                     return Remind(bubble, new[] { moduleTaken
@@ -600,8 +600,8 @@ namespace SignalLost.Story
         {
             hadDisruptor = HasDisruptor;
             Quest(FinaleTitle, hadDisruptor
-                ? "Go to the deep chamber at the back of the cave and face the Cave Axolotl."
-                : "Buy the Crystal Disruptor from Eugene at camp, then go to the deep chamber at the back of the cave.");
+                ? "Go to the chamber at the north-west end of the ledge and face the Cave Axolotl."
+                : "Buy the Crystal Disruptor from Eugene at camp, then go to the chamber at the north-west end of the ledge.");
         }
 
         private void OnAxolotlDefeated(DesertMiniBoss boss)

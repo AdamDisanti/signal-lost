@@ -6,6 +6,18 @@ This is the **world only**: landscape, camp, dock and lighting. Enemies, quests 
 
 It is one of the [islands](islands.md): it uses the shared island kit for the sea, the dock, the boat and the deep-water rescue, and Cavendish's island camp. All art is generated in code, in the same style as the tutorial and the desert; no asset packs were imported.
 
+## 12-07: cut to the top ledge
+
+Adam's playtest (round 3) found the cave far too big to walk. The playable cave is now only the top ledge, an oval just inside the mouth (centre (36, -95), radii 78 x 56 m, about 13% of the old cave floor). Every fight zone, task and the Axolotl's chamber is on it; see [the level flow](crystal-caves-flow.md#the-map) for the positions. In `Editor/CrystalCavesTerrain.cs`:
+
+- `UpperDistance` is the oval (with a few metres of wobble) plus the mouth tunnel's inner stretch. Everywhere else in the cave is the deep level, 16 m down, as scenery. The cliff barrier mesh runs round the oval.
+- **The invisible wall:** `LedgeWallRuns` gives the line 2.5 m back from the edge, leaving out the cave walls and the mouth. `CrystalCavesBuilder.BuildLedgeWall` puts box colliders along it, from 3 m below the ledge into the ceiling, so even the propeller hat can't get over. They have no renderers, and the NavMesh bake sees them.
+- **No ramp.** `Ramps` is empty.
+- **The self-check** now asks that every fight zone sits on the ledge, with no more than a quarter of its ring off it, in place of the old rules about the upper level overlooking zones.
+- The mountain, the coast, the camp ledge, the cove and the tunnel are unchanged. The mouth's mesh moved a little because its inner end now meets the ledge's new floor.
+
+Rebuilt with *Rebuild Crystal Caves Environment*, a NavMesh re-bake into the same asset, and *Install Crystal Caves Story* (both validations pass). The sections below describe the cave as it was built on 11-08/11-09.
+
 ## Create or rebuild it
 
 Menu **Signal Lost → Crystal Caves**:

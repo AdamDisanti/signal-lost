@@ -148,6 +148,7 @@ namespace SignalLost.Editor
             // Vertical rock wherever the player must not climb: the mountains' foot, the cut to the mouth, the cave's cliffs.
             Mesh barrierMesh = T.BuildBarrierMesh(T.Barriers(), out T.Surface[] barrierSurfaces);
             Solid("Climbing Barriers", root.transform, SaveMesh(barrierMesh), barrierSurfaces);
+            BuildLedgeWall(root.transform);
             // The sea cliffs' faces: stone blocks in tiers with narrow ledges, like the reference (11-09).
             Mesh cliffMesh = T.BuildCliffBlockMesh(T.CliffBlocks(), out T.Surface[] cliffSurfaces);
             Solid("Cliff Blocks", root.transform, SaveMesh(cliffMesh), cliffSurfaces);
@@ -192,6 +193,28 @@ namespace SignalLost.Editor
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, EnvironmentPrefabPath);
             Object.DestroyImmediate(root);
             return saved;
+        }
+
+        /// <summary>
+        /// The ledge's invisible wall (Adam, 12-07): box colliders from below the ledge up into the ceiling, set a little
+        /// back from the cliff edge, so the player (flying hat included) and enemies stay on the ledge. Only colliders,
+        /// no renderers; the NavMesh bake sees them, so nothing walks into them.
+        /// </summary>
+        private static void BuildLedgeWall(Transform root)
+        {
+            Transform group = Group("Ledge Wall (invisible)", root);
+            int n = 0;
+            foreach (List<Vector2> run in T.LedgeWallRuns())
+                for (int k = 0; k + 1 < run.Count; k++)
+                {
+                    Vector2 a = run[k], b = run[k + 1], mid = (a + b) * 0.5f, along = b - a;
+                    float bottom = Mathf.Min(T.GroundAt(a.x, a.y), T.GroundAt(b.x, b.y)) - 3f;
+                    float top = Mathf.Max(T.CeilingAt(a.x, a.y), T.CeilingAt(b.x, b.y), T.CeilingAt(mid.x, mid.y)) + 4f;
+                    var wall = new GameObject("Ledge Wall " + ++n);
+                    wall.transform.SetParent(group, false);
+                    wall.transform.SetPositionAndRotation(new Vector3(mid.x, (bottom + top) * 0.5f, mid.y), Quaternion.LookRotation(new Vector3(along.x, 0f, along.y)));
+                    wall.AddComponent<BoxCollider>().size = new Vector3(0.8f, top - bottom, along.magnitude + 0.6f); // overlapping its neighbours
+                }
         }
 
         private static MeshCollider Solid(string name, Transform parent, Mesh mesh, T.Surface[] surfaces)

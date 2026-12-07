@@ -67,10 +67,16 @@ namespace SignalLost.Editor
         // ---------- The cave ----------
 
         public const float UpperFloor = 18f, DeepFloor = 2f;
-        // The upper level is only the front of the cave (south of FrontZ) and a lobe round the beetles' fight zone. The
-        // back is all deep level, so nothing up there overlooks mini boss 2's or the final boss's zone.
-        public const float FrontZ = -55f;
-        public const float BeetleLobeRadius = 62f;
+        // Adam's playtest (12-07): the cave was too big to walk. The playable cave is now the top ledge only, an oval in
+        // front of the mouth about an eighth of the cave floor (about a third of its width and length; it can't be smaller and
+        // still hold the Axolotl's 30 m arena), with every task and fight
+        // on it. The deep level is still there, a 16 m drop beyond an invisible wall along the ledge's edge, and the
+        // mountain over it is unchanged. (Before: the upper level was the front of the cave south of z = -55 and a lobe
+        // round the beetles at (-150, -42), with the Mole, the Bear and the Axolotl on the deep level down a ramp.)
+        public static readonly Vector2 LedgeOvalCentre = new Vector2(36f, -95f);
+        public static readonly Vector2 LedgeOvalRadii = new Vector2(78f, 56f);
+        /// <summary>The invisible wall stands this far back from the ledge's cliff edge, on the ledge.</summary>
+        public const float LedgeWallInset = 2.5f;
         /// <summary>A ramp down from the upper level: where it leaves the upper edge, and the way down.</summary>
         public struct Ramp
         {
@@ -79,10 +85,8 @@ namespace SignalLost.Editor
             public Vector2 Top => Edge - Down * 4f;
             public Vector2 Foot => Edge + Down * (RampLength + 2f);
         }
-        // The only way down that leads back up: on the far (north) side of the beetles' zone, so it is found after the
-        // beetle fight. Everywhere else the upper level's edge is a 16 m cliff, too steep to climb; jumping down is fine.
-        // (Written out: static fields set up in order, and BeetleZone, at (-150, -42), is declared further down.)
-        public static readonly Ramp[] Ramps = { new Ramp(new Vector2(-150f, -42f + BeetleLobeRadius), Vector2.up) };
+        // No ramps since 12-07: nothing on the deep level is in play, and the ledge's edge has an invisible wall.
+        public static readonly Ramp[] Ramps = new Ramp[0];
         public const float RampHalfWidth = 14f, RampLength = 72f; // a long, even incline of about 12 degrees
 
         // The mouth: a tunnel from the ledge, through the mountains' foot, into the upper level. It is roofed right out to
@@ -92,19 +96,21 @@ namespace SignalLost.Editor
         public const float PortalZ = -148f;
         private const float MouthHalfWidth = 9f, MouthHeight = 13f, NotchHalfWidth = 11f;
 
-        // Fight zones from the design map, flattened and left empty (enemies come later).
-        public static readonly Vector2 BeetleZone = new Vector2(-150f, -42f);
-        public static readonly Vector2 MoleZone = new Vector2(15f, 12f);  // mini boss 2, the Shard Mole: the middle of the deep level
-        public static readonly Vector2 BearZone = new Vector2(134f, 64f); // mini boss 3, the Geode Bear: east, by the cave wall
+        // Fight zones, flattened, all on the ledge since 12-07: the Beetles south-west, the Shard Mole south, the Geode Bear
+        // north-east (near the way in), the Cave Axolotl's chamber north-west. The fights come one after another, so only
+        // the chamber's pillars and crystals stand there all the time.
+        public static readonly Vector2 BeetleZone = new Vector2(4f, -118f);
+        public static readonly Vector2 MoleZone = new Vector2(48f, -122f);
+        public static readonly Vector2 BearZone = new Vector2(72f, -76f);
         public const float ZoneRadius = 24f;
-        public static readonly Vector2 FinalBossZone = new Vector2(0f, 138f);
-        public static readonly Vector2 FinalBossRadii = new Vector2(76f, 34f);
+        public static readonly Vector2 FinalBossZone = new Vector2(0f, -74f);
+        public static readonly Vector2 FinalBossRadii = new Vector2(32f, 26f);
 
         // Rises on the cave floors (x, z, radius, height) that break up the long sightlines.
         private static readonly Vector4[] Mounds =
         {
             new Vector4(-60f, 60f, 18f, 7f), new Vector4(45f, 85f, 16f, 6f), new Vector4(-100f, 110f, 14f, 8f), new Vector4(100f, 90f, 16f, 7f),
-            new Vector4(-30f, 20f, 14f, 5f), new Vector4(-60f, -110f, 20f, 6f), new Vector4(20f, -120f, 16f, 5f), new Vector4(-92f, 78f, 14f, 6f),
+            new Vector4(-30f, 20f, 14f, 5f), new Vector4(-60f, -110f, 20f, 6f), new Vector4(-92f, 78f, 14f, 6f),
             new Vector4(150f, -20f, 14f, 5f)
         };
 
@@ -333,15 +339,71 @@ namespace SignalLost.Editor
         }
 
         /// <summary>How far a point is inside the upper level's edge (negative: out over the deep level).</summary>
-        public static float UpperDistance(float x, float z) => Mathf.Max(FrontEdge(x, z), LobeEdge(x, z));
+        public static float UpperDistance(float x, float z) => Mathf.Max(OvalEdge(x, z), MouthApron(x, z));
 
-        // The two parts of the upper level: the front of the cave, and the lobe round the beetles' zone.
-        private static float FrontEdge(float x, float z) => FrontZ + 4f * Noise(x, 0f, 35f, 15f) - z;
-
-        private static float LobeEdge(float x, float z)
+        // The ledge: the oval, its outline wobbling a few metres.
+        private static float OvalEdge(float x, float z)
         {
-            Vector2 fromLobe = new Vector2(x, z) - BeetleZone;
-            return BeetleLobeRadius + 4f * AngleNoise(Mathf.Atan2(fromLobe.y, fromLobe.x), 9f, 16f) - fromLobe.magnitude;
+            Vector2 d = new Vector2((x - LedgeOvalCentre.x) / LedgeOvalRadii.x, (z - LedgeOvalCentre.y) / LedgeOvalRadii.y);
+            float scale = (LedgeOvalRadii.x + LedgeOvalRadii.y) * 0.5f;
+            return (1f - d.magnitude) * scale + 3f * AngleNoise(Mathf.Atan2(d.y, d.x), 9f, 16f);
+        }
+
+        // ...and the mouth tunnel's inner stretch, so the tunnel opens onto the ledge, not a drop.
+        private static float MouthApron(float x, float z) => MouthHalfWidth + 1f - DistanceToPath(new Vector2(x, z), MouthPath, 1, MouthPath.Length - 1, out _);
+
+        /// <summary>A point on the ledge oval's edge, by angle (radians, from east, anticlockwise), with its outward normal.</summary>
+        public static (Vector2 edge, Vector2 outward) OvalEdgePoint(float angle)
+        {
+            var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            float scale = (LedgeOvalRadii.x + LedgeOvalRadii.y) * 0.5f;
+            float wobble = 3f * AngleNoise(angle, 9f, 16f) / scale; // the same outline as OvalEdge
+            Vector2 edge = LedgeOvalCentre + Vector2.Scale(dir, LedgeOvalRadii) * (1f + wobble);
+            Vector2 outward = new Vector2(dir.x / LedgeOvalRadii.x, dir.y / LedgeOvalRadii.y).normalized;
+            return (edge, outward);
+        }
+
+        /// <summary>
+        /// Where the ledge's invisible wall runs (12-07): along the oval's edge, set back onto the ledge, leaving out the
+        /// stretches inside the cave's rock and across the mouth's opening. Each run is a list of points.
+        /// </summary>
+        public static List<List<Vector2>> LedgeWallRuns()
+        {
+            var runs = new List<List<Vector2>>();
+            List<Vector2> run = null;
+            for (float a = 0f; a <= 360f; a += 2f)
+            {
+                (Vector2 edge, Vector2 outward) = OvalEdgePoint(a * Mathf.Deg2Rad);
+                Vector2 p = edge - outward * LedgeWallInset;
+                // Open only where the tunnel itself comes through (its own width).
+                bool open = CavernDepth(p.x, p.y) < 1f || DistanceToMouth(edge) < MouthHalfWidth + 1f;
+                if (open) { run = null; continue; }
+                if (run == null) runs.Add(run = new List<Vector2>());
+                run.Add(p);
+            }
+            // The circle closes at 0/360: join the last run onto the first.
+            if (runs.Count > 1 && (runs[0][0] - runs[runs.Count - 1][runs[runs.Count - 1].Count - 1]).magnitude < 12f)
+            {
+                runs[runs.Count - 1].AddRange(runs[0]);
+                runs.RemoveAt(0);
+            }
+            // Both sides of the tunnel's inner stretch, where it runs through the cave (not rock) outside the ledge: there
+            // its floor has the deep level beside it.
+            foreach (float side in new[] { -1f, 1f })
+            {
+                run = null;
+                for (float t = 0.3f; t <= 1f; t += 0.01f)
+                {
+                    Vector2 at = PointOnPath(t), ahead = PointOnPath(Mathf.Min(1f, t + 0.01f)) - PointOnPath(Mathf.Max(0f, t - 0.01f));
+                    Vector2 p = at + new Vector2(-ahead.y, ahead.x).normalized * side * (MouthHalfWidth + 1.5f);
+                    bool wanted = CavernDepth(p.x, p.y) > 1f && OvalEdge(p.x, p.y) < 1f;
+                    if (!wanted) { run = null; continue; }
+                    if (run == null) runs.Add(run = new List<Vector2>());
+                    if (run.Count == 0 || (run[run.Count - 1] - p).magnitude > 1.5f) run.Add(p);
+                }
+            }
+            runs.RemoveAll(r => r.Count < 2);
+            return runs;
         }
 
         /// <summary>1 on a ramp's centre line between the levels, fading to 0 at its sides and ends.</summary>
@@ -618,20 +680,19 @@ namespace SignalLost.Editor
                 if (steepest > 20f) problems.Add($"The ramp at ({ramp.Edge.x:0}, {ramp.Edge.y:0}) is {steepest:0} degrees steep.");
                 if (GroundAt(ramp.Top.x, ramp.Top.y) - GroundAt(ramp.Foot.x, ramp.Foot.y) < 10f) problems.Add($"The ramp at ({ramp.Edge.x:0}, {ramp.Edge.y:0}) doesn't lead down to the deep level.");
             }
-            // The beetles' zone is on the upper level, well back from its edge, so nobody falls (or is knocked) off.
-            for (int a = 0; a < 36; a++)
+            // Every fight (12-07: all on the ledge): its middle well inside the ledge, and most of its ring on it (the rest
+            // meets the invisible wall or the cave wall).
+            foreach ((string name, Vector2 centre, Vector2 radii) in new[] { ("beetles'", BeetleZone, Vector2.one * ZoneRadius), ("mole's", MoleZone, Vector2.one * ZoneRadius),
+                         ("bear's", BearZone, Vector2.one * ZoneRadius), ("final boss's", FinalBossZone, FinalBossRadii) })
             {
-                Vector2 p = BeetleZone + new Vector2(Mathf.Cos(a * 10f * Mathf.Deg2Rad), Mathf.Sin(a * 10f * Mathf.Deg2Rad)) * (ZoneRadius + 10f);
-                if (CavernDepth(p.x, p.y) > 10f && UpperDistance(p.x, p.y) < 6f) { problems.Add("The beetles' zone comes within 10 m of the upper level's edge."); break; }
-            }
-            // No upper level overlooks the mole's, the bear's or the final boss's zone.
-            if (UpperDistance(MoleZone.x, MoleZone.y) > -(ZoneRadius + 40f)) problems.Add("The upper level comes too close to the mole's zone.");
-            if (UpperDistance(BearZone.x, BearZone.y) > -(ZoneRadius + 40f)) problems.Add("The upper level comes too close to the bear's zone.");
-            if (CavernDepth(BearZone.x, BearZone.y) < ZoneRadius + 10f) problems.Add("The bear's zone comes too close to the cave wall.");
-            for (int a = 0; a < 36; a++)
-            {
-                Vector2 p = FinalBossZone + new Vector2(Mathf.Cos(a * 10f * Mathf.Deg2Rad) * FinalBossRadii.x, Mathf.Sin(a * 10f * Mathf.Deg2Rad) * FinalBossRadii.y);
-                if (UpperDistance(p.x, p.y) > -40f) { problems.Add("The upper level comes too close to the final boss's zone."); break; }
+                if (UpperDistance(centre.x, centre.y) < 12f || CavernDepth(centre.x, centre.y) < 20f) problems.Add($"The {name} zone isn't on the ledge.");
+                int off = 0;
+                for (int a = 0; a < 36; a++)
+                {
+                    Vector2 p = centre + Vector2.Scale(new Vector2(Mathf.Cos(a * 10f * Mathf.Deg2Rad), Mathf.Sin(a * 10f * Mathf.Deg2Rad)), radii);
+                    if (UpperDistance(p.x, p.y) < -2f && CavernDepth(p.x, p.y) > 2f) off++;
+                }
+                if (off > 9) problems.Add($"A quarter or more of the {name} zone's ring is off the ledge ({off} of 36 points).");
             }
             // Nothing can be climbed. The player can jump up any slope that isn't vertical, so only the vertical barrier
             // walls stop them. Treating all ground as climbable and the walls as solid: from the foot of the cove no one
@@ -708,7 +769,7 @@ namespace SignalLost.Editor
             foreach ((int i, int j) in Flood(CoveBottom - DockSeaward * 3f, passable, mountainRoute))
                 if (!roofed[i, j] && GroundAt(Origin + (i + 0.5f) * Step, Origin + (j + 0.5f) * Step) > ClimbedHeight) { problems.Add($"The mountains can be climbed: {Route((i, j), mountainRoute)}."); break; }
             var caveRoute = new Dictionary<(int, int), (int, int)>();
-            foreach ((int i, int j) in Flood(FinalBossZone, (i, j) => passable(i, j) && roofed[i, j] && RampWeight(Origin + (i + 0.5f) * Step, Origin + (j + 0.5f) * Step) < 0.02f, caveRoute))
+            foreach ((int i, int j) in Flood(new Vector2(-5f, 60f), (i, j) => passable(i, j) && roofed[i, j] && RampWeight(Origin + (i + 0.5f) * Step, Origin + (j + 0.5f) * Step) < 0.02f, caveRoute))
                 if (UpperDistance(Origin + (i + 0.5f) * Step, Origin + (j + 0.5f) * Step) > 4f) { problems.Add($"The upper level can be climbed to from below, not by the ramp: {Route((i, j), caveRoute)}."); break; }
 
             // The walk from the dock up to the cave mouth and through the tunnel stays gentle (the player walks up 45
@@ -874,7 +935,7 @@ namespace SignalLost.Editor
                     wall.Points[k] = point;
                 }
 
-            // The upper level's cliff in the cave: along the front's edge, then round the beetles' lobe, leaving out the ramp.
+            // The upper level's cliff in the cave: round the ledge's oval, leaving out the mouth.
             void CliffWall(System.Func<float, (Vector2 edge, Vector2 outward, bool mine)> sample, float from, float to, float step)
             {
                 Barrier wall = null;
@@ -893,18 +954,11 @@ namespace SignalLost.Editor
                     });
                 }
             }
-            // (Each part runs 4 m past where the other takes over, so the two overlap at the corner they share.)
-            CliffWall(x =>
-            {
-                var edge = new Vector2(x, FrontZ + 4f * Noise(x, 0f, 35f, 15f));
-                return (edge, Vector2.up, FrontEdge(edge.x, edge.y) - LobeEdge(edge.x, edge.y) > -4f);
-            }, Origin, -Origin, 1f);
             CliffWall(a =>
             {
-                var outward = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                var edge = BeetleZone + outward * (BeetleLobeRadius + 4f * AngleNoise(a * Mathf.Deg2Rad, 9f, 16f));
-                return (edge, outward, LobeEdge(edge.x, edge.y) - FrontEdge(edge.x, edge.y) > -4f);
-            }, -180f, 180f, 1.5f);
+                (Vector2 edge, Vector2 outward) = OvalEdgePoint(a * Mathf.Deg2Rad);
+                return (edge, outward, MouthApron(edge.x, edge.y) - OvalEdge(edge.x, edge.y) < 4f);
+            }, -180f, 180f, 1f);
             return walls;
         }
 
