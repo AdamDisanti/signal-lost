@@ -201,16 +201,16 @@ namespace SignalLost.Mudlands
         private static readonly string[] PracticalLines =
         {
             "A Learner's Permit! Look at that photo. Is that your thumb?",
-            "Now, the practical. Some oaf has barricaded the Rotwood haul road. 'Property of Kart Kong Raceway', if you please.",
+            "Now, the practical. Some oaf has barricaded the old haul road, the logging road that runs south-west out of Rotwood. Rude, frankly.",
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
-            "Hold the drink button to chug your flask and call your ride. The kiosk will time you, apparently. Try to beat par.",
+            "Hold the drink button to chug your flask and call your ride. Speedy says he'll time you from the DMV. Don't ask me how. Try to beat par.",
             "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
             "And the still belongs to somebody. I doubt they'll be pleased."
         };
         private static readonly string[] KongLines =
         {
             "Barricades down, still blown sky-high. The whole bog heard it.",
-            "And so did Kart Kong. Big gorilla, tiny go-kart. He lives at the Banana Speedway, far north-west, past Rotwood.",
+            "And so did Kart Kong. Big gorilla, tiny go-kart. He lives at the Banana Speedway, far north, past Rotwood.",
             "He's got our auxiliary starter motor strapped to his back. Happy as a clam until you break his toy...",
             "So break his toy. Then bring the motor here. For safe keeping."
         };
@@ -219,7 +219,7 @@ namespace SignalLost.Mudlands
             "The starter motor! Splendid. I'll just pop it on the pile with the rest. For safe keeping.",
             "And that wheel looks grand on the stand. Eugene can't stop staring at it. Something about tyres. Do have a look at his shelves.",
             "Next, the bog, north-east of here. Three spirit gongs stand on its islands, and a blindfolded fellow insists they be rung.",
-            "In order, he says. One, two, three. The gong posts are carved with their numbers, which is more than I can say for the islands.",
+            "In order, he says. One, two, three. The gongs are carved with their numbers, which is more than I can say for the islands.",
             "The locals say the gongs wake something under the water. Probably nothing. Probably."
         };
         private static readonly string[] DamLines =
@@ -239,8 +239,9 @@ namespace SignalLost.Mudlands
         {
             "The gyro! A bit muddy. I'll polish it. For safe keeping, of course.",
             "That bead of Silt's on the stand has given Eugene ideas. Shock absorbers, he says. Don't ask me how. Don't ask him either.",
-            "Now: someone's hexed the lanterns on the road north, past the Flats. Green flames. Very bad for the complexion.",
-            "Five of them along the Lantern Road. Shoot them out, or knock the poles over with the car. Both very satisfying."
+            "Now: someone's hexed the lanterns on the road north, past Gumbo Flats. That's the windmill farm at the top of the camp road. Green flames. Very bad for the complexion.",
+            "Five of them along the Lantern Road, and each one has a possum lamplighter. Deal with him first, or he'll only light it again.",
+            "Then shoot the lantern out, or knock the pole over with the car. Both very satisfying."
         };
         private static readonly string[] HexLines =
         {
@@ -252,7 +253,8 @@ namespace SignalLost.Mudlands
         {
             "That's the lot! Not a green flame from here to the Flats.",
             "Those curses were Granny Drowse's work. The sloth witch. Her clearing is at the very end of the Lantern Road, far north.",
-            "She's using our antigrav coil to keep her broom up. She's dreadfully slow, but her magic isn't. Knock her out of the sky."
+            "She's using our antigrav coil to keep her broom up. She's dreadfully slow, but her magic isn't. Knock her out of the sky.",
+            "And if there suddenly seem to be several of her, the real one's wearing the hat. The others are just rude."
         };
         private static readonly string[] FinaleLines =
         {
@@ -421,7 +423,8 @@ namespace SignalLost.Mudlands
         }
 
         // A caught-up report drops the opening "well done" line (the caught-up line says it).
-        private static int LinesToSkipWhenCaughtUp(Step s) => s == Step.ReportPractical || s == Step.ReportDam || s == Step.ReportHex ? 1 : 0;
+        // (Only the hex report: the practical's and the dam's first lines set up what follows, so they stay.)
+        private static int LinesToSkipWhenCaughtUp(Step s) => s == Step.ReportHex ? 1 : 0;
 
         private string[] ReportLines(Step s)
         {
@@ -434,8 +437,8 @@ namespace SignalLost.Mudlands
                     var lines = KongLines.ToList();
                     if (courseTime > 0f)
                         lines.Insert(1, courseTime <= PracticalPar
-                            ? $"And under par! {Clock(courseTime)}. The kiosk printed you a little gold star. Here, have some scrap to go with it."
-                            : $"{Clock(courseTime)}, the kiosk says. Par was {PracticalPar:0} seconds. The kiosk can mind its own business.");
+                            ? $"And under par! {Clock(courseTime)}. Speedy sent over a little gold star. Here, have some scrap to go with it."
+                            : $"{Clock(courseTime)}, Speedy says. Par was {PracticalPar:0} seconds. Speedy can mind his own business.");
                     return lines.ToArray();
                 }
                 case Step.ReportKong: return GongLines;
@@ -476,14 +479,14 @@ namespace SignalLost.Mudlands
             string line = step switch
             {
                 Step.WrittenTest => "The DMV's at the driving school in Rotwood, north-west. Five questions, no studying. How hard can it be?",
-                Step.Practical => "The haul road, past Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
-                Step.Kong => "Kart Kong's at the Banana Speedway, far north-west. Break his go-kart and he gets careless.",
+                Step.Practical => "The haul road runs south-west out of Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
+                Step.Kong => "Kart Kong's at the Banana Speedway, far north, past Rotwood. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
                 Step.Dam => "The dam's at the end of the Spirit Road. Barrels. Boom. I'm told this is how swamp engineering works.",
                 Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. He fights by sound. Crouch, and keep quiet.",
-                Step.Lanterns => "Green lanterns on the road north. Shoot them, or knock the poles over. Both very satisfying.",
+                Step.Lanterns => "Green lanterns on the road north. Beat each lamplighter first, then shoot the lantern or knock the pole over.",
                 Step.HexLanterns => "The rooftops: the windmill, the cabin on the Flats, the shack by the bridge. Aim high.",
-                Step.Witch => "The witch's clearing is at the very end of the Lantern Road. Mind the clones.",
+                Step.Witch => "The witch's clearing is at the very end of the Lantern Road. Mind the clones: the real one wears the hat.",
                 Step.Clutch => "The Greasy Spoon, far north. And if Clutch runs, chase him down!",
                 Step.KongLoot or Step.SiltLoot or Step.WitchLoot or Step.ClutchLoot => CarryingTrophy
                     ? "Pop that on one of the bog-plank stands by the tent, would you? Then we'll talk."
@@ -878,7 +881,7 @@ namespace SignalLost.Mudlands
                                   $"Barricades {down} / {barricades.Length}, distillery {(still != null && still.IsBroken ? "destroyed" : "standing")}. Par {PracticalPar:0} s.";
                     return text;
                 }
-                case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north-west past Rotwood. Break his go-kart first.";
+                case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north past Rotwood. Break his go-kart first.";
                 case Step.Silt: return "Beat Master Silt at the Still Water Dojo, north-east past the drained chapel. He fights by sound: crouch and his aim goes wide.";
                 case Step.Witch: return "Beat Granny Drowse in Hag's Clearing, at the far end of the Lantern Road (far north).";
                 case Step.Clutch: return "Beat Clutch McCheddar at the Greasy Spoon, the roadhouse far north. If he runs, ram him with the car.";
@@ -891,7 +894,7 @@ namespace SignalLost.Mudlands
                 case Step.Dam:
                     return "Break the mud dam at the far end of the Spirit Road.";
                 case Step.Lanterns:
-                    return $"Put out the cursed lanterns on the Lantern Road, north of Gumbo Flats: shoot them or ram the poles. " +
+                    return $"Put out the cursed lanterns on the Lantern Road, north of Gumbo Flats (the windmill farm up the camp road): beat each lamplighter, then shoot the lantern or ram the pole. " +
                            $"{lanterns.Count(l => l != null && l.Out)} / {lanterns.Length} out.";
                 case Step.HexLanterns:
                     return $"Shoot down the hex lanterns on the Flats windmill, the Flats cabin and the shack by the Lantern Road bridge. Aim high. " +
