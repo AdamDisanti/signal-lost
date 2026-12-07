@@ -759,6 +759,8 @@ namespace SignalLost.Story
         /// to inside; Cavendish climbing up to the smashed window and hauling them out; two shots of him dragging them
         /// across the meadow by the shoulders; black, then the old wake-up by the campfire.
         /// </summary>
+        private CrashFall crashFall;
+
         private void DroneOpening()
         {
             SetStage(Stage.Opening);
@@ -781,12 +783,17 @@ namespace SignalLost.Story
             Vector3 wreck = window + outward * 0.8f;
             Vector3 Root() => player.transform.position;
 
+            // 0. After the Prologue's blackout (12-06): the ship falls burning out of the sky, breaks up and hits.
+            Transform hull = cockpitWindow != null ? cockpitWindow.parent : (cockpitView != null ? cockpitView.parent : null);
+            Cutscene fall = CrashFall.Make(hull, out crashFall);
+
             Cutscene scene = Cutscene.Make("Opening: the crash")
                 .Add(p =>
                 {
                     if (cockpitView != null) PlaceEyes(cockpitView.position, cockpitView.rotation);
                     return null;
                 })
+                .Then(fall)
                 // 1. The wreck burning in the meadow; the mechanic inside, coming to.
                 .Orbit(() => wreck + Vector3.up * 0.5f, 20f, 8f, 6f, Mathf.Atan2(outward.x + side.x, outward.z + side.z) * Mathf.Rad2Deg, 50f, false)
                 .FadeIn(1.6f)
@@ -838,6 +845,8 @@ namespace SignalLost.Story
             {
                 // 5. Awake by the fire, Cavendish across from them (the eyelids open on the camp).
                 openingCutscene = null;
+                crashFall?.Restore();
+                crashFall = null;
                 dragging = -1;
                 DialogueUi.Instance?.ClearSubtitle();
                 cav.SetPositionAndRotation(seat, seatFacing);

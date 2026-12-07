@@ -1215,3 +1215,17 @@ Adam asked for a take-off "like Subnautica's ending", and chose a close adaptati
   - **The Lucky Comet arrival stays** after the white-out, before the tab and credits.
   - **The planet** is a big code-built sphere with flat continents. They were round lumps, which stood up like hills seen from orbit.
 - **Checked:** `EndingSmoke`, spare and execute, in batch Play mode in a copy of the project, with every beat and a still of each. **Not checked:** a hand play-through, timing and feel, and sound balance.
+
+### The Prologue and the fall (12-06)
+
+Adam asked for a new opening: the ship outside with "1 day ago..." (8 s), a 15 s dashcam of the mechanic eating burgers and drinking among bottles and old fast food, first person in the cockpit (the instruments, more bottles, a big scotch chugged, the planet getting closer, drunk vision, blackout), then the crash as the ship breaks apart and heats up, then the existing drag-out. He chose a new Prologue scene, with the Tutorial opening on the burning fall and impact. The beats are in [cutscenes](cutscenes.md#the-night-before-prologue).
+
+- **New Game loads the Prologue,** which loads the Tutorial. Its scene is in the build list straight after the title screen (`Editor/PrologueBuilder.cs`, `CoreSceneSetup.SetBuildScenes`).
+- **My calls (to confirm):**
+  - **The lines,** the cab camera's frame, and the ship's dry voice.
+  - **The planet is the island's,** blue and green. It comes to the ship rather than the ship flying to it.
+  - **The fall comes in along the trench's line,** from over the sea, and the wings go first, then the pods and legs.
+  - **The wreck isn't rebuilt.** The falling ship is a runtime copy of the repaired one, and the wreck and its fires are hidden until the impact.
+  - **The fog is off for the long-lens shot** of the fall, and only for that shot.
+- **On merging with the dev menu:** its first entry (`DevJump.IslandScene(0)`, the tutorial island) should start from the Prologue, or say it skips it.
+- **Checked:** `PrologueSmoke` (played through, and skipped) and `TutorialStorySmoke`, in batch Play mode in a copy of the project. **Not checked:** a hand play-through, timing and feel, sound balance, and the main menu's New Game button by hand.

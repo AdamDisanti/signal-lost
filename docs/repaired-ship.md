@@ -56,7 +56,9 @@ They all use the mining laser's charge-coil cyan.
     - the crabs have cleared out the clutter.
   - **"One for the road"** is shot from the dashcam, using a new `Cutscene.Inside` shot (a camera that isn't lifted over roofs or pulled in front of walls).
   - **The take-off** lifts on the belly ports, then the mains. The cruise and the orbit of the Lucky Comet burn blue. The old fireball trail is only a fallback if the model is missing.
-- **The opening** (the Prologue, on its own branch) uses the same ship with the clutter on.
+- **The opening:**
+  - **The Prologue** (`Story/Prologue.cs`) flies the ship through space with the clutter on, filmed from outside, from the dashcam and from the pilot's eye.
+  - **The Tutorial's fall** (`Story/CrashFall.cs`) drops a copy with the clutter off. Its parts glow hot (on their own copies of the materials, so the ending's ship keeps its paint), and the wings and fin, then the dressing, tear off.
 
 ## Checks
 

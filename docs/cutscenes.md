@@ -77,12 +77,37 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
 
 | Cutscene | Where | Code |
 | --- | --- | --- |
-| The crash (opening) | Tutorial | `TutorialStory.DroneOpening` (`droneOpening` on; off plays the old first-person version) |
+| The night before (Prologue) | Prologue | `Story/Prologue.cs` (scene built by `Editor/PrologueBuilder.cs`) |
+| The fall and the crash (opening) | Tutorial | `CrashFall`, then `TutorialStory.DroneOpening` (`droneOpening` on; off plays the old first-person version) |
 | Boss intro | Wasteland | `FinaleCutscenes.Intro` |
 | The ending: fall, surrender, verdict, rebuild, goodbyes, flight, credits | Wasteland | `FinaleEnding` |
 
-### The crash (opening)
+### The night before (Prologue)
 
+New Game plays the Prologue scene first. It then loads the Tutorial in black; a build without it goes straight to the Tutorial. The scene holds only the shared Player and GameSystems prefabs, a sun, and the director. The director builds space at runtime: stars, a planet, and the repaired ship with its clutter on and its thrusters lit. The ship sits still and the planet comes to meet it.
+
+1. **Outside, 8 s.** The GRS Rusty Wrench cruises with blue thrusters and space dust streaming past, the planet a speck ahead. "1 day ago..." types on, then "The GRS Rusty Wrench. One mechanic aboard. Autopilot engaged."
+2. **The cab camera, 15 s.** The dashcam's view of the mechanic at the controls, with corner brackets, REC, a clock and "AUTOPILOT: ON · PILOT: TECHNICALLY". They alternate burger bites (munching) with swigs from a green bottle (glug, hiccup). The cockpit is a tip of bottles and fast food (the ship's clutter layer).
+   - Ship: "Autopilot reminder: a pilot is legally required to be... piloting."
+   - Mechanic: "Mm-hm. I'm piloting. I'm piloting this burger."
+   - Ship: "That is your fifth burger."
+   - Mechanic: "Five's a nice round number. Like a burger."
+3. **The pilot's seat, first person.** The instruments, the bottles on the glare shield, the planet over the dash. Mechanic: "Right. Inbound to... whatever that is. Nightcap time."
+   - A big scotch comes up to the lens and is chugged in three glugs, then "ahh" and a burp.
+   - From here the view swims harder (the flask's drunk vision, `PlayerFlask.ExtraDaze`, plus a sway), and the planet swells until it fills the canopy.
+   - Ship: "Proximity alert. There is a planet ahead." Mechanic: "Pfft. Planets are huge. I'd see one coming."
+   - The alarm: a red pulse and pings. Ship: "PULL UP. PULL UP. PULL--" Mechanic: "...five more minutes..."
+4. **Blackout.** The eyelids droop, open once, and shut.
+
+Hold Space skips it into the Tutorial.
+
+### The fall and the crash (opening)
+
+0. **The fall** (`Story/CrashFall.cs`, 12-06). A copy of the repaired ship (clutter off) comes down along the trench's line. It heats up (its paint glows orange inside a re-entry glow) and trails fire and smoke. The wreck, its fires, its lamp, the wreckage and the pickups are hidden until it lands.
+   - **From the beach,** on a long lens, it comes in from the sea. The fog is off for this shot only, so it doesn't fade into the sky.
+   - **Beside it,** chasing it down: the wings and fin tear off, then the pods, legs and antenna. The parts tumble away burning. Mechanic: "...huh? Why is it so... warm...?" Ship: "Warning: hull temperature is... yes."
+   - **From beside the trench:** the impact. A flash, the blast, dirt and smoke, a hard shake. The copy goes and the real wreck is there.
+   - **Black.** Skipping jumps straight to the wreck.
 1. A slow drone orbit of the burning wreck, with the mechanic coming to inside.
 2. Cavendish climbs up to the smashed cockpit window: "Good heavens. Right, out you come, mechanic. Upsy-daisy."
 3. He hauls them out head first onto the grass and backs off, pulling.
@@ -142,5 +167,6 @@ Both smoke tests ran in a copy of the project, not in the open editor:
 - `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. It follows the flight beat by beat (`FinaleEnding.FlightBeat`), with stills of each. It also checks the parley's distance from the mech, the dodge, the raft escape and the missed shots, each repair stage, the heap and the island's wreckage going, the camp's 11 stands, and placing the flag. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
 - `tools/unity/FinaleSmoke.cs` checks the intro.
 - `tools/unity/TutorialStorySmoke.cs` checks the crash opening (`Logs/Story_Cockpit/Window/HauledOut/Dragged.png`).
+- `tools/unity/PrologueSmoke.cs` plays the Prologue beat by beat (`Prologue.Beat`), into the Tutorial and its fall (`CrashFall.Beat`). It checks the caption, the burger or bottle in hand, the scotch, the drunk vision, the planet filling the canopy, loading the Tutorial in black, the wreck hidden then shown, the wings torn off, and no errors. `-prologueSkip` holds Space through both instead. With `-finaleRender` it saves stills (`Logs/Finale_Prologue_*.png`).
 
 Not yet checked by hand in the editor: timing, feel, and whether the subtitles keep pace with the shots.
