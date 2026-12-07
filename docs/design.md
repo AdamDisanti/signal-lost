@@ -1203,3 +1203,15 @@ Adam asked for a fully repaired ship from Blender for the opening and the ending
   - **"Like the mining laser" read as the laser's charge-coil cyan**, with coils glowing in the engine throats and arcs crackling round the plumes.
   - **Lift-off uses four belly ports**, so she can rise straight up before the mains take over.
 - **Checked:** `ShipSmoke` and `EndingSmoke` (both branches) in batch Play mode, in a copy of the project. **Not checked:** a hand play-through, and frame rate.
+
+### The take-off (12-06)
+
+Adam asked for a take-off "like Subnautica's ending", and chose a close adaptation. The beats are in [cutscenes](cutscenes.md#the-ending), and the code is in `Finale/FinaleFlight.cs`, which replaces the old take-off, cruise and space fade.
+
+- **Kept from Subnautica's launch:** the countdown, lift-off, the climb past a giant creature, punching through the clouds into black, a sunrise over the planet's curve, the warp, the white-out, and a joke bill after it.
+- **Our own:** the crabs waving her off, the flight over their camp, the sky whale (the one that ate Cavendish), Cavendish's junk in orbit, arrival at the Lucky Comet, and the casino's bar tab in place of a bill.
+- **My calls (to confirm):**
+  - **The bill is a bar tab.** It lists his scotch, karaoke damages, and Cavendish's tab, which he co-signed.
+  - **The Lucky Comet arrival stays** after the white-out, before the tab and credits.
+  - **The planet** is a big code-built sphere with flat continents. They were round lumps, which stood up like hills seen from orbit.
+- **Checked:** `EndingSmoke`, spare and execute, in batch Play mode in a copy of the project, with every beat and a still of each. **Not checked:** a hand play-through, timing and feel, and sound balance.

@@ -342,7 +342,7 @@ Adam's overnight request: a reusable cutscene system, a drone-footage intro and 
   2. Cavendish surrenders and is walked down toward the dock, away from the wreck. The player chooses: spare (he sails off on the raft, then the sky whale) or execute (he dodges the beam and escapes on the raft, the mechanic shoots until the laser overheats, then the sky whale).
   3. The rebuild timelapse: the ship repaired in stages, the mech taken apart, the island cleared, the camp put up with a new stand (12-06 rework).
   4. In play, set Cavendish's White Flag on the new stand, E on Eugene for the goodbyes, then E on the ship.
-  5. The cockpit, the scotch, take-off, space, the course set for the Lucky Comet casino, an orbit of it.
+  5. The flight home (12-06, after Subnautica's ending): the scotch, the countdown, lift-off as the crabs wave, the sky whale, the clouds, Cavendish's junk in orbit, a sunrise, the warp to the Lucky Comet, and its bar tab.
   6. "[insert credits]" on black. Any key returns to the main menu.
 - **New art:** a sky whale and the space casino, both made in headless Blender (`tools/blender/ending_props.py`). They are loaded from `Resources/SignalLostModels`.
 - **Tests:** `EndingSmoke` (both branches) and `FinaleSmoke` (the intro).

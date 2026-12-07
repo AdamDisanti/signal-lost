@@ -94,7 +94,7 @@ namespace SignalLost.Finale
     /// into orbit round it, fade to black: "[insert credits]".</item>
     /// </list>
     /// </summary>
-    public sealed class FinaleEnding : MonoBehaviour
+    public sealed partial class FinaleEnding : MonoBehaviour
     {
         public enum Stage { None, Fall, Choice, Rebuild, Goodbyes, Board, Flight, Credits }
 
@@ -1392,111 +1392,6 @@ namespace SignalLost.Finale
             StartCoroutine(Flight());
         }
 
-        private IEnumerator Flight()
-        {
-            if (repaired == null && burnt != null) repaired = ShipModels.Find(burnt.parent);
-            Vector3 shipAt = ship != null ? ship.position : transform.position;
-            Vector3 front = ship != null ? Flat(ship.forward) : Vector3.forward, side = Vector3.Cross(Vector3.up, front);
-            Bounds hull = ShipBounds();
-            Transform flyer = null;
-            Vector3 cockpit = hull.center + front * hull.extents.magnitude * 0.42f + Vector3.up * hull.extents.y * 0.35f;
-            // In the Blender ship: on the cockpit floor in front of the seat, seen from the dashcam (as in the opening).
-            Transform eye = ShipModels.Socket(repaired, "Pilot Eye"), dashcam = ShipModels.Socket(repaired, "Dashcam");
-            if (eye != null) cockpit = eye.position - repaired.up * 1.44f + repaired.forward * 0.4f;
-            Vector3 CockpitCam() => dashcam != null ? dashcam.position : p0().Player.transform.position + p0().Player.transform.forward * 2.6f + Vector3.up * 1.4f;
-            Vector3 CockpitLook() => p0().Player.transform.position + Vector3.up * (dashcam != null ? 1.35f : 1.2f);
-            Vector3 space = shipAt + Vector3.up * 2600f;
-            Transform casino = null;
-            GameObject flask = null;
-            Vector3 Flyer() => flyer != null ? flyer.position : shipAt;
-
-            Cutscene flight = Cutscene.Make("Ending: the flight")
-                .Shot(() => shipAt + side * 16f + front * 6f + Vector3.up * 4f, () => hull.center, 50f)
-                .Move(() => p0().Player.transform, () => shipAt + side * 3.5f + front * 2f, 2.2f)
-                .FadeOut(0.5f)
-                .Add(p =>
-                {
-                    // A flying copy of the ship (the real one is static scenery); the real one hides.
-                    if (ship != null)
-                    {
-                        flyer = CutsceneActor.Puppet(p, ship.gameObject, ship.position, ship.rotation, "Ship (flight)").transform;
-                        flyer.position = ship.position;
-                        foreach (ParticleSystem ps in flyer.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);
-                        foreach (Renderer r in ship.GetComponentsInChildren<Renderer>()) r.enabled = false;
-                        flyerThrusters = ShipThrusters.Attach(ShipModels.Find(flyer));
-                    }
-                    // Into the cockpit.
-                    CutsceneActor.PlacePlayer(p, cockpit, cockpit + front * 3f);
-                    p.Player.transform.position = cockpit;
-                    return null;
-                })
-                .Inside(CockpitCam, CockpitLook, dashcam != null ? 62f : 50f)
-                .FadeIn(0.5f)
-                .Say("Mechanic", "Right then. One for the road.", 2.2f)
-                .Run(p => Swigs(p, f => flask = f))
-                .Say("Mechanic", "Ahh. Okay. Two for the road. Let's go home.", 2.6f)
-                // Looking at her middle: her root is under the ground, and the camera's wall check from there hit the hull
-                // and pulled the camera in against it.
-                .Shot(() => shipAt + side * 40f - front * 10f + Vector3.up * 6f, () => Flyer() + (flyer != null ? flyer.up : Vector3.up) * 3f, 50f, showPlayer: false)
-                .Run(p => TakeOff(p, flyer, front))
-                .FadeOut(0.6f)
-                .Add(p =>
-                {
-                    // Space: a starfield, the planet below, and the ship flying on.
-                    if (flask != null) Destroy(flask);
-                    RenderSettings.fog = false;
-                    FindSky();
-                    p.Own(EndingProps.Stars(space, 900f, 1500).gameObject);
-                    p.Own(EndingProps.Planet(space + Vector3.down * 1300f + front * 300f, 1150f, new Color(0.16f, 0.42f, 0.62f), new Color(0.55f, 0.47f, 0.3f)).gameObject);
-                    if (flyer != null)
-                    {
-                        flyer.SetPositionAndRotation(space, Quaternion.LookRotation(front));
-                    }
-                    if (p.Drone != null && p.Drone.Camera != null)
-                    {
-                        p.Drone.Camera.clearFlags = CameraClearFlags.SolidColor;
-                        p.Drone.Camera.backgroundColor = Color.black;
-                        p.Drone.Camera.farClipPlane = Mathf.Max(p.Drone.Camera.farClipPlane, 4000f);
-                    }
-                    return null;
-                })
-                .Shot(() => Flyer() - front * 28f + side * 10f + Vector3.up * 8f, () => Flyer() + front * 10f, 55f, showPlayer: false)
-                .Together(p => Cruise(p, () => flyer, front, 25f))
-                .FadeIn(1f)
-                .Say("Mechanic", "Space. Sweet, empty, capybara-free space.")
-                .Run(p => NavScreen(p))
-                .Say("Mechanic", "Course set: the Lucky Comet. Let's see if my luck's better than my landings.")
-                .FadeOut(0.6f)
-                .Add(p =>
-                {
-                    casino = EndingProps.Load("SpaceCasino");
-                    if (casino != null)
-                    {
-                        p.Own(casino.gameObject);
-                        casino.position = space + front * 900f + Vector3.up * 40f;
-                        casino.rotation = Quaternion.Euler(18f, 0f, 8f);
-                    }
-                    if (flyer != null) flyer.position = space + front * 600f;
-                    return null;
-                })
-                .Shot(() => Flyer() - front * 30f + Vector3.up * 14f + side * 20f, () => casino != null ? casino.position : Flyer() + front * 200f, 55f, showPlayer: false)
-                .FadeIn(0.8f)
-                .Run(p => Orbit(p, flyer, () => casino != null ? casino.position : space + front * 900f))
-                .Do(() => Current = Stage.Credits)
-                .Card("[insert credits]", "", 4f)
-                .Add(p => { p.KeepBlackAtEnd(); return null; });
-            bool done = false;
-            flight.Play(() => done = true);
-            yield return new WaitUntil(() => done);
-            // Stay on the card (credits to come). Any key goes back to the title screen.
-            ScreenFade.Instance.Set(1f);
-            ScreenFade.Instance.SetCaption("[insert credits]", "Thanks for playing  -  press any key");
-            yield return new WaitForSecondsRealtime(1.5f);
-            while (UnityEngine.InputSystem.Keyboard.current == null || !UnityEngine.InputSystem.Keyboard.current.anyKey.wasPressedThisFrame) yield return null;
-            ScreenFade.Instance.SetCaption("");
-            if (Application.CanStreamedLevelBeLoaded("MainMenu")) UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
-        }
-
         private IEnumerator Swigs(CutscenePlayer p, System.Action<GameObject> made)
         {
             DroneCam drone = p.Drone;
@@ -1525,52 +1420,6 @@ namespace SignalLost.Finale
             Sfx.Play("flask_ahh", 0.9f);
             yield return p.WaitStep(0.6f);
             Sfx.Play("flask_burp", 0.8f);
-        }
-
-        private IEnumerator TakeOff(CutscenePlayer p, Transform flyer, Vector3 front)
-        {
-            if (flyer == null) yield break;
-            Vector3 from = flyer.position;
-            Quaternion rest = flyer.rotation;
-            Sfx.PlayAt("rev", from, 1f, 0.6f, 300f);
-            for (float t = 0f; t < 3.2f && !p.Skipping; t += Time.deltaTime)
-            {
-                float k = t / 3.2f;
-                flyer.position = from + Vector3.up * (16f * k * k) + Random.insideUnitSphere * 0.05f * (1f - k);
-                CameraShake.Add(Time.deltaTime * 0.6f);
-                // Up on the belly's lift ports, the mains just ticking over (blue: the laser's cyan, not fire).
-                if (flyerThrusters != null) { flyerThrusters.Lift = Mathf.Clamp01(k * 4f); flyerThrusters.Main = 0.15f; }
-                else ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - front * 6f + Vector3.down * 1f, -front + Vector3.down, 3, 1f, 8f, 20f);
-                ParticleBurst.Spawn(ParticleBurst.Kind.Sand, from + Random.insideUnitSphere * 6f, Vector3.up, 2, 1.5f, 3f, 80f);
-                yield return null;
-            }
-            Sfx.PlayAt("laser_slam", flyer.position, 1f, 0.5f, 400f);
-            Vector3 lift = flyer.position;
-            for (float t = 0f; t < 3.4f && !p.Skipping; t += Time.deltaTime)
-            {
-                float k = t / 3.4f;
-                flyer.rotation = rest * Quaternion.Euler(-35f * Mathf.SmoothStep(0f, 1f, k * 2f), 0f, 0f);
-                flyer.position = lift + (flyer.forward) * (220f * k * k) + Vector3.up * 60f * k;
-                if (flyerThrusters != null) { flyerThrusters.Lift = 1f - k; flyerThrusters.Main = 1f; }
-                else ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, flyer.position - flyer.forward * 6f, -flyer.forward, 4, 1.4f, 14f, 15f);
-                yield return null;
-            }
-        }
-
-        private IEnumerator Cruise(CutscenePlayer p, System.Func<Transform> flyer, Vector3 front, float speed)
-        {
-            while (true)
-            {
-                Transform f = flyer();
-                if (f != null)
-                {
-                    f.position += front * speed * Time.deltaTime;
-                    f.rotation = Quaternion.Slerp(f.rotation, Quaternion.LookRotation(front), 1f - Mathf.Exp(-1.5f * Time.deltaTime));
-                    if (flyerThrusters != null) { flyerThrusters.Main = 0.7f; flyerThrusters.Lift = 0f; }
-                    else if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Fireball, f.position - f.forward * 6f, -f.forward, 2, 0.8f, 10f, 10f);
-                }
-                yield return null;
-            }
         }
 
         private IEnumerator NavScreen(CutscenePlayer p)

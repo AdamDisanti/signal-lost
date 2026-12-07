@@ -113,17 +113,33 @@ The drone view's figure has a few overrides (on `DroneCam`) that reset when the 
    - **E on the new stand:** the flag goes on display. Until then Eugene isn't ready to be thanked.
    - **E on Eugene:** the thanks and goodbyes.
    - **E on the ship:** boarding.
-5. **The flight:**
-   - In the cockpit, seen from the dashcam: two swigs of scotch.
-   - Take-off on blue thrusters (the belly's lift ports, then the mains; see [repaired ship](repaired-ship.md)), then space: stars and the planet below.
-   - The nav computer plots a course to **the Lucky Comet** (a space casino), then the ship orbits it.
+5. **The flight** (12-06, Adam: like Subnautica's ending; a close adaptation; `Finale/FinaleFlight.cs`):
+   1. **Board:** in the cockpit, seen from the dashcam, two swigs of scotch.
+   2. **Countdown:** from the pilot's seat, through the canopy. The ship's computer: "Launch sequence engaged. All systems are... technically go." The count runs 5 to 1 in big cyan numbers, the belly thrusters spooling up.
+   3. **Lift-off:** from low behind the crabs, who hop and wave as she rises on her blue belly thrusters in a cloud of dust. Eugene: "Go get 'em, pal! And don't forget to write!"
+   4. **Over the camp:** she turns toward the crabs' camp, the mains light, and she roars out over it, climbing.
+   5. **The sky whale:** from the pilot's seat, the whale glides past the canopy. "Whoa! ...Hey there, big fella." / "Thanks for taking out the trash."
+   6. **The clouds:** cloud banks rush past and white out the canopy. Out the top, it's black and full of stars.
+   7. **Space:** "Space. Sweet, empty, capybara-free space." Then Cavendish's junk tumbles past: crates (one flying his white flag), barrels, plates, a pool float and a PROPERTY OF CAVENDISH sign. "...Mostly empty. Is that Cavendish's junk?!" / "He's been dumping it in orbit. Of course he has."
+   8. **The gravity turn:** she eases level as the sun rises over the planet's edge, with a flash as it crests. "...Now that's a sunrise."
+   9. **The nav computer** plots a course to **the Lucky Comet**.
+   10. **The warp:** "Warp drive charged." / "Hold on to your hat!" Blue and white streaks rush past, sparks crackle over the hull, the view widens, and it whites out.
+   11. **Arrival:** out of the white, the Lucky Comet. "The Lucky Comet. Tonight, my luck changes."
+   12. **The bar tab** (the joke card, on black): the casino has kept his tab.
+       - Scotch (house), 212 glasses
+       - Scotch (the good stuff), "borrowed"
+       - Karaoke damages: "Fly Me to the Moon", nine times
+       - Cavendish's tab (you co-signed, apparently)
+       - Interest, three years: yes
+
+       Total: 67,490 cr + yes, stamped OVERDUE. "Please do not land on the roulette tables again."
 6. **Credits:** a fade to black reading **[insert credits]**. Any key then goes back to the main menu.
 
 ## Testing
 
 Both smoke tests ran in a copy of the project, not in the open editor:
 
-- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. It also checks the parley's distance from the mech, the dodge, the raft escape and the missed shots, each repair stage, the heap and the island's wreckage going, the camp's 11 stands, and placing the flag. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
+- `tools/unity/EndingSmoke.cs` jumps to the mech's defeat and plays the whole ending. It spares by default; `-endingExecute` takes the execute branch. It follows the flight beat by beat (`FinaleEnding.FlightBeat`), with stills of each. It also checks the parley's distance from the mech, the dodge, the raft escape and the missed shots, each repair stage, the heap and the island's wreckage going, the camp's 11 stands, and placing the flag. With `-finaleRender` it saves stills (`Logs/Finale_Ending_*.png`).
 - `tools/unity/FinaleSmoke.cs` checks the intro.
 - `tools/unity/TutorialStorySmoke.cs` checks the crash opening (`Logs/Story_Cockpit/Window/HauledOut/Dragged.png`).
 
