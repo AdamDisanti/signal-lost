@@ -16,7 +16,8 @@ namespace SignalLost.Mudlands
     /// <see cref="DrunkDriving"/>'s input. It runs over small creatures, smashes destructibles, scrapes walls at an
     /// angle and blows up when it hits something big or solid head-on, when its bottle runs dry, when it takes too
     /// much damage, or when the driver bails. Every ride ends in an explosion (<see cref="CarBlast"/>); the driver is
-    /// thrown clear unhurt. Built entirely in code.
+    /// thrown clear unhurt. Built entirely in code. 12-07: driving the risen Spirit Road charges it
+    /// (<see cref="SpiritCharged"/>), and only a charged car's crash breaks the mud dam.
     /// </summary>
     public sealed class DrunkCar : MonoBehaviour
     {
@@ -26,6 +27,9 @@ namespace SignalLost.Mudlands
         private const float Mass = 900f, WheelRadius = 0.38f, RestLength = 0.42f, Spring = 26000f, Damper = 2600f;
         private const float Accel = 10f, ReverseSpeed = 8f, Brake = 16f, RollDrag = 0.5f, AirDrag = 0.0045f;
         private const float MaxYawRate = 115f, SmashSpeed = 4f, RunOverSpeed = 6f, CrashSpeed = 9f, HeadOnDot = 0.55f;
+        // The Spirit Road charge: metres driven on its slabs to charge, and seconds it lasts once off them (the dam is
+        // about 18 m past the road's far end).
+        private const float SpiritChargeMetres = 25f, SpiritLinger = 4f;
         // Also read by CarIcon (the HUD's drawing of the car).
         internal static readonly Vector3[] WheelSpots =
         {
@@ -51,6 +55,8 @@ namespace SignalLost.Mudlands
         private bool handbrake, ended, landed;
         private Vector3 lastVelocity;
         private float hp, bottleLeft;
+        private float spiritMetres, lastOnSpirit = -100f;
+        private bool spiritAnnounced;
 
         public DrunkDriving Driver => driver;
         public Transform Seat => seat;
@@ -66,6 +72,11 @@ namespace SignalLost.Mudlands
         public float TopSpeed { get; set; } = 22f;
         /// <summary>When true the bottle never runs dry (the boss chase hands out free cars).</summary>
         public bool EndlessBottle { get; set; }
+        /// <summary>
+        /// Charged by the Spirit Road (12-07): it has driven 25 m along the risen slabs and left them less than 4 s ago.
+        /// Its explosion is the only thing that breaks the mud dam (<see cref="Destructible.Toughness.SpiritCar"/>).
+        /// </summary>
+        public bool SpiritCharged => spiritMetres >= SpiritChargeMetres && Time.time - lastOnSpirit <= SpiritLinger;
 
         public static event Action<DrunkCar> AnyCarSpawned;
         /// <summary>Raised when any ride ends, with why (before it blows up).</summary>
@@ -163,6 +174,7 @@ namespace SignalLost.Mudlands
             int grounded = 0;
             Vector3 groundNormal = Vector3.zero;
             float mud = 0f, water = 0f;
+            bool onSpirit = false;
 
             for (int i = 0; i < 4; i++)
             {
@@ -175,6 +187,7 @@ namespace SignalLost.Mudlands
                 }
                 grounded++;
                 groundNormal += hit.normal;
+                if (hit.collider.GetComponentInParent<SpiritRoad>() != null) onSpirit = true;
                 float c = Mathf.Clamp01(1f - (hit.distance - WheelRadius) / RestLength);
                 compression[i] = c;
                 Vector3 pointVelocity = body.GetPointVelocity(top);
@@ -264,9 +277,31 @@ namespace SignalLost.Mudlands
             }
             body.AddForce(-velocity * velocity.magnitude * AirDrag, ForceMode.Acceleration);
 
+            UpdateSpirit(onSpirit, dt);
             SweepAhead(dt);
             lastVelocity = body.linearVelocity;
             UpdateFailsafes(dt, water);
+        }
+
+        // The Spirit Road charge: builds while the wheels are on its slabs, fades once off them.
+        private void UpdateSpirit(bool onSpirit, float dt)
+        {
+            if (onSpirit)
+            {
+                lastOnSpirit = Time.time;
+                spiritMetres += Speed * dt;
+            }
+            else if (Time.time - lastOnSpirit > SpiritLinger)
+            {
+                spiritMetres = 0f;
+                spiritAnnounced = false;
+            }
+            if (!spiritAnnounced && SpiritCharged)
+            {
+                spiritAnnounced = true;
+                Sfx.PlayAt("magic_charge", transform.position, 0.9f, 1.25f, 60f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, transform.position + Vector3.up * 0.6f, Vector3.up, 40, 0.08f, 4f, 90f, SpiritRoad.Spirit);
+            }
         }
 
         private bool CastDown(Vector3 from, Vector3 direction, float length, out RaycastHit best)
@@ -492,6 +527,13 @@ namespace SignalLost.Mudlands
             bodyPitch = Mathf.Lerp(bodyPitch, Mathf.Clamp(-throttle * 2.5f + (throttle < 0f && local.z > 1f ? 4f : 0f), -4f, 5f), Time.deltaTime * 5f);
             bodyPivot.localRotation = Quaternion.Euler(bodyPitch, 0f, bodyRoll);
 
+            // Charged: the wheels throw off the Spirit Road's glow.
+            if (SpiritCharged && Random.value < 0.6f)
+            {
+                Vector3 wheel = transform.TransformPoint(WheelSpots[Random.Range(0, 4)] + Vector3.down * 0.25f);
+                ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, wheel, Vector3.up - transform.forward * 0.5f, 3, 0.07f, 2.5f, 40f, SpiritRoad.Spirit);
+            }
+
             if (engine != null && engine.Source != null) engine.Source.pitch = 0.7f + Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / TopSpeed) * 1.1f + Mathf.Abs(throttle) * 0.12f;
         }
 
@@ -520,9 +562,10 @@ namespace SignalLost.Mudlands
             float radius = driver != null ? driver.BlastRadius : 6f;
             float damage = driver != null ? driver.BlastDamage : 60f;
             float stun = driver != null ? driver.StunSeconds : 2.5f;
+            bool spirit = SpiritCharged;
             // The driver's own Health stays safe: it is still parented under the car until OnCarEnded.
             driver?.OnCarExploding(this);
-            CarBlast.Explode(centre, radius, damage, stun, driver != null ? driver.gameObject : null, rammed);
+            CarBlast.Explode(centre, radius, damage, stun, driver != null ? driver.gameObject : null, rammed, spirit);
             FireEffect.Spawn(transform.position, 1.1f, 0f, 3.5f);
             ThrowParts(travel);
             driver?.OnCarEnded(this, reason, centre, travel);
