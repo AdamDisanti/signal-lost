@@ -74,7 +74,9 @@ namespace SignalLost.Player
 
             PlayerSpawnPoint spawn = PlayerSpawnPoint.Current;
             body.enabled = false;
-            if (spawn != null) transform.SetPositionAndRotation(spawn.transform.position, Quaternion.Euler(0f, spawn.transform.eulerAngles.y, 0f));
+            // Died in a boss fight: back just outside its arena (Adam, 12-07), not at camp.
+            if (BossRespawn.Take(out Vector3 nearBoss, out Quaternion facingBoss)) transform.SetPositionAndRotation(nearBoss, facingBoss);
+            else if (spawn != null) transform.SetPositionAndRotation(spawn.transform.position, Quaternion.Euler(0f, spawn.transform.eulerAngles.y, 0f));
             else transform.SetPositionAndRotation(startPosition, startRotation);
             body.enabled = true;
             movement.ResetMotion();

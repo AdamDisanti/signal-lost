@@ -452,9 +452,22 @@ namespace SignalLost.Enemies.Desert
             OnPhaseTwo();
         }
 
+        /// <summary>
+        /// Whether the player may come back at this spot after dying in this fight (12-07). In the Crystal Caves it must
+        /// be on the playable ledge.
+        /// </summary>
+        protected virtual bool RespawnSpotAllowed(Vector3 spot) =>
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "CrystalCaves" || SignalLost.Enemies.Caves.CaveAxolotl.OnLedge(spot);
+
         private void OnPlayerDied(Health _)
         {
             if (IsDead || !Engaged) return;
+            // Back just outside this arena, not at camp (Adam, 12-07). The finale's robots leave it to the finale, which
+            // has its own arena-edge respawn.
+            if (Target != null && GetComponent<SignalLost.Finale.Robotify>() == null)
+            {
+                SignalLost.Player.BossRespawn.Near(Home, arenaRadius, Target.position, RespawnSpotAllowed);
+            }
             ResetBoss();
         }
 

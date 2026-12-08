@@ -125,6 +125,8 @@ namespace SignalLost.Enemies.Desert
         {
             if (player == null || stage == Stage.Cutscene || stage == Stage.Fighting) return;
             if (!IsArmed) return;
+            // Not while the player is dead or coming back (12-07).
+            if (playerHealth != null && (playerHealth.IsDead || (player.TryGetComponent(out SignalLost.Player.PlayerLife life) && life.IsRespawning))) return;
             Vector3 offset = player.position - transform.position;
             offset.y = 0f;
             if (offset.magnitude > triggerRadius) return;
@@ -228,7 +230,9 @@ namespace SignalLost.Enemies.Desert
         private void OnPlayerDied(Health _)
         {
             if (stage != Stage.Fighting) return;
-            // Respawning puts the player back at the stage start; the worm lies in wait under the exit again.
+            // Back near the worm's exit, outside its trigger (Adam, 12-07), not at the stage start; the worm lies in wait
+            // under the exit again.
+            if (playerHealth != null) SignalLost.Player.BossRespawn.Near(EruptAt, triggerRadius + 8f, playerHealth.transform.position);
             worm.UseGroundHeight(EruptAt.y);
             worm.ResetFight(EruptAt);
             if (arena != null) arena.ResetArena();

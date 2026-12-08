@@ -131,6 +131,14 @@ namespace SignalLost.Enemies.Caves
             return x * x + z * z <= 1f;
         }
 
+        // Not on its lair's trigger either, or the fight would start again the moment the player is back.
+        protected override bool RespawnSpotAllowed(Vector3 spot)
+        {
+            if (!base.RespawnSpotAllowed(spot)) return false;
+            AxolotlLair lair = FindAnyObjectByType<AxolotlLair>();
+            return lair == null || Flat(spot - lair.transform.position) > lair.TriggerRadius + 5f;
+        }
+
         protected override bool PlayerOutOfReach() =>
             Target == null || (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "CrystalCaves" ? !OnLedge(Target.position) : base.PlayerOutOfReach());
 
