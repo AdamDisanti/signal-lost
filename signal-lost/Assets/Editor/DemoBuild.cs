@@ -166,6 +166,9 @@ namespace SignalLost.Editor
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"{target} build {report.summary.result} with {report.summary.totalErrors} error(s).");
 
+            // Unity's debug-symbol folder ("..._BackUpThisFolder_ButDontShipItWithYourGame") stays out of the zip.
+            foreach (string backup in Directory.GetDirectories(folder, "*_BackUpThisFolder_ButDontShipItWithYourGame"))
+                Directory.Delete(backup, true);
             if (release) WriteReadme(folder, target);
             string zip = Path.Combine(Output, zipName);
             if (File.Exists(zip)) File.Delete(zip);
