@@ -21,6 +21,8 @@ namespace SignalLost.Enemies.Desert
         private readonly List<Transform> thorns = new List<Transform>();
         private readonly List<Vector3> thornScale = new List<Vector3>();
         private LineRenderer vine;
+        private Vector3[] vinePath;
+        private float nextCrackle;
         private BoxCollider box;
         private NavMeshObstacle obstacle;
         private Health health;
@@ -92,12 +94,13 @@ namespace SignalLost.Enemies.Desert
                 vine.receiveShadows = false;
                 vine.widthMultiplier = 0.09f;
                 int n = Mathf.Max(4, Mathf.RoundToInt(length / 0.4f));
-                vine.positionCount = n + 1;
+                vinePath = new Vector3[n + 1];
                 for (int i = 0; i <= n; i++)
                 {
                     float x = Mathf.Lerp(-length * 0.5f, length * 0.5f, i / (float)n);
-                    vine.SetPosition(i, new Vector3(x, 1.1f + Mathf.Sin(i * 1.7f) * 0.3f, Mathf.Sin(i * 2.3f) * 0.3f));
+                    vinePath[i] = new Vector3(x, 1.1f + Mathf.Sin(i * 1.7f) * 0.3f, Mathf.Sin(i * 2.3f) * 0.3f);
                 }
+                StormFx.Crackle(vine, vinePath, 0.14f);
             }
             box = gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.9f, 0f);
@@ -183,7 +186,13 @@ namespace SignalLost.Enemies.Desert
                 Crumble();
                 return;
             }
-            if (vine != null) vine.widthMultiplier = 0.07f + 0.03f * Mathf.Sin(Time.time * 6f + transform.position.x);
+            // The vine is live current (12-07): it crackles along the thorns rather than glowing still.
+            if (vine != null && vine.enabled && Time.time >= nextCrackle)
+            {
+                nextCrackle = Time.time + Random.Range(0.03f, 0.06f);
+                StormFx.Crackle(vine, vinePath, 0.14f);
+                vine.widthMultiplier = Random.Range(0.05f, 0.11f);
+            }
             if (Time.time < nextSting || !BossFx.PlayerAlive) return;
             // Brushing it stings; a withered field stings anyone walking through.
             Vector3 local = transform.InverseTransformPoint(BossFx.PlayerFeet);

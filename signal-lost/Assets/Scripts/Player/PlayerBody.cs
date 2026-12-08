@@ -58,9 +58,9 @@ namespace SignalLost.Player
         // Where the clips hang the body from (the Blender rig's Hang bone, inside the hat), metres above the feet.
         private const float HangHeight = 1.5f;
 
-        private enum Clip { Idle, Walk, Run, CrouchIdle, CrouchWalk, Jump, Fall, Slide, HatLiftoff, HatDangle, HatDrag, HatGlide, HatLand }
-        private static readonly bool[] Loops = { true, true, true, true, true, false, true, true, false, true, true, true, false };
-        private const int ClipCount = 13;
+        private enum Clip { Idle, Walk, Run, CrouchIdle, CrouchWalk, Jump, Fall, Slide, HatLiftoff, HatDangle, HatDrag, HatGlide, HatLand, HatBack }
+        private static readonly bool[] Loops = { true, true, true, true, true, false, true, true, false, true, true, true, false, true };
+        private const int ClipCount = 14;
 
         // ---- The first-person arms (PlayerArms picks the clips; tools/blender/player_arms.py made them).
         [Tooltip("Seconds to cross-fade an arm from one arm clip to the next.")]
@@ -126,6 +126,11 @@ namespace SignalLost.Player
         // Under the hat the body turns to face where the player looks while the hands are busy (aiming, punching,
         // drinking), until this time; otherwise it trails along the flight.
         private float faceLookUntil;
+        // Flying backwards (Lawson 12-07): he keeps facing the way he looks and the hat hauls him back (HatBack), rather
+        // than spinning round to face the flight. 0 to 1, eased; "backing" holds between the enter and leave angles.
+        private float backBlend;
+        private bool backing;
+        private const float BackEnterAngle = 120f, BackLeaveAngle = 95f;
         private const float ArmRiseTime = 0.15f, FaceLookHold = 0.6f;
 
         private FirstPersonController controller;
@@ -351,7 +356,8 @@ namespace SignalLost.Player
                     // Hanging limp when hovering; dragged along behind the hat when it flies.
                     float drag = Mathf.InverseLerp(0.6f, hat.FlySpeed * 0.8f, speed);
                     Target(Clip.HatDangle, 1f - drag);
-                    Target(Clip.HatDrag, drag);
+                    Target(Clip.HatDrag, drag * (1f - backBlend));
+                    Target(Clip.HatBack, drag * backBlend);
                 }
                 else Target(Clip.HatGlide);
                 if (flightTime <= dt) Restart(Clip.HatLiftoff);
@@ -438,7 +444,13 @@ namespace SignalLost.Player
             // On foot the body faces where the player looks; under the hat it turns to trail along the flight.
             float targetYaw = 0f;
             if (airborne && HandsBusy()) faceLookUntil = Time.time + FaceLookHold;
+            // Backing away (S held): the flight is mostly behind where he looks. Then he faces away from it instead of
+            // turning round, and the HatBack clip trails him the other way.
+            float flightAngle = speed > 0.8f ? Vector3.Angle(transform.forward, flat) : 0f;
+            backing = airborne && speed > 0.8f && flightAngle > (backing ? BackLeaveAngle : BackEnterAngle);
+            backBlend = Mathf.MoveTowards(backBlend, backing ? 1f : 0f, dt * 3f);
             if (airborne && Time.time < faceLookUntil) targetYaw = 0f; // using the gear: face the aim
+            else if (airborne && backing) targetYaw = Vector3.SignedAngle(transform.forward, -flat, Vector3.up);
             else if (airborne && speed > 0.8f) targetYaw = Vector3.SignedAngle(transform.forward, flat, Vector3.up);
             else if (airborne) targetYaw = yaw;
             yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, (airborne ? 220f : 600f) * dt);

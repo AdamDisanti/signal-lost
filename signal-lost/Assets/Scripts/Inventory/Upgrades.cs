@@ -202,16 +202,9 @@ namespace SignalLost.Inventory
                 Cost = new[] { (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 1) }, DisruptsCamouflage = true
             },
 
-            // ---------- The propeller hat (12-06) ----------
-            // Cheap, in the tutorial's shop once the Chief Toad is beaten (Adam, 12-07; it was the desert's, and before
-            // that every shop's: MerchantMenuUi.HatOnSale); Eugene points it out the first time the shop opens after the
-            // fight. The description never says it flies (Adam).
-            new Upgrade
-            {
-                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.Tutorial,
-                Description = "A propeller hat...?",
-                Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
-            },
+            // ---------- The propeller hat ----------
+            // Not sold any more (12-07, Lawson): the player has it from the start (CampSave.HasPropellerHat). Old saves
+            // that list "propeller_hat" in the pockets are fine: an unknown id is skipped.
 
             // ---------- The Chief Toad's reward (docs/upgrades.md) ----------
             // Sold with the tutorial's stock (which Eugene also carries in the desert, where it's most useful) once the

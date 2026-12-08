@@ -100,6 +100,38 @@ namespace SignalLost.Enemies.Desert
             return line;
         }
 
+        private static Vector3[] crackleBuffer = new Vector3[64];
+
+        /// <summary>
+        /// Live current along a path (Lawson 12-07: "make sure that they move like electricity would when arcing"). Call
+        /// it a few dozen times a second: every point of the path is thrown a little sideways at random (the two ends stay
+        /// put) and a jagged extra point goes between each pair, so the line crawls and snaps like an arc instead of
+        /// sitting still like a beam. Points are in the line's own space. <paramref name="flat"/> keeps the jitter
+        /// mostly level (a line on the ground).
+        /// </summary>
+        public static void Crackle(LineRenderer line, IList<Vector3> path, float jag, bool flat = false)
+        {
+            int count = path.Count * 2 - 1;
+            if (count < 2 || line == null) return;
+            if (crackleBuffer.Length < count) crackleBuffer = new Vector3[count * 2];
+            for (int i = 0; i < path.Count; i++)
+            {
+                bool end = i == 0 || i == path.Count - 1;
+                crackleBuffer[i * 2] = path[i] + (end ? Vector3.zero : Kick(jag * 0.4f, flat));
+                if (end && i > 0) break;
+                crackleBuffer[i * 2 + 1] = (path[i] + path[i + 1]) * 0.5f + Kick(jag, flat);
+            }
+            line.positionCount = count;
+            line.SetPositions(crackleBuffer);
+        }
+
+        private static Vector3 Kick(float size, bool flat)
+        {
+            Vector3 k = Random.insideUnitSphere * size;
+            if (flat) k.y *= 0.15f;
+            return k;
+        }
+
         /// <summary>White-hot toward the middle of a colour (the bright core of a bolt).</summary>
         internal static Color Core(Color colour) => Color.Lerp(colour, Color.white, 0.75f);
 
@@ -126,10 +158,10 @@ namespace SignalLost.Enemies.Desert
     }
 
     /// <summary>
-    /// A neon bolt between two points: a soft glow in the bolt's colour round a white-hot core. Its jagged shape is
-    /// worked out once (midpoint displacement) and re-struck only two or three times while it lives, each time moving
-    /// halfway to a new shape, so it holds still enough to read. Long bolts throw a branch or two. It brightens in a
-    /// snap and fades out.
+    /// A neon bolt between two points: a soft glow in the bolt's colour round a white-hot core. Its jagged shape (midpoint
+    /// displacement) is re-struck every few hundredths of a second while it lives, most of the way to a fresh shape each
+    /// time, and its brightness and width flicker, so it writhes and snaps like a real arc (Lawson 12-07: it used to hold
+    /// one shape and read as a beam of light). Long bolts throw a branch or two. It brightens in a snap and fades out.
     /// </summary>
     public sealed class LightningBolt : MonoBehaviour
     {
@@ -138,8 +170,10 @@ namespace SignalLost.Enemies.Desert
         private Transform followFrom, followTo;
         private Color colour;
         private float life, age, width, jag;
-        private Vector2[] offsets, target;
-        private int restrikes;
+        private Vector2[] offsets;
+        private float nextStrike, flicker = 1f;
+        // How often the shape is re-struck, and how far toward the fresh shape (the rest is the old one, so it crawls).
+        private const float StrikeEvery = 0.035f, StrikeTo = 0.7f;
 
         /// <param name="arc">Kept for older callers; the bolt always draws with <see cref="StormFx.Band"/>.</param>
         public static LightningBolt Strike(Material arc, Color colour, Vector3 from, Vector3 to, float width = 0.25f, float life = 0.3f,
@@ -162,8 +196,7 @@ namespace SignalLost.Enemies.Desert
             bolt.jag = Mathf.Clamp(length * 0.09f, 0.1f, 2.2f);
             int n = Mathf.Clamp(Mathf.CeilToInt(length / 0.7f), 6, 48);
             bolt.offsets = Shape(n, bolt.jag);
-            bolt.target = bolt.offsets;
-            bolt.restrikes = length > 3f ? 2 : 1;
+            bolt.nextStrike = Time.time + StrikeEvery;
             bolt.Draw(1f);
             if (light) StormFx.Flash(Vector3.Lerp(from, to, 0.7f), colour, Mathf.Clamp(length, 10f, 30f), 5f, bolt.life + 0.15f);
             if (branches && length > 6f)
@@ -231,12 +264,12 @@ namespace SignalLost.Enemies.Desert
             }
             var taper = new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0.45f));
             glow.widthCurve = core.widthCurve = taper;
-            glow.widthMultiplier = width * 4f;
-            core.widthMultiplier = width * 1.1f;
+            glow.widthMultiplier = width * 4f * Mathf.Lerp(0.7f, 1.1f, flicker);
+            core.widthMultiplier = width * 1.1f * Mathf.Lerp(0.6f, 1.15f, flicker);
             Color g = colour;
-            g.a = 0.55f * strength;
+            g.a = 0.55f * strength * flicker;
             Color c = StormFx.Core(colour);
-            c.a = strength;
+            c.a = strength * Mathf.Lerp(0.55f, 1f, flicker);
             glow.startColor = glow.endColor = g;
             core.startColor = core.endColor = c;
         }
@@ -250,13 +283,14 @@ namespace SignalLost.Enemies.Desert
                 return;
             }
             float t = age / life;
-            // Re-strike now and then: move halfway toward a fresh shape over a couple of frames.
-            if (restrikes > 0 && t > 1f - restrikes / 3f)
+            // Re-strike: most of the way to a fresh jagged shape every few hundredths of a second, with a flicker.
+            if (Time.time >= nextStrike)
             {
-                restrikes--;
-                target = Shape(offsets.Length - 1, jag);
+                nextStrike = Time.time + StrikeEvery * Random.Range(0.7f, 1.4f);
+                Vector2[] fresh = Shape(offsets.Length - 1, jag);
+                for (int i = 0; i < offsets.Length; i++) offsets[i] = Vector2.Lerp(offsets[i], fresh[i], StrikeTo);
+                flicker = Random.Range(0.35f, 1f);
             }
-            for (int i = 0; i < offsets.Length; i++) offsets[i] = Vector2.Lerp(offsets[i], (offsets[i] + target[i]) * 0.5f, 0.5f);
             // A snap to full brightness, a short hold, then a fade.
             float strength = t < 0.15f ? 1f : Mathf.Pow(1f - (t - 0.15f) / 0.85f, 1.6f);
             Draw(strength);

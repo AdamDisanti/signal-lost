@@ -75,6 +75,12 @@
    "events": []
   },
   {
+   "name": "HatBack",
+   "length": 1.6,
+   "loop": true,
+   "events": []
+  },
+  {
    "name": "HatGlide",
    "length": 2.0,
    "loop": true,

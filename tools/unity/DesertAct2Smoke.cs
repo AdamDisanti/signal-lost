@@ -758,8 +758,15 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
         Require(!egg.Dropped && egg.DownSide() == 1, "a toss should turn the egg over and keep it in the pan");
         egg.SetSideForTests(1, FoodItem.DoneAt + 0.1f);
         Require(egg.Current == FoodItem.Stage.Done && Shown(egg) == "Done" && egg.Describe(1) == "PERFECT", "an egg set on both sides should show Done and PERFECT");
+        // 12-07: three eggs in the pan, and the score is their average; set the other two perfect as well.
+        foreach (FoodItem other in stove.Items) { other.SetSideForTests(0, FoodItem.DoneAt + 0.1f); other.SetSideForTests(1, FoodItem.DoneAt + 0.1f); }
         int perfect = stove.Score();
-        Require(perfect >= 9, $"a perfect egg should score 9 or 10, not {perfect}");
+        Require(perfect >= 9, $"three perfect eggs should score 9 or 10, not {perfect}");
+        // One dropped egg (eaten anyway, worth 35 %) costs points but still scores.
+        stove.Items[2].Dropped = true;
+        int oneDropped = stove.Score();
+        Require(oneDropped < perfect && oneDropped >= 6, $"one dropped perfect egg should cost points but still score (got {oneDropped}, perfect {perfect})");
+        stove.Items[2].Dropped = false;
         // A burnt side: black, and the egg takes the Burnt shape.
         egg.SetSideForTests(0, FoodItem.BurntAt + 0.1f);
         Require(egg.Current == FoodItem.Stage.Burnt && Shown(egg) == "Burnt" && egg.StageOf(0) == FoodItem.SideStage.Burnt, "a burnt side didn't show as Burnt");

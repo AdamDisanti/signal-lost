@@ -1382,6 +1382,78 @@ Lawson: the wings "glitch out a bit" on take-off, and in flight they "arnt corre
 - **Switching items felt snappy:** the arm clips cross-faded in 0.08 s and the new item appeared in the hand at once. Now, when the right hand changes from one item to another (not from or to holstered), the new item comes up from below the view over 0.32 s (ease-out; starts 0.3 m down and tipped 28°), the left arm too when the fists are involved, and the arm clips cross-fade over 0.18 s meanwhile (`PlayerBody.TrackSwitch`; Inspector fields drawTime, switchFade, drawDrop, drawTilt).
 - **Tutorial text check (same evening):** every in-game hint, item card, quest line and boss briefing that names a gear key reads it from `KeyBindings`, except two hard-coded spots now fixed: the Melee Arena's help line said "Q cycle to fists" (now the fists' bound key), and the arena's robot spawns were on 1-4, which clashed with the gear keys (now F1-F4). The tutorial's Cavendish line says "press 2" as fixed text (it's in a static dialogue list, so it won't follow a rebind). The knuckles card reads "[3] fists ([1] laser, [2] scanner, or the mouse wheel)".
 
+## Polish pass (12-07, Lawson)
+
+Lawson's list after Adam's fire, cutscene and final-boss merge.
+- **Trophies go home by themselves:** picking up a boss trophy now sets it on the first free stand of its level at camp (`TrophyStand.AutoPlace`, `CampSave.FreeStand`), and the card says so. Cavendish's trophy quests that only needed the trophy at camp report over the radio (`DesertStory`/`CavesStory` `RadioReport`). The egg breakfast still needs you at camp, because he has to eat the eggs. The Mudlands and Tutorial stories (other people's) still report in person.
+- **Three eggs, no pond:** the oasis and pond are gone from the dunes (the landform still makes its random draws, so the rest of the map is unchanged). The egg quest is three eggs; Doris stands by the Dry Wash nest.
+- **Egg cooking:** all three eggs share the pan at once. The pan tilts further (44°), and its lip is a ring of colliders a flicked egg can clear. The mouse flick still tosses them. A dropped egg still goes to Cavendish, who eats it anyway, but it scores 0.35 of its cook. His pay scales with the total.
+- **Arms at rest:** the Idle clip holds the arms 30° out (was 18°), forearms a little bent. The upper arms were sinking into the suit's sides.
+- **Flying backwards:** a new HatBack clip (leaning back, legs trailing ahead). When the flight path is more than 120° from where the body faces (back under 95°), the body keeps facing forward and blends to HatBack instead of turning round.
+- **Arcs that move:** `StormFx.Crackle` redraws a path with fresh jitter every 30 to 60 ms. Pitchclaw's bolts re-strike and flicker; Briarwing's hedge vines and its strafe telegraph crackle along the sand instead of standing still.
+- **Briarwing's thrusters:** the ship plating on its wings is now a jet nacelle on each forearm's top face: intake fan, bronze bands, nozzle aft, lashed on with thornwood and fed by a neon vein. They are skinned rigid to the forearm, so they fold with the wing. Sockets `ThrusterNose`/`Thruster` give the plume's line. In Unity the plumes idle in flight. The outer one fires through a turn, both fire for the strafe pass and the lunge, and one flares to throw it sideways (a juke, about 6 m in 0.45 s, every 5 to 8 s while it circles). The payoff: it turns 1.35× faster and accelerates 1.3× harder in flight, the lunge reaches up to 11 m (was 9; range 15), and the strafe pass tops out at 30 m/s (was 26). The part it drops is still called "Wing panels": that is a story ship part.
+- **Core Worm:** blisters on every odd segment's flanks and a dorsal blister every fourth segment. Bigger hit boxes. They count as crit spots up to half a metre under the sand line (was 0.2 m above), and glow brighter. Dorsal plates fill the bare segments.
+- **Cavendish's beam:** three crackling additive layers (halo, body, core), drawn like the Core Worm's beam, in the mech's reactor green at its old width.
+- **The Skimmer, Sparrow-style:**
+  - **Hull:** a long, low dart with a needle nose (tip 1.6 m ahead of centre). Swept strakes run from the nose back to the side thrusters' intakes, and a dark spine runs down the nose.
+  - **Prongs and side thrusters:** the long prongs (the "pencils") are gone. The two big stern lift pods are now the side thrusters: jet nacelles on the manifold's ends, graphite with bronze bands, steel intake lips round a fan, scorched bell nozzles with teal throats. They still float the stern.
+  - **Bow pods:** the two bow pods sit under the nose on pylons.
+  - **Repair mini-game:**
+    - The tarp shows "side thruster" and "ion drive" (the tail one, to tell it from the side thrusters).
+    - Vrenn's brief, heckles and refusals talk about thrusters hanging off the manifold ends.
+    - The bolt stage's panel names the part being bolted ("BOW POD", "SIDE THRUSTER").
+    - The order rules are unchanged: manifold before drive and thrusters, drive before saddle, yoke before bow pods.
+  - **Socket change:** the left thruster's socket is the right one rolled 180° (not turned), so its intake faces forward; `KartSlot.roll`.
+
+**Ambiguities and my calls (to confirm):**
+- "Arms go into our sides when standing still" is read as the idle arms clipping into the suit. They are widened, not given a new idle.
+- "Side thrusters" on the Skimmer is read as the long prongs (the pencil look) together with the stern pods. The thrusters replace both, so the parts count and the bolt stage stay four bolted parts.
+- Briarwing's juke is only used while it circles over the gauntlet and in its turns. There is no new ground attack, because the existing moves were made faster and longer instead.
+- Dropped eggs score 0.35 of their cook rather than nothing, because "have cavendish eat them even if you drop them".
+
+**Checks (12-07):**
+- `DesertAct2Smoke` now cooks all three eggs perfect before scoring, because the score is the average of the three. It also checks that one dropped egg costs points but still scores. Passed.
+- `CorewormMotionSmoke` passed. A throwaway Briarwing thruster smoke also passed: both plumes lit, a 20.9 m/s juke, and both thrusters at full on the strafe.
+- `FinaleSmoke` passed on a rerun.
+  - One earlier run failed its "swallowed" camera check at 0.4 m. Its timing-sensitive height check reads 0.6 s after the grab.
+  - A run with main's worm passed at 5.4 m, and the rerun with the new worm passed at 6.4 m.
+  - That check may need more slack.
+- Not play-tested by hand.
+
+### Arena clean-up and Briarwing flight fix (12-07)
+
+Lawson: "for the scorpion get rid of the random blue circles and for the wyvern the random stairs are weird and out of place and there is substantial z fighting with the rest of the rubble", and the wyvern "no longer flaps his wings and his health bar no longer appears".
+
+- **Pitchclaw's sump.** The capacitors on the storm-forge pylons were teal spheres floating in the air. They are now dark iron drums standing at the foot of each pylon, and they glow only while charged.
+  - The oil pools were mirroring the whole sky, so from eye height they read as pale blue discs.
+  - The Fluid Puddle shader has a new **Sky Mirror** setting (`_Mirror`). It defaults to 1, so other puddles are unchanged. Crude oil sets it to 0.15.
+- **Briarwing's roost.** The stepped cargo stack is removed; the skiff's deck is the high ground. The roost builder now keeps a record of the ground each prop covers, so the remaining props do not overlap:
+  - The skiff's length, the stump and the skull are claimed first. Hull plates slide round their ring off anything they would hit, and are left out when there is no room. In the current layout plate 6 is left out.
+  - Ribs and feathers try up to 12 random spots for free ground.
+  - The edge boulders stay out of the stump.
+- **Briarwing not flapping, and no boss bar.** `DuelBoss.Table` was read only in Start. A boss released by its gauntlet on the frame it was switched on engaged before Start ran. Its opening Roar then threw a NullReferenceException, the move coroutine died, and the boss hung in place with no bar.
+  - The table is now loaded on first use.
+  - The Page Up/Down skip switches the earlier boss on and waits one frame before it clears the gauntlet.
+  - The skip places you 12 m from the boss, inside its 24 m arena, not 22 m.
+- **Still open.** A boulder on the roost's outer ring touches the desert-wide "Roost Thorn Tree 3" by 1.5 m. That tree is part of the open-desert scatter, not the arena.
+- **Briarwing circling with locked wings (12-07, second report).** Over its gauntlet it reached its circling height in about 3 s, then played Glide for the rest of the circle, so its wings stopped moving. It now glides for 2 to 3.5 s while sinking a little, then beats back up for about 2 s, and repeats. The batch smoke measured its wing travel in the air at 245° in 9 s, up from 128°.
+- **Bramble, wing spread and thrusters (12-07, third report).** The bramble looked out of place: flat neon-green patches with glowing magenta buds that opened, in phase 2, into flattened discs that read as neon puddles.
+  - The bramble is now dry desert brush. Each patch has a dark brown stain, near-flat thorny stems, pale prickles and one or two small dusty-red seed pods. The patches have no glow and no point lights. In phase 2 the pods swell upright. The slowing and the damage are unchanged.
+  - The spire warning keeps its bright flash, because the flash is the telegraph.
+  - The front half of each wing folded in flight. The spread pose now has a straight leading edge, and the upstroke fold is 0.3 (it was 0.5); the Hover fold is 0.45 (it was 0.8). Mean elbow bend: Flap 15°, Glide 10°, Hover 18°. The upstroke used to peak at 54°.
+  - The wing thrusters are flattened into the wing plane: 0.42× as thick, 1.25× as wide, set lower on the wing, with their fins laid back.
+- **Bramble ground (12-07, fourth report).** The patch under the bramble was one smooth lobed disc. It is now a slab of cracked rock: Voronoi plates, each raised 6 to 15 cm and tilted a little, with low sides, over a dark underlay that shows through the cracks. The patch footprint, its collider, the slowing and the damage are unchanged. The plates, stems, prickles and pods follow the lowest surface under them, so they lie on the sand and do not ride up over the hull plates or the skiff.
+- **Bramble only on flat, open sand (12-07, fifth report).** The rock patches clipped into the roost's props. Before a patch is placed, the spot is now tested: the sand under it may rise no more than 0.3 m, nothing may lie on the sand inside it, and no collider other than the ground may stand within 2 m above it. A spot that fails is tried again with a smaller patch, down to 1.2 m, and then given up. All 60 patches still fit; placing them takes about 0.2 s when the arena loads.
+- **Bramble stings (12-07, sixth report).** Standing in the bramble only slowed the player; only the phase 2 spore puffs and the phase 3 spires hurt. Standing on a growing patch while grounded now also does half the arena's sting damage (4 with the default 8) every 0.75 s, from phase 1 on. A batch smoke measured 16 health lost in 3 s standing on a patch.
+
+## Propeller hat, speeder timer, Core Worm (12-07)
+
+- **Propeller hat from the start.** The player has the hat from the start of the game; it is no longer sold. `CampSave.HasPropellerHat` is always true, and the `propeller_hat` upgrade is removed from the catalogue, so Eugene no longer points it out in the desert's shop. Old saves that list the upgrade still load, because unknown ids are skipped. `tools/unity/HatShopSmoke.cs` tests the old purchase and now fails by design.
+- **Speeder assembly.** The build stage of the Skimmer repair allows 110 s (it was 90 s). The bolt stage is unchanged at 40 s. Vrenn's grading still runs from the 60 s perfect time to both limits added together, so a pass is now graded over 60 to 150 s.
+- **Core Worm health.** 1300 (it was 825). The phase breaks stay at 75 %, 50 % and 25 %.
+- **Lair floor edges.** The falling tiles are 5 m squares, kept by whether their centre is within 34 m, and the solid ring round them started at 35 m. That left notches at the edge with no floor (about 190 m² in all), and tile corners overlapped the ring. The solid floor is now every cell of the same 5 m grid that is not a tile, trimmed to the cavern's edge, with a rock face down wherever it borders a tile. A batch check that ray-casts a 0.5 m grid over the lair found 764 holes and 231 overlaps before, and none after.
+- **Merged with main (12-07).** Main brought Adam's Cavendish radio (R talks to him from anywhere) and trophies that can be placed any time. This branch keeps trophies going on the rack by themselves when picked up, and the job reports now go through main's R radio instead of this branch's automatic radio popup. The Core Worm call home still comes over the radio by itself.
+
 ## Save and load for the whole game (12-07, Christian)
 - **Choices (Christian):** loading puts you back **exactly where you were, mid-quest**, on every island; the **pockets go along on the boat** (gear, scrap, upgrades, supplies, key items); the old menu design stays (3 slots, autosaves, Save Game in the pause menu outside combat, Continue / Load Game on the title screen). Details: [save and load](save-load.md).
 - **Built on the 10-27 branch** (`partial` classes and one-line hooks, so teammates' scripts barely change), merged up to main and widened to the Crystal Caves, the Mudlands, the Desert Dunes and the Wasteland.
@@ -1394,3 +1466,6 @@ Lawson: the wings "glitch out a bit" on take-off, and in flight they "arnt corre
 - **Why charge, not a speed gate:** it follows the road itself, so no other run-up or a car called next to the dam can get round it, and the glow tells the player why. With Cavendish's radio, players take the job at the gongs, so the tracker says to start from the bog road end.
 - **Needs Build Mudlands Level** (Ctrl+Shift+Alt+F8): the saved scene still has the barrels and the old BlastOnly dam until it is rebuilt.
 - **Checked:** runtime and editor scripts compile against the real Unity 6000.6.2f1 DLLs (0 errors). Not play-tested yet.
+
+## Hat shop smoke removed (12-07, Lawson)
+- **Removed:** `tools/unity/HatShopSmoke.cs` is deleted: it tested buying the hat, which is no longer sold.

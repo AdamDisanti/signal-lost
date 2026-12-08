@@ -338,11 +338,14 @@ def cycle(frames, step, pose_at):
 
 
 S = math.sin
+IDLE_OUT = 30   # degrees the idle arms hang out from the sides
 
-# Idle: breathing, a little sway.
+# Idle: breathing, a little sway. The arms hang just clear of the suit (Lawson 12-07: at 18 degrees out the upper arms
+# sank into the egg of a suit's sides when standing still), the elbows a touch bent so the gloves rest by the hips.
 clip("Idle", cycle(72, 12, lambda p: merge(STAND, {
     "Spine": (1.5 * S(p), 0, 0), "Head": (-1.5 * S(p), 1.5 * S(p * 0.5), 0), "Root@": (0, -0.006 * (1 - math.cos(p)) / 2, 0),
-    "ArmL": (-4 + 1.5 * S(p), 0, 18 - S(p)), "ArmR": (-4 + 1.5 * S(p), 0, -18 + S(p))})), loop=True)
+    "ArmL": (-4 + 1.5 * S(p), 0, IDLE_OUT - S(p)), "ForearmL": (-8, 0, -6), "ArmR": (-4 + 1.5 * S(p), 0, -IDLE_OUT + S(p)),
+    "ForearmR": (-8, 0, 6)})), loop=True)
 
 # Walk: a waddle. Two steps a cycle; the body bobs and rolls over the planted foot, arms swing against the legs.
 walk0 = merge(STAND, {"LegL": (-26, 0, 0), "ShinL": (8, 0, 0), "FootL": (14, 0, 0), "LegR": (22, 0, 0), "ShinR": (14, 0, 0),
@@ -437,6 +440,20 @@ def drag(p):
         "LegL": (12 + 11 * S(f), 0, 4), "ShinL": (22 + 16 * S(f + 1), 0, 0), "FootL": (40, 0, 0),
         "LegR": (14 + 11 * S(f + math.pi), 0, -4), "ShinR": (24 + 16 * S(f + math.pi + 1), 0, 0), "FootR": (42, 0, 0)})
 clip("HatDrag", cycle(48, 4, drag), loop=True)
+
+
+def back(p):
+    """Flying backwards (Lawson 12-07: "let the player fly backwards"): he keeps facing the way he looks while the hat
+    hauls him back, so the body trails the other way, feet and arms streaming out in front, the head tipped forward to
+    watch where he has been."""
+    f = 2 * p
+    return merge(LIMP, {
+        "Hang": (-26 + 3 * S(p), 0, 2.5 * S(p + 0.8)), "Head": (12 + 2 * S(f), 0, 3 * S(p)), "Spine": (6, 0, 0),
+        "ArmL": (-38 + 9 * S(f), 0, 30 + 6 * S(f + 1)), "ForearmL": (-20 + 8 * S(f + 0.7), 0, 0),
+        "ArmR": (-36 + 9 * S(f + 2.2), 0, -28 + 6 * S(f + 3.2)), "ForearmR": (-18 + 8 * S(f + 2.9), 0, 0),
+        "LegL": (-30 + 9 * S(f), 0, 5), "ShinL": (16 + 10 * S(f + 1), 0, 0), "FootL": (8, 0, 0),
+        "LegR": (-26 + 9 * S(f + math.pi), 0, -5), "ShinR": (18 + 10 * S(f + math.pi + 1), 0, 0), "FootR": (10, 0, 0)})
+clip("HatBack", cycle(48, 4, back), loop=True)
 
 
 def glide(p):
@@ -608,8 +625,8 @@ shots = []
 side_cam, front_cam, at = (2.6, -2.2, 1.3), (0.9, -3.2, 1.2), (0, 0, 0.85)
 for name, frame in (("Idle", 0), ("Walk", 0), ("Walk", 8), ("Run", 0), ("Run", 5), ("CrouchIdle", 0), ("CrouchWalk", 9),
                     ("Jump", 14), ("Fall", 6), ("Slide", 0), ("HatLiftoff", 4), ("HatLiftoff", 10), ("HatDangle", 0),
-                    ("HatDangle", 36), ("HatDrag", 0), ("HatDrag", 12), ("HatGlide", 15), ("HatLand", 4), ("CabIdle", 0), ("CabBite", 14), ("CabSwig", 20), ("Dragged", 0)):
-    view = (3.0, -0.4, 1.3) if name in ("HatDrag", "Run", "Walk", "Slide", "CrouchWalk") else side_cam
+                    ("HatDangle", 36), ("HatDrag", 0), ("HatDrag", 12), ("HatBack", 0), ("HatBack", 12), ("HatGlide", 15), ("HatLand", 4), ("CabIdle", 0), ("CabBite", 14), ("CabSwig", 20), ("Dragged", 0)):
+    view = (3.0, -0.4, 1.3) if name in ("HatDrag", "HatBack", "Run", "Walk", "Slide", "CrouchWalk") else side_cam
     shots.append(("%s_%d" % (name, frame), name, frame, view, at))
 shots.append(("Rest_front", None, 0, front_cam, (0, 0, 0.95)))
 paths = b.previews(os.path.join(ART, "frames"), shots, size=(520, 600))

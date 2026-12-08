@@ -108,3 +108,5 @@ These were checked in a disposable copy of the project under %TEMP%, in batch mo
   - pictures of each step looked right.
 
 **Not checked:** how the flight camera feels in play, and the HUD's world-space markers in flight (they may still be placed for the eyes and not for the drawn view); steering and climbing with real keys (batch mode can't capture the mouse, so movement input is off), how the flight feels, how the HUD panel and icon look on screen, and the pockets menu and voyage cutscene themselves (the swap was checked on figures built the same way).
+
+**Removed (12-07):** `tools/unity/HatShopSmoke.cs` is deleted. The hat is owned from the start and is no longer sold, so the shop test it ran no longer applies.

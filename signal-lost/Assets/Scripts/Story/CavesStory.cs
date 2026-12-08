@@ -114,14 +114,14 @@ namespace SignalLost.Story
         {
             new[]
             {
-                "The signal amplifier! And a wing case. Very shiny. Hand the amplifier here; I'll keep it safe.",
+                "The signal amplifier! And a wing case, up on the rack already. Very shiny. Hand the amplifier here; I'll keep it safe.",
                 "Next: the Shard Mole. It's been tunnelling under the south end of the ledge and knocking the cave's crystals loose.",
                 "Raise your scanner to find the red crystals, and put them back in their sockets. The digging should lead you right to it.",
                 "And don't go near the edge. That drop goes a long way down."
             },
             new[]
             {
-                "The antenna array! A bit muddy, but aren't we all. And a hide! I shall use it as a rug. Safe keeping, as ever.",
+                "The antenna array! A bit muddy, but aren't we all. And a hide on the rack! I shall use it as a rug. Safe keeping, as ever.",
                 "Last of the three: the Geode Bear. Big, sleepy, made of rock and very grumpy about it.",
                 "It's curled up on your power cell at the north-east end of the ledge, just inside the way in, and it drained the old power nodes round about.",
                 "Get those nodes running again and it'll come stomping. And if it yawns, look away. Trust me."
@@ -252,6 +252,9 @@ namespace SignalLost.Story
                     partRecovered = PartRecovered; // picked up by walking over it
                     UpdateLoot();
                     break;
+                case Stage.Report when radioPending && !DialogueUi.Instance.PopupOpen && Time.time >= nextRadio:
+                    RadioReport(); // cut off by another conversation: he calls back
+                    break;
                 case Stage.Finale when lair != null && lair.InCutsceneOrFight:
                     SetStage(Stage.FinaleFight);
                     if (chamberSignal != null) chamberSignal.enabled = false; // the scanner points only at the Axolotl now
@@ -305,9 +308,7 @@ namespace SignalLost.Story
                         ? new[] { $"Did {current.bossName} drop the {current.partName.ToLowerInvariant()}? Don't come back without it." }
                         : trophyPlaced
                             ? new[] { "Lovely. Now, what have you got for me?" }
-                            : HasTrophy
-                                ? new[] { "Put it on the new rack by the fire, go on. Pride of place." }
-                                : new[] { $"Did {current.bossName} leave anything behind? Bring me something to remember it by." });
+                            : new[] { $"Did {current.bossName} leave anything behind? Pick it up and the crabs will have it on the rack before you're home." });
                 case Stage.Report:
                     Converse(current.title, Reports[Mathf.Min(job, Reports.Length - 1)], HandIn);
                     return true;
@@ -541,6 +542,8 @@ namespace SignalLost.Story
             // back at camp (the boat won't sail with a trophy still in the pockets).
             if ((trophyPlaced || HasTrophy) && partRecovered)
             {
+                // Merge 12-07: the trophy goes on the rack by itself (TrophyPickup), and the report goes over main's R radio
+                // (CavendishRadio) rather than a radio popup of its own.
                 foreach (TrophyStand stand in rack) Signal(stand, HasTrophy && !trophyPlaced && stand.TrophyId == null);
                 SetStage(Stage.Report);
                 Signal(cavendish, true);
@@ -577,11 +580,24 @@ namespace SignalLost.Story
             UpdateLoot();
         }
 
+        private bool radioPending;
+        private float nextRadio;
+
+        private void RadioReport()
+        {
+            radioPending = true;
+            nextRadio = Time.time + 6f;
+            SignalLost.Audio.Sfx.Play("scanner_ping", 0.5f, 0.7f);
+            DialogueUi.Instance.BeginConversation(null, "Cavendish", "Radio: " + CurrentJob.title, Reports[Mathf.Min(job, Reports.Length - 1)],
+                () => { if (stage == Stage.Report) HandIn(); }, "Over and out");
+        }
+
         // Cavendish takes the part and keeps it; only these count at the Axolotl's chamber.
         private void HandIn()
         {
+            radioPending = false;
             partsHandedIn++;
-            MiniBossHud.Message($"Gave Cavendish the {CurrentJob.partName.ToLowerInvariant()} ({partsHandedIn}/{jobs.Length})", new Color(1f, 0.85f, 0.35f), 3f);
+            MiniBossHud.Message($"Reported the {CurrentJob.partName.ToLowerInvariant()} to Cavendish ({partsHandedIn}/{jobs.Length})", new Color(1f, 0.85f, 0.35f), 3f);
             if (job + 1 < jobs.Length) BeginJob(job + 1);
             else EnterFinale();
         }

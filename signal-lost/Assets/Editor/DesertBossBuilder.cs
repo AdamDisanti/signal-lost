@@ -371,29 +371,44 @@ namespace SignalLost.Editor
                 box.transform.SetParent(segment, false);
                 box.AddComponent<SphereCollider>().radius = r;
                 armor.Add(HitboxHealth(box));
-                if (i == 2 || i == 5 || i == 8 || i == 11)
+                // 12-07 (Lawson: "make core worms crits easier to hit"): blisters on every other ring instead of every
+                // third, each bigger and with a hit box well past its glow, and a row along the spine as well, which is
+                // what shows when it lies across the sand or arcs out of it.
+                if (i % 2 == 1 && i <= 13)
                 {
                     for (int side = -1; side <= 1; side += 2)
                     {
                         // A swollen blister of the core's energy bulging through the hide: the weak spot.
                         Vector3 at = new Vector3(side * r * 0.93f, r * 0.1f, 0f);
-                        Part("Blister Rim", segment, blob, flesh, at, Quaternion.identity, new Vector3(0.28f, 0.5f, 0.62f) * r);
-                        Transform glow = Part("Energy Blister", segment, blob, blister, at + new Vector3(side * r * 0.08f, 0f, 0f), Quaternion.identity, new Vector3(0.24f, 0.4f, 0.5f) * r);
+                        Part("Blister Rim", segment, blob, flesh, at, Quaternion.identity, new Vector3(0.36f, 0.64f, 0.8f) * r);
+                        Transform glow = Part("Energy Blister", segment, blob, blister, at + new Vector3(side * r * 0.1f, 0f, 0f), Quaternion.identity, new Vector3(0.32f, 0.54f, 0.68f) * r);
                         DisableShadows(glow);
                         ventRenderers.Add(glow.GetComponent<Renderer>());
-                        var ventBox = new GameObject("Coreworm (blister)");
-                        ventBox.transform.SetParent(segment, false);
-                        ventBox.transform.localPosition = at;
-                        ventBox.AddComponent<SphereCollider>().radius = 0.45f * r;
-                        vents.Add(HitboxHealth(ventBox));
+                        vents.Add(BlisterBox(segment, at + new Vector3(side * r * 0.12f, 0f, 0f), 0.7f * r));
                     }
+                }
+                if (i % 4 == 2 && i <= 14)
+                {
+                    Vector3 top = new Vector3(0f, r * 0.94f, 0f);
+                    Part("Blister Rim", segment, blob, flesh, top, Quaternion.identity, new Vector3(0.62f, 0.32f, 0.8f) * r);
+                    Transform glow = Part("Energy Blister", segment, blob, blister, top + new Vector3(0f, r * 0.1f, 0f), Quaternion.identity, new Vector3(0.52f, 0.28f, 0.66f) * r);
+                    DisableShadows(glow);
+                    ventRenderers.Add(glow.GetComponent<Renderer>());
+                    vents.Add(BlisterBox(segment, top + new Vector3(0f, r * 0.12f, 0f), 0.65f * r));
+                }
+                else if (i % 2 == 0)
+                {
+                    // Plain rings carry a pair of dark hide plates along the spine, raked back (12-07 model touch-up).
+                    for (int p = 0; p < 2; p++)
+                        Part("Dorsal Plate", segment, spike, darkHide, new Vector3(0f, r * 0.9f, (p - 0.5f) * 0.7f),
+                            Quaternion.Euler(-62f, 0f, 0f), new Vector3(0.32f, 0.16f, 0.75f) * r * (p == 0 ? 1f : 0.8f));
                 }
                 segments[i] = segment;
             }
 
             var health = root.AddComponent<Health>();
             var healthData = new SerializedObject(health);
-            healthData.FindProperty("maxHealth").floatValue = 825f;
+            healthData.FindProperty("maxHealth").floatValue = 1300f; // 825 until 12-07 (Lawson: "its relatively low")
             healthData.ApplyModifiedPropertiesWithoutUndo();
             var worm = root.AddComponent<Coreworm>();
             var data = new SerializedObject(worm);
@@ -419,6 +434,16 @@ namespace SignalLost.Editor
             data.FindProperty("dustMaterial").objectReferenceValue = DesertFodderBuilder.Unlit("DesertDust", new Color(0.88f, 0.75f, 0.54f));
             data.ApplyModifiedPropertiesWithoutUndo();
             return DesertFodderBuilder.SaveDesertPrefab(root, WormPath);
+        }
+
+        // A weak spot's hit box (forwards its hits to the worm as a vent).
+        private static Health BlisterBox(Transform segment, Vector3 at, float radius)
+        {
+            var ventBox = new GameObject("Coreworm (blister)");
+            ventBox.transform.SetParent(segment, false);
+            ventBox.transform.localPosition = at;
+            ventBox.AddComponent<SphereCollider>().radius = radius;
+            return HitboxHealth(ventBox);
         }
 
         private const float NeckGap = 1.9f;

@@ -20,6 +20,8 @@ Shader "Signal Lost/Fluid Puddle"
         _Ripple ("Ripple Strength", Range(0, 1)) = 0.35
         _RippleScale ("Ripple Scale (per m)", Float) = 2.2
         _Smoothness ("Smoothness", Range(0, 1)) = 0.92
+        // How much of the sky it mirrors at a low angle (12-07: black oil read as pale blue sky from eye height).
+        _Mirror ("Sky Mirror", Range(0, 1)) = 1
         _EdgeSoftness ("Edge Softness", Range(0.02, 0.6)) = 0.22
     }
 
@@ -53,6 +55,7 @@ Shader "Signal Lost/Fluid Puddle"
                 half _Ripple;
                 float _RippleScale;
                 half _Smoothness;
+                half _Mirror;
                 half _EdgeSoftness;
             CBUFFER_END
 
@@ -141,7 +144,7 @@ Shader "Signal Lost/Fluid Puddle"
                 half3 rainbow = 0.5 + 0.5 * cos(6.2831 * (film + float3(0.0, 0.33, 0.67)));
                 half sheen = _Sheen * smoothstep(0.35, 0.75, Noise(input.positionWS.xz * 0.45 - t * 0.02)) * (0.3 + fresnel);
 
-                half3 colour = lerp(lit, sky, fresnel) + sun.color * spec + rainbow * sheen * 0.35;
+                half3 colour = lerp(lit, sky, fresnel * _Mirror) + sun.color * spec + rainbow * sheen * 0.35;
                 colour = MixFog(colour, input.fog);
                 // Soaks into the sand at the edge: fades out over the outer part, with a wobbly line.
                 float edge = 1.0 - smoothstep(1.0 - _EdgeSoftness, 1.0, input.rim + (Noise(input.positionWS.xz * 3.0) - 0.5) * 0.12);

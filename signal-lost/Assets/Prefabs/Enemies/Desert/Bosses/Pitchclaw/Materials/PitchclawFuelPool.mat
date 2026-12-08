@@ -29,6 +29,7 @@ Material:
     - _Facets: 0.3
     - _FlowSpeed: 0.5
     - _Glow: 0
+    - _Mirror: 0.15
     - _PulseSharpness: 5
     - _PulseSpacing: 0.9
     - _Ripple: 0.25

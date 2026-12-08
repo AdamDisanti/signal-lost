@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _EdgeSoftness: 0.16
     - _Glow: 0
+    - _Mirror: 0.15
     - _Ripple: 0.25
     - _RippleScale: 1.6
     - _Sheen: 0.85

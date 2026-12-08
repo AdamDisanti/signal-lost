@@ -52,10 +52,14 @@ namespace SignalLost.Progression
             PlayerInventory inventory = player.Gear.Inventory;
             if (inventory == null) return false;
             inventory.AddKeyItem(trophyId);
-            GameplayOverlay.Instance.ShowItemCard(Trophy != null ? Trophy.Name : trophyId,
-                "A trophy for the camp. Take it home and set it on a trophy stand by the tent; it stays there for good.",
-                new Color(1f, 0.85f, 0.35f), "BOSS TROPHY");
+            // 12-07: it goes straight onto its stand at camp (the pick-up is still announced first, so the stories
+            // see the same pick-up then placement as when it was carried home).
             PickedUp?.Invoke(trophyId);
+            bool placed = TrophyStand.AutoPlace(trophyId);
+            GameplayOverlay.Instance.ShowItemCard(Trophy != null ? Trophy.Name : trophyId,
+                placed ? "A trophy for the camp. The crabs have already set it on its stand by the tent; it stays there for good."
+                       : "A trophy for the camp. Take it home and set it on a trophy stand by the tent; it stays there for good.",
+                new Color(1f, 0.85f, 0.35f), "BOSS TROPHY");
             Destroy(gameObject);
             return true;
         }
