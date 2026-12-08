@@ -934,16 +934,16 @@ namespace SignalLost.Mudlands
                 case Step.HexLanterns:
                     return $"Shoot down the hex lanterns on the Flats windmill, the Flats cabin and the shack by the Lantern Road bridge. Aim high. " +
                            $"{hexLanterns.Count(l => l != null && l.Out)} / {hexLanterns.Length} out.";
-                case Step.ReportTest: return "Passed! Show Cavendish your Learner's Permit back at camp.";
-                case Step.ReportPractical: return "Practical passed! Report to Cavendish at camp.";
-                case Step.ReportKong: return "Take the starter motor to Cavendish at camp.";
-                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish at camp.";
-                case Step.ReportDam: return "The flood is draining. Report to Cavendish at camp.";
-                case Step.ReportSilt: return "Take the gyro stabilizer to Cavendish at camp.";
-                case Step.ReportLanterns: return "The road's dark. Report to Cavendish at camp.";
-                case Step.ReportHex: return "Not a green flame left. Report to Cavendish at camp.";
-                case Step.ReportWitch: return "Take the antigrav coil to Cavendish at camp.";
-                case Step.ReportClutch: return "Take the landing gear to Cavendish at camp.";
+                case Step.ReportTest: return $"Passed! Show Cavendish your Learner's Permit ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportPractical: return $"Practical passed! Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportKong: return $"Tell Cavendish you have the starter motor ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportGongs: return $"The Spirit Road has risen! Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportDam: return $"The flood is draining. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportSilt: return $"Tell Cavendish you have the gyro stabilizer ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportLanterns: return $"The road's dark. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportHex: return $"Not a green flame left. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportWitch: return $"Tell Cavendish you have the antigrav coil ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportClutch: return $"Tell Cavendish you have the landing gear ({SignalLost.NPC.CavendishRadio.Hint}).";
                 default: return "";
             }
         }
@@ -971,7 +971,7 @@ namespace SignalLost.Mudlands
 
         private void ApplySignals()
         {
-            Signal(cavendish, IsReport(step));
+            Signal(cavendish, IsReport(step), add: true); // the radio hint's "Cavendish has news!" reads it (12-07)
             Signal(kiosk, step == Step.WrittenTest);
             if (kiosk != null) Signal(kiosk.Speedy, false);
             foreach (Destructible item in barricades) Signal(item, step == Step.Practical && item != null && !item.IsBroken);

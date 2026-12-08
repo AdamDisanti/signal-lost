@@ -31,7 +31,11 @@ namespace SignalLost.NPC
         private TextMeshProUGUI label;
         private float nextLook;
         private int shownVersion = -1;
-        private bool shownNews;
+        private bool shownNews, hadNews;
+        private float newsSince = -1f;
+
+        /// <summary>How many times the "radio him" pop-up has shown this session (tests).</summary>
+        public static int PopupsShown { get; private set; }
 
         /// <summary>"walk up, or press [R] to radio him": for quest texts that send the player to Cavendish.</summary>
         public static string Hint => $"walk up, or press {KeyBindings.Hint("radio")} to radio him";
@@ -53,7 +57,7 @@ namespace SignalLost.NPC
             DontDestroyOnLoad(canvas.gameObject);
             instance = canvas.gameObject.AddComponent<CavendishRadio>();
             instance.Build((RectTransform)canvas.transform);
-            SceneManager.sceneLoaded += (_, _) => { if (instance != null) instance.nextLook = 0f; };
+            SceneManager.sceneLoaded += (_, _) => { if (instance != null) { instance.nextLook = 0f; instance.hadNews = false; instance.newsSince = -1f; } };
         }
 
         /// <summary>Calls Cavendish, as pressing the radio key does. False when he can't be reached now.</summary>
@@ -80,6 +84,7 @@ namespace SignalLost.NPC
             if (Time.unscaledTime >= nextLook || cavendish == null || player == null) Look();
             bool can = CanCall();
             bool hasNews = can && news != null && news.enabled;
+            NewsPopup(news != null && news.enabled && cavendish != null);
             float alpha = can && !UiMenus.AnyOpen ? 1f : 0f;
             if (group.alpha != alpha) group.alpha = alpha;
             if (alpha > 0f && (shownVersion != KeyBindings.Version || shownNews != hasNews))
@@ -94,6 +99,20 @@ namespace SignalLost.NPC
             else if (label.alpha != 1f) label.alpha = 1f;
 
             if (can && !UiMenus.AnyOpen && !KeyBindings.Listening && KeyBindings.WasPressed("radio")) Radio();
+        }
+
+        // When Cavendish gets news (a job done, a report due), a pop-up says to radio him rather than walk back
+        // (Adam, 12-07). It waits until the radio can reach him and no menu or cutscene is up, so it isn't missed.
+        private void NewsPopup(bool newsNow)
+        {
+            if (!newsNow) { hadNews = false; newsSince = -1f; return; }
+            if (hadNews) return;
+            if (newsSince < 0f) newsSince = Time.unscaledTime;
+            if (Time.unscaledTime - newsSince < 1.5f || !CanCall() || UiMenus.AnyOpen || DialogueUi.Instance == null || DialogueUi.Instance.PopupOpen) return;
+            hadNews = true;
+            PopupsShown++;
+            SignalLost.Enemies.Desert.MiniBossHud.Message("Cavendish has news", new Color(1f, 0.85f, 0.35f), 4f,
+                $"Press {KeyBindings.Hint("radio")} to radio him - no need to walk back");
         }
 
         private void Look()
