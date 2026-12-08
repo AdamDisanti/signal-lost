@@ -22,6 +22,10 @@ namespace SignalLost.Cutscenes
             holder.SetActive(false);
             GameObject go = Object.Instantiate(prefab, holder.transform);
             go.name = name ?? prefab.name + " (cutscene)";
+            // 12-07 (Lawson: Eugene had no shell and still had the flask on his back after the final boss): what the
+            // stripped scripts would have set up in Awake/Start, done before they go.
+            foreach (SignalLost.Enemies.HermitCrabRig crab in go.GetComponentsInChildren<SignalLost.Enemies.HermitCrabRig>(true)) crab.MountShellForPuppet();
+            foreach (SignalLost.NPC.MerchantCrab merchant in go.GetComponentsInChildren<SignalLost.NPC.MerchantCrab>(true)) merchant.DropCarriedFlaskForPuppet();
             Strip(go);
             go.transform.SetParent(null, false);
             go.transform.SetPositionAndRotation(Ground(at), rotation);

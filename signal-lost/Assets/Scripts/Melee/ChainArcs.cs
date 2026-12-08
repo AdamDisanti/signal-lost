@@ -41,7 +41,7 @@ namespace SignalLost.Melee
                 Vector3 to = MeleeTargets.Centre(next);
                 GaussFx.Bolt(at, to, 0.08f, 0.25f, jump == 0);
                 GaussFx.Pop(to, Vector3.zero, 0.6f, 10);
-                next.TakeDamage(damage, source);
+                using (RageMeter.KnuckleEffect()) next.TakeDamage(damage, source);
                 if (!next.IsDead && MeleeTargets.IsSmall(next)) next.GetComponentInParent<IStunnable>()?.Stun(JoltSeconds);
                 damage *= Falloff;
                 at = to;

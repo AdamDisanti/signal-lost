@@ -142,7 +142,7 @@ Adam: "make it more clear when the player can select the boss for the combo ... 
 
 | Rule | Value |
 | --- | --- |
-| Hits on enemies (any weapon, the car included; since 12-07) | every 2 hits +1 stack. Kills give nothing extra. The same enemy counts again after 0.25 s, so ticking damage isn't a flurry; each enemy caught in a blast counts |
+| Melee hits on enemies (fists, smashes, the boss combo, knuckle chain lightning and overcharge bursts; since 12-07, Lawson: not the laser, bolts or the car) | every 2 hits +1 stack. Kills give nothing extra. The same enemy counts again after 0.25 s, so ticking damage isn't a flurry; each enemy caught in a blast counts |
 | Maximum | 10 stacks |
 | Per stack | +6% damage on **every** hit the player deals (bosses included) and +3% run speed |
 | At 10 stacks | +60% damage, +30% speed; the meter pulses white-hot |
@@ -150,7 +150,7 @@ Adam: "make it more clear when the player can select the boss for the combo ... 
 | Drain | After 6 s without a hit, one stack every 1.2 s |
 | Death | Clears it |
 
-Adam's playtest (12-07): rage built from kills only, so it came slowly; now it builds from hitting any enemy, 2 hits a stack (`RageMeter.HitsPerStack`). Chain lightning hits count like any other.
+Adam's playtest (12-07): rage built from kills only, so it came slowly; now it builds from hitting enemies, 2 hits a stack (`RageMeter.HitsPerStack`). Lawson (later on 12-07): "only build rage from melee stuff", so only hits dealt inside `RageMeter.As` (punches, pounds, smashes, the boss combo) or `RageMeter.KnuckleEffect` (the knuckles' chain lightning and overcharge bursts, which land after the punch and get no life steal) count.
 
 **HUD:** a meter just above the status bar, with ten pips, the current bonus and a bar running down to the drain.
 

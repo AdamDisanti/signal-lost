@@ -144,6 +144,21 @@ namespace SignalLost.Enemies
             BuildClawGlow();
         }
 
+        /// <summary>
+        /// Puts the shell model on a copy whose scripts are about to be stripped, before it ever wakes (a cutscene
+        /// puppet, 12-07): the shell is otherwise only mounted in Awake, so puppets of Eugene and his cousins had none.
+        /// </summary>
+        public void MountShellForPuppet()
+        {
+            if (shellPrefab == null || shellSocket == null || shellInstance != null) return;
+            shellInstance = Instantiate(shellPrefab, shellSocket, false);
+            shellInstance.name = shellPrefab.name + " (shell)";
+            Transform shell = shellInstance.transform;
+            shell.localPosition = shellOffset;
+            shell.localRotation = Quaternion.Euler(shellRotation);
+            shell.localScale *= shellScale;
+        }
+
         /// <summary>Swaps the crab's shell for another model, or removes it when given null.</summary>
         public void SetShell(GameObject prefab)
         {

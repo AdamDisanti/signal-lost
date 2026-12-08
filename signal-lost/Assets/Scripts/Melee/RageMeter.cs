@@ -8,8 +8,9 @@ namespace SignalLost.Melee
 {
     /// <summary>
     /// Rage stacks (Adam, 11-10: a reason to clear the adds). Since 12-07 (Adam's playtest: "2 hits = 1 stack") rage
-    /// builds from hitting enemies, not from killing them: every <see cref="HitsPerStack"/> hits the player lands on any
-    /// enemy (laser, bolts, fists, the car; bosses and their adds included) add a stack, up to <see cref="MaxStacks"/>.
+    /// builds from hitting enemies, not from killing them: every <see cref="HitsPerStack"/> melee hits the player lands
+    /// on any enemy (fists, knuckle chain lightning and bursts, the boss combo; bosses and their adds included) add a
+    /// stack, up to <see cref="MaxStacks"/>. Since 12-07 (Lawson) the laser, bolts and the car build none.
     /// Kills give nothing extra. Each stack makes every hit the player deals harder and adds run speed, and the knuckles'
     /// chain lightning and shockwaves reach further and jump more with it. After <see cref="HoldSeconds"/> without a hit
     /// the stacks drain one at a time. Shown by <see cref="RageHud"/>.
@@ -68,7 +69,7 @@ namespace SignalLost.Melee
 
         /// <summary>
         /// Marks the damage dealt inside a using block as melee (punches, pounds, smashes): <see cref="DealingMelee"/>.
-        /// Since 12-07 melee and other hits build rage alike.
+        /// Since 12-07 (Lawson) only hits dealt in here, or in <see cref="KnuckleEffect"/>, build rage.
         /// </summary>
         public static IDisposable As(KillKind kind) => new Scope(kind);
 
@@ -84,6 +85,20 @@ namespace SignalLost.Melee
         {
             public Muted(bool _) => muted++;
             public void Dispose() => muted = Mathf.Max(0, muted - 1);
+        }
+
+        /// <summary>
+        /// Hits inside this block build rage like melee without counting as melee otherwise (no life steal): the
+        /// knuckles' chain lightning and overcharge bursts, which land after the punch that set them off (12-07).
+        /// </summary>
+        public static IDisposable KnuckleEffect() => new Knuckles(true);
+
+        private static int knuckleEffect;
+
+        private readonly struct Knuckles : IDisposable
+        {
+            public Knuckles(bool _) => knuckleEffect++;
+            public void Dispose() => knuckleEffect = Mathf.Max(0, knuckleEffect - 1);
         }
 
         /// <summary>True while a punch, pound or smash is dealing its damage (inside <see cref="As"/>).</summary>
@@ -105,6 +120,7 @@ namespace SignalLost.Melee
         {
             context = KillKind.Any;
             muted = 0;
+            knuckleEffect = 0;
             Instance = null;
         }
 
@@ -163,10 +179,12 @@ namespace SignalLost.Melee
 
         private void ResetStacks(string _) => ResetStacks();
 
-        // A hit the player landed on an enemy: every second one is a stack (12-07). Each hit also holds off the drain.
+        // A melee hit the player landed on an enemy: every second one is a stack (12-07). Each hit also holds off the drain.
+        // Lawson, 12-07: "only build rage from melee stuff": punches, pounds, smashes, the boss combo and the knuckles'
+        // chain lightning and overcharge bursts count; the laser, bolts, the car and anything else don't.
         private void OnDamaged(Health target, float amount, GameObject source)
         {
-            if (muted > 0 || amount <= 0f || source == null || !source.transform.IsChildOf(transform) || target == null ||
+            if (muted > 0 || (!DealingMelee && knuckleEffect == 0) || amount <= 0f || source == null || !source.transform.IsChildOf(transform) || target == null ||
                 target.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(target)) return;
             if (lastHitOn.TryGetValue(target, out float at) && Time.time - at < SameTargetSeconds) return;
             lastHitOn[target] = Time.time;
