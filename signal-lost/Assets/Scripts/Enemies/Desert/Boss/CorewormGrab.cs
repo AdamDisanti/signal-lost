@@ -247,6 +247,7 @@ namespace SignalLost.Enemies.Desert
                     Focus = () => new Vector3(head.position.x, GroundY + 1f, head.position.z),
                     Position = () => new Vector3(head.position.x, GroundY, head.position.z) - Flat(heading).normalized * 13f + Vector3.up * 10f,
                     Follow = 3.5f,
+                    Cut = true, // straight to the drone: gliding from the player's eye, already under the sand, showed the inside of the dune
                     Unscaled = false,
                     ShowFigure = false,
                     KeepAboveGround = true,
