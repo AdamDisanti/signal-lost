@@ -37,6 +37,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: BriarwingHullDark
+    second: {fileID: 2100000, guid: a0b4a3c83b73eb148ba02b13ec677e95, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: BriarwingLash
     second: {fileID: 2100000, guid: bb3d00dd9d0719c49ad4f3f22969b8aa, type: 2}
   - first:
@@ -74,6 +79,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: BriarwingThorn
     second: {fileID: 2100000, guid: 7cd97e8b776c9da449a513aaec4f6717, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BriarwingTrim
+    second: {fileID: 2100000, guid: ed9c651bb1b3d5a479588589692249b2, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

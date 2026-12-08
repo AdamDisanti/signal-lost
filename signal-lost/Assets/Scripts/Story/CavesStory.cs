@@ -102,21 +102,21 @@ namespace SignalLost.Story
         {
             new[]
             {
-                "The signal amplifier! And a wing case. Very shiny. Hand the amplifier here; I'll keep it safe.",
+                "The signal amplifier! And a wing case, up on the rack already. Very shiny. I'll log the amplifier; keep it safe for me.",
                 "Next: the Shard Mole. It's been tunnelling about down on the deep level and knocking the cave's crystals loose.",
                 "There's a ramp down just past where the Beetles were playing. Or you could simply jump. I wouldn't. But you could.",
                 "Put the loose crystals back in their sockets as you go. The digging should lead you right to it."
             },
             new[]
             {
-                "The antenna array! A bit muddy, but aren't we all. And a hide! I shall use it as a rug. Safe keeping, as ever.",
+                "The antenna array! A bit muddy, but aren't we all. And a hide on the rack! I shall use it as a rug. Safe keeping, as ever.",
                 "Last of the three: the Geode Bear. Big, sleepy, made of rock and very grumpy about it.",
                 "It's sitting on your power cell by the east wall of the deep level, and it drained the old power nodes on the way.",
                 "Get those nodes running again and it'll come stomping. And if it yawns, look away. Trust me."
             },
             new[]
             {
-                "The power cell! That's all three. I'll hang on to them. They're quite safe in my pockets. Mostly.",
+                "The power cell! That's all three. Bring them by when you're passing. They'll be quite safe in my pockets. Mostly.",
                 "Now for the big one. At the very back of the cave is a chamber, and in it the Cave Axolotl, sitting on your Flight Control Module.",
                 "It hides as a crystal. A perfectly ordinary-looking crystal. Your scanner won't see through it without the Crystal Disruptor.",
                 "Eugene sells one, if you've the scrap. Then walk in, and go for the gills. That's where it's soft."
@@ -223,6 +223,9 @@ namespace SignalLost.Story
                     partRecovered = PartRecovered; // picked up by walking over it
                     UpdateLoot();
                     break;
+                case Stage.Report when radioPending && !DialogueUi.Instance.PopupOpen && Time.time >= nextRadio:
+                    RadioReport(); // cut off by another conversation: he calls back
+                    break;
                 case Stage.Finale when lair != null && lair.InCutsceneOrFight:
                     SetStage(Stage.FinaleFight);
                     if (chamberSignal != null) chamberSignal.enabled = false; // the scanner points only at the Axolotl now
@@ -267,9 +270,7 @@ namespace SignalLost.Story
                         ? new[] { $"Did {current.bossName} drop the {current.partName.ToLowerInvariant()}? Don't come back without it." }
                         : trophyPlaced
                             ? new[] { "Lovely. Now, what have you got for me?" }
-                            : HasTrophy
-                                ? new[] { "Put it on the new rack by the fire, go on. Pride of place." }
-                                : new[] { $"Did {current.bossName} leave anything behind? Bring me something to remember it by." });
+                            : new[] { $"Did {current.bossName} leave anything behind? Pick it up and the crabs will have it on the rack before you're home." });
                 case Stage.Report:
                     Converse(current.title, Reports[Mathf.Min(job, Reports.Length - 1)], HandIn);
                     return true;
@@ -459,9 +460,11 @@ namespace SignalLost.Story
             if (trophyPlaced && partRecovered)
             {
                 foreach (TrophyStand stand in rack) Signal(stand, false);
+                // 12-07 (Lawson: quests over the radio unless they need the camp): the trophy is already on the rack, so
+                // Cavendish radios his report and the next job instead of a walk home.
                 SetStage(Stage.Report);
-                Signal(cavendish, true);
-                Quest(current.title, $"Take the {current.partName.ToLowerInvariant()} to Cavendish.");
+                Quest(current.title, "Cavendish is on the radio.");
+                RadioReport();
                 return;
             }
             string name = Trophy.Find(current.trophyId)?.Name ?? "trophy";
@@ -493,11 +496,24 @@ namespace SignalLost.Story
             UpdateLoot();
         }
 
+        private bool radioPending;
+        private float nextRadio;
+
+        private void RadioReport()
+        {
+            radioPending = true;
+            nextRadio = Time.time + 6f;
+            SignalLost.Audio.Sfx.Play("scanner_ping", 0.5f, 0.7f);
+            DialogueUi.Instance.BeginConversation(null, "Cavendish", "Radio: " + CurrentJob.title, Reports[Mathf.Min(job, Reports.Length - 1)],
+                () => { if (stage == Stage.Report) HandIn(); }, "Over and out");
+        }
+
         // Cavendish takes the part and keeps it; only these count at the Axolotl's chamber.
         private void HandIn()
         {
+            radioPending = false;
             partsHandedIn++;
-            MiniBossHud.Message($"Gave Cavendish the {CurrentJob.partName.ToLowerInvariant()} ({partsHandedIn}/{jobs.Length})", new Color(1f, 0.85f, 0.35f), 3f);
+            MiniBossHud.Message($"Reported the {CurrentJob.partName.ToLowerInvariant()} to Cavendish ({partsHandedIn}/{jobs.Length})", new Color(1f, 0.85f, 0.35f), 3f);
             if (job + 1 < jobs.Length) BeginJob(job + 1);
             else EnterFinale();
         }

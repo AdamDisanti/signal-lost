@@ -1,5 +1,14 @@
 # Briarwing, the Thorn Wyvern: a long-necked, two-legged wyvern on its folded wing-arms, overgrown with thornwood,
-# with the ship's hull panels lashed into its torn wings. About 14 m across the wings. See docs/desert-bosses.md.
+# with a pair of the ship's wing thruster pods lashed onto its forearms. About 14 m across the wings. See
+# docs/desert-bosses.md.
+#
+# 12-07 (Lawson: the ship's wing bits were "just stapled onto him and offer no benefit"): the hull panels pinned in the
+# membranes are gone. Instead it has grafted two of the ship's wing thrusters onto the leading edge of its wings, one
+# on top of each forearm, nozzle to the trailing edge, so they push it forward in flight and kick it sideways when one
+# fires alone. Thornwood has grown round them to hold them on, and a neon vein runs from the arm into each pod: it feeds
+# them its own glow, so the exhaust burns in its phase colour. They are skinned to the forearm alone, so they ride the
+# wing rigidly; sockets at each pod's nose and nozzle (ThrusterNoseL/R, ThrusterL/R) tell Briarwing.cs where to put
+# the exhaust and which way it points.
 import math, os
 from mathutils import Vector, Matrix, Euler
 import importlib
@@ -17,6 +26,8 @@ def build():
     b.material("Membrane", srgb(150, 92, 56), rough=0.9)
     b.material("MembraneDark", srgb(104, 62, 42), rough=0.9)
     b.material("Hull", srgb(176, 182, 188), rough=0.35, metal=0.7)
+    b.material("HullDark", srgb(58, 60, 66), rough=0.45, metal=0.8)
+    b.material("Trim", srgb(214, 116, 44), rough=0.5, metal=0.2)
     b.material("Lash", srgb(46, 36, 28), rough=0.9)
     b.material("Claw", srgb(36, 32, 30), rough=0.5)
     b.material("Teeth", srgb(230, 220, 192), rough=0.5)
@@ -62,6 +73,9 @@ def build():
             b.bone("Finger%d%s" % (f, side), wr, "WingHand" + side)
             b.bone("Finger%dTip%s" % (f, side), wr.lerp(tip, _JOINT), "Finger%d%s" % (f, side))
             b.bone("Finger%dEnd%s" % (f, side), tip, "Finger%dTip%s" % (f, side))
+        pod = _thruster_frame(s)
+        b.bone("ThrusterNose" + side, pod["nose"], "WingFore" + side)
+        b.bone("Thruster" + side, pod["exit"], "WingFore" + side)
 
     # ------------------------------------------------------------ body
     # Sections are smoothed through Catmull-Rom (three times as many) and shaded smooth; thorns, plates and claws stay
@@ -225,19 +239,74 @@ def build():
                 b.spike("FingerThorn%d%s%d" % (f, side, int(k * 10)), p, (0.4 * s, 0.6, 0.6), 0.35, 0.05, "Thorn",
                         bone=fch[0] if k < _JOINT else fch[1])
         membrane(b, side, s, wr, el, tips)
-        # the ship's hull panels lashed into the wing
-        w, f1, f2 = wr + Vector((0, 0, 0.2)), tips[0], tips[1]
-        H, F1, F2 = "WingHand" + side, "Finger1" + side, "Finger2" + side
-        for k, (u, v, size) in enumerate([(0.35, 0.3, (0.9, 0.06, 1.3)), (0.55, 0.45, (1.1, 0.06, 0.8))]):
-            centre = w.lerp(f1.lerp(f2, v), u + 0.1)
-            normal = (f1 - w).cross(f2 - w).normalized()
-            off = normal * 0.05
-            yaw = math.atan2((f2 - f1).y, (f2 - f1).x)
-            mixw = [(H, 0.4), (F1, 0.3), (F2, 0.3)]
-            b.box("Panel%s%d" % (side, k), centre + off, size, "Hull", rot=(0, math.radians(-30 * s), yaw), mix=mixw)
-            b.box("Lash%s%d" % (side, k), centre + off * 1.6, (size[0] * 1.1, 0.08, 0.12), "Lash",
-                  rot=(0, math.radians(-30 * s), yaw + 0.5), mix=mixw)
+        thruster_pod(b, side, s)
     return b
+
+
+# ------------------------------------------------------------ the wing thrusters (12-07)
+# Rest-pose frame of the left pod (mirrored for the right): the forearm's direction, the wing's chord at the forearm
+# (toward the trailing edge: straight back once the wing is spread) and the wing's upper face (its normal).
+_POD_AT, _POD_LEN, _POD_R = 0.3, 1.9, 0.36
+# 12-07 (Lawson: "style the thrusters ... to be flatter ... so that they fit more in line with the wings"): the pods
+# were round nacelles standing half a metre proud of the wing. Now a flat fairing: squashed to under half its depth
+# through the wing (_POD_FLAT, along the wing's normal), a little wider along the span (_POD_WIDE), sat down on the arm.
+_POD_FLAT, _POD_WIDE, _POD_LIFT = 0.42, 1.25, 0.22
+
+
+def _thruster_frame(s):
+    el, wr, rear = _EL.copy(), _WR.copy(), _TIPS[2].copy()
+    along = (wr - el).normalized()
+    chord = (rear - el) - along * (rear - el).dot(along)
+    chord.normalize()
+    up = along.cross(chord).normalized()
+    centre = el.lerp(wr, _POD_AT) + up * _POD_LIFT - chord * 0.1
+    m = lambda v: Vector((v.x * s, v.y, v.z))
+    return {"along": m(along), "chord": m(chord), "up": m(up), "centre": m(centre),
+            "nose": m(centre - chord * _POD_LEN * 0.5), "exit": m(centre + chord * _POD_LEN * 0.5),
+            "arm": m(el.lerp(wr, _POD_AT)), "arm2": m(el.lerp(wr, _POD_AT + 0.22))}
+
+
+def thruster_pod(b, side, s):
+    f = _thruster_frame(s)
+    bone = "WingFore" + side
+    chord, up, nose = f["chord"], f["up"], f["nose"]
+    side_v = chord.cross(up).normalized()
+    at = lambda t, r=0.0, a=0.0: nose + chord * (_POD_LEN * t) + (up * (math.cos(a) * _POD_FLAT) + side_v * (math.sin(a) * _POD_WIDE)) * r
+    # The nacelle: an intake lip, a fat body, a waist and a flared nozzle bell. A trim band round its middle.
+    prof = [(0.0, 0.25), (0.05, 0.31), (0.18, 0.35), (0.5, 0.36), (0.74, 0.34), (0.86, 0.28), (0.92, 0.26), (1.0, 0.33)]
+    secs = [(at(t), r * 2 * _POD_R / 0.36 * _POD_FLAT, r * 2 * _POD_R / 0.36 * _POD_WIDE, up, side_v) for t, r in prof]
+    smooth(b.loft("ThrusterPod" + side, secs, up, side_v, 18, 2.0,
+                  lambda c, k, i: "HullDark" if k >= 5 else ("Trim" if k == 2 else "Hull"), cap_start=False, cap_end=False,
+                  bone=bone))
+    # The intake fan (dark) and the nozzle's burning heart (neon: Unity tints it with the phase).
+    b.loft("ThrusterFan" + side, [(at(0.06), 0.56 * _POD_FLAT, 0.56 * _POD_WIDE, up, side_v), (at(0.09), 0.56 * _POD_FLAT, 0.56 * _POD_WIDE, up, side_v)], up, side_v, 14,
+           2.0, "HullDark", bone=bone)
+    b.loft("ThrusterSpinner" + side, [(at(0.02), 0.16 * _POD_FLAT, 0.16 * _POD_WIDE, up, side_v), (at(0.1), 0.02, 0.02, up, side_v)], up, side_v,
+           10, 2.0, "Hull", bone=bone)
+    smooth(b.loft("ThrusterGlow" + side, [(at(0.88), 0.44 * _POD_FLAT, 0.44 * _POD_WIDE, up, side_v), (at(0.95), 0.4 * _POD_FLAT, 0.4 * _POD_WIDE, up, side_v)], up, side_v,
+                  14, 2.0, "Neon", bone=bone))
+    # Two stabiliser fins on the top, like the ship's.
+    for k, a in enumerate((-0.6, 0.6)):
+        b.spike("ThrusterFin%s%d" % (side, k), at(0.7, _POD_R * 0.9, a), (up * math.cos(a) + side_v * math.sin(a)) * 0.2 + chord,
+                0.45, 0.1, "Hull", n=3, bone=bone)   # laid back along the fairing, not standing up
+    # Struts from the forearm up into the pod's belly.
+    for k, (t, arm) in enumerate(((0.32, f["arm"]), (0.66, f["arm2"]))):
+        b.path("ThrusterStrut%s%d" % (side, k), [arm + up * 0.1, at(t, _POD_R * 0.7, math.pi)], [(0.07, 0.2), (0.06, 0.16)],
+               "HullDark", n=8, power=3.0, bone=bone)
+    # Thornwood grown round pod and arm to hold it on, with a few thorns sticking out of the lashings.
+    for k, t in enumerate((0.26, 0.62)):
+        ring = [at(t, _POD_R + 0.04, 2 * math.pi * i / 12) for i in range(13)]
+        b.path("ThrusterLash%s%d" % (side, k), ring, 0.05, "Lash", n=6, bone=bone)
+        b.path("ThrusterVine%s%d" % (side, k), [at(t, _POD_R, math.pi), f["arm"].lerp(f["arm2"], k) + up * 0.05,
+                                                f["arm"].lerp(f["arm2"], k) - up * 0.3 + chord * 0.15],
+               [0.06, 0.07, 0.04], "Lash", n=6, bone=bone)
+        for j, a in enumerate((0.9, 2.4, -1.6)):
+            out = up * math.cos(a) + side_v * math.sin(a)
+            b.spike("ThrusterThorn%s%d%d" % (side, k, j), at(t, _POD_R + 0.06, a), out + chord * 0.4, 0.32, 0.05, "Thorn",
+                    bone=bone)
+    # The neon vein feeding it: out of the arm and into the pod's back.
+    smooth(b.path("ThrusterFeed" + side, [f["arm2"] + up * 0.05, f["arm2"].lerp(at(0.78), 0.5) + up * 0.15,
+                                          at(0.78, _POD_R * 0.9, 0.0)], [0.05, 0.045, 0.04], "Neon", n=6, bone=bone))
 
 
 
@@ -256,7 +325,10 @@ _B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 # 12-06 (Lawson: in flight the wings "arn't correctly fully extended out and still somewhat folded"): spread is now
 # fanned right out: the forearm nearly straight out from the elbow, the leading finger straight out (a little
 # forward), the middle one out and back, the last one back toward the hips. Was a narrow, swept-back arrow.
-_SPREAD = [Vector((1, -0.12, 0.12)), Vector((0.95, 0.3, 0.02)), Vector((0.98, -0.06, 0.05)), Vector((0.78, 0.62, 0)), Vector((0.42, 0.9, 0))]
+# 12-07 (Lawson: "the front part of his wings dont correctly extend and are folded"): the leading edge zig-zagged even
+# spread (arm forward, forearm 25 degrees back from it, leading finger 21 degrees forward again), which from below read
+# as a folded wing. Arm, forearm and leading finger now run nearly in one line, swept back a little.
+_SPREAD = [Vector((1, -0.04, 0.1)), Vector((1, 0.1, 0.03)), Vector((1, 0.04, 0.03)), Vector((0.78, 0.62, 0)), Vector((0.42, 0.9, 0))]
 _FOLDED = [Vector((0.5, 0.2, 0.84)), Vector((0.3, 0.94, -0.18)), Vector((0.15, 0.75, 0.65)), Vector((0.05, 0.8, 0.6)), Vector((-0.05, 0.85, 0.5))]
 _JOINT = 0.55   # the outer finger joints (FingerNTip) sit this far from the wrist to the tip
 
@@ -307,7 +379,7 @@ def _ease(a, b, t):
     return a + (b - a) * (0.5 - 0.5 * math.cos(math.pi * t))
 
 
-def stroke(t, down, top=50.0, bottom=-38.0, sweep=16.0, fold=0.5, bob=0.3, back=-6.0):
+def stroke(t, down, top=50.0, bottom=-38.0, sweep=16.0, fold=0.3, bob=0.3, back=-6.0):
     """One wingbeat sampled at phase t (0-1): the downstroke takes the first `down` of it. Returns the wing's
     (elevation, sweep, fold, twist, curl) and the body's bob in metres (it rises through the downstroke, peaks just
     after it, and sinks through the upstroke)."""
@@ -660,7 +732,7 @@ def animate(b):
     # Hover: held in the air at the top of the hop, body raised, the wings sweeping forward and back (1.0 s a beat).
     hover_body = {"Pivot": (-24, 0, 0), "ThighL": (-18, 0, 0), "ThighR": (-18, 0, 0), "ShinL": (26, 0, 0), "ShinR": (26, 0, 0),
                   "FootL": (6, 0, 0), "FootR": (6, 0, 0), "Tail1": (14, 0, 0), "Tail2": (6, 0, 0), "Neck1": (30, 0, 0), "Head": (2, 0, 0)}
-    hover, _ = beats(30, 11 / 30, body=lambda t: dict(hover_body), top=38.0, bottom=-16.0, sweep=36.0, fold=0.8, bob=0.2, back=-24.0)
+    hover, _ = beats(30, 11 / 30, body=lambda t: dict(hover_body), top=38.0, bottom=-16.0, sweep=36.0, fold=0.45, bob=0.2, back=-24.0)
     b.clip("Hover", hover, loop=True, events={"downstroke": 0, "upstroke": 11, "flap": 2})
 
     # Takeoff: crouch with the wings lifting, spring as the first huge downstroke drives it off the ground, fold and

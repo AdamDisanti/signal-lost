@@ -134,12 +134,59 @@ public sealed class BossSkipSmokeRunner : MonoBehaviour
             throw new Exception(boss + ": not at the boss (job " + at + ", " + story.Current + ")");
 
         // Let it come in (Briarwing dives and lands), then look at it through the player's own camera.
-        yield return new WaitForSeconds(9f);
         var player = FindAnyObjectByType<FirstPersonController>();
+        // Stood idle in the fight, the player gets killed and respawns at camp: keep them alive for the checks.
+        if (player.TryGetComponent(out SignalLost.Combat.Health keepAlive)) keepAlive.Invulnerable = true;
+        string track = "";
+        for (int s = 0; s < 9; s++)
+        {
+            var hp = player.GetComponent<SignalLost.Combat.Health>();
+            track += $"{Vector3.Distance(player.transform.position, target.transform.position):0}m/{(hp != null ? hp.Current : -1):0}hp ";
+            yield return new WaitForSeconds(1f);
+        }
+        Note($"{boss}: player each second (distance/health): {track}");
         Camera view = player.GetComponentInChildren<Camera>();
         float distance = Vector3.Distance(player.transform.position, target.transform.position);
         Note($"{boss}: player {distance:0.0} m from it, stage {story.Current}");
         if (distance > 80f) throw new Exception(boss + ": the player is " + distance + " m away");
+
+        // 12-07: is it fighting (bar up), animating (wings actually moving) and not held? Give it up to 10 s to engage.
+        for (float t = 0f; t < 10f && !target.Engaged; t += Time.deltaTime) yield return null;
+        var engagedList = (System.Collections.IList)typeof(MiniBossHud).GetField("Engaged", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+        Animator anim = target.GetComponentInChildren<Animator>();
+        Transform wing = null;
+        foreach (Transform t in target.GetComponentsInChildren<Transform>(true)) if (t.name == "WingForeL") { wing = t; break; }
+        float wingTravel = 0f, moved = 0f;
+        Quaternion lastWing = wing != null ? wing.localRotation : Quaternion.identity;
+        Vector3 lastPos = target.transform.position;
+        string states = "";
+        for (float t = 0f; t < 6f; t += Time.deltaTime)
+        {
+            yield return null;
+            if (wing != null) { wingTravel += Quaternion.Angle(lastWing, wing.localRotation); lastWing = wing.localRotation; }
+            moved += Vector3.Distance(lastPos, target.transform.position); lastPos = target.transform.position;
+            if (anim != null && anim.isActiveAndEnabled && Time.frameCount % 30 == 0)
+            {
+                var clips = anim.GetCurrentAnimatorClipInfo(0);
+                states += (clips.Length > 0 ? clips[0].clip.name : "-") + "/" + ((target as DuelBoss) != null ? ((DuelBoss)target).CurrentMove : "") + " ";
+            }
+        }
+        Note($"{boss}: engaged {target.Engaged}, held {target.Held}, bar up {engagedList.Contains(target)}, animator {(anim != null ? anim.isActiveAndEnabled + " ctrl " + (anim.runtimeAnimatorController != null ? anim.runtimeAnimatorController.name : "none") + " avatar " + (anim.avatar != null) : "none")}, wing turned {wingTravel:0} deg, body moved {moved:0.0} m in 6 s");
+        Note($"{boss}: clips/moves: {states}");
+        {
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.FlattenHierarchy;
+            object fromHome = typeof(DesertMiniBoss).GetMethod("PlayerDistanceFromHome", flags)?.Invoke(target, null);
+            object alive = null, tgt = null, home = null;
+            for (Type ty = target.GetType(); ty != null; ty = ty.BaseType)
+            {
+                alive ??= ty.GetProperty("TargetAlive", flags | System.Reflection.BindingFlags.DeclaredOnly)?.GetValue(target);
+                tgt ??= ty.GetProperty("Target", flags | System.Reflection.BindingFlags.DeclaredOnly)?.GetValue(target);
+                home ??= ty.GetProperty("Home", flags | System.Reflection.BindingFlags.DeclaredOnly)?.GetValue(target);
+            }
+            Note($"{boss}: player from home {fromHome}, home {home}, boss at {target.transform.position}, target {(tgt as Component)?.name ?? "null"}, alive {alive}, dead {target.IsDead}, active {target.isActiveAndEnabled}");
+        }
+        if (!engagedList.Contains(target)) throw new Exception(boss + ": no health bar");
+        if (wing != null && wingTravel < 20f) throw new Exception(boss + ": the wings aren't moving");
 
         foreach (SkinnedMeshRenderer skin in target.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {

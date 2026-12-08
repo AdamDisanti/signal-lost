@@ -125,8 +125,11 @@ namespace SignalLost.Story
             return h < 0.6f * DoneAt ? "Raw" : h < DoneAt ? "Setting" : h <= PerfectUntil ? "PERFECT" : h < BurntAt ? "Browning" : "BURNT";
         }
 
-        /// <summary>1 for an egg perfect on both sides, down to 0 for a raw or dropped one.</summary>
-        public float Points => Dropped ? 0f : (Quality(0) + Quality(1)) * 0.5f;
+        /// <summary>
+        /// 1 for an egg perfect on both sides, down to 0 for a raw one. A dropped egg (12-07) stops cooking where it was and
+        /// Cavendish still eats it, sand and all, so it keeps a third of its worth.
+        /// </summary>
+        public float Points => (Quality(0) + Quality(1)) * 0.5f * (Dropped ? 0.35f : 1f);
 
         private void Update()
         {

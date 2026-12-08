@@ -140,6 +140,14 @@ namespace SignalLost.Progression
         /// <summary>The ending's stand (Cavendish's flag).</summary>
         public const int FinaleStand = 10;
 
+        /// <summary>The first empty stand in a level's set, or -1 if they are all taken.</summary>
+        public static int FreeStand(CampLevel level)
+        {
+            for (int stand = 0; stand <= FinaleStand; stand++)
+                if (LevelOfStand(stand) == level && TrophyOn(stand) == null) return stand;
+            return -1;
+        }
+
         public static void Place(string trophyId, int stand)
         {
             if (IsPlaced(trophyId) || TrophyOn(stand) != null) return;
@@ -150,10 +158,11 @@ namespace SignalLost.Progression
         }
 
         /// <summary>
-        /// Whether the propeller hat has been bought on this run. The pockets don't carry between scenes yet, so the
-        /// hat's ownership is kept here, with the trophies; New Game clears it.
+        /// Whether the player has the propeller hat. Always, since 12-07 (Lawson: "make the propeller hat always available
+        /// from the start of the game instead of being a shop item"): it is no longer sold. The saved flag is kept so old
+        /// saves still load.
         /// </summary>
-        public static bool HasPropellerHat => Current.propellerHat;
+        public static bool HasPropellerHat => true;
 
         /// <summary>Remembers that the propeller hat was bought (from the shop's purchase).</summary>
         public static void KeepPropellerHat()

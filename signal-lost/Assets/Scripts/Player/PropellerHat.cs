@@ -18,7 +18,7 @@ namespace SignalLost.Player
     /// like <see cref="PlayerDodge"/>, so no scene or prefab needs wiring.
     /// </para>
     /// <para>
-    /// <b>Bought from Eugene</b> (12-06): the <c>propeller_hat</c> upgrade, 5 scrap metal, in every shop until bought.
+    /// <b>Owned from the start</b> (12-07, Lawson): it used to be the <c>propeller_hat</c> upgrade in the desert's shop.
     /// <see cref="PlayerUpgrades"/> grants the hat for any owned upgrade with <c>Upgrade.PropellerHat</c>, and the
     /// purchase is kept in <see cref="SignalLost.Progression.CampSave"/> so the hat stays on in later islands and
     /// cutscenes (<see cref="PlayerOwns"/>).

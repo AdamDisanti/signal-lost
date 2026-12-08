@@ -18,7 +18,7 @@ namespace SignalLost.Story
     /// flown. The player fights the kill count and Cindermaw from it.
     /// <list type="bullet">
     /// <item><b>Flying:</b> W/S thrust and brake, A/D steer, Space air-brake; E gets on and off (not while the story has it
-    /// locked: the fights are Skimmer only). It floats on its four lift pods: each holds its corner about 0.75 m over the
+    /// locked: the fights are Skimmer only). It floats on its two bow pods and two side thrusters: each holds its corner about 0.75 m over the
     /// ground on a damped spring (a raycast down from the pod), so it rides over bumps and lands off jumps.</item>
     /// <item><b>The view:</b> a chase camera behind and above; the mouse swings it round, and the cannon on the nose
     /// follows wherever the crosshair points, so you can drive one way and shoot another.</item>
@@ -159,7 +159,7 @@ namespace SignalLost.Story
             hull = GetComponent<BoxCollider>();
             if (hull != null)
             {
-                // Clear of the ground (the pods float it), the hull and prongs, the pods inside it for walls.
+                // Clear of the ground (the pods float it), the hull and its strakes, the pods and thrusters inside it for walls.
                 hull.center = new Vector3(0f, 0.48f, 0.2f) * size;
                 hull.size = new Vector3(1.4f, 0.5f, 3.0f) * size;
                 hull.sharedMaterial = new PhysicsMaterial("Skimmer") { dynamicFriction = 0.1f, staticFriction = 0.1f, bounciness = 0.15f,

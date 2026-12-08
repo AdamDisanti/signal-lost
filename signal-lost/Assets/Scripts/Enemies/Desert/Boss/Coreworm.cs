@@ -315,7 +315,8 @@ namespace SignalLost.Enemies.Desert
             switch (kind)
             {
                 case HitKind.Core: return mouth > 0.5f ? openCoreMultiplier : closedCoreMultiplier;
-                case HitKind.Vent: return box.transform.position.y > GroundY + 0.2f ? ventMultiplier : armorMultiplier;
+                // A blister counts as soon as any of it is out of the sand (12-07: easier crits).
+                case HitKind.Vent: return box.transform.position.y > GroundY - 0.5f ? ventMultiplier : armorMultiplier;
                 default: return armorMultiplier;
             }
         }
@@ -1526,7 +1527,8 @@ namespace SignalLost.Enemies.Desert
             }
             if (body != null) body.SetGlow((0.7f + 0.3f * Mathf.Sin(Time.time * 2.2f)) * (0.6f + glow * 0.5f) * (0.85f + 0.15f * Phase));
             Exhaust();
-            float vent = 0.6f + 0.4f * Mathf.Sin(Time.time * 3f) + glow * 0.3f;
+            // Bright enough to spot across the arena (12-07), never dimming below the hide.
+            float vent = 1.15f + 0.35f * Mathf.Sin(Time.time * 3f) + glow * 0.35f;
             foreach (Renderer item in ventRenderers)
             {
                 if (item == null) continue;

@@ -8,8 +8,8 @@ namespace SignalLost.Story
     /// It starts where the crash threw it (<see cref="Scattered"/>): during the salvage stage the player picks it up (E) and
     /// it goes to its spot on the tarp by the hull (its rest pose). In the timed build the player carries it from there to
     /// the hull, where <see cref="PitCrewTryout"/> fits it to its socket. A lift pod carries its five bolts as children
-    /// named "Nut". (The kinds keep the go-kart's names: FrontWheel is a bow pod, RearWheel a stern pod, RearAxle the
-    /// thrust manifold, Engine the ion thruster, Seat the saddle, Steering the control yoke.)
+    /// named "Nut". (The kinds keep the go-kart's names: FrontWheel is a bow pod, RearWheel a side thruster (12-07), RearAxle the
+    /// thrust manifold, Engine the ion drive, Seat the saddle, Steering the control yoke.)
     /// </summary>
     public sealed class KartPart : MonoBehaviour, IInteractable
     {

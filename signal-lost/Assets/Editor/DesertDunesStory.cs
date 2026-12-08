@@ -222,14 +222,62 @@ namespace SignalLost.Editor
         // Open sand under the sky for its dives, ringed by low hull plates to duck behind when it bombs; a broken ring of
         // boulders round the edge; bare dead trees it perches on; and its nest of sticks and ship scrap on a rock stump,
         // with three eggs. Bones and feathers everywhere.
+        // Ground the roost's props already cover, so the next one is placed clear of them (12-07: the skiff, plates,
+        // skull, ribs and feathers were set down blind and cut through each other, flickering where they met).
+        private sealed class Clearing
+        {
+            private readonly List<(Vector2 p, float r)> discs = new List<(Vector2 p, float r)>();
+            private readonly List<(Vector2 a, Vector2 b, float r)> strips = new List<(Vector2 a, Vector2 b, float r)>();
+            public void Take(Vector2 p, float r) => discs.Add((p, r));
+            public void Take(Vector2 a, Vector2 b, float r) => strips.Add((a, b, r));
+            public bool Free(Vector2 p, float r)
+            {
+                foreach ((Vector2 q, float s) in discs) if ((p - q).sqrMagnitude < (r + s) * (r + s)) return false;
+                foreach ((Vector2 a, Vector2 b, float s) in strips)
+                {
+                    Vector2 ab = b - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    if ((p - (a + ab * t)).sqrMagnitude < (r + s) * (r + s)) return false;
+                }
+                return true;
+            }
+        }
+
+        private static Vector2 Flat(Vector2 c, float degrees, float radius) =>
+            c + new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad)) * radius;
+
+        // The wrecked skiff: its bearing from the way in and its distance out. Its ramp runs in toward the middle.
+        private const float SkiffAngle = 280f, SkiffRadius = 12f;
+
+        // A spot in the ring between two radii that nothing else is on (it's then taken), or false after a dozen tries.
+        private static bool FreeSpot(Clearing clear, Random rng, Vector2 c, float inner, float outer, float reach, out float degrees, out float radius)
+        {
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                degrees = Range(rng, 0f, 360f); radius = Range(rng, inner, outer);
+                Vector2 p = Flat(c, degrees, radius);
+                if (!clear.Free(p, reach)) continue;
+                clear.Take(p, reach);
+                return true;
+            }
+            degrees = radius = 0f;
+            return false;
+        }
+
         private static void BuildBuzzardRoost(Transform parent, Vector2 c, Random rng, Mesh panel, Material[] wreckMats)
         {
             float toCamp = AngleTo(c, CampOrigin);
+            // The wreck, the stump and the skull are laid out first, the loose scraps round them.
+            var clear = new Clearing();
+            clear.Take(Flat(c, toCamp + SkiffAngle, 0.8f), Flat(c, toCamp + SkiffAngle, SkiffRadius + 6f), 2.8f);
+            clear.Take(Flat(c, toCamp + 180f, 24f), 3.6f);
+            clear.Take(Flat(c, toCamp + 40f, 9f), 2.6f); // the big skull
             for (int i = 0; i < 16; i++)
             {
                 float a = i * 22.5f + Range(rng, -5f, 5f);
                 if (InGap(a, (toCamp, 26f), (90f, 16f))) continue;
                 float s = Range(rng, 3f, 4.6f);
+                if (!clear.Free(Flat(c, a, 28.5f), s * 0.55f + 1.5f)) continue; // not sunk into the roost stump
                 KitProp("ArenaBoulder", () => Single(LowPolyMesh.Icosphere("b", 0), AM.Rock), "Boulder", parent, AroundSite(c, a, Range(rng, 27f, 30f), s * 0.3f),
                     Quaternion.Euler(Range(rng, 0f, 360f), Range(rng, 0f, 360f), Range(rng, 0f, 360f)), new Vector3(s, s * 0.75f, s * 1.1f), true, true);
             }
@@ -238,9 +286,16 @@ namespace SignalLost.Editor
                 Transform ring = Group("Hull Plate Ring", parent);
                 for (int i = 0; i < 9; i++)
                 {
-                    float a = i * 40f + 12f;
-                    Vector2 p = c + new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad)) * 14f;
-                    Panel(panel, "Hull Plate " + (i + 1), ring, p, Range(rng, 2.6f, 3.4f), rng, wreckMats);
+                    float size = Range(rng, 2.6f, 3.4f), reach = size; // the plate mesh is 2 m long
+                    // Slid round the ring off the wreck if it would land on it, and left out if there's no room.
+                    foreach (float nudge in new[] { 0f, 12f, -12f, 24f, -24f })
+                    {
+                        Vector2 p = Flat(c, i * 40f + 12f + nudge, 14f);
+                        if (!clear.Free(p, reach)) continue;
+                        clear.Take(p, reach);
+                        Panel(panel, "Hull Plate " + (i + 1), ring, p, size, rng, wreckMats);
+                        break;
+                    }
                 }
             }
 
@@ -254,30 +309,38 @@ namespace SignalLost.Editor
 
             // Dead trees to perch on.
             foreach (float a in new[] { roostAngle + 60f, roostAngle - 70f, roostAngle + 150f, roostAngle - 140f })
-                KitProp("ArenaDeadTree", DeadTreeKit, "Dead Tree", parent, AroundSite(c, a, Range(rng, 21f, 25f), 0.3f),
+            {
+                float r = Range(rng, 21f, 25f);
+                clear.Take(Flat(c, a, r), 1.5f);
+                KitProp("ArenaDeadTree", DeadTreeKit, "Dead Tree", parent, AroundSite(c, a, r, 0.3f),
                     Quaternion.Euler(0f, Range(rng, 0f, 360f), Range(rng, -6f, 6f)), Vector3.one * Range(rng, 0.9f, 1.2f), true);
+            }
 
-            // Bones: ribs of its old meals poking out of the sand, and loose feathers.
+            // Bones: ribs of its old meals poking out of the sand, and loose feathers, each on ground of its own.
             Transform bones = Group("Bones", parent);
             for (int i = 0; i < 7; i++)
             {
-                float a = Range(rng, 0f, 360f), r = Range(rng, 5f, 20f);
                 float length = Range(rng, 1.4f, 3.2f);
+                if (!FreeSpot(clear, rng, c, 5f, 20f, length * 0.65f, out float a, out float r)) continue;
                 KitProp("ArenaRib", () => Single(LowPolyMesh.TaperedPrism("r", 5, 0.2f), AM.Bone), "Rib", bones, AroundSite(c, a, r, 0.3f),
                     Quaternion.Euler(-90f + Range(rng, 20f, 50f), Range(rng, 0f, 360f), 0f), new Vector3(0.18f, 0.18f, length));
             }
             KitProp("ArenaSkull", SkullKit, "Big Skull", bones, AroundSite(c, toCamp + 40f, 9f, 0.4f), Quaternion.Euler(0f, toCamp + 200f, 8f), Vector3.one, true, true);
             Transform feathers = Group("Feathers", parent);
             for (int i = 0; i < 14; i++)
-                KitProp("ArenaFeatherLoose", () => FeatherKit(1f), "Feather", feathers, AroundSite(c, Range(rng, 0f, 360f), Range(rng, 2f, 22f), -0.05f),
-                    Quaternion.Euler(Range(rng, -6f, 6f), Range(rng, 0f, 360f), Range(rng, -10f, 10f)), Vector3.one * Range(rng, 0.8f, 1.3f));
+            {
+                float scale = Range(rng, 0.8f, 1.3f);
+                if (!FreeSpot(clear, rng, c, 2f, 22f, 0.7f * scale, out float a, out float r)) continue;
+                KitProp("ArenaFeatherLoose", () => FeatherKit(1f), "Feather", feathers, AroundSite(c, a, r, -0.05f),
+                    Quaternion.Euler(Range(rng, -6f, 6f), Range(rng, 0f, 360f), Range(rng, -10f, 10f)), Vector3.one * scale);
+            }
 
             BuildBriarGarden(parent, c, toCamp);
         }
 
         // ---------- The Roost as Briarwing changes it (12-06, docs/desert-boss-rework.md) ----------
         // Something to climb and somewhere to hide: a wrecked skiff with a ramp up to its high deck (above the thorn fields
-        // of phase 3, a place to shoot from while it strafes), a stepped stack of cargo crates, and the marks where its
+        // of phase 3, a place to shoot from while it strafes), and the marks where its
         // briar hedges grow when it lands (a ring of cover), bloom into a maze in phase 2 and wither into thorns in phase 3
         // (BriarwingArena). Each spot's local X runs along the hedge; its X scale is the hedge's length.
         private static void BuildBriarGarden(Transform parent, Vector2 c, float toCamp)
@@ -285,10 +348,10 @@ namespace SignalLost.Editor
             Transform garden = Group("Briar Garden", parent);
             garden.position = OnGround(c.x, c.y);
 
-            Vector3 skiffAt = AroundSite(c, toCamp + 280f, 12f, 0.3f);
-            KitProp("RoostSkiff", SkiffKit, "Wrecked Skiff", garden, skiffAt, Quaternion.Euler(0f, -(toCamp + 280f), 2f), Vector3.one, true);
-            Vector3 cargoAt = AroundSite(c, toCamp + 80f, 13f, 0.05f);
-            KitProp("RoostCargo", CargoStackKit, "Cargo Stack", garden, cargoAt, Quaternion.Euler(0f, -(toCamp + 80f) + 90f, 0f), Vector3.one, true);
+            Vector3 skiffAt = AroundSite(c, toCamp + SkiffAngle, SkiffRadius, 0.3f);
+            KitProp("RoostSkiff", SkiffKit, "Wrecked Skiff", garden, skiffAt, Quaternion.Euler(0f, -(toCamp + SkiffAngle), 2f), Vector3.one, true);
+            // 12-07: the stepped cargo stack is gone ("the random stairs are weird and out of place"); the skiff's deck
+            // is the high ground.
 
             var hedges = new List<Transform>();
             foreach (float a in new[] { 45f, 100f, 160f, 205f, 240f, 320f })
@@ -355,19 +418,6 @@ namespace SignalLost.Editor
             kit.Add(LowPolyMesh.TaperedPrism("mast", 6, 0.6f), Matrix4x4.TRS(new Vector3(1f, deck, 0f), Quaternion.Euler(-80f, 0f, 10f), new Vector3(0.22f, 0.22f, 5.5f)), AM.Stick);
             kit.Tri(new Vector3(1.1f, deck + 5f, 0f), new Vector3(3.6f, deck + 1.4f, 0.2f), new Vector3(1.2f, deck + 1.2f, 0f), Vector3.forward, AM.Feather);
             kit.Tri(new Vector3(1.1f, deck + 5f, 0f), new Vector3(1.2f, deck + 1.2f, 0f), new Vector3(3.6f, deck + 1.4f, 0.2f), Vector3.back, AM.Feather);
-            return kit;
-        }
-
-        // Cargo crates stacked in steps along local X: 1, 2 and 3 crates high (1.1 m each), to climb up and jump off.
-        private static FlatMeshKit<AM> CargoStackKit()
-        {
-            var kit = new FlatMeshKit<AM>();
-            const float size = 1.1f;
-            for (int col = 0; col < 3; col++)
-                for (int row = 0; row <= col; row++)
-                    for (int deep = 0; deep < 2; deep++)
-                        kit.Box(new Vector3((col - 1) * size * 1.6f, size * (row + 0.5f), (deep - 0.5f) * size * 1.6f), new Vector3(size * 1.6f, size, size * 1.6f),
-                            Quaternion.Euler(0f, (col * 7 + row * 3 + deep * 5) % 9 - 4f, 0f), (col + row + deep) % 2 == 0 ? AM.Brass : AM.Rust);
             return kit;
         }
 
@@ -734,7 +784,10 @@ namespace SignalLost.Editor
             }
 
             var rods = new List<LightningRod>();
-            Material capacitorGlass = ArenaMaterial("ForgeCapacitor", new Color(0.2f, 0.55f, 0.65f), 0.85f);
+            // 12-07 (Lawson: "get rid of the random blue circles"): the capacitor was a teal glass ball hanging beside the
+            // rod. Now it's a dark iron drum stood in the foot of the rod's lattice, part of the tower, and it only lights
+            // up (in the bolt's colour) while it holds a charge (LightningRod).
+            Material capacitorGlass = ArenaMaterial("ForgeCapacitor", new Color(0.13f, 0.13f, 0.14f), 0.55f);
             foreach (float a in new[] { tankAngle + 45f, tankAngle + 235f })
             {
                 Vector3 at = AroundSite(c, a, 18f, 0.1f);
@@ -745,10 +798,14 @@ namespace SignalLost.Editor
                 var tip = new GameObject("Tip").transform;
                 tip.SetParent(pylon.transform, false);
                 tip.localPosition = new Vector3(0f, 11.6f, 0f);
-                GameObject cap = KitProp("ForgeCapacitor", () => Single(LowPolyMesh.Icosphere("cap", 1), AM.Brass), "Capacitor", pylon.transform,
-                    at + inward * 1.5f + Vector3.up * 2.6f, Quaternion.identity, Vector3.one * 0.85f, false, false, false);
+                GameObject cap = KitProp("ForgeCapacitor", () => Single(LowPolyMesh.Lathe("cap", new[] { new Vector2(0f, 0f), new Vector2(0.6f, 0f),
+                        new Vector2(0.6f, 1.7f), new Vector2(0.42f, 1.95f), new Vector2(0.12f, 2.05f), new Vector2(0f, 2.05f) }, 12), AM.Brass),
+                    "Capacitor", pylon.transform, at + Vector3.up * 0.3f, Quaternion.identity, Vector3.one, false, false, false);
                 cap.GetComponent<Renderer>().sharedMaterial = capacitorGlass;
-                cap.AddComponent<SphereCollider>().radius = 1.05f;
+                var capCollider = cap.AddComponent<CapsuleCollider>();
+                capCollider.radius = 0.75f;
+                capCollider.height = 2.2f;
+                capCollider.center = new Vector3(0f, 1.05f, 0f);
                 Health health = cap.AddComponent<Health>();
                 LightningRod rod = pylon.AddComponent<LightningRod>();
                 var rodData = new SerializedObject(rod);
@@ -1050,7 +1107,7 @@ namespace SignalLost.Editor
             var tiles = new List<Transform>();
             for (float x = -32.5f; x <= 32.5f; x += 5f)
                 for (float z = -32.5f; z <= 32.5f; z += 5f)
-                    if (new Vector2(x, z).magnitude <= LairArenaRadius)
+                    if (IsLairTile(x, z))
                     {
                         GameObject tile = GameObject.CreatePrimitive(PrimitiveType.Cube);
                         tile.name = "Floor Tile";
@@ -1205,19 +1262,66 @@ namespace SignalLost.Editor
             for (int i = 0; i < items.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
-        // The floor between the tiles and the cavern wall: a flat ring from 34.5 m to the dome's foot, local to the centre.
+        /// <summary>Whether the 5 m floor cell centred here (local to the lair) is a tile that can fall in phase 3.</summary>
+        private static bool IsLairTile(float x, float z) =>
+            Mathf.Abs(x) <= 32.5f + 0.01f && Mathf.Abs(z) <= 32.5f + 0.01f && new Vector2(x, z).magnitude <= LairArenaRadius;
+
+        // The solid floor round the tiles, out to the dome's foot, local to the centre. 12-07 (Lawson: "on the edges
+        // there are some missing pieces of the floor"): it used to be a ring from 35 m, but the tiles are 5 m squares kept
+        // by their centre, so notches were left between the outermost tiles and the ring (and tile corners poked over it).
+        // Now every cell of the same 5 m grid that isn't a tile is solid floor, trimmed to the outer edge: no gaps and no
+        // overlaps. Where a cell borders a tile it has a rock face down, seen when that tile falls.
         private static FlatMeshKit<AM> RimKit()
         {
             var kit = new FlatMeshKit<AM>();
             const int sides = 48;
+            float outer = DomeRadius + 2f;
+            var edge = new List<Vector2>(sides);
             for (int i = 0; i < sides; i++)
             {
-                float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
-                Vector3 d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
-                kit.Quad(d0 * 35f, d1 * 35f, d1 * (DomeRadius + 2f), d0 * (DomeRadius + 2f), Vector3.up, AM.CaveFloor);
-                kit.Quad(d0 * 35f + Vector3.down, d1 * 35f + Vector3.down, d1 * 35f, d0 * 35f, -d0, AM.CaveRock);
+                float a = i * Mathf.PI * 2f / sides;
+                edge.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * outer);
             }
+            for (float x = -47.5f; x <= 47.5f; x += 5f)
+                for (float z = -47.5f; z <= 47.5f; z += 5f)
+                {
+                    if (IsLairTile(x, z)) continue;
+                    var cell = new List<Vector2> { new Vector2(x - 2.5f, z - 2.5f), new Vector2(x + 2.5f, z - 2.5f), new Vector2(x + 2.5f, z + 2.5f), new Vector2(x - 2.5f, z + 2.5f) };
+                    for (int i = 0; i < sides && cell.Count >= 3; i++)
+                        cell = ClipInside(cell, edge[i], edge[(i + 1) % sides]);
+                    if (cell.Count < 3) continue;
+                    for (int k = 1; k + 1 < cell.Count; k++)
+                        kit.Tri(V(cell[0]), V(cell[k]), V(cell[k + 1]), Vector3.up, AM.CaveFloor);
+                    // A face down into the hole wherever a neighbouring cell is a tile.
+                    Vector2 c = new Vector2(x, z);
+                    foreach (Vector2 step in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
+                    {
+                        Vector2 n = c + step * 5f;
+                        if (!IsLairTile(n.x, n.y)) continue;
+                        Vector2 side = new Vector2(-step.y, step.x) * 2.5f, mid = c + step * 2.5f;
+                        Vector3 p0 = V(mid - side), p1 = V(mid + side);
+                        kit.Quad(p0 + Vector3.down, p1 + Vector3.down, p1, p0, new Vector3(step.x, 0f, step.y), AM.CaveRock);
+                    }
+                }
             return kit;
+
+            static Vector3 V(Vector2 p) => new Vector3(p.x, 0f, p.y);
+        }
+
+        /// <summary>The part of a polygon on the inside (left, going round anticlockwise) of the edge from a to b.</summary>
+        private static List<Vector2> ClipInside(List<Vector2> poly, Vector2 a, Vector2 b)
+        {
+            Vector2 d = b - a;
+            float Side(Vector2 p) => d.x * (p.y - a.y) - d.y * (p.x - a.x);
+            var kept = new List<Vector2>(poly.Count + 2);
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 p = poly[i], q = poly[(i + 1) % poly.Count];
+                float sp = Side(p), sq = Side(q);
+                if (sp >= 0f) kept.Add(p);
+                if ((sp >= 0f) != (sq >= 0f)) kept.Add(Vector2.Lerp(p, q, sp / (sp - sq)));
+            }
+            return kept;
         }
 
         private const int DomeSectors = 28;
@@ -2620,9 +2724,10 @@ namespace SignalLost.Editor
         // ---------- Act 1: Breakfast (docs/desert-revamp.md, 11-22) ----------
 
         /// <summary>
-        /// Act 1's pieces: four nests with Briarwing's eggs (on the lookout rock in the Hoodoos, on the Big Arch's deck over
-        /// Rattlesnake Canyon, on the rim of Mirage Springs, and in a dead tree in the Dry Wash), the desert's locals (Doris
-        /// at the springs; Old Gus waits for Act 3), the frying pan on the camp fire, and the snatch.
+        /// Act 1's pieces: three nests with Briarwing's eggs (on the lookout rock in the Hoodoos, on the Big Arch's deck over
+        /// Rattlesnake Canyon, and in a dead tree in the Dry Wash), the desert's locals (Doris by the Wash nest; Old Gus
+        /// waits for Act 3), the frying pan on the camp fire, and the snatch. (12-07: Mirage Springs and its nest are gone,
+        /// and Doris moved down to the Wash.)
         /// </summary>
         private static void InstallBreakfast(SerializedObject data, Transform story, IslandCamp camp, DesertMiniBoss briarwing)
         {
@@ -2634,12 +2739,10 @@ namespace SignalLost.Editor
             foreach (GameObject top in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (Transform t in top.GetComponentsInChildren<Transform>(true))
                     if (deadTree == null && t.name.StartsWith("Dead Tree") && t.parent != null && t.parent.name == "Dry Wash") deadTree = t;
-            Vector2 rim = OasisCentre + Rotate(Vector2.right, 185f) * (OasisRadius - 3f);
             var spots = new List<(string label, Vector3 at)>
             {
                 ("Hoodoo Nest", SurfaceBelow(LookoutCentre, 60f)),
                 ("Arch Nest", SurfaceBelow(ArchSpot, PlateauTop + 8f)),
-                ("Springs Nest", SurfaceBelow(rim, 40f)),
                 ("Wash Nest", deadTree != null ? deadTree.position + Vector3.up * 1.4f : SurfaceBelow(Wash[2], 30f)),
             };
             var eggs = new QuestTask[spots.Count];
@@ -2656,7 +2759,11 @@ namespace SignalLost.Editor
 
             // The locals.
             Transform locals = Group("Locals", act);
-            NpcActor doris = PlaceLocal(DesertNpcBuilder.Doris, locals, OasisCentre + Rotate(Vector2.right, 25f) * (PondRadius + 3.5f), OasisCentre);
+            // Doris sits on the riverbed a few metres from the Wash nest's dead tree, looking up at it.
+            Vector3 washNest = spots[spots.Count - 1].at;
+            Vector2 nestXZ = new Vector2(washNest.x, washNest.z);
+            Vector2 washDir = (Wash[3] - Wash[2]).normalized;
+            NpcActor doris = PlaceLocal(DesertNpcBuilder.Doris, locals, nestXZ + new Vector2(-washDir.y, washDir.x) * 5f + washDir * 2f, nestXZ);
             // (Vrenn sits by his wrecked Skimmer at the Causeway Ruins: InstallSpeedway.)
             Vector2 canyonDir = (Canyon[6] - Canyon[5]).normalized;
             PlaceLocal(DesertNpcBuilder.Gus, locals, Canyon[5] + new Vector2(-canyonDir.y, canyonDir.x) * 4f, Canyon[6]);
@@ -2957,7 +3064,7 @@ namespace SignalLost.Editor
                 $"Expected one Storm Forge with two lightning rods at the sump, found {forges.Length}.");
             // Act 1 (11-22).
             SerializedProperty eggs = data.FindProperty("eggs");
-            EnemyTestBuilder.Require(eggs.arraySize == 4, "Expected Act 1's four eggs.");
+            EnemyTestBuilder.Require(eggs.arraySize == 3, "Expected Act 1's three eggs.");
             for (int i = 0; i < eggs.arraySize; i++)
                 EnemyTestBuilder.Require(eggs.GetArrayElementAtIndex(i).objectReferenceValue is QuestTask egg && egg.GetComponent<QuestSignalSource>() != null,
                     $"Egg {i + 1} is missing or has no quest signal.");

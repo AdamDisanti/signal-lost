@@ -608,6 +608,40 @@
    "smoothness": 0.65
   },
   {
+   "name": "BriarwingHullDark",
+   "key": "HullDark",
+   "color": [
+    0.0423,
+    0.0452,
+    0.0545
+   ],
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "metallic": 0.8,
+   "smoothness": 0.55
+  },
+  {
+   "name": "BriarwingTrim",
+   "key": "Trim",
+   "color": [
+    0.6724,
+    0.1746,
+    0.0252
+   ],
+   "emission": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "emissionStrength": 0.0,
+   "metallic": 0.2,
+   "smoothness": 0.5
+  },
+  {
    "name": "BriarwingLash",
    "key": "Lash",
    "color": [

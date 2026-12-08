@@ -61,7 +61,8 @@ namespace SignalLost.Enemies.Desert
         private void Show()
         {
             if (glowMat == null) return;
-            glowMat.SetColor("_EmissionColor", Charged ? charged * 5f : charged * 0.15f);
+            // Dark iron until charged (12-07: no idle glow, it read as a stray blue ball).
+            glowMat.SetColor("_EmissionColor", Charged ? charged * 5f : Color.black);
         }
 
         private void OnShot(Health _, float amount, GameObject source)

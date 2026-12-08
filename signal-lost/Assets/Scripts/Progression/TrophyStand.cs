@@ -80,6 +80,24 @@ namespace SignalLost.Progression
         }
 
         /// <summary>
+        /// Sends a trophy straight to the first free stand of its level at camp (Lawson, 12-07: "trophies automatically
+        /// get put onto their stands so the player doesn't keep having to go back and forth"). Raises <see cref="Placed"/>
+        /// as if it had been set there by hand. False if it has no level or every stand of its level is taken.
+        /// </summary>
+        public static bool AutoPlace(string trophyId)
+        {
+            Trophy trophy = Trophy.Find(trophyId);
+            if (trophy == null || CampSave.IsPlaced(trophyId)) return false;
+            int stand = CampSave.FreeStand(trophy.Level);
+            if (stand < 0) return false;
+            PlayerInventory pockets = PlayerInventory.Current;
+            if (pockets != null) pockets.RemoveKeyItem(trophyId);
+            CampSave.Place(trophyId, stand);
+            Placed?.Invoke(trophyId);
+            return true;
+        }
+
+        /// <summary>
         /// For a stand made at run time (the ending's camp, 12-06): gives it its save slot. Set it while the stand is
         /// inactive; it shows its trophy when it wakes.
         /// </summary>

@@ -200,15 +200,9 @@ namespace SignalLost.Inventory
                 Cost = new[] { (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 1) }, DisruptsCamouflage = true
             },
 
-            // ---------- The propeller hat (12-06) ----------
-            // Cheap, in the desert's shop (moved there from every shop, Adam's second playtest); Eugene points it out the
-            // first time that shop opens. The description never says it flies (Adam).
-            new Upgrade
-            {
-                Id = "propeller_hat", Name = "Propeller Hat", Slot = UpgradeSlot.Suit, Region = UpgradeRegion.DesertDunes,
-                Description = "A propeller hat...?",
-                Cost = new[] { (ScrapType.ScrapMetal, 5) }, PropellerHat = true
-            },
+            // ---------- The propeller hat ----------
+            // Not sold any more (12-07, Lawson): the player has it from the start (CampSave.HasPropellerHat). Old saves
+            // that list "propeller_hat" in the pockets are fine: an unknown id is skipped.
             // ---------- Supplies ----------
             new Upgrade
             {
