@@ -267,8 +267,29 @@ public static class EndingSmoke
             ending.ContinueFromReceipt();
             yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "A key: on to the credits.");
             yield return 1.5f;
-            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
+            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black for the credits.");
             yield return CaptureUi("Ending_Credits", Cam());
+            // The credit cards (Adam, 12-07): title, "Developed by" with the team, the school and course, then the wait.
+            var captionField = typeof(ScreenFade).GetField("title", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var subField = typeof(ScreenFade).GetField("subtitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var seen = new List<string>();
+            bool capturedTeam = false;
+            for (float t = 0f; t < 20f; t += 0.25f)
+            {
+                string heading = ((TMPro.TextMeshProUGUI)captionField.GetValue(ScreenFade.Instance)).text;
+                string sub = ((TMPro.TextMeshProUGUI)subField.GetValue(ScreenFade.Instance)).text;
+                string card = heading + " | " + sub;
+                if (heading != "" && (seen.Count == 0 || seen[seen.Count - 1] != card)) seen.Add(card);
+                if (heading == "Developed by" && !capturedTeam) { capturedTeam = true; yield return CaptureUi("Ending_CreditsTeam", Cam()); }
+                if (heading == "Thanks for playing") break;
+                yield return 0.25f;
+            }
+            report.Add("  cards: " + string.Join("  /  ", seen));
+            Check(seen.Any(c => c.StartsWith("Signal Lost")), "A title card: Signal Lost.");
+            Check(seen.Any(c => c.StartsWith("Developed by") && SignalLost.Finale.Credits.Names.All(c.Contains)), "\"Developed by\" with all five names.");
+            Check(seen.Any(c => c == "University of Central Florida | AI For Game Programming"), "The school and course card.");
+            Check(seen.Count > 0 && seen[seen.Count - 1].StartsWith("Thanks for playing") && !seen.Any(c => c.Contains("[insert")),
+                "It ends on \"Thanks for playing\", waiting for a key; no placeholder left.");
             Check(errors.Count == 0, errors.Count == 0 ? "No errors in the ending." : "Errors in the ending:\n" + string.Join("\n---\n", errors.Take(5)));
             ScreenFade.Instance.Set(0f);
             ScreenFade.Instance.SetCaption("");

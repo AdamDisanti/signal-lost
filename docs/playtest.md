@@ -71,7 +71,7 @@ After the tutorial, send `tutorial-times.csv` too (the end card shows where it i
 
 ## Known issues
 
-- The real credits aren't in yet. The ending fades to "[insert credits]", and any key returns to the title screen.
+- The ending shows the credits as cards (title, team, school and course), then "Thanks for playing"; any key returns to the title screen.
 - The ending's cockpit shot shows the mechanic standing on the ship's hull, because the ship has no interior.
 - There is no music in the cutscenes yet.
 - No save system: quitting loses progress, and upgrades don't carry between islands when you sail. The developer menu's jumps fill them in.

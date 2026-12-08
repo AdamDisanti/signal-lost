@@ -208,14 +208,16 @@ namespace SignalLost.Finale
                 .Do(() => FlightBeat = "BarTab")
                 .Run(BarTab)
                 .Do(() => { Current = Stage.Credits; FlightBeat = "Credits"; })
-                .Card("[insert credits]", "", 4f)
+                .Card("Signal Lost", "", 3.5f)
+                .Card("Developed by", Credits.Team, 6f)
+                .Card(Credits.School, Credits.Course, 4.5f)
                 .Add(p => { p.KeepBlackAtEnd(); return null; });
             bool done = false;
             flight.Play(() => done = true);
             yield return new WaitUntil(() => done);
-            // Stay on the card (credits to come). Any key goes back to the title screen.
+            // Stay on the last card. Any key goes back to the title screen.
             ScreenFade.Instance.Set(1f);
-            ScreenFade.Instance.SetCaption("[insert credits]", "Thanks for playing  -  press any key");
+            ScreenFade.Instance.SetCaption("Thanks for playing", "Press any key");
             yield return new WaitForSecondsRealtime(1.5f);
             while (UnityEngine.InputSystem.Keyboard.current == null || !UnityEngine.InputSystem.Keyboard.current.anyKey.wasPressedThisFrame) yield return null;
             ScreenFade.Instance.SetCaption("");

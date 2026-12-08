@@ -915,7 +915,7 @@ Adam's request: a reusable cutscene system, a drone-footage boss intro, a third-
 
 - **Adam's answers:**
   - The mechanic, Eugene and the cousins rebuild the ship.
-  - The credits are a black screen reading "[insert credits]" for now.
+  - The credits are cards on black (12-07): the title, "Developed by" with the five team names, and "University of Central Florida, AI For Game Programming". The sixth team member is still pending, so isn't listed yet.
 - **My calls (worth a look in play):**
   - **Skipping:** hold Space for half a second, which skips to the next choice or the end. A choice can't be skipped.
   - **The choice:** keys 1 and 2, or a click.

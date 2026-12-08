@@ -755,7 +755,7 @@ public static class FinaleSmoke
             ending.ContinueFromReceipt();
             yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "...a key: on to the credits.");
             yield return 1.5f;
-            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
+            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black for the credits.");
             yield return CaptureUi("Ending_Credits", Cam());
             Check(errors.Count == 0, errors.Count == 0 ? "No errors in the ending." : "Errors in the ending:\n" + string.Join("\n---\n", errors.Take(5)));
             ScreenFade.Instance.Set(0f);

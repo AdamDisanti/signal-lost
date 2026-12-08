@@ -34,7 +34,9 @@ Cutscene.Make("Ending: goodbyes")
     .Choice("What now?", new[] { "Spare", "Execute" }, i => verdict = i)
     .Branch(() => verdict == 0, spare, execute)
     .FadeOut().FadeIn()
-    .Card("[insert credits]", "", 4f)
+    .Card("Signal Lost", "", 3.5f)
+    .Card("Developed by", Credits.Team, 6f)
+    .Card(Credits.School, Credits.Course, 4.5f)
     .FirstPerson()
     .Play(onDone);
 ```
@@ -160,7 +162,7 @@ Hold Space skips it into the Tutorial.
        Total: 67,490 cr + yes, stamped OVERDUE. "Please do not land on the roulette tables again."
 
        It stays on screen until the player presses any key (or a mouse button, or the pad's A or Start). A faint, pulsing "Press any key" fades in under it 1.2 s after it finishes writing out. Then the credits (Adam, playtest round 2, 12-06). `FinaleEnding.ReceiptWaiting` and `ContinueFromReceipt()` are there for tests.
-6. **Credits:** a fade to black reading **[insert credits]**. Any key then goes back to the main menu.
+6. **Credits (12-07):** cards on black: **Signal Lost**; **Developed by** Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober and Nicole Langel (no roles); **University of Central Florida, AI For Game Programming**; then **Thanks for playing / Press any key**. Any key goes back to the main menu. The names and course live in `Finale/Credits.cs`.
 
 ## Testing
 
