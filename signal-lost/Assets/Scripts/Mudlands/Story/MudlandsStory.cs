@@ -88,7 +88,6 @@ namespace SignalLost.Mudlands
         [SerializeField] private BossGatekeepers siltGate;
 
         private const string LevelTitle = "The Mudlands";
-        private const int QuestCount = 10;
         /// <summary>The Practical's par time, from the first barricade to the still.</summary>
         public const float PracticalPar = 12f;
 
@@ -893,9 +892,8 @@ namespace SignalLost.Mudlands
                 ApplySignals();
                 return;
             }
-            string body = Objective(step);
-            if (number > 0) body += $"\n<color=#8FA9A4>Mudlands quest {number} of {QuestCount}</color>";
-            GameplayOverlay.Instance.SetQuest(QuestNames[number], body);
+            // No "Mudlands quest N of 10" line under the objective any more (Christian, 12-07).
+            GameplayOverlay.Instance.SetQuest(QuestNames[number], Objective(step));
             ApplySignals();
         }
 

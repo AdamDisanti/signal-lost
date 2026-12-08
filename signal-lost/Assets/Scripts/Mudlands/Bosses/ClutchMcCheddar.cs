@@ -948,7 +948,10 @@ namespace SignalLost.Mudlands
             stateTime += dt;
             UpdateShove(dt);
             gang.RemoveAll(g => g == null);
-            if (chaseRunning) Home = Target != null ? Target.position : Home; // the leash follows the chase
+            // The leash follows the chase, and stays on you while he goes over the handlebars: you rammed him out at the
+            // County Line, far from the lot, and a leash back at the lot read as you running off (12-07: "gave up and went
+            // home" popped up on the final hit).
+            if (chaseRunning || state == State.Caught) Home = Target != null ? Target.position : Home;
             else if (awayFromLot && Target != null)
             {
                 // After he got away the leash stays on you until you're back at the lot (it used to reset the whole
@@ -1823,7 +1826,7 @@ namespace SignalLost.Mudlands
         {
             if (state == State.Caught || IsDead) return;
             chaseRunning = false;
-            Home = savedHome;
+            Home = Target != null ? Target.position : savedHome; // not the lot: see TickCombat
             Enter(State.Caught);
             MudHud.Shout("GOTCHA!", new Color(1f, 0.85f, 0.35f), 2f);
             Face?.Show(Mood.Shock, 3f);
