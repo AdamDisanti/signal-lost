@@ -235,6 +235,8 @@ Shared personality (`MudCritter`): a **"!"** pop and a startle hop when they fir
 - Not done, on purpose: no crowd at the dam (you drive into it fast; hopping out to fight didn't fit) and none at the Greasy Spoon (Christian didn't want them).
 - **On the way:** two brutes arguing on the Logging Chute past the cutting, a den with a possum lookout on the Spirit Trail, and a toad busking for three pups on the camp road.
 
+**Perched possums on rocks (12-07, Adam):** a perched Jug Possum now sits on top of whatever is at or over its spot (`JugPossum.OnTop`, up to 4 m), so the bank-top moonshiners no longer start inside boulders (one was 1.8 m inside one). Checked by `tools/unity/PossumRockSmoke.cs`: all 30 possums, with the hidden groups brought out.
+
 **Encounters.** Mudpuppy dens on the Flats with a Hog Brute (the car's first playground); the DMV line at the driving school (12-06; it replaced the roof possums and the den); the haul road's barricades with a turtle and possums behind; gong guards in the bog; a brute pair arguing at a bridge (they stop and both charge); cursed lanterns release mixed groups with a Banjo Toad. There is no ambient respawning outside the fodder spawners.
 
 ## 6. Bosses
