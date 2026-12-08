@@ -29,7 +29,7 @@ namespace SignalLost.Enemies.Caves
     /// Damage: its crystal-crusted hide takes <see cref="armour"/> of each hit; the gills take full damage (double while
     /// it's dazed).
     /// </summary>
-    public sealed class CaveAxolotl : DuelBoss, IScannerDisruptable
+    public sealed class CaveAxolotl : DuelBoss, IScannerDisruptable, ScannerController.IPriority
     {
         /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
         public override bool IsStageBoss => true;
@@ -102,6 +102,45 @@ namespace SignalLost.Enemies.Caves
         [SerializeField, Range(1, 8)] private int caveInCount = 3;
         [SerializeField, Min(0.3f)] private float caveInRadius = 1.6f;
         [SerializeField, Min(0.4f)] private float caveInWarning = 1.3f;
+
+        // While it hides mid-fight the scanner points at it before any quest signal (Adam, 12-07).
+        private EnemySignalSource ownSignal;
+        public EnemySignalSource PrioritySignal => hidden && !IsDead && Engaged ? (ownSignal != null ? ownSignal : ownSignal = GetComponentInChildren<EnemySignalSource>(true)) : null;
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            ScannerController.AddPriority(this);
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            ScannerController.RemovePriority(this);
+        }
+
+        /// <summary>
+        /// The playable ledge (the Crystal Caves cut-down, 12-07; CrystalCavesTerrain.LedgeOvalCentre / Radii, plus 4 m):
+        /// the Axolotl's fight only gives up when the player leaves it (Adam, 12-07), not at twice its arena radius.
+        /// </summary>
+        public static readonly Vector2 LedgeCentre = new Vector2(36f, -95f), LedgeRadii = new Vector2(82f, 60f);
+
+        public static bool OnLedge(Vector3 at)
+        {
+            float x = (at.x - LedgeCentre.x) / LedgeRadii.x, z = (at.z - LedgeCentre.y) / LedgeRadii.y;
+            return x * x + z * z <= 1f;
+        }
+
+        // Not on its lair's trigger either, or the fight would start again the moment the player is back.
+        protected override bool RespawnSpotAllowed(Vector3 spot)
+        {
+            if (!base.RespawnSpotAllowed(spot)) return false;
+            AxolotlLair lair = FindAnyObjectByType<AxolotlLair>();
+            return lair == null || Flat(spot - lair.transform.position) > lair.TriggerRadius + 5f;
+        }
+
+        protected override bool PlayerOutOfReach() =>
+            Target == null || (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "CrystalCaves" ? !OnLedge(Target.position) : base.PlayerOutOfReach());
 
         // IScannerDisruptable: only while it poses as a crystal mid-fight.
         public bool IsDisguised => hidden && !IsDead;

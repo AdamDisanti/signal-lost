@@ -160,7 +160,7 @@ Hold Space skips it into the Tutorial.
        Total: 67,490 cr + yes, stamped OVERDUE. "Please do not land on the roulette tables again."
 
        It stays on screen until the player presses any key (or a mouse button, or the pad's A or Start). A faint, pulsing "Press any key" fades in under it 1.2 s after it finishes writing out. Then the credits (Adam, playtest round 2, 12-06). `FinaleEnding.ReceiptWaiting` and `ContinueFromReceipt()` are there for tests.
-6. **Credits:** a fade to black, then the credits roll up the screen: the team and their roles (from [team](team.md)), the cast, the tools and the asset notes (from [assets](assets.md)). Any key skips to the end. "Thanks for playing" follows, and any key then goes back to the main menu.
+6. **Credits:** a fade to black, then the credits roll up the screen. They open with **Developed by** and the five names (Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober, Nicole Langel; no roles, Adam 12-07), then **University of Central Florida, AI For Game Programming**. The cast, the tools and the asset notes (from [assets](assets.md)) follow. Any key skips to the end. "Thanks for playing" follows, and any key then goes back to the main menu. The names and course live in `Finale/Credits.cs`.
 
 ## Testing
 

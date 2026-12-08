@@ -74,7 +74,10 @@ namespace SignalLost.Mudlands
         public bool MudTires { get; private set; }
         public bool SpillProof { get; private set; }
         public int ChugDrinks { get; private set; } = BaseChugDrinks;
-        public float RideSeconds => 14f;
+        /// <summary>How long a bottle lasts (Adam, 12-07: 10 s longer than the original 14 s).</summary>
+        public float RideSeconds => 24f;
+        /// <summary>Getting in the car tops the player's health up to this share of the max, never lowering it (Adam, 12-07).</summary>
+        public const float EnterHealFraction = 0.6f;
         public float CarHealth => 80f;
         public float Drunkenness => flask != null ? flask.Drunkenness : 0f;
 
@@ -302,6 +305,7 @@ namespace SignalLost.Mudlands
                 Refuse(reason);
                 return;
             }
+            if (flask != null && flask.SnackPending) flask.CancelSip(); // the tap that began this hold queued a snack: keep it
             if (flask != null && flask.IsDrinking && !flask.CancelSip()) { Refuse("Finish your sip first."); return; }
             BeginChug();
         }
@@ -457,6 +461,8 @@ namespace SignalLost.Mudlands
             if (flask != null) flask.enabled = false;
             if (interactor != null) interactor.enabled = false;
             gear?.Holster(this);
+            // Getting in tops health up to 60% (Adam, 12-07); above that it's left alone.
+            if (!health.IsDead && health.Current < health.Max * EnterHealFraction) health.Heal(health.Max * EnterHealFraction - health.Current);
             health.Invulnerable = true;
             health.Blocked += OnBlocked;
             transform.SetParent(car.Seat, false);

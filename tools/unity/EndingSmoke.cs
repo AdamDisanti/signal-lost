@@ -270,6 +270,14 @@ public static class EndingSmoke
             yield return 4f;
             Check(ScreenFade.Instance.Alpha > 0.99f && GameObject.Find("Credits") != null, "...over black, team first.");
             yield return CaptureUi("Ending_Credits", Cam());
+            // Adam, 12-07: "Developed by" and the five names, no roles, then the school and course.
+            string roll = GameObject.Find("Credits").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            report.Add("  roll: " + roll.Replace("\n", " / "));
+            int developed = roll.IndexOf("DEVELOPED BY", System.StringComparison.Ordinal);
+            Check(developed >= 0 && SignalLost.Finale.Credits.Names.All(n => roll.IndexOf(n, developed, System.StringComparison.Ordinal) > developed),
+                "\"Developed by\" with all five names.");
+            Check(!roll.Contains("Project Lead") && !roll.Contains("Level Design") && !roll.Contains("Art and UI"), "No roles under the names.");
+            Check(roll.Contains("University of Central Florida") && roll.Contains("AI For Game Programming"), "The school and course.");
             ending.SkipCredits();
             yield return WaitFor(() => !ending.CreditsRolling, 3f, "A key skips to the end of the credits...");
             yield return 0.5f;

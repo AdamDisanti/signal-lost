@@ -62,6 +62,15 @@ namespace SignalLost.Story
             Signal(true);
         }
 
+        /// <summary>The ring round the pond where walking in starts the fight (a boss respawn stays outside it, 12-07).</summary>
+        public bool InTrigger(Vector3 at)
+        {
+            if (pondCentre == null) return false;
+            Vector3 offset = at - pondCentre.position;
+            offset.y = 0f;
+            return offset.magnitude <= triggerRadius + 4f;
+        }
+
         private void Update()
         {
             if (Current != State.Armed || player == null || player.IsRespawning) return;

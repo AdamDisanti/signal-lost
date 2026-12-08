@@ -263,7 +263,7 @@ public static class TutorialStorySmoke
         Teleport(life, PlayerSpawnPoint.Current.transform.position);
         yield return 0.3f;
         ReadCardsThen(interactor);
-        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("dozen frogs"), "Cavendish warns of the Chief Toad.");
+        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("Ten frogs"), "Cavendish warns of the Chief Toad.");
         yield return ReadToEnd(ui);
         ChiefToadEncounter encounter = UnityEngine.Object.FindAnyObjectByType<ChiefToadEncounter>();
         Check(story.Current == TutorialStory.Stage.ChiefToad && encounter.Current == ChiefToadEncounter.State.Armed && !encounter.Toad.gameObject.activeSelf,
@@ -301,7 +301,8 @@ public static class TutorialStorySmoke
         Check(encounter.Trophy != null && UnityEngine.Object.FindObjectsByType<ScrapPickup>().Length > 0, "He leaves a loot pile: scrap, the cooling system and his crown.");
         yield return 1f;
         yield return Capture("ToadLoot");
-        Check(encounter.Trophy.Interact(interactor) && inventory.HasKeyItem("chief_toad_crown"), "The crown goes into the pockets.");
+        Check(encounter.Trophy.Interact(interactor) && !inventory.HasKeyItem("chief_toad_crown") && SignalLost.Progression.CampSave.IsPlaced("chief_toad_crown"),
+              "Picking up the crown sends it straight to its stand at camp (auto-placed, 12-07).");
         ReadCardsThen(interactor);
         var part = UnityEngine.Object.FindAnyObjectByType<SignalLost.Enemies.Desert.ShipPartDrop>();
         Check(part != null, "The cooling system lies in the loot.");
@@ -311,8 +312,8 @@ public static class TutorialStorySmoke
         // ---------- The trophy at camp, and the end ----------
         Teleport(life, PlayerSpawnPoint.Current.transform.position);
         yield return 0.3f;
-        var stand = UnityEngine.Object.FindObjectsByType<SignalLost.Progression.TrophyStand>().OrderBy(t => t.Index).First();
-        Check(stand.Prompt.Contains("Crown") && stand.Interact(interactor) && stand.TrophyId == "chief_toad_crown", "The crown goes on a trophy stand at camp.");
+        var stand = UnityEngine.Object.FindObjectsByType<SignalLost.Progression.TrophyStand>().FirstOrDefault(t => t.TrophyId == "chief_toad_crown");
+        Check(stand != null, "The crown is already on a trophy stand at camp.");
         yield return null;
         Check(stand.GetComponentsInChildren<Transform>().Any(t => t.name == "Chief Toad's Crown") && File.Exists(SignalLost.Progression.CampSave.FilePath) &&
               File.ReadAllText(SignalLost.Progression.CampSave.FilePath).Contains("chief_toad_crown"), "It is shown on the stand and saved to disk.");

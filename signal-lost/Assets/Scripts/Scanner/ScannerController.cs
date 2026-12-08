@@ -144,8 +144,31 @@ namespace SignalLost.Scanner
         /// <summary>Hidden route chameleons close by may outrank the quest signal (off once a level's story is over).</summary>
         public bool QuestOverrides { get; set; } = true;
 
+        /// <summary>
+        /// A boss that outranks quest signals while it is hiding mid-fight (Adam, 12-07: the Cave Axolotl's hide sent
+        /// the scanner after a quest marker out of the arena, and the fight reset). Return null when it doesn't.
+        /// </summary>
+        public interface IPriority
+        {
+            EnemySignalSource PrioritySignal { get; }
+        }
+
+        private static readonly System.Collections.Generic.List<IPriority> priorities = new System.Collections.Generic.List<IPriority>();
+
+        public static void AddPriority(IPriority source) { if (source != null && !priorities.Contains(source)) priorities.Add(source); }
+        public static void RemovePriority(IPriority source) => priorities.Remove(source);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPriorities() => priorities.Clear();
+
         private void ScanForNearestTarget()
         {
+            // A hiding boss mid-fight comes first: it is what the player is looking for.
+            foreach (IPriority priority in priorities)
+            {
+                EnemySignalSource signal = priority?.PrioritySignal;
+                if (signal != null && signal.isActiveAndEnabled) { SetCurrentTarget(signal); return; }
+            }
             // Quest objectives outrank creatures and are tracked at any distance (meeting notes 2026-10-20).
             QuestSignalSource quest = QuestSignalSource.Nearest(scanOrigin.position);
             if (quest != null)

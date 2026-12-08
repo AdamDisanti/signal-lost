@@ -53,6 +53,9 @@ namespace SignalLost.Enemies.Caves
         /// <summary>The chameleons that rise in the second phase.</summary>
         public System.Collections.Generic.IReadOnlyList<CrystalChameleon> ChamberChameleons => chamberChameleons;
         public bool Cleared => stage == Stage.Cleared;
+        /// <summary>Walking this close starts the fight.</summary>
+        public float TriggerRadius => triggerRadius;
+        private SignalLost.Player.PlayerLife life;
 
         private void Start()
         {
@@ -81,6 +84,9 @@ namespace SignalLost.Enemies.Caves
             }
             if (stage == Stage.Fighting && !chameleonsRising && axolotl.DuelPhase >= 2) StartCoroutine(RaiseChameleons());
             if (stage != Stage.Waiting) return;
+            // Not while the player is dead or coming back (12-07: dying in the chamber set it off again mid-fade).
+            if (life == null) life = player.GetComponent<SignalLost.Player.PlayerLife>();
+            if (life != null && (life.IsRespawning || (life.Health != null && life.Health.IsDead))) return;
             Vector3 offset = player.position - transform.position;
             offset.y = 0f;
             if (offset.magnitude > triggerRadius) return;

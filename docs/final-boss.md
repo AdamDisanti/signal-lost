@@ -156,11 +156,11 @@ The difficulty pass went too far, so the shield phases became **repair stages**:
   - its arms work at its chest in a shower of welding sparks;
   - its only attack is a light rocket volley (five missiles round you) about every 10 s.
 - **What ends it.** The next phase starts once **both robots are beaten and the conduits are broken**. The HUD bar reads "REPAIRING: ROBOTS x / 2  CONDUITS x / 3".
-- **The robots, two at a time** (a 2v1):
+- **The robots** (Witch-Bot alone at the first repair since 12-07, as Burnout is no longer in the game; two at the second):
 
   | Repair | Robots |
   | --- | --- |
-  | First (66%) | **Burn-Bot** and **Witch-Bot** |
+  | First (66%) | **Witch-Bot** |
   | Second (33%) | **Mecha-Worm** and **Mecha-Buzzard** |
 
   - They have half the original boss's health, and their hits on the player do 70% (any hit from a robot, its fire or its projectiles).
@@ -196,8 +196,8 @@ The difficulty pass went too far, so the shield phases became **repair stages**:
 5. **Reactor Core:** shoot the glowing core on its chest. It takes more damage than the body. Shots anywhere on the mech count, even from far away.
 6. **Boss combo:** brawl through the robots with the fists to 8 rage. "BOSS COMBO READY" appears. Aim at the mech and right-click: the magnet pull carries you onto its shin. Left-click ten times to punch your way up to the canopy, then hold left and right click together to slam. You fall off, and the mech kneels, stunned, for a few seconds.
 7. **Shield task:**
-   - At two-thirds health the mech kneels to repair, shielded. Burn-Bot and Witch-Bot arrive and are listed in the shield panel at the right, with the motes task (12-06; the conduits are gone).
-   - Beat both robots and break the three conduits. The mech staggers, and phase 2 starts.
+   - At two-thirds health the mech kneels to repair, shielded. Witch-Bot arrives and is listed in the shield panel at the right, with the motes task (12-06; the conduits are gone).
+   - Beat the robot and break the three conduits. The mech staggers, and phase 2 starts.
 8. **Eugene's crew:** press G. Eugene and all ten cousins scuttle in and fight for 15 s, then the widget counts down 60 s.
 9. **Dying:** die in phase 2. You respawn at the arena's south edge, and the boss bar is back at two-thirds, not full.
 10. **The car:** with the car out (hold F), ram the mech. It explodes and hurts the mech, but the mech keeps fighting.
@@ -343,7 +343,7 @@ Adam's overnight request: a reusable cutscene system, a drone-footage intro and 
   3. The rebuild timelapse: the ship repaired in stages, the mech taken apart, the island cleared, the camp put up with a new stand (12-06 rework).
   4. In play, set Cavendish's White Flag on the new stand, E on Eugene for the goodbyes, then E on the ship.
   5. The flight home (12-06, after Subnautica's ending): the scotch, the countdown, lift-off as the crabs wave, the sky whale, the clouds, Cavendish's junk in orbit, a sunrise, the warp to the Lucky Comet, and its bar tab.
-  6. The credits roll up over black (any key skips them), then "Thanks for playing". Any key returns to the main menu.
+  6. The credits roll up over black: "Developed by" with the team, the school and course, then the cast and tools. Any key skips them. Then "Thanks for playing", and any key returns to the main menu.
 - **New art:** a sky whale and the space casino, both made in headless Blender (`tools/blender/ending_props.py`). They are loaded from `Resources/SignalLostModels`.
 - **Tests:** `EndingSmoke` (both branches) and `FinaleSmoke` (the intro).
 

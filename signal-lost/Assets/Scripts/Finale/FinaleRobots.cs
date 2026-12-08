@@ -11,8 +11,8 @@ namespace SignalLost.Finale
 {
     /// <summary>
     /// Cavendish's robot copies of the bosses the player beat on the way (Adam, 11-09), sent in while the mech kneels to
-    /// repair itself between phases: Burn-Bot and Witch-Bot at the first repair, Mecha-Worm and Mecha-Buzzard at the
-    /// second (Adam, 11-10: two at a time, a fair 2v1). Each is the real boss (its own script, moves and attacks) given
+    /// repair itself between phases: Witch-Bot alone at the first repair (Adam, 12-07: Burn-Bot is cut, as Burnout is no
+    /// longer in the game), Mecha-Worm and Mecha-Buzzard at the second (Adam, 11-10: two at a time, a fair 2v1). Each is the real boss (its own script, moves and attacks) given
     /// a robot skin by <see cref="Robotify"/>, a robot name, and these changes for the finale: no ship part or key item
     /// drop, no top-of-screen bar of its own (the finale HUD lists them), a wide fight radius so it engages at once,
     /// half health, and its hits on the player scaled down (<see cref="FinaleEncounter"/>). (The knuckles' finisher on
@@ -23,7 +23,7 @@ namespace SignalLost.Finale
     {
         public enum Kind { RoboToad, MechaBuzzard, BurnBot, MechaWorm, WitchBot, SiltBot }
 
-        public static readonly Kind[] FirstShield = { Kind.BurnBot, Kind.WitchBot };
+        public static readonly Kind[] FirstShield = { Kind.WitchBot };
         public static readonly Kind[] SecondShield = { Kind.MechaWorm, Kind.MechaBuzzard };
 
         public static string Name(Kind kind) => kind switch

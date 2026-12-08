@@ -130,6 +130,22 @@ namespace SignalLost.Mudlands
             k.Box(new Vector3(0f, 0.035f, 0.1f), new Vector3(0.08f, 0.022f, 0.01f), MudPalette.Black);
         }
 
+        /// <summary>
+        /// The top of anything solid over <paramref name="at"/> (up to 4 m), so a perch inside a rock becomes the rock's
+        /// top. Its own colliders, triggers, the terrain and other creatures don't count.
+        /// </summary>
+        public Vector3 OnTop(Vector3 at)
+        {
+            float top = at.y;
+            foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 4f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider is TerrainCollider || hit.collider.transform.IsChildOf(transform)) continue;
+                if (hit.collider.GetComponentInParent<MudCritter>() != null || hit.collider.GetComponentInParent<CharacterController>() != null) continue;
+                if (hit.point.y > top) top = hit.point.y;
+            }
+            return new Vector3(at.x, top + (top > at.y ? 0.02f : 0f), at.z);
+        }
+
         /// <summary>Set by the level builder for possums on roofs and porches.</summary>
         public void SetPerch(bool on) => perch = on;
 
@@ -141,10 +157,12 @@ namespace SignalLost.Mudlands
 
         protected override void OnCritterStarted()
         {
-            if (perch && Agent != null)
+            if (perch)
             {
-                // Start() snapped it to the NavMesh; put it back on its roof.
-                Agent.enabled = false;
+                // Sit on top of whatever it was placed in or under (Adam, 12-07: the bank-top possums were placed at
+                // ground height and came out inside boulders).
+                placed = OnTop(placed);
+                if (Agent != null) Agent.enabled = false; // Start() snapped it to the NavMesh; put it back on its perch
                 transform.position = placed;
                 Home = placed;
                 Territory.SetHome(placed);

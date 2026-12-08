@@ -25,3 +25,9 @@ Code: `NPC/CavendishRadio.cs` (made on every scene load), `DialogueUi.ExpectRadi
 ## Design note
 
 Christian chose to keep the walk back to Cavendish as the Mudlands' loop rather than radio check-ins (see [design.md](design.md), "Mudlands"). Adam's 12-07 playtest reverses this for all islands. The walk back is still rewarded (Eugene's shop, the trophy rack, the boat), but is no longer required after every task.
+
+## Playtest round 4 (12-07)
+
+- **The pop-up:** whenever Cavendish gets news (his quest signal comes on: a job done, a report due), a banner says "Cavendish has news / Press [R] to radio him - no need to walk back". It waits 1.5 s, and until the radio can reach him with no menu or dialogue up, so it isn't missed (`CavendishRadio.NewsPopup`, once per piece of news, on every island).
+- **The Mudlands** (it wasn't working there): its report objectives said "Report to Cavendish at camp" and its Cavendish had no quest signal, so the hint never said he had news. Every report text now ends with the radio hint, and the story gives him a signal during report steps.
+- **Test pass:** `tools/unity/MudRadioPassSmoke.cs` walks the whole Mudlands chain. The welcome and all ten reports are radioed from 289 m away, each with the pop-up and the news hint, through to Done with no errors. It beats the lamplighters before the lanterns, so it gets past Lights Out (where `MudStorySmoke` stops).

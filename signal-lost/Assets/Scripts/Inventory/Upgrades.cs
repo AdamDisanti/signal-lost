@@ -228,14 +228,14 @@ namespace SignalLost.Inventory
             new Upgrade
             {
                 Id = "hangover_pills", Name = "Hangover Pills", Slot = UpgradeSlot.Supply,
-                Description = "Sober up by one drink. Probably safe.",
+                Description = "Sober up by one drink. Probably safe. Take one with the pills key (4 by default).",
                 Cost = new[] { (ScrapType.Wiring, 3) }, SoberUp = 1
             },
             new Upgrade
             {
                 Id = "mystery_snack", Name = "Mystery Snack", Slot = UpgradeSlot.Supply,
-                Description = "Heals 15 without getting you any drunker. The crab won't say what's in it.",
-                Cost = new[] { (ScrapType.FuelCells, 1) }, Heal = 15f
+                Description = "Heals 50 without getting you any drunker. Eaten before a sip when you press the drink key. The crab won't say what's in it.",
+                Cost = new[] { (ScrapType.FuelCells, 1) }, Heal = 50f
             },
 
             // ---------- Trades ----------

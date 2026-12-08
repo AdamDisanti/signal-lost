@@ -575,7 +575,7 @@ Christian's direction, as built. Still built in code, with no art assets.
 Christian's request, built on `feature/mudlands`; the full design is in [The Mudlands](mudlands.md).
 
 - **A new biome after the desert**, not in the original document's list. Same loop as before: camp, Cavendish's quest lines (three, in any order), a mini-boss at the end of each, then a stage boss. Built by a code builder like the tutorial and desert.
-- **Drunk Driving** is the area's ability, unlocked by the Learner's Permit key item from the first quest line and kept after. It reuses the flask button: holding it chugs the scotch flask dry (2 drinks, no healing) and summons a car for 14 s. Small creatures and wooden things get run over; anything big or solid head-on makes it explode (area damage and stun) and you are thrown clear. 30 s cooldown; refused when too drunk, at camp, or with no room.
+- **Drunk Driving** is the area's ability, unlocked by the Learner's Permit key item from the first quest line and kept after. It reuses the flask button: holding it chugs the scotch flask dry (2 drinks, no healing) and summons a car for 24 s (14 s until the 12-07 playtest; getting in also tops health up to 60%). Small creatures and wooden things get run over; anything big or solid head-on makes it explode (area damage and stun) and you are thrown clear. 30 s cooldown; refused when too drunk, at camp, or with no room.
 - **Exception to the 10-22 stun rule:** the car's explosion stuns, including on mini-bosses, because the boss designs ask for it (Kart Kong's kart breaks, Silt walls it off). **Open.**
 - **New upgrade slot "Car"** with seven car upgrades, plus three general Mudlands upgrades; three use the mini-bosses' key items.
 - **Stage boss getaway:** Clutch McCheddar flees at 15% and must be rammed with the car; the chase hands out a free car, so the ability can't be on cooldown there.
@@ -915,7 +915,7 @@ Adam's request: a reusable cutscene system, a drone-footage boss intro, a third-
 
 - **Adam's answers:**
   - The mechanic, Eugene and the cousins rebuild the ship.
-  - The credits are a black screen reading "[insert credits]" for now.
+  - The credits are cards on black (12-07): the title, "Developed by" with the five team names, and "University of Central Florida, AI For Game Programming". The sixth team member is still pending, so isn't listed yet.
 - **My calls (worth a look in play):**
   - **Skipping:** hold Space for half a second, which skips to the next choice or the end. A choice can't be skipped.
   - **The choice:** keys 1 and 2, or a click.
@@ -1312,6 +1312,27 @@ Adam's third playtest, on `feature/playtest-round3`, one commit per item. Questi
   - FinaleSmoke had been failing since the Croak Pulse started needing the Toad Gland. The final boss's test loadout now gives it.
   - `MudStorySmoke` gets past the DMV, the Practical, Kart Kong and Silt, then sticks at Lights Out. It does the same on main (the lamplighters; see the save-and-load notes below).
 - **Not checked:** a hand play-through of any of it, and how the smaller cave feels to play.
+### Playtest round 4 (12-07)
+
+Adam's fourth playtest, on `feature/playtest-round4`, one commit per item. Questions were asked first; the answers are in the items. (His notes headed the Mudlands items "Wastelands"; the second "Wastelands" heading is the final level.)
+
+- **Crystal Caves, the Axolotl:** its fight resets only if the player dies or leaves the ledge, not at twice its arena radius. The mini-bosses keep their arenas. The reset Adam hit came from the scanner: mid-hide it pointed at a quest marker outside the arena. A hiding Axolotl now outranks quest signals ([crystal caves flow](crystal-caves-flow.md)).
+- **Mudlands:**
+  - **Radio:** the reports said "Report to Cavendish at camp", and the Mudlands' Cavendish had no news signal. Every report now says to radio him, and a "Cavendish has news" pop-up shows on every island. `MudRadioPassSmoke` radios the welcome and all ten reports from 289 m away ([Cavendish's radio](cavendish-radio.md)).
+  - **Jug possums:** perched ones sit on top of rocks. One moonshiner was 1.8 m inside a boulder.
+  - **Boss health** matches the caves in quest order: Kong 880 (the Beetles), Silt 1630 (the Shard Mole), Granny Drowse 1850 (the Geode Bear). **My call:** Clutch keeps 1100 rather than dropping to the Axolotl's 960.
+  - **Three Gongs:** the propeller hat won't fly within 55 m of the gongs while the job is on. A glowing yellow arrow hovers over the first stepping stone until gong I is rung.
+  - **Knuckles II** for beating Clutch was already in (item card, saved). Checked, not changed.
+- **Car, game-wide:** the ride lasts 24 s (10 s longer). Getting in raises health to 60% and never lowers it.
+- **Respawning near bosses, game-wide:** dying in a boss fight brings the player back just outside its arena, and the boss resets to full ([boss respawn](boss-respawn.md)). The Axolotl's lair and the worm's exit no longer start their fight while the player is dead.
+- **Final boss:** the first repair sends Witch-Bot alone (Burn-Bot went with Burnout). The second repair is unchanged ([final boss](final-boss.md)).
+- **Credits:** at first, cards on black. After merging main, Lawson's scrolling credits roll is kept with Adam's rules: "Developed by" with Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober and Nicole Langel (no roles), then "University of Central Florida / AI For Game Programming". The cast, tools and thanks follow, then "Thanks for playing". The sixth team member is still pending ([cutscenes](cutscenes.md)).
+- **Trophies:** Lawson's automatic placing on the stands is the mechanic now. `TutorialStorySmoke` and `CrystalCavesStorySmoke` expect it.
+- **Supplies on keys:** F eats a Mystery Snack before it sips, when you're hurt and have one. Snacks heal 50 (was 15). Hangover Pills get their own rebindable key, 4 by default. No animations ([upgrades](upgrades.md)).
+- **Core Worm grab:** the camera cuts straight to the drone view. It used to glide up from the player's eye, already under the sand.
+- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored): `MudRound4Smoke`, `MudRadioPassSmoke`, `AxolotlLedgeSmoke`, `PossumRockSmoke` and `SupplyKeysSmoke`, plus the regression runs listed in the PR.
+- **Not checked:** a hand play-through of any of it.
+
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
 
 Lawson's notes on the two reworked fights:

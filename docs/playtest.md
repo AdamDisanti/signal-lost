@@ -71,6 +71,7 @@ After the tutorial, send `tutorial-times.csv` too (the end card shows where it i
 
 ## Known issues
 
+- The ending rolls the credits ("Developed by" with the team, the school and course, the cast and tools; any key skips), then "Thanks for playing"; any key returns to the title screen.
 - The ending's cockpit shot shows the mechanic standing on the ship's hull, because the ship has no interior.
 - There is no music in the cutscenes yet.
 - No save system: quitting loses progress, and upgrades don't carry between islands when you sail. The developer menu's jumps fill them in.

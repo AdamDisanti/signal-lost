@@ -38,6 +38,14 @@ namespace SignalLost.Enemies.Meadow
     /// </summary>
     public sealed class ChiefToad : DesertMiniBoss
     {
+        // Not back inside the pond's start ring, or the fight would start again the moment the player is back (12-07).
+        protected override bool RespawnSpotAllowed(Vector3 spot)
+        {
+            if (!base.RespawnSpotAllowed(spot)) return false;
+            var encounter = FindAnyObjectByType<SignalLost.Story.ChiefToadEncounter>();
+            return encounter == null || !encounter.InTrigger(spot);
+        }
+
         /// <summary>The island's main boss: the knuckles' boss combo takes 8% of its health, not a mini-boss's 12%.</summary>
         public override bool IsStageBoss => true;
 

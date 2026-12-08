@@ -2303,7 +2303,7 @@ namespace SignalLost.Editor
 
             // ---------- The bosses ----------
             // Phase 2 at 65% (Kong: his Going Bananas at 30%; his phase 2 is the kart breaking); phase 3 at 30% in each boss (12-04).
-            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 520f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.3f, 28f);
+            MudBossEncounter kong = Boss<KartKong>(gameplay, "Kart Kong", Speedway, 34f, 880f, 1.6f, 3.4f, "Auxiliary Starter Motor", KeyItems.KartWheel, 0.3f, 28f);
             AddSpawner(kong, creatures[typeof(Mudpuppy)], 4, 7f);
             // 12-06: Kong's fans, booing you from the front of the grandstand; when his kart breaks they pour onto the track.
             {
@@ -2320,8 +2320,8 @@ namespace SignalLost.Editor
                 }
                 fans.gameObject.AddComponent<CrowdJoinsFight>().Configure(kong, 2);
             }
-            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 480f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.65f, 17f);
-            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 420f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.65f, 22f);
+            MudBossEncounter otter = Boss<MudbenderOtter>(gameplay, "Silt the Mudbender", Dojo, 22f, 1630f, 0.55f, 1.8f, "Gyro Stabilizer", KeyItems.MudstoneBead, 0.65f, 17f);
+            MudBossEncounter witch = Boss<SlothWitch>(gameplay, "Granny Drowse", WitchClearing, 28f, 1850f, 0.6f, 2.2f, "Antigrav Coil", KeyItems.WitchEmber, 0.65f, 22f);
             for (int i = 0; i < 8; i++)
             {
                 float a = i / 8f * Mathf.PI * 2f;

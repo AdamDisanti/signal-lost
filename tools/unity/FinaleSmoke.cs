@@ -370,7 +370,7 @@ public static class FinaleSmoke
         int earlyCap = encounter.HordeCap;
         yield return CaptureFrom("Horde", life.transform.position + Vector3.up * 6f - life.transform.forward * 6f, FinaleEncounter.Adds[0].Go.transform.position);
 
-        // ---------- First repair: Burn-Bot and Witch-Bot, and the motes ----------
+        // ---------- First repair: Witch-Bot alone (12-07), and the motes ----------
         SignalLost.UI.MechanicBriefing.Suppressed = false;
         SignalLost.UI.MechanicBriefing.ForgetSeen();
         life.Health.Invulnerable = false;
@@ -408,8 +408,8 @@ public static class FinaleSmoke
         Check(Vector3.Distance(mech.transform.position, kneelAt) < 0.5f && (mech.AttackName == "" || mech.AttackName == "Rocket volley"),
             $"It kneels in place to repair, only sending the odd light rocket volley (moved {Vector3.Distance(mech.transform.position, kneelAt):0.00} m, attack '{mech.AttackName}').");
         string[] first = encounter.Robots.Select(r => r.Name).ToArray();
-        Check(first.SequenceEqual(new[] { "Burn-Bot", "Witch-Bot" }) && encounter.Robots.All(r => r.Alive && r.Go.GetComponent<Robotify>() != null),
-            "Burn-Bot and Witch-Bot come in, in robot skins: " + string.Join(", ", first) + ".");
+        Check(first.SequenceEqual(new[] { "Witch-Bot" }) && encounter.Robots.All(r => r.Alive && r.Go.GetComponent<Robotify>() != null),
+            "Witch-Bot alone comes in (no Burn-Bot), in a robot skin: " + string.Join(", ", first) + ".");
         Check(encounter.Robots.All(r => r.MiniBoss == null || !BarShown(r.MiniBoss)), "Their own boss bars stay hidden (the finale HUD lists them).");
         {
             Transform shieldPanel = UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude).FirstOrDefault(t => t.name == "Shield Panel");
@@ -472,8 +472,8 @@ public static class FinaleSmoke
         Check(motes.Done, $"Fifteen dunked: the task is done ({motes.Banked}).");
         yield return 0.5f;
         Check(mech.Shielded && mech.Phase == 1, "The motes aren't enough while a robot still stands.");
-        // Smash one robot with the knuckles (the end-game loadout has Knuckles III), then beat both the plain way.
-        FinaleRobots.Robot finished = encounter.Robots.FirstOrDefault(r => r.Alive && r.Name == "Burn-Bot") ?? encounter.Robots.First(r => r.Alive);
+        // Smash one robot with the knuckles (the end-game loadout has Knuckles III), then beat any left the plain way.
+        FinaleRobots.Robot finished = encounter.Robots.FirstOrDefault(r => r.Alive && r.Name == "Witch-Bot") ?? encounter.Robots.First(r => r.Alive);
         var fists = life.GetComponent<SignalLost.Melee.PlayerFists>();
         life.GetComponent<PlayerGear>().SetFistsOut(true);
         finished.Health.TakeDamage(finished.Health.Current - finished.Health.Max * 0.2f);
@@ -499,7 +499,7 @@ public static class FinaleSmoke
         foreach (FinaleRobots.Robot robot in encounter.Robots) if (robot.Alive) robot.Health.TakeDamage(robot.Health.Max * 10f, life.gameObject);
         for (float t = 0f; t < 10f && !(mech.Phase == 2 && mech.Current == CavendishMech.State.Fighting); t += 0.1f) yield return 0.1f;
         Check(mech.Phase == 2 && mech.Current == CavendishMech.State.Fighting,
-            $"With both robots beaten and the motes dunked, phase 2 starts (phase {mech.Phase}, {mech.Current}, shielded {mech.Shielded}, robots left {encounter.RobotsLeft}, task left {encounter.Motes != null}).");
+            $"With Witch-Bot beaten and the motes dunked, phase 2 starts (phase {mech.Phase}, {mech.Current}, shielded {mech.Shielded}, robots left {encounter.RobotsLeft}, task left {encounter.Motes != null}).");
 
         // ---------- Phase 2 attacks ----------
         yield return Attack(mech, life, "Coolant tidal wave", view);

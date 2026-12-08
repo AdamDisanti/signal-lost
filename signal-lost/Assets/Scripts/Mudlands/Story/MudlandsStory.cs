@@ -303,6 +303,7 @@ namespace SignalLost.Mudlands
 
         private void OnDisable()
         {
+            SignalLost.Player.PropellerHat.Allow(this);
             if (kiosk != null) kiosk.PassedTest -= Refresh;
             foreach (Destructible item in barricades) if (item != null) item.Broken -= OnRoadwork;
             if (still != null) still.Broken -= OnRoadwork;
@@ -364,10 +365,45 @@ namespace SignalLost.Mudlands
         private Vector3 footing;
         private bool hasFooting;
 
+        private CourseStartArrow courseArrow;
+
+        /// <summary>The glowing arrow at gong I pointing at the first stepping stone (tests).</summary>
+        public CourseStartArrow CourseArrow => courseArrow;
+
+        // The course starts at gong I (Adam, 12-07): a glowing yellow arrow there points at the first stone while the
+        // Three Gongs job is on and gong I is not rung yet.
+        private void UpdateCourseArrow()
+        {
+            SpiritGong first = gongs.FirstOrDefault(g => g != null && g.Order == 1);
+            bool show = step == Step.Gongs && first != null && !first.Rung;
+            if (!show) { if (courseArrow != null) courseArrow.Visible = false; return; }
+            if (courseArrow == null)
+            {
+                Vector3 at = first.transform.position;
+                SinkingStone stone = FindObjectsByType<SinkingStone>(FindObjectsInactive.Exclude)
+                    .OrderBy(st => (st.transform.position - at).Flatten().sqrMagnitude).FirstOrDefault();
+                // Over the first stepping stone, pointing on along the course (away from gong I).
+                Vector3 over = stone != null ? stone.transform.position : at + first.transform.forward * 3f;
+                Vector3 direction = (over - at).Flatten().normalized;
+                courseArrow = CourseStartArrow.Create(transform, over, over + direction * 5f);
+            }
+            courseArrow.Visible = true;
+        }
+
+        /// <summary>How near a gong the propeller hat stays folded during Three Gongs (Adam, 12-07: no flying over the stones).</summary>
+        public const float NoFlyRadius = 55f;
+
         private void LateUpdate()
         {
-            if (step != Step.Gongs) { hasFooting = false; return; }
+            UpdateCourseArrow();
+            if (step != Step.Gongs) { hasFooting = false; SignalLost.Player.PropellerHat.Allow(this); return; }
             if (walker == null) { walker = FindAnyObjectByType<FirstPersonController>(); if (walker == null) return; }
+            // No flying over the stepping stones: the hat folds near the gongs while the job is on.
+            bool nearGongs = false;
+            foreach (SpiritGong gong in gongs)
+                if (gong != null && (gong.transform.position - walker.transform.position).Flatten().magnitude < NoFlyRadius) { nearGongs = true; break; }
+            if (nearGongs) SignalLost.Player.PropellerHat.Forbid(this, "No flying on the spirit stones");
+            else SignalLost.Player.PropellerHat.Allow(this);
             if (!walker.enabled || !walker.IsGrounded) return;
             var body = walker.GetComponent<CharacterController>();
             if (body == null || !body.enabled) return;
@@ -901,16 +937,16 @@ namespace SignalLost.Mudlands
                 case Step.HexLanterns:
                     return $"Shoot down the hex lanterns on the Flats windmill, the Flats cabin and the shack by the Lantern Road bridge. Aim high. " +
                            $"{hexLanterns.Count(l => l != null && l.Out)} / {hexLanterns.Length} out.";
-                case Step.ReportTest: return "Passed! Show Cavendish your Learner's Permit back at camp.";
-                case Step.ReportPractical: return "Practical passed! Report to Cavendish at camp.";
-                case Step.ReportKong: return "Take the starter motor to Cavendish at camp.";
-                case Step.ReportGongs: return "The Spirit Road has risen! Report to Cavendish at camp.";
-                case Step.ReportDam: return "The flood is draining. Report to Cavendish at camp.";
-                case Step.ReportSilt: return "Take the gyro stabilizer to Cavendish at camp.";
-                case Step.ReportLanterns: return "The road's dark. Report to Cavendish at camp.";
-                case Step.ReportHex: return "Not a green flame left. Report to Cavendish at camp.";
-                case Step.ReportWitch: return "Take the antigrav coil to Cavendish at camp.";
-                case Step.ReportClutch: return "Take the landing gear to Cavendish at camp.";
+                case Step.ReportTest: return $"Passed! Show Cavendish your Learner's Permit ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportPractical: return $"Practical passed! Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportKong: return $"Tell Cavendish you have the starter motor ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportGongs: return $"The Spirit Road has risen! Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportDam: return $"The flood is draining. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportSilt: return $"Tell Cavendish you have the gyro stabilizer ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportLanterns: return $"The road's dark. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportHex: return $"Not a green flame left. Report to Cavendish ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportWitch: return $"Tell Cavendish you have the antigrav coil ({SignalLost.NPC.CavendishRadio.Hint}).";
+                case Step.ReportClutch: return $"Tell Cavendish you have the landing gear ({SignalLost.NPC.CavendishRadio.Hint}).";
                 default: return "";
             }
         }
@@ -938,7 +974,7 @@ namespace SignalLost.Mudlands
 
         private void ApplySignals()
         {
-            Signal(cavendish, IsReport(step));
+            Signal(cavendish, IsReport(step), add: true); // the radio hint's "Cavendish has news!" reads it (12-07)
             Signal(kiosk, step == Step.WrittenTest);
             if (kiosk != null) Signal(kiosk.Speedy, false);
             foreach (Destructible item in barricades) Signal(item, step == Step.Practical && item != null && !item.IsBroken);

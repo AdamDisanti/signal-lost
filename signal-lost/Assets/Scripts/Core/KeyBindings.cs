@@ -68,7 +68,9 @@ namespace SignalLost.Core
             new Binding { Id = "laser", Label = "Mining laser (mouse wheel: cycle items)", Action = "Player/EquipLaser", Default = "<Keyboard>/1", Gamepad = "D-pad left" },
             new Binding { Id = "swap", Label = "Scanner", Action = "Player/ToggleScanner", Default = "<Keyboard>/2", Gamepad = "LB" },
             new Binding { Id = "fists", Label = "Fists / knuckles", Action = "Player/EquipFists", Default = "<Keyboard>/3", Gamepad = "D-pad right" },
-            new Binding { Id = "drink", Label = "Drink from the flask", Action = "Player/Drink", Default = "<Keyboard>/f", Gamepad = "D-pad up" },
+            new Binding { Id = "drink", Label = "Drink from the flask (Mystery Snacks first)", Action = "Player/Drink", Default = "<Keyboard>/f", Gamepad = "D-pad up" },
+            // 12-07 (Adam): a Hangover Pill from the pockets, no menu needed.
+            new Binding { Id = "hangover_pills", Label = "Take a Hangover Pill", Action = null, Default = "<Keyboard>/4", Gamepad = "-" },
             new Binding { Id = "interact", Label = "Talk / pick up / next line", Action = "Player/Interact", Default = "<Keyboard>/e", Gamepad = "Y" },
             // 12-07 (Adam's playtest): talk to Cavendish from anywhere (docs/cavendish-radio.md).
             new Binding { Id = "radio", Label = "Radio Cavendish", Action = null, Default = "<Keyboard>/r", Gamepad = "-" },

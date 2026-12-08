@@ -133,7 +133,7 @@ public static class MeleeSmoke
         Check(gear.InHand == PlayerGear.Held.Laser && gear.Laser.enabled && !fists.enabled && Near(movement.SpeedBonus, 1.22f), "...goes back to the laser.");
         gear.SetFistsOut(true);
         yield return 0.3f;
-        Check(fists.GetComponent<FirstPersonHands>().RightHand.GetComponentsInChildren<Renderer>().Any(r => r.name == "Gauss Coil" && r.gameObject.activeInHierarchy),
+        Check(fists.GetComponent<SignalLost.Player.PlayerArms>().RightHand.GetComponentsInChildren<Renderer>().Any(r => r.name == "Gauss Coil" && r.gameObject.activeInHierarchy),
             "The knuckles are on both gloves while the fists are up.");
         yield return Capture("Guard");
 

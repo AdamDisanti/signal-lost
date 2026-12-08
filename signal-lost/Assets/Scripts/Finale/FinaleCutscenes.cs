@@ -22,7 +22,7 @@ namespace SignalLost.Finale
     /// (the usual call-in, so they leave after it and can be called again).</item>
     /// <item><b>The ending</b> (<see cref="FinaleEnding"/>): the mech falls and blows apart, Cavendish crawls out and
     /// surrenders, the player spares or executes him, the ship is rebuilt over a few days and nights, goodbyes, and the
-    /// flight to the space casino, ending on "[insert credits]".</item>
+    /// flight to the space casino, ending on the credits cards.</item>
     /// </list>
     /// </summary>
     public static class FinaleCutscenes
@@ -91,7 +91,7 @@ namespace SignalLost.Finale
     /// and the cousins hopping about the hull with welding sparks, the burnt wreck turning back into a ship.</item>
     /// <item>Play: thank Eugene and the cousins (E on Eugene), they say goodbye; then E on the ship.</item>
     /// <item>Into the cockpit, three swigs of scotch, take-off, out into space, the course plotted to the space casino,
-    /// into orbit round it, fade to black: "[insert credits]".</item>
+    /// into orbit round it, fade to black and the credits cards.</item>
     /// </list>
     /// </summary>
     public sealed partial class FinaleEnding : MonoBehaviour
