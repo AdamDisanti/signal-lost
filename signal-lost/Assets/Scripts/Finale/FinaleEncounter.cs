@@ -19,8 +19,8 @@ namespace SignalLost.Finale
     /// <item><b>The horde (11-09):</b> Cavendish's robot creatures pour in for the whole fight, faster and more of them
     /// the longer it goes, the later the phase, and while the shield is up.</item>
     /// <item><b>Repair stages (11-10):</b> when the shield goes up the mech kneels to repair itself, immune, and sends
-    /// in two robot copies of earlier bosses (<see cref="FinaleRobots"/>): Burn-Bot and Witch-Bot, then Mecha-Worm and
-    /// Mecha-Buzzard, at half health and hitting the player at 70%. The next phase starts once both are beaten and
+    /// in robot copies of earlier bosses (<see cref="FinaleRobots"/>): Witch-Bot (12-07), then Mecha-Worm and
+    /// Mecha-Buzzard, at half health and hitting the player at 70%. The next phase starts once they are beaten and
     /// the shield's task is done (12-06: the conduits are gone; one raid-style task per shield):</item>
     /// <item><b>First shield, motes (<see cref="MoteTask"/>):</b> Charged robots in the horde drop motes; carry them
     /// (they fade one every 10 s) to the bank at the mech's feet and dunk 15.</item>
@@ -79,7 +79,7 @@ namespace SignalLost.Finale
 
         private static readonly string[] ShieldLines =
         {
-            "Cavendish: You dented my reactor! Shields up, I need a moment. Burn-Bot, Witch-Bot: keep the mechanic busy!",
+            "Cavendish: You dented my reactor! Shields up, I need a moment. Witch-Bot: keep the mechanic busy!",
             "Cavendish: Not again! Hold still while I patch this... Worm, Buzzard, sic 'em!"
         };
         private static readonly string[] PhaseLines =
@@ -307,7 +307,7 @@ namespace SignalLost.Finale
 
         /// <summary>
         /// Testing tool (the developer menu's fast-forward, docs/dev-menu.md): the current shield's repair as if played:
-        /// its two robots beaten, its task done, and the shield broken, so the next phase starts the usual way.
+        /// its robots beaten, its task done, and the shield broken, so the next phase starts the usual way.
         /// </summary>
         public void FinishRepairForTests()
         {
@@ -325,7 +325,7 @@ namespace SignalLost.Finale
             return content;
         }
 
-        // The repair is over once both robots are beaten and the task is done.
+        // The repair is over once its robots are beaten and the task is done.
         private void TryEndRepair()
         {
             if (!mech.Shielded || !TaskDone || RobotsLeft > 0) return;
@@ -369,7 +369,7 @@ namespace SignalLost.Finale
             return false;
         }
 
-        // Three robot mini-bosses, spread round the arena on the far side from the player.
+        // The robot mini-bosses, spread round the arena on the far side from the player.
         private void SendRobots(FinaleRobots.Kind[] kinds)
         {
             Vector3 centre = transform.position;
@@ -378,7 +378,7 @@ namespace SignalLost.Finale
             float baseAngle = Mathf.Atan2(fromPlayer.z, fromPlayer.x);
             for (int i = 0; i < kinds.Length; i++)
             {
-                float a = baseAngle + (i - 1) * 1.1f;
+                float a = baseAngle + (i - (kinds.Length - 1) * 0.5f) * 1.1f;
                 Vector3 desired = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 20f;
                 Vector3 point = SpawnSafety.TryPlace(desired, 8f, out Vector3 safe, 24) ? safe : desired;
                 Vector3 face = player != null ? player.transform.position - point : -fromPlayer;
