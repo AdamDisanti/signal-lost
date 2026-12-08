@@ -343,7 +343,7 @@ Adam's overnight request: a reusable cutscene system, a drone-footage intro and 
   3. The rebuild timelapse: the ship repaired in stages, the mech taken apart, the island cleared, the camp put up with a new stand (12-06 rework).
   4. In play, set Cavendish's White Flag on the new stand, E on Eugene for the goodbyes, then E on the ship.
   5. The flight home (12-06, after Subnautica's ending): the scotch, the countdown, lift-off as the crabs wave, the sky whale, the clouds, Cavendish's junk in orbit, a sunrise, the warp to the Lucky Comet, and its bar tab.
-  6. The credits cards on black (title, "Developed by" with the team, the school and course), then "Thanks for playing". Any key returns to the main menu.
+  6. The credits roll up over black: "Developed by" with the team, the school and course, then the cast and tools. Any key skips them. Then "Thanks for playing", and any key returns to the main menu.
 - **New art:** a sky whale and the space casino, both made in headless Blender (`tools/blender/ending_props.py`). They are loaded from `Resources/SignalLostModels`.
 - **Tests:** `EndingSmoke` (both branches) and `FinaleSmoke` (the intro).
 

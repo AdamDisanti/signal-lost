@@ -266,30 +266,23 @@ public static class EndingSmoke
             yield return CaptureUi("Ending_BarTabWaiting", Cam());
             ending.ContinueFromReceipt();
             yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "A key: on to the credits.");
-            yield return 1.5f;
-            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black for the credits.");
+            yield return WaitFor(() => ending.CreditsRolling, 10f, "...fade to black, and the credits roll (12-07).");
+            yield return 4f;
+            Check(ScreenFade.Instance.Alpha > 0.99f && GameObject.Find("Credits") != null, "...over black, team first.");
             yield return CaptureUi("Ending_Credits", Cam());
-            // The credit cards (Adam, 12-07): title, "Developed by" with the team, the school and course, then the wait.
-            var captionField = typeof(ScreenFade).GetField("title", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var subField = typeof(ScreenFade).GetField("subtitle", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var seen = new List<string>();
-            bool capturedTeam = false;
-            for (float t = 0f; t < 20f; t += 0.25f)
-            {
-                string heading = ((TMPro.TextMeshProUGUI)captionField.GetValue(ScreenFade.Instance)).text;
-                string sub = ((TMPro.TextMeshProUGUI)subField.GetValue(ScreenFade.Instance)).text;
-                string card = heading + " | " + sub;
-                if (heading != "" && (seen.Count == 0 || seen[seen.Count - 1] != card)) seen.Add(card);
-                if (heading == "Developed by" && !capturedTeam) { capturedTeam = true; yield return CaptureUi("Ending_CreditsTeam", Cam()); }
-                if (heading == "Thanks for playing") break;
-                yield return 0.25f;
-            }
-            report.Add("  cards: " + string.Join("  /  ", seen));
-            Check(seen.Any(c => c.StartsWith("Signal Lost")), "A title card: Signal Lost.");
-            Check(seen.Any(c => c.StartsWith("Developed by") && SignalLost.Finale.Credits.Names.All(c.Contains)), "\"Developed by\" with all five names.");
-            Check(seen.Any(c => c == "University of Central Florida | AI For Game Programming"), "The school and course card.");
-            Check(seen.Count > 0 && seen[seen.Count - 1].StartsWith("Thanks for playing") && !seen.Any(c => c.Contains("[insert")),
-                "It ends on \"Thanks for playing\", waiting for a key; no placeholder left.");
+            // Adam, 12-07: "Developed by" and the five names, no roles, then the school and course.
+            string roll = GameObject.Find("Credits").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            report.Add("  roll: " + roll.Replace("\n", " / "));
+            int developed = roll.IndexOf("DEVELOPED BY", System.StringComparison.Ordinal);
+            Check(developed >= 0 && SignalLost.Finale.Credits.Names.All(n => roll.IndexOf(n, developed, System.StringComparison.Ordinal) > developed),
+                "\"Developed by\" with all five names.");
+            Check(!roll.Contains("Project Lead") && !roll.Contains("Level Design") && !roll.Contains("Art and UI"), "No roles under the names.");
+            Check(roll.Contains("University of Central Florida") && roll.Contains("AI For Game Programming"), "The school and course.");
+            ending.SkipCredits();
+            yield return WaitFor(() => !ending.CreditsRolling, 3f, "A key skips to the end of the credits...");
+            yield return 0.5f;
+            Check(ScreenFade.Instance.Alpha > 0.99f && GameObject.Find("Credits") == null, "...and \"Thanks for playing\" waits on black.");
+            yield return CaptureUi("Ending_Thanks", Cam());
             Check(errors.Count == 0, errors.Count == 0 ? "No errors in the ending." : "Errors in the ending:\n" + string.Join("\n---\n", errors.Take(5)));
             ScreenFade.Instance.Set(0f);
             ScreenFade.Instance.SetCaption("");

@@ -56,7 +56,7 @@ namespace SignalLost.Player
                 // so a long frame never overshoots.
                 float t = Mathf.Clamp01((Time.time - started) / duration);
                 float now = 1f - (1f - t) * (1f - t);
-                body.Move(direction * (distance * (now - covered)));
+                body.MoveIfActive(direction * (distance * (now - covered)));
                 covered = now;
             }
             if (madeInvulnerable && !Invulnerable)

@@ -117,7 +117,7 @@ namespace SignalLost.Melee
             foreach (Health target in nearby)
             {
                 float share = Mathf.Lerp(1f, 0.5f, Vector3.Distance(at, target.transform.position) / reach);
-                target.TakeDamage(damage * share, source);
+                using (RageMeter.KnuckleEffect()) target.TakeDamage(damage * share, source);
                 if (!target.IsDead) MeleeTargets.Shove(target, (target.transform.position - at).normalized * 1.2f * share);
             }
             Destroy(this);

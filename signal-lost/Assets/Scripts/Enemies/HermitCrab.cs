@@ -621,7 +621,7 @@ namespace SignalLost.Enemies
         {
             if (shoveRemaining <= 0f || targetBody == null || !targetBody.enabled) return;
             float step = Mathf.Min(shoveRemaining, 6f * dt);
-            targetBody.Move(shoveDirection * step);
+            targetBody.MoveIfActive(shoveDirection * step);
             shoveRemaining -= step;
         }
 

@@ -42,6 +42,8 @@ namespace SignalLost.Finale
             holder.SetActive(false);
             GameObject crab = Instantiate(prefab, at, facing, holder.transform);
             crab.name = name + " (crew)";
+            // 12-07: Eugene's tutorial flask isn't on his back any more (his MerchantCrab, which hides it, is stripped).
+            foreach (SignalLost.NPC.MerchantCrab merchant in crab.GetComponentsInChildren<SignalLost.NPC.MerchantCrab>(true)) merchant.DropCarriedFlaskForPuppet();
             Strip(crab);
             var agent = crab.GetComponent<NavMeshAgent>();
             if (agent == null) agent = crab.AddComponent<NavMeshAgent>();

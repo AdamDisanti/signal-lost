@@ -74,6 +74,7 @@ namespace SignalLost.UI
             foreach (GameObject part in attachments) Destroy(part);
             attachments.Clear();
             // One part per upgrade line, whatever its tier.
+            bool shoes = false;
             foreach (string id in UpgradeCatalog.Installed(inventory.Upgrades).Select(u => u.ArtId))
             {
                 GameObject model = ItemCatalog.Model(id);
@@ -93,7 +94,20 @@ namespace SignalLost.UI
                         Attach(model, kneeL, new Vector3(0f, 0f, 0.13f), Vector3.zero, 1f);
                         Attach(model, kneeR, new Vector3(0f, 0f, 0.13f), Vector3.zero, 1f);
                         break;
+                    // The Moon Shoes (one right shoe) in place of the boots, centred on the legs so each leg goes down
+                    // into the opening (MeleeGearModels sizes the shoe round it): the right as it is, the left mirrored.
+                    case "moon_shoes":
+                        Attach(model, mechanic.Body, new Vector3(0.135f, 0f, 0.004f), Vector3.zero, 1f);
+                        Attach(model, mechanic.Body, new Vector3(-0.135f, 0f, 0.004f), Vector3.zero, 1f);
+                        attachments[attachments.Count - 1].transform.localScale = new Vector3(-1f, 1f, 1f);
+                        shoes = true;
+                        break;
                 }
+            }
+            foreach (string boot in new[] { "Boot L", "Boot R" })
+            {
+                Transform part = mechanic.Body.Find(boot);
+                if (part != null) part.gameObject.SetActive(!shoes);
             }
         }
 

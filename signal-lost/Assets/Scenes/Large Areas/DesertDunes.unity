@@ -43079,6 +43079,34 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 366061269204388119, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.0685968
+      objectReference: {fileID: 0}
+    - target: {fileID: 366061269204388119, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.54059476
+      objectReference: {fileID: 0}
+    - target: {fileID: 366061269204388119, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.291565
+      objectReference: {fileID: 0}
+    - target: {fileID: 859664767030459850, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -3.9143505
+      objectReference: {fileID: 0}
+    - target: {fileID: 859664767030459850, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5324038
+      objectReference: {fileID: 0}
+    - target: {fileID: 859664767030459850, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.8032684
+      objectReference: {fileID: 0}
+    - target: {fileID: 1675018936623610752, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.3120188
+      objectReference: {fileID: 0}
     - target: {fileID: 1817710723488324783, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
       propertyPath: m_LocalPosition.x
       value: 9
@@ -43119,6 +43147,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3799603579324944651, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.08063571
+      objectReference: {fileID: 0}
+    - target: {fileID: 3799603579324944651, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.3356628
+      objectReference: {fileID: 0}
+    - target: {fileID: 4043160765982341060, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6086215
+      objectReference: {fileID: 0}
+    - target: {fileID: 4043160765982341060, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.443527
+      objectReference: {fileID: 0}
+    - target: {fileID: 4929983339189078230, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.29408514
+      objectReference: {fileID: 0}
+    - target: {fileID: 4929983339189078230, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -3.9143524
+      objectReference: {fileID: 0}
     - target: {fileID: 5176871469899992018, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
       propertyPath: merchant
       value: 
@@ -43127,9 +43179,53 @@ PrefabInstance:
       propertyPath: cavendish
       value: 
       objectReference: {fileID: 1481316497}
+    - target: {fileID: 5260181879997914595, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.42639387
+      objectReference: {fileID: 0}
+    - target: {fileID: 5260181879997914595, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.949753
+      objectReference: {fileID: 0}
+    - target: {fileID: 6115863850612259193, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.8117332
+      objectReference: {fileID: 0}
+    - target: {fileID: 6115863850612259193, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.61391306
+      objectReference: {fileID: 0}
+    - target: {fileID: 6115863850612259193, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.7614746
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186576269544393661, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.2127056
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186576269544393661, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.43923345
+      objectReference: {fileID: 0}
+    - target: {fileID: 6186576269544393661, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.590454
+      objectReference: {fileID: 0}
+    - target: {fileID: 8079448672318630051, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.05710402
+      objectReference: {fileID: 0}
     - target: {fileID: 8377068170290542443, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
       propertyPath: m_Name
       value: Cavendish's Camp
+      objectReference: {fileID: 0}
+    - target: {fileID: 8914389661380141037, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.054793492
+      objectReference: {fileID: 0}
+    - target: {fileID: 8914389661380141037, guid: 2aba247b7f62ba44ab0253223fb6f2fe, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.3356628
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

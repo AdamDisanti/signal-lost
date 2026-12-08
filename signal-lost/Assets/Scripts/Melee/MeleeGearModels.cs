@@ -10,10 +10,11 @@ namespace SignalLost.Melee
     /// - Gaussian Brass Knuckles: a brass duster (four finger rings, a studded striking plate) with a gauss coil housing,
     ///   fitted onto the mechanic's glove bones so the fingers stay in their rings as the hand closes (first person), and
     ///   as a standalone duster for a shop icon.
-    /// - Moon Shoes: Back to the Future style self-lacing high-tops: silver uppers, a strap over the instep, glowing
-    ///   strips round the sole and a light-up heel, on copper springs.
-    /// Only the gloves' knuckles are used for now: the gear isn't sold in a shop yet (it is kept to the final boss level
-    /// and the melee arena), so the duster, the shoes and the pair are ready for its icons and the pockets figure.
+    /// - Moon Shoes: puffy silver moon boots with glowing bands, on a copper spring between the outsole and the midsole,
+    ///   sized round the pockets figure's leg.
+    /// The gloves' knuckles are worn in first person. Since 12-07 the Moon Shoes are sold at Eugene's: the editor's
+    /// MeleeGearIcons saves one shoe as the pockets figure's part and renders the pair as the shop icon. The duster is
+    /// still unused, ready for a knuckles icon.
     /// </summary>
     public static class MeleeGearModels
     {
@@ -135,52 +136,126 @@ namespace SignalLost.Melee
 
         // ---------- Moon Shoes ----------
 
+        // The silver upper's knots, bottom to top (y, half width, back, front), in the shoe's space. Sized round the
+        // pockets figure's leg (MechanicModel's suit: a rounded cone about 0.12 m in radius whose end dips to 0.018 m),
+        // so the leg goes down into the opening without poking out anywhere, and narrow enough (0.134 m at the widest
+        // band) that two shoes 0.27 m apart never touch.
+        private static readonly (float y, float w, float b, float f)[] Upper =
+        {
+            (0.100f, 0.124f, -0.190f, 0.255f),
+            (0.135f, 0.126f, -0.172f, 0.215f),
+            (0.165f, 0.128f, -0.155f, 0.160f),
+            (0.225f, 0.128f, -0.145f, 0.145f)
+        };
+
         /// <summary>
-        /// One Moon Shoe (<paramref name="side"/> 1 right, -1 left), its origin under the middle of the sole, toe +Z:
-        /// about 0.33 m long, 0.2 m wide and 0.27 m tall.
+        /// One Moon Shoe (<paramref name="side"/> 1 right, -1 left), its origin under the middle of the sole, toe +Z: a
+        /// puffy moon boot about 0.46 m long, 0.27 m wide and 0.245 m tall. From the ground up: a dark rubber outsole; a
+        /// gunmetal piston wrapped in one big copper spring (the moon bounce); the white midsole with a glowing band round
+        /// it; the silver upper sloping up from the toe, with a white rand at its foot, an ankle strap and a glowing seam;
+        /// and a padded rim round a dark opening. Every part is a closed shell that only meets its neighbours, so nothing
+        /// passes through anything else. Only the spring is handed; the rest is symmetric.
         /// </summary>
         public static void MoonShoe(MeshKit kit, float side, Vector3 offset = default, float yaw = 0f, float tilt = 0f)
         {
             Quaternion turn = Quaternion.Euler(tilt, yaw, 0f);
-            Vector3 P(float x, float y, float z) => offset + turn * new Vector3(x * side, y, z);
+            Vector3 At(Vector3 local) => offset + turn * local;
 
-            // Copper springs under the heel and the ball of the foot (the moon bounce).
-            foreach (float z in new[] { -0.09f, 0.08f })
+            // The outsole, the piston and the spring (the spring's ends sink 2 mm into the soles it joins).
+            Shell(kit, At, Strap, 0f, true, true, (Outline(0.126f, -0.19f, 0.26f), 0f), (Outline(0.126f, -0.19f, 0.26f), 0.024f));
+            Shell(kit, At, Gunmetal, 0f, false, false, (Outline(0.106f, -0.106f, 0.106f, 20, 2f), 0.024f), (Outline(0.106f, -0.106f, 0.106f, 20, 2f), 0.056f));
+            const int turns = 2, perTurn = 20;
+            var coil = new Vector3[turns * perTurn + 1];
+            for (int k = 0; k < coil.Length; k++)
             {
-                var coil = new Vector3[25];
-                for (int k = 0; k < coil.Length; k++)
-                {
-                    float t = k / (float)(coil.Length - 1);
-                    float a = t * Mathf.PI * 2f * 3f;
-                    coil[k] = P(Mathf.Cos(a) * 0.06f, 0.004f + t * 0.032f, z + Mathf.Sin(a) * 0.05f);
-                }
-                kit.Tube(coil, 0.006f, 5, Copper);
+                float t = k / (float)(coil.Length - 1), a = t * turns * Mathf.PI * 2f;
+                coil[k] = At(new Vector3(Mathf.Cos(a) * 0.114f * side, 0.027f + t * 0.026f, Mathf.Sin(a) * 0.114f));
             }
-            // The thick white sole, with a glowing strip round it and a rounded toe (chunky, to go over the mechanic's boots).
-            kit.Box(P(0f, 0.058f, -0.005f), new Vector3(0.2f, 0.042f, 0.33f), turn, SoleWhite);
-            kit.Ball(P(0f, 0.058f, 0.15f), new Vector3(0.1f, 0.021f, 0.045f), turn, SoleWhite, 1);
-            kit.Box(P(0.102f, 0.06f, -0.01f), new Vector3(0.006f, 0.012f, 0.3f), turn, GaussFx.Energy, GlowStrength);
-            kit.Box(P(-0.102f, 0.06f, -0.01f), new Vector3(0.006f, 0.012f, 0.3f), turn, GaussFx.Energy, GlowStrength);
-            // The silver upper and the toe box.
-            kit.Box(P(0f, 0.115f, -0.02f), new Vector3(0.19f, 0.075f, 0.27f), turn, Silver);
-            kit.Ball(P(0f, 0.105f, 0.105f), new Vector3(0.095f, 0.05f, 0.075f), turn, Silver, 1);
-            // The high-top collar round the ankle, padded at the rim.
-            kit.Prism(P(0f, 0.13f, -0.07f), turn, 0.1f, 0.094f, 0.125f, 10, Silver);
-            kit.Prism(P(0f, 0.25f, -0.07f), turn, 0.1f, 0.096f, 0.02f, 10, Strap);
-            // The strap over the instep, and the self-tightening laces as glowing bars beneath it.
-            kit.Box(P(0f, 0.165f, 0.035f), new Vector3(0.205f, 0.022f, 0.06f), turn * Quaternion.Euler(-28f, 0f, 0f), Strap);
-            for (int k = 0; k < 3; k++)
-                kit.Box(P(0f, 0.155f - k * 0.012f, 0.075f + k * 0.022f), new Vector3(0.12f, 0.006f, 0.008f), turn * Quaternion.Euler(-28f, 0f, 0f), GaussFx.Energy, GlowStrength);
-            // The light-up heel.
-            kit.Box(P(0f, 0.125f, -0.157f), new Vector3(0.1f, 0.05f, 0.008f), turn, GaussFx.Energy, GlowStrength);
-            kit.Box(P(0f, 0.16f, -0.158f), new Vector3(0.14f, 0.012f, 0.01f), turn, Strap);
+            kit.Tube(coil, 0.005f, 6, Copper);
+
+            // The midsole and its glowing band.
+            Vector2[] midsole = Outline(0.128f, -0.195f, 0.265f);
+            Shell(kit, At, SoleWhite, 0f, true, true, (midsole, 0.056f), (midsole, 0.1f));
+            Vector2[] band = Outline(0.132f, -0.199f, 0.269f);
+            Shell(kit, At, GaussFx.Energy, GlowStrength, true, true, (band, 0.072f), (band, 0.082f));
+
+            // The upper (no bottom: it stands on the midsole; no top: the rim caps it).
+            var layers = new (Vector2[], float)[Upper.Length];
+            for (int i = 0; i < Upper.Length; i++) layers[i] = (Outline(Upper[i].w, Upper[i].b, Upper[i].f), Upper[i].y);
+            Shell(kit, At, Silver, 0f, false, false, layers);
+            // Bands round it, each following the upper's slope a few millimetres out.
+            Ring(kit, At, 0.100f, 0.118f, 0.004f, SoleWhite, 0f);            // the rand
+            Ring(kit, At, 0.165f, 0.190f, 0.005f, Strap, 0f);                // the ankle strap
+            Ring(kit, At, 0.197f, 0.203f, 0.003f, GaussFx.Energy, GlowStrength); // the glowing seam
+
+            // The padded rim and the dark opening the leg goes into.
+            Vector2[] rim = Outline(0.133f, -0.15f, 0.15f);
+            Shell(kit, At, Strap, 0f, true, true, (rim, 0.225f), (rim, 0.241f));
+            Vector2[] opening = Outline(0.112f, -0.128f, 0.128f);
+            Shell(kit, At, Gunmetal, 0f, false, true, (opening, 0.241f), (opening, 0.244f));
         }
 
-        /// <summary>A pair, side by side and slightly splayed, tipped toward the viewer, for the shop and pockets icon.</summary>
+        /// <summary>A pair, side by side and slightly splayed, tipped toward the viewer.</summary>
         public static void MoonShoePair(MeshKit kit)
         {
-            MoonShoe(kit, -1f, new Vector3(-0.13f, 0f, -0.03f), -12f, 40f);
-            MoonShoe(kit, 1f, new Vector3(0.13f, 0f, 0.03f), 12f, 40f);
+            MoonShoe(kit, -1f, new Vector3(-0.15f, 0f, -0.03f), -10f, 30f);
+            MoonShoe(kit, 1f, new Vector3(0.15f, 0f, 0.03f), 10f, 30f);
+        }
+
+        // A rounded-rectangle outline in the XZ plane (a superellipse): half width, back and front.
+        private static Vector2[] Outline(float halfWidth, float back, float front, int points = 28, float power = 2.6f)
+        {
+            var outline = new Vector2[points];
+            float centre = (back + front) * 0.5f, halfLength = (front - back) * 0.5f;
+            for (int i = 0; i < points; i++)
+            {
+                float a = i / (float)points * Mathf.PI * 2f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                outline[i] = new Vector2(halfWidth * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2f / power),
+                    centre + halfLength * Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2f / power));
+            }
+            return outline;
+        }
+
+        // The upper's outline at height y (its knots interpolated), pushed out by inflate on every side.
+        private static Vector2[] UpperAt(float y, float inflate)
+        {
+            int k = 0;
+            while (k < Upper.Length - 2 && y > Upper[k + 1].y) k++;
+            float t = Mathf.InverseLerp(Upper[k].y, Upper[k + 1].y, y);
+            return Outline(Mathf.Lerp(Upper[k].w, Upper[k + 1].w, t) + inflate, Mathf.Lerp(Upper[k].b, Upper[k + 1].b, t) - inflate,
+                Mathf.Lerp(Upper[k].f, Upper[k + 1].f, t) + inflate);
+        }
+
+        // A band round the upper from y0 to y1 (both within one stretch between knots, so it follows the slope exactly).
+        private static void Ring(MeshKit kit, System.Func<Vector3, Vector3> at, float y0, float y1, float inflate, Color color, float glow) =>
+            Shell(kit, at, color, glow, true, true, (UpperAt(y0, inflate), y0), (UpperAt(y1, inflate), y1));
+
+        // A solid through stacked outlines of the same point count: sides between each pair, and optional flat caps.
+        private static void Shell(MeshKit kit, System.Func<Vector3, Vector3> at, Color color, float glow, bool bottom, bool top,
+            params (Vector2[] outline, float y)[] layers)
+        {
+            Vector3 P(int layer, int i)
+            {
+                Vector2 p = layers[layer].outline[i % layers[layer].outline.Length];
+                return at(new Vector3(p.x, layers[layer].y, p.y));
+            }
+            int n = layers[0].outline.Length;
+            for (int l = 0; l + 1 < layers.Length; l++)
+                for (int i = 0; i < n; i++)
+                    kit.Quad(P(l, i), P(l + 1, i), P(l + 1, i + 1), P(l, i + 1), color, glow);
+            if (bottom) Cap(0, false);
+            if (top) Cap(layers.Length - 1, true);
+
+            void Cap(int layer, bool up)
+            {
+                Vector2 sum = Vector2.zero;
+                foreach (Vector2 p in layers[layer].outline) sum += p;
+                Vector2 mid = sum / n;
+                Vector3 centre = at(new Vector3(mid.x, layers[layer].y, mid.y));
+                for (int i = 0; i < n; i++)
+                    if (up) kit.Tri(centre, P(layer, i + 1), P(layer, i), color, glow);
+                    else kit.Tri(centre, P(layer, i), P(layer, i + 1), color, glow);
+            }
         }
     }
 }

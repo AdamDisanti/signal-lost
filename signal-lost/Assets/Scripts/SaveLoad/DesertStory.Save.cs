@@ -284,8 +284,7 @@ namespace SignalLost.Story
                 EnterDone();
                 yield break;
             }
-            SetStage(Stage.Homecoming);
-            Signal(cavendish, true);
+            SetStage(Stage.Homecoming); // Cavendish is away from camp by now; UpdateHomecoming radios him (12-07)
             UpdateHomecoming();
         }
 

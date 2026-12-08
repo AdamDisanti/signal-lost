@@ -9,8 +9,9 @@ namespace SignalLost.Melee
     /// story earns them: I in the Crystal Caves, II from Clutch, III from Briarwing). The final boss level and the melee
     /// test arena raise both tiers to III through their playtest loadout (<see cref="SignalLost.Finale.FinaleLoadout"/>).
     /// It adds the fists to the Q cycle (<see cref="PlayerGear.AddFists"/>), the rage meter, the knuckles' life steal
-    /// (<see cref="MeleeLifeSteal"/>), the boss combo (<see cref="BossCombo"/>) and the double jump's effect. The knuckles and Moon Shoes aren't sold in any shop,
-    /// so the tiers' numbers live here instead of in the upgrade catalog. The arena's testing keys change the tiers.
+    /// (<see cref="MeleeLifeSteal"/>), the boss combo (<see cref="BossCombo"/>) and the double jump's effect. The knuckles aren't sold in any shop, so
+    /// the tiers' numbers live here instead of in the upgrade catalog. The Moon Shoes are sold at Eugene's since 12-07
+    /// (the catalog's "moon_shoes" line); <see cref="KnuckleUnlock"/> raises <see cref="ShoeTier"/> to the pair owned. The arena's testing keys change the tiers.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MeleeLoadout : MonoBehaviour

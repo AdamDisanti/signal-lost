@@ -6,7 +6,7 @@ namespace SignalLost.Story
     /// <summary>
     /// The egg in Cavendish's physics pan (docs/desert-revamp.md; reworked 11-28, and 12-06 to the egg alone: Lawson
     /// wanted no bacon, a longer cook, a doneness the player can read at a glance, and an egg that isn't "fully solid").
-    /// Whichever side lies on the pan cooks: about 20 s to set a side, a few seconds of perfect, then it browns and burns.
+    /// Whichever side lies on the pan cooks: about 10 s to set a side (20 s until 12-07, when Lawson asked for quicker), a few seconds of perfect, then it browns and burns.
     /// <list type="bullet">
     /// <item><b>Each side</b> shades smoothly with its heat: glassy grey while raw, clouding white (the top) or golden (the
     /// underside) as it sets, browning past perfect, black once burnt. The rim takes the underside's colour, so the bottom
@@ -24,8 +24,8 @@ namespace SignalLost.Story
 
         // A side's heat: set from 1, perfect until 1.35, browning to 1.7, burnt from 1.7.
         public const float DoneAt = 1f, PerfectUntil = 1.35f, BurntAt = 1.7f;
-        /// <summary>Heat a second on the side facing the pan: 20 s to set a side.</summary>
-        public const float Rate = 0.05f;
+        /// <summary>Heat a second on the side facing the pan: 10 s to set a side (12-07; it was 20 s).</summary>
+        public const float Rate = 0.1f;
 
         public Kind FoodKind { get; private set; }
         public float[] Sides { get; } = new float[2];
