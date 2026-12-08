@@ -188,10 +188,12 @@ public static class TutorialStorySmoke
         yield return 8.5f;
         Check(straggler.IsDown, "...then gives up and goes home instead of stalling the quest.");
         Check(cousins.All(c => !c.gameObject.activeSelf), "Defeated cousins despawn.");
-        Check(story.Current == TutorialStory.Stage.MerchantComing, "With the family down, the crab heads for camp.");
         ItemPickup flask = UnityEngine.Object.FindObjectsByType<ItemPickup>().First(p => p.Kind == ItemPickup.Item.Flask);
         Check(flask.gameObject.activeInHierarchy, "The crab dropped the bottle.");
+        Check(story.Current == TutorialStory.Stage.Fight && !story.Merchant.IsReturning, "The crab waits until the flask is picked up.");
         Check(flask.Interact(interactor) && gear.Has(PlayerItem.Flask), "The flask is back.");
+        yield return 1f;
+        Check(story.Current == TutorialStory.Stage.MerchantComing, "With the family down and the flask back, the crab heads for camp.");
         foreach (ScrapPickup chunk in UnityEngine.Object.FindObjectsByType<ScrapPickup>())
         {
             if (chunk == null) continue; // already pulled in on the way past
@@ -233,11 +235,11 @@ public static class TutorialStorySmoke
         Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("shiny"), "Cavendish admires the upgrade and asks about the pond frogs.");
         yield return ReadToEnd(ui);
         FrogWaves frogs = UnityEngine.Object.FindAnyObjectByType<FrogWaves>();
-        Check(story.Current == TutorialStory.Stage.Frogs && frogs.Started && frogs.Total == 12 && frogs.WaveCount == 3, "The frog quest begins: 12 frogs in three waves (12-07).");
+        Check(story.Current == TutorialStory.Stage.Frogs && frogs.Started && frogs.Total == 10 && frogs.WaveCount == 3, "The frog quest begins: 10 frogs in three waves (12-07).");
         yield return 1f;
-        Check(frogs.Alive.Count == 4, "Wave 1: four frogs at the pond.");
-        Check(Mathf.Approximately(frogs.LootScale, 20f / 12f) && frogs.Alive.All(f => Mathf.Approximately(f.GetComponent<SignalLost.Inventory.ScrapDropper>().Scale, frogs.LootScale)),
-            "Each drops 5/3 the scrap, so 12 pay what 20 did.");
+        Check(frogs.Alive.Count == 3, "Wave 1: three frogs at the pond.");
+        Check(Mathf.Approximately(frogs.LootScale, 20f / 10f) && frogs.Alive.All(f => Mathf.Approximately(f.GetComponent<SignalLost.Inventory.ScrapDropper>().Scale, frogs.LootScale)),
+            "Each drops 2x the scrap, so 10 pay what 20 did.");
         foreach (MortarFrog frog in frogs.Alive)
         {
             Vector3 off = frog.transform.position - frogs.transform.position;
@@ -250,14 +252,14 @@ public static class TutorialStorySmoke
         view.transform.LookAt(frogs.Alive[0].transform.position);
         yield return 1.5f;
         yield return Capture("PondFrogs");
-        int[] expected = { 4, 4, 4 };
+        int[] expected = { 3, 3, 4 };
         for (int w = 0; w < 3; w++)
         {
             Check(frogs.Wave == w + 1 && frogs.Alive.Count == expected[w], $"Wave {w + 1}: {expected[w]} frogs.");
             foreach (MortarFrog frog in frogs.Alive.ToArray()) frog.GetComponent<Health>().TakeDamage(10000f, life.gameObject);
             yield return w < 2 ? 4f : 1f;
         }
-        Check(frogs.Finished && frogs.Defeated == 12 && story.Current == TutorialStory.Stage.FrogsDone, "All 12 frogs cleared; report back to Cavendish.");
+        Check(frogs.Finished && frogs.Defeated == 10 && story.Current == TutorialStory.Stage.FrogsDone, "All 10 frogs cleared; report back to Cavendish.");
         Teleport(life, PlayerSpawnPoint.Current.transform.position);
         yield return 0.3f;
         ReadCardsThen(interactor);

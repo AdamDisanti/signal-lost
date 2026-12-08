@@ -31856,8 +31856,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Enemies.FrogWaves
   frogPrefab: {fileID: 5444651838569466136, guid: 6e352b669a9d4ad438501122e4348e15, type: 3}
-  waves: 040000000400000004000000
-  lootScale: 1.6666666
+  waves: 030000000300000004000000
+  lootScale: 2
   spawnPoints:
   - {fileID: 1679000044}
   - {fileID: 1930493214}

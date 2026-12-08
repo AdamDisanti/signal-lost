@@ -184,7 +184,7 @@ namespace SignalLost.Story
                 case Stage.FrogsDone:
                     SetStage(Stage.FrogsDone);
                     Signal(cavendish, true);
-                    GameplayOverlay.Instance.SetQuest(PondTitle, $"All {(frogs != null ? frogs.Total : 20)} frogs cleared. Report back to Cavendish.");
+                    GameplayOverlay.Instance.SetQuest(PondTitle, $"All {(frogs != null ? frogs.Total : 10)} frogs cleared. Report back to Cavendish.");
                     break;
                 case Stage.ChiefToad:
                     EnterChiefToad();
