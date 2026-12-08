@@ -8,8 +8,8 @@ namespace SignalLost.Enemies
 {
     /// <summary>
     /// Mortar frogs at the pond, in waves (meeting notes 10-23: 20 frogs in 3 waves, 5 then 7 then 8; Adam's playtest
-    /// 12-07: 12 frogs, 3 waves of 4, from the open grass on the pond's north-east bank, and each drops
-    /// <see cref="LootScale"/> times the scrap so the quest still pays about what 20 did). Nothing
+    /// 12-07: 12 frogs, 3 waves of 4, from the open grass on the pond's north-east bank; Christian 12-07: 10 frogs, 3 then 3
+    /// then 4, each dropping <see cref="LootScale"/> times the scrap so the quest still pays about what 20 did). Nothing
     /// spawns until <see cref="Begin"/>; each wave hops in from the bank once the last one is beaten. Every frog
     /// carries a quest signal, so the scanner points at the nearest one. The frogs share this object's
     /// <see cref="CombatZone"/>. Defeated frogs are removed once their death has played.
@@ -21,9 +21,9 @@ namespace SignalLost.Enemies
     {
         [SerializeField] private MortarFrog frogPrefab;
         [Tooltip("Frogs in each wave.")]
-        [SerializeField] private int[] waves = { 4, 4, 4 };
-        [Tooltip("Scrap per frog, as a multiple of the frog's own drop (12-07: 20 frogs' worth from 12).")]
-        [SerializeField, Min(0f)] private float lootScale = 20f / 12f;
+        [SerializeField] private int[] waves = { 3, 3, 4 };
+        [Tooltip("Scrap per frog, as a multiple of the frog's own drop (12-07: 20 frogs' worth from 10).")]
+        [SerializeField, Min(0f)] private float lootScale = 20f / 10f;
         [Tooltip("Where frogs appear, around the bank.")]
         [SerializeField] private Transform[] spawnPoints = Array.Empty<Transform>();
         [SerializeField, Min(0f)] private float delayBetweenWaves = 3f;
@@ -151,7 +151,7 @@ namespace SignalLost.Enemies
             for (int i = 0; i < count; i++)
             {
                 MortarFrog frog = SpawnFrog(spawnPoints.Length > 0 ? spawnPoints[(offset + i) % spawnPoints.Length].position : transform.position, true);
-                frog.name = $"Pond Frog {Defeated + alive.Count}";
+                frog.name = "Pond Frog"; // no number (12-07): the target readout shows this name
                 if (frog.GetComponent<QuestSignalSource>() == null) frog.gameObject.AddComponent<QuestSignalSource>();
             }
         }

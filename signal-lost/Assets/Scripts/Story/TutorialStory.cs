@@ -24,7 +24,7 @@ namespace SignalLost.Story
     /// <item>With both found, Cavendish tells of a big crab that left the wreck hugging a massive bottle.</item>
     /// <item>The crab (the merchant) waits in a hidden hollow with its ten cousins. Once the crab surrenders and the
     /// cousins are down, it walks back to camp and introduces itself (Eugene) and its shop.</item>
-    /// <item>The shop opens; once an upgrade is bought, Cavendish sends the player to clear 12 frogs at the pond (three
+    /// <item>The shop opens; once an upgrade is bought, Cavendish sends the player to clear 10 frogs at the pond (three
     /// growing waves, <see cref="FrogWaves"/>), then warns of the Chief Toad.</item>
     /// <item>The toad rises from the pond (<see cref="ChiefToadEncounter"/>); beaten, he leaves his crown in the loot.
     /// The player sets it on a trophy stand at camp, Cavendish wraps up, and the demo's end card appears
@@ -61,7 +61,7 @@ namespace SignalLost.Story
         [Header("Objectives")]
         [SerializeField] private ItemPickup laserPickup;
         [SerializeField] private ItemPickup scannerPickup;
-        [Tooltip("The pond frogs Cavendish sends the player after (20 in three waves).")]
+        [Tooltip("The pond frogs Cavendish sends the player after (10 in three waves).")]
         [SerializeField] private FrogWaves frogs;
         [Tooltip("The Chief Toad's fight at the pond, armed by Cavendish's last quest.")]
         [SerializeField] private ChiefToadEncounter toad;
@@ -98,13 +98,13 @@ namespace SignalLost.Story
         {
             "Ooh, look at that! Very shiny. Very... dangerous-looking.",
             "Now then. The frogs down at the pond have been lobbing goo at my tent all week.",
-            "There's a whole colony of them. A dozen at least, and they keep hopping in.",
+            "There's a whole colony of them. Ten at least, and they keep hopping in.",
             "The pond's due north of camp. Thin them out, would you? Your scanner will find them.",
             "Mind the goo. It does not come out of fur."
         };
         private static readonly string[] ChiefToadLines =
         {
-            "A dozen frogs! You're a menace, mechanic. A useful menace.",
+            "Ten frogs! You're a menace, mechanic. A useful menace.",
             "But listen... hear that? That deep, rumbling croak, under everything?",
             "I'm afraid we've rather annoyed the Chief Toad. Enormous fellow. Lives somewhere past the pond.",
             "He'll come looking for whoever did this. Best we find him first. Get yourself ready."
@@ -201,7 +201,8 @@ namespace SignalLost.Story
         {
             if (stage == Stage.Fight)
             {
-                if (merchant.IsDefeated && merchant.CousinsDown) EnterMerchantComing();
+                // The crab only leads the way home once the flask is picked up (12-07).
+                if (merchant.IsDefeated && merchant.CousinsDown && gear.Has(PlayerItem.Flask)) EnterMerchantComing();
                 else UpdateFightObjective();
             }
             else if (stage == Stage.Frogs) UpdateFrogObjective();
@@ -365,8 +366,18 @@ namespace SignalLost.Story
             foreach (var cousin in merchant.Cousins) if (cousin != null && !cousin.IsDown) left++;
             string crab = merchant.IsDefeated ? "[x] The big crab gave up" : "[  ] Get the bottle back from the big crab";
             string cousins = left > 0 ? $"[  ] Bucket Brothers still swinging: {left}" : "[x] Bucket Brothers";
-            GameplayOverlay.Instance.SetQuest(CrabTitle,
-                $"Find the crab north-east of camp, past the rocks. Raise the scanner with {SignalLost.Core.KeyBindings.Display("swap")}.\n" + crab + "\n" + cousins);
+            string text = $"Find the crab north-east of camp, past the rocks. Raise the scanner with {SignalLost.Core.KeyBindings.Display("swap")}.\n" + crab + "\n" + cousins;
+            if (merchant.IsDefeated)
+            {
+                // The flask must be picked up before the crab leads the way home (12-07); the scanner points at it.
+                bool flask = gear.Has(PlayerItem.Flask);
+                text += "\n" + Check(flask, "Pick up your flask");
+                var drop = merchant.FlaskDrop;
+                if (!flask && drop != null && !drop.TryGetComponent(out QuestSignalSource _)) drop.gameObject.AddComponent<QuestSignalSource>();
+                Signal(drop, !flask);
+                Signal(merchant, flask);
+            }
+            GameplayOverlay.Instance.SetQuest(CrabTitle, text);
         }
 
         private void EnterMerchantComing()

@@ -75,6 +75,11 @@ namespace SignalLost.NPC
             new[] { "Easy! I'm a trader, not a punching bag!", "Let's discuss this like civilised crustaceans." }
         };
         public bool IsDefeated { get; private set; }
+        /// <summary>The flask it drops when beaten (the story points the scanner at it until it is picked up).</summary>
+        public ItemPickup FlaskDrop => flaskDrop;
+        // Beaten, but the player has not picked up the flask yet: the crab will not lead the way home until they do (12-07).
+        private bool FlaskWaiting => playerGear != null && !playerGear.Has(PlayerItem.Flask) &&
+                                     flaskDrop != null && flaskDrop.gameObject.activeInHierarchy;
         public bool IsReturning => returning;
         /// <summary>True once the friendly crab has walked back and is standing beside Cavendish.</summary>
         public bool IsHome { get; private set; }
@@ -262,6 +267,15 @@ namespace SignalLost.NPC
                     }
                 }
                 dialogue.Speak(4f, "...And that's the whole family. Fine, FINE. I'll come quietly.");
+            }
+            // It will not lead the way home until the player has picked up the flask (12-07).
+            float nextNag = Time.time + 4.5f;
+            while (FlaskWaiting)
+            {
+                yield return new WaitForSeconds(0.25f);
+                if (!FlaskWaiting || Time.time < nextNag) continue;
+                nextNag = Time.time + 9f;
+                dialogue.Speak(3.5f, "Your flask's right there, mechanic. Grab it and I'll show you the way.");
             }
             agent.enabled = true;
             if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3, NavMesh.AllAreas)) agent.Warp(hit.position);
