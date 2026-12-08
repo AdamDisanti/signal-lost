@@ -30,6 +30,19 @@ The build script (`Editor/DemoBuild.cs`) also sets the product name ("Signal Los
 
 It holds the title screen and every island in story order: the tutorial meadow, the Crystal Caves, the Mudlands, the Desert Dunes and the Wasteland. The version is `0.2.0-playtest`. The boats sail between the islands, and the testing tools stay in the build. Both builds need the same Unity modules as the demo. How the team uses the build is in [playtest](playtest.md).
 
+## The release: Signal Lost Beta 1.0 (12-07)
+
+The build handed in for the course, and the repo's latest GitHub release. **Signal Lost > Build**:
+
+| Menu item | Output (in `signal-lost/Builds/`) | Batch method |
+| --- | --- | --- |
+| **Windows Beta 1.0 (release, .exe)** | `WindowsRelease/Signal Lost.exe` and `SignalLost-Beta1.0-Windows-x64.zip` | `SignalLost.Editor.DemoBuild.WindowsReleaseBatch` |
+| **Mac Beta 1.0 (release)** | `MacRelease/Signal Lost.app` and `SignalLost-Beta1.0-Mac.zip` | `SignalLost.Editor.DemoBuild.MacReleaseBatch` |
+
+- **Contents:** the full game, with the same scenes as the playtest build. Version `1.0.0-beta`. The developer menu stays in, so the grader can skip ahead.
+- **README:** each zip holds a `README.txt` made from [tools/release/README.txt](../tools/release/README.txt). It covers how to start the game, the controls, where the developer menu is, known bugs, save data, and third-party items and licenses. Set `SIGNAL_LOST_REVISION` to the commit hash before a batch build, and the README names it.
+- **The Prologue (12-07):** the full-game scene list was missing `Scenes/Prologue.unity`. A built game silently skipped the opening and went straight to Crash Meadow; the editor never showed it. It is in the list now.
+
 ## Mac: Apple silicon or universal
 
 Mac builds are universal (Apple silicon and Intel) when Burst's `llvm-lipo` tool can run. On this machine's Unity install it shipped without its executable bit, so builds are **Apple silicon only** (the Console says so). To get universal builds, run once:

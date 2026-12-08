@@ -43,13 +43,14 @@ namespace SignalLost.Editor
         public const string PlaytestVersion = "0.2.0-playtest";
 
         /// <summary>
-        /// Every island in story order (Adam's final order, 12-05): the title screen, the tutorial meadow, the Crystal
+        /// Every island in story order (Adam's final order, 12-05): the title screen, the Prologue (New Game plays it
+        /// first; a build without it silently skipped to the tutorial until 12-07), the tutorial meadow, the Crystal
         /// Caves, the Mudlands, the Desert Dunes and the Wasteland (the finale and the ending). Sailing works between
-        /// them; the testing tools (End, the arrow keys, ]) stay in, so testers can jump ahead.
+        /// them; the testing tools (Settings > Developer) stay in, so testers can jump ahead.
         /// </summary>
         public static string[] FullGameScenes => new[]
         {
-            CoreSceneSetup.MainMenuPath, TutorialLevelBuilder.ScenePath,
+            CoreSceneSetup.MainMenuPath, "Assets/Scenes/Prologue.unity", TutorialLevelBuilder.ScenePath,
             "Assets/Scenes/Large Areas/CrystalCaves.unity", "Assets/Scenes/Large Areas/Mudlands.unity",
             "Assets/Scenes/Large Areas/DesertDunes.unity", "Assets/Scenes/Large Areas/Wasteland.unity",
         };
@@ -62,6 +63,45 @@ namespace SignalLost.Editor
 
         public static void MacFullGameBatch() => Batch(MacFullGame);
         public static void WindowsFullGameBatch() => Batch(WindowsFullGame);
+
+        // ---------- The release: Signal Lost Beta 1.0 (12-07, the course submission) ----------
+
+        public const string ReleaseVersion = "1.0.0-beta";
+        /// <summary>The release notes put next to the game in each zip (tools/release/README.txt, placeholders filled in).</summary>
+        private const string ReleaseReadme = "../tools/release/README.txt";
+
+        [MenuItem("Signal Lost/Build/Windows Beta 1.0 (release, .exe)")]
+        public static void WindowsRelease() => Build(BuildTarget.StandaloneWindows64, "WindowsRelease/Signal Lost.exe", "SignalLost-Beta1.0-Windows-x64.zip", FullGameScenes, ReleaseVersion, true);
+
+        [MenuItem("Signal Lost/Build/Mac Beta 1.0 (release)")]
+        public static void MacRelease() => Build(BuildTarget.StandaloneOSX, "MacRelease/Signal Lost.app", "SignalLost-Beta1.0-Mac.zip", FullGameScenes, ReleaseVersion, true);
+
+        public static void WindowsReleaseBatch() => Batch(WindowsRelease);
+        public static void MacReleaseBatch() => Batch(MacRelease);
+
+        private static void WriteReadme(string folder, BuildTarget target)
+        {
+            string text = File.ReadAllText(ReleaseReadme);
+            string revision = Environment.GetEnvironmentVariable("SIGNAL_LOST_REVISION");
+            bool windows = target == BuildTarget.StandaloneWindows64;
+            text = text.Replace("{REVISION}", string.IsNullOrEmpty(revision) ? "(not recorded)" : revision)
+                .Replace("{PLATFORM}", windows ? "Windows 64-bit" : "macOS")
+                .Replace("{HOWTO}", windows
+                    ? "1. Extract the entire ZIP to a folder. Do not run the game from inside the ZIP.\n" +
+                      "2. Double-click \"Signal Lost.exe\".\n\n" +
+                      "Keep \"Signal Lost.exe\", its \"Signal Lost_Data\" folder, UnityPlayer.dll,\n" +
+                      "MonoBleedingEdge and the other supplied files together. Unity is not required."
+                    : "1. Double-click the ZIP to extract it.\n" +
+                      "2. Open \"Signal Lost.app\". Unity is not required.")
+                .Replace("{UNSIGNED}", windows
+                    ? "Windows SmartScreen may say \"Windows protected your PC\":\nchoose More info > Run anyway."
+                    : "The first time, right-click the app and choose Open, then Open again.")
+                .Replace("{SAVES}", windows
+                    ? "  %USERPROFILE%\\AppData\\LocalLow\\Signal Lost\\Signal Lost\\"
+                    : "  ~/Library/Application Support/Signal Lost/Signal Lost/  (Player.log: ~/Library/Logs/Signal Lost/Signal Lost/)");
+            if (windows) text = text.Replace("\r\n", "\n").Replace("\n", "\r\n"); // Notepad-friendly
+            File.WriteAllText(Path.Combine(folder, "README.txt"), text);
+        }
 
         private static void Batch(Action build)
         {
@@ -103,7 +143,7 @@ namespace SignalLost.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static void Build(BuildTarget target, string relativePath, string zipName, string[] scenes, string version)
+        private static void Build(BuildTarget target, string relativePath, string zipName, string[] scenes, string version, bool release = false)
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
                 throw new InvalidOperationException($"{target} builds need its module: Unity Hub > Installs > 6000.6.2f1 > Add modules > " +
@@ -126,10 +166,16 @@ namespace SignalLost.Editor
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"{target} build {report.summary.result} with {report.summary.totalErrors} error(s).");
 
+            // Unity's debug-symbol folder ("..._BackUpThisFolder_ButDontShipItWithYourGame") stays out of the zip.
+            foreach (string backup in Directory.GetDirectories(folder, "*_BackUpThisFolder_ButDontShipItWithYourGame"))
+                Directory.Delete(backup, true);
+            if (release) WriteReadme(folder, target);
             string zip = Path.Combine(Output, zipName);
             if (File.Exists(zip)) File.Delete(zip);
             if (target == BuildTarget.StandaloneOSX && Application.platform == RuntimePlatform.OSXEditor)
-                Run("/usr/bin/ditto", $"-c -k --sequesterRsrc --keepParent \"{path}\" \"{zip}\""); // keeps the .app's permissions and links
+                Run("/usr/bin/ditto", release
+                    ? $"-c -k --sequesterRsrc \"{folder}\" \"{zip}\"" // the .app and the README
+                    : $"-c -k --sequesterRsrc --keepParent \"{path}\" \"{zip}\""); // keeps the .app's permissions and links
             else
                 ZipFile.CreateFromDirectory(folder, zip, System.IO.Compression.CompressionLevel.Optimal, false);
             Debug.Log($"DEMO_BUILD_DONE {target}: {Path.GetFullPath(path)} ({report.summary.totalSize / (1024 * 1024)} MB), zipped to {Path.GetFullPath(zip)}");
