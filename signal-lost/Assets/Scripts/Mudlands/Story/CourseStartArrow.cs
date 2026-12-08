@@ -4,8 +4,8 @@ namespace SignalLost.Mudlands
 {
     /// <summary>
     /// A glowing yellow arrow at the start of the Three Gongs stepping stones (Adam, 12-07), so the player starts the
-    /// course at gong I and not from the far end. It stands over gong I's island, points along the ground at the first
-    /// stone and bobs. Made at run time by <see cref="MudlandsStory"/> while the Three Gongs job is on.
+    /// course at gong I and not from the far end. It hovers over the first stone (next to gong I), points on along the
+    /// course and bobs. Made at run time by <see cref="MudlandsStory"/> while the Three Gongs job is on.
     /// </summary>
     public sealed class CourseStartArrow : MonoBehaviour
     {
@@ -45,16 +45,16 @@ namespace SignalLost.Mudlands
             var filter = arrow.gameObject.AddComponent<MeshFilter>();
             filter.sharedMesh = ArrowMesh();
             var view = arrow.gameObject.AddComponent<MeshRenderer>();
-            view.sharedMaterial = MudArt.Glow(Yellow, 3f);
+            view.sharedMaterial = MudArt.Glow(Yellow, 1.6f);
             view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             glow = new GameObject("Glow").AddComponent<Light>();
             glow.transform.SetParent(transform, false);
-            glow.transform.localPosition = Vector3.up * 0.4f;
+            glow.transform.localPosition = Vector3.up * 1.6f;
             glow.type = LightType.Point;
             glow.color = Yellow;
-            glow.range = 7f;
+            glow.range = 9f;
             glow.intensity = 0f;
-            home = Vector3.up * 1.6f;
+            home = Vector3.up * 2.4f;
             arrow.localPosition = home;
             arrow.localScale = Vector3.zero;
             target = 1f;
@@ -65,7 +65,7 @@ namespace SignalLost.Mudlands
             shown = Mathf.MoveTowards(shown, target, Time.deltaTime * 2f);
             float bob = Mathf.Sin(Time.time * 2.4f);
             arrow.localPosition = home + Vector3.up * (0.25f * bob) + Vector3.forward * (0.3f * Mathf.Sin(Time.time * 4.8f));
-            arrow.localScale = Vector3.one * shown;
+            arrow.localScale = Vector3.one * (1.5f * shown);
             glow.intensity = shown * (2.2f + 0.6f * bob);
             if (arrow.gameObject.activeSelf != shown > 0f) arrow.gameObject.SetActive(shown > 0f);
         }

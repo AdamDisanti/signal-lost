@@ -381,9 +381,10 @@ namespace SignalLost.Mudlands
                 Vector3 at = first.transform.position;
                 SinkingStone stone = FindObjectsByType<SinkingStone>(FindObjectsInactive.Exclude)
                     .OrderBy(st => (st.transform.position - at).Flatten().sqrMagnitude).FirstOrDefault();
-                Vector3 towards = stone != null ? stone.transform.position : at + first.transform.forward;
-                Vector3 direction = (towards - at).Flatten().normalized;
-                courseArrow = CourseStartArrow.Create(transform, at + direction * 1.8f, towards);
+                // Over the first stepping stone, pointing on along the course (away from gong I).
+                Vector3 over = stone != null ? stone.transform.position : at + first.transform.forward * 3f;
+                Vector3 direction = (over - at).Flatten().normalized;
+                courseArrow = CourseStartArrow.Create(transform, over, over + direction * 5f);
             }
             courseArrow.Visible = true;
         }
