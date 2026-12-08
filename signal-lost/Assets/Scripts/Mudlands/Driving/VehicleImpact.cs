@@ -75,12 +75,14 @@ namespace SignalLost.Mudlands
 
         /// <param name="source">The player: their own Health is never hurt, and the hits count as theirs.</param>
         /// <param name="rammed">The creature the car crashed into, if any (bosses get told it was a ram).</param>
-        public static int Explode(Vector3 centre, float radius, float damage, float stunSeconds, GameObject source, Health rammed)
+        /// <param name="spirit">The car was charged on the Spirit Road (only that breaks the mud dam).</param>
+        public static int Explode(Vector3 centre, float radius, float damage, float stunSeconds, GameObject source, Health rammed,
+            bool spirit = false)
         {
             Struck.Clear();
             int hurt = 0;
             int count = Physics.OverlapSphereNonAlloc(centre, radius, Overlaps, ~0, QueryTriggerInteraction.Collide);
-            Destructible.BeginBlast(true); // car-only quest pieces (the Practical's barricades) give way to the car's blast
+            Destructible.BeginBlast(true, spirit); // car-only quest pieces (the Practical's barricades) give way to the car's blast
             try
             {
                 for (int i = 0; i < count; i++)
