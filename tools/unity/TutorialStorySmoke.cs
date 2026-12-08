@@ -263,7 +263,7 @@ public static class TutorialStorySmoke
         Teleport(life, PlayerSpawnPoint.Current.transform.position);
         yield return 0.3f;
         ReadCardsThen(interactor);
-        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("dozen frogs"), "Cavendish warns of the Chief Toad.");
+        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("Ten frogs"), "Cavendish warns of the Chief Toad.");
         yield return ReadToEnd(ui);
         ChiefToadEncounter encounter = UnityEngine.Object.FindAnyObjectByType<ChiefToadEncounter>();
         Check(story.Current == TutorialStory.Stage.ChiefToad && encounter.Current == ChiefToadEncounter.State.Armed && !encounter.Toad.gameObject.activeSelf,
