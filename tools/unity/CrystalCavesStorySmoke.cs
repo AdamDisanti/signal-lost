@@ -305,10 +305,10 @@ public sealed class CrystalCavesStorySmokeRunner : MonoBehaviour
             TrophyPickup trophy = FindAnyObjectByType<TrophyPickup>();
             Require(trophy != null && trophy.Interact(interactor), $"Job {j + 1}: no trophy to pick up.");
             yield return null;
-            TrophyStand[] rack = Field<TrophyStand[]>(story, "rack");
-            yield return Visit(rack[j].transform.position + Vector3.back * 1.5f, 0.5f);
-            Require(rack.Any(stand => stand.Interact(interactor)), $"Job {j + 1}: couldn't set the trophy on the caves' rack.");
             yield return null;
+            // 12-07: picking it up sets it on the caves' rack by itself.
+            TrophyStand[] rack = Field<TrophyStand[]>(story, "rack");
+            Require(rack.Count(stand => !string.IsNullOrEmpty(stand.TrophyId)) == j + 1, $"Job {j + 1}: the trophy didn't go onto the caves' rack by itself.");
             Require(story.Current == CavesStory.Stage.Report, $"Job {j + 1}: expected the report, got {story.Current}.");
             story.SkipReport();
             Require(story.PartsHandedIn == j + 1, $"Job {j + 1}: the part wasn't handed in.");
