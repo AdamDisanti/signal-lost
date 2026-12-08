@@ -120,8 +120,10 @@ public static class AxolotlLedgeSmoke
         typeof(CaveAxolotl).GetField("hideQueued", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(axo, true);
         for (double t = EditorApplication.timeSinceStartup + 15; EditorApplication.timeSinceStartup < t && !axo.IsHiding; ) yield return true;
         Check(axo.IsHiding, "It hides among the crystals.");
+        scanner.Silenced = false;
         toggle.SetRaised(true);
         foreach (bool _ in Wait(1.2)) yield return true;
+        log.AppendLine($"  scanner raised {toggle.IsRaised}, enabled {scanner.isActiveAndEnabled}, silenced {scanner.Silenced}, hud scan {scanner.HudScan}");
         var target = scanner.CurrentTarget;
         var own = axo.GetComponentInChildren<EnemySignalSource>(true);
         log.AppendLine($"  its signal source: {(own != null ? own.name + (own.isActiveAndEnabled ? " (on)" : " (off)") : "none")}; scanner silenced {scanner.Silenced}");

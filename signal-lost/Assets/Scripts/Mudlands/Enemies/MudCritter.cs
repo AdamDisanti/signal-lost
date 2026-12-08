@@ -341,6 +341,17 @@ namespace SignalLost.Mudlands
         private void UpdateFlight(float dt)
         {
             flightVelocity += Physics.gravity * dt;
+            // Sideways into a bank or a wall: stop there instead of sliding inside it, where the landing ray (cast from
+            // just above the feet) can't find the ground any more and it falls out of the world (12-07: the moonshiner
+            // possums springing out at the foot of their bank ended up under it).
+            Vector3 sideways = new Vector3(flightVelocity.x, 0f, flightVelocity.z) * dt;
+            if (sideways.sqrMagnitude > 1e-6f && Physics.Raycast(transform.position + Vector3.up * 0.5f, sideways.normalized, out RaycastHit wall,
+                    sideways.magnitude + 0.3f, sightMask, QueryTriggerInteraction.Ignore) && !wall.collider.transform.IsChildOf(transform) &&
+                wall.collider.GetComponentInParent<DrunkCar>() == null)
+            {
+                flightVelocity.x = 0f;
+                flightVelocity.z = 0f;
+            }
             Vector3 next = transform.position + flightVelocity * dt;
             Visual.Rotate(flightSpin * dt, Space.World);
             bool falling = flightVelocity.y < 0f;
