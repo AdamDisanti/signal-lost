@@ -1466,3 +1466,6 @@ Lawson: "for the scorpion get rid of the random blue circles and for the wyvern 
 - **Why charge, not a speed gate:** it follows the road itself, so no other run-up or a car called next to the dam can get round it, and the glow tells the player why. With Cavendish's radio, players take the job at the gongs, so the tracker says to start from the bog road end.
 - **Needs Build Mudlands Level** (Ctrl+Shift+Alt+F8): the saved scene still has the barrels and the old BlastOnly dam until it is rebuilt.
 - **Checked:** runtime and editor scripts compile against the real Unity 6000.6.2f1 DLLs (0 errors). Not play-tested yet.
+
+## Hat shop smoke removed (12-07, Lawson)
+- **Removed:** `tools/unity/HatShopSmoke.cs` is deleted: it tested buying the hat, which is no longer sold.
