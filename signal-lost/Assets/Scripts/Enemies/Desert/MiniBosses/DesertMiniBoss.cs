@@ -430,9 +430,12 @@ namespace SignalLost.Enemies.Desert
             OnEngaged();
         }
 
+        /// <summary>The player is far enough away for it to give up and go home (twice the arena radius, by default).</summary>
+        protected virtual bool PlayerOutOfReach() => PlayerDistanceFromHome() > arenaRadius * Territory.LeashMultiplier;
+
         private void UpdateLeash(float dt)
         {
-            if (!TargetAlive || PlayerDistanceFromHome() <= arenaRadius * Territory.LeashMultiplier) return;
+            if (!TargetAlive || !PlayerOutOfReach()) return;
             ResetBoss();
             MiniBossHud.Message($"{displayName} gave up and went home (full health).", new Color(1f, 0.85f, 0.5f), 3f);
         }
