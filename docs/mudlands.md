@@ -139,7 +139,7 @@ A key item (`learners_permit`) from quest line 1's first quest. Until it is owne
 6. **The explosion**: 60 damage at the centre, 30 at the edge, 6 m radius, a shove, and a **2.5 s stun** on everything caught. It never hurts the player.
 7. The mechanic is thrown out in a comic tumble, lands unhurt, and is back on foot.
 
-Every ride ends in an explosion: the "fuel" is the flask, a **14 s** meter. When it runs dry the engine sputters and the car blows. The car has **80 HP** of its own; enemy attacks hit the car instead of you, and at 0 it blows.
+Every ride ends in an explosion: the "fuel" is the flask, a **24 s** meter (14 s until Adam's 12-07 playtest). Getting in tops your health up to 60% (never lowering it). When it runs dry the engine sputters and the car blows. The car has **80 HP** of its own; enemy attacks hit the car instead of you, and at 0 it blows.
 
 ### Feel
 

@@ -131,7 +131,7 @@ namespace SignalLost.Mudlands
             }
 
             hp = driver != null ? driver.CarHealth : 80f;
-            bottleLeft = driver != null ? driver.RideSeconds : 14f;
+            bottleLeft = driver != null ? driver.RideSeconds : 24f;
             engine = Sfx.AddLoop(gameObject, "car_engine", 0.5f, true, 3f, 45f);
         }
 
