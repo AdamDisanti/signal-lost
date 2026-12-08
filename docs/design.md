@@ -1312,6 +1312,24 @@ Adam's third playtest, on `feature/playtest-round3`, one commit per item. Questi
   - FinaleSmoke had been failing since the Croak Pulse started needing the Toad Gland. The final boss's test loadout now gives it.
   - `MudStorySmoke` gets past the DMV, the Practical, Kart Kong and Silt, then sticks at Lights Out. It does the same on main (the lamplighters; see the save-and-load notes below).
 - **Not checked:** a hand play-through of any of it, and how the smaller cave feels to play.
+### Playtest round 4 (12-07)
+
+Adam's fourth playtest, on `feature/playtest-round4`, one commit per item. Questions were asked first; the answers are in the items. (His notes headed the Mudlands items "Wastelands"; the second "Wastelands" heading is the final level.)
+
+- **Crystal Caves, the Axolotl:** its fight resets only if the player dies or leaves the ledge, not at twice its arena radius. The mini-bosses keep their arenas. The reset Adam hit came from the scanner: mid-hide it pointed at a quest marker outside the arena. A hiding Axolotl now outranks quest signals ([crystal caves flow](crystal-caves-flow.md)).
+- **Mudlands:**
+  - **Radio:** the reports said "Report to Cavendish at camp", and the Mudlands' Cavendish had no news signal. Every report now says to radio him, and a "Cavendish has news" pop-up shows on every island. `MudRadioPassSmoke` radios the welcome and all ten reports from 289 m away ([Cavendish's radio](cavendish-radio.md)).
+  - **Jug possums:** perched ones sit on top of rocks. One moonshiner was 1.8 m inside a boulder.
+  - **Boss health** matches the caves in quest order: Kong 880 (the Beetles), Silt 1630 (the Shard Mole), Granny Drowse 1850 (the Geode Bear). **My call:** Clutch keeps 1100 rather than dropping to the Axolotl's 960.
+  - **Three Gongs:** the propeller hat won't fly within 55 m of the gongs while the job is on. A glowing yellow arrow hovers over the first stepping stone until gong I is rung.
+  - **Knuckles II** for beating Clutch was already in (item card, saved). Checked, not changed.
+- **Car, game-wide:** the ride lasts 24 s (10 s longer). Getting in raises health to 60% and never lowers it.
+- **Respawning near bosses, game-wide:** dying in a boss fight brings the player back just outside its arena, and the boss resets to full ([boss respawn](boss-respawn.md)). The Axolotl's lair and the worm's exit no longer start their fight while the player is dead.
+- **Final boss:** the first repair sends Witch-Bot alone (Burn-Bot went with Burnout). The second repair is unchanged ([final boss](final-boss.md)).
+- **Credits:** cards on black: "Signal Lost"; "Developed by" Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober and Nicole Langel (no roles); "University of Central Florida / AI For Game Programming"; then "Thanks for playing". The sixth team member is still pending ([cutscenes](cutscenes.md)).
+- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored): `MudRound4Smoke`, `MudRadioPassSmoke`, `AxolotlLedgeSmoke` and `PossumRockSmoke`, plus the regression runs listed in the PR.
+- **Not checked:** a hand play-through of any of it.
+
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
 
 Lawson's notes on the two reworked fights:
