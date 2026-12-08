@@ -252,7 +252,9 @@ All four derive from `DesertMiniBoss` and have a cutscene entrance (`BossEntranc
 
 The new phase-3 changes (Silt's and the witch's) pause the fight for 1.6 s with a line, a banner ("SILT: LANDSLIDE!", "GRANNY DROWSE: WITCHING HOUR!") and the bar flashing, like the Chief Toad's coolant overflow. Thresholds: `phaseTwoAt` in the scene and `MudlandsBuilder` (0.65; Kong 0.3, his Going Bananas), phase 3 in each boss's code (0.30).
 
-### Kart Kong (line 1, Banana Speedway), 520 HP
+**Boss health (Adam, 12-07):** matched to the Crystal Caves' bosses in quest order: Kart Kong = the Beetles' 880 (4 x 220), Silt = the Shard Mole's 1630, Granny Drowse = the Geode Bear's 1850. Clutch keeps 1100 rather than dropping to the Axolotl's 960 (its armour halves hits, so it takes about 1920 damage).
+
+### Kart Kong (line 1, Banana Speedway), 880 HP (520 until 12-07)
 
 A huge, grinning **alien** silverback (purple fur, tusks, a ridge of bone spines) squashed into a comically small go-kart he built himself out of scrap (an original design inspired by Christian's reference). The kart stage is the happy, nearly harmless one; once the kart breaks it never comes back mid-fight (only a full reset, which also restores his health), and everything he does after that is on foot.
 
@@ -275,7 +277,7 @@ A huge, grinning **alien** silverback (purple fur, tusks, a ridge of bone spines
 - **Furious, "Going Bananas"** (30%, was half health until 12-04): he stands, beats his chest and pounds the ground; wind-ups are a quarter quicker, two tyres per toss, three per bowl, a second backhand with the other arm straight after the first, and two spine volleys in a row (seven spines each). New move, **tyre rain** (12-04): a chest-beat ("OOH OOH AAH!"), then five tyres flung high one arm after the other; each comes down on a marked ring (the first on you, the rest within 6 m): 18 and a shove inside 1.8 m, then it rolls off away from him (one in five burning). Keep moving.
 - **Defeat:** staggers, sits, flops onto his back; the kart horn bleats sadly (if somehow still in the kart, he slumps over the wheel). Drops the **Auxiliary Starter Motor** (ship part) and **Kart Kong's Wheel**, a camp trophy (12-06; it was the Mud Tires key item).
 
-### Silt the Mudbender (line 2, Still Water Dojo), 480 HP
+### Silt the Mudbender (line 2, Still Water Dojo), 1630 HP (480 until 12-07)
 
 A blindfolded otter martial artist in loose green robes with a cream sash and wide sleeves, barefoot, fighting from a low horse stance (an original design from Christian's idea and reference).
 
@@ -291,7 +293,7 @@ A blindfolded otter martial artist in loose green robes with a cream sash and wi
 - **Phase 3, Landslide (30%, 12-04):** "The mountain wakes." The earth rush splits into three lines in a fan, mud balls come five at a time, and the **tremor** (when you're within 14 m): arms up while a 13.5 m ring fills (1.1 s), then palms into the ground and three rings of rock spikes burst out from him 0.5 s apart (4.5, 9 and 13.5 m; 12 a spike). Jump each ring as it reaches you, or stand between them. Winded afterwards.
 - **Drops** the **Gyro Stabilizer** and **Silt's Mudstone Bead**, a camp trophy (12-06; it was the Shockwave Shocks key item).
 
-### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 420 HP
+### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 1850 HP (420 until 12-07)
 
 A sloth in a crooked witch hat on a flying broom: everything she does is lazy and slow, except her magic. **She can only fly on her broom:** off it, she falls and walks.
 
@@ -317,7 +319,7 @@ A big alien mouse biker on a long makeshift hovercycle whose rear lift ring is t
 - **The getaway:** at 15% he stops taking damage, says his line ("Catch me if you can, cheese-for-brains!") and pulls a wheelie up the Gator Causeway. Until you are in a car he idles along at 6 m/s taunting ("C'mon, slowpoke!", waving); once you are driving he rubber-bands, 13 m/s when you are close, 7 m/s when you are far behind, and only 4 m/s if you fall more than 60 m back (the chase car tops out at 26 m/s), so a clean run always catches him (at the old 11-18 m/s he always got away). **"HE'S GETTING AWAY! Hold F and RAM HIM!"** The chase gives you a free car (no cost, no cooldown, a little faster, works even without the Learner's Permit), and a new one if you crash. He weaves and tosses an oil barrel off the back every 3.5 s. His way out is a **jump ramp** on the causeway, its lip 9 m short of the causeway's end (the county line; the COUNTY LINE gate prop was removed 11-20 at Christian's request), angled up to 15° off the road toward the edge of the map (built when he first runs, it stays for round two): **ram him before the ramp** and he goes over the handlebars, defeated. **The escape jump (11-19 rework):** from 35 m out he stops weaving and dropping barrels and curves onto the ramp's centre line; 12 m out he commits (rev, purple nitro flames, tucked over the tank) and guns it to 22 m/s; he rides up the planks (placed on the ramp's own slope, not by ground probes, so no stutter) and launches ("WAHOOO!", "HE'S JUMPING THE COUNTY LINE!") on a scripted arc (28 m/s forward, 24 m/s up, 12 m/s² down), in slow motion (0.35x for 0.4 s, easing back by 0.8 s) if you're within 90 m. In the air: up on the pegs, a no-footer, then at the top a whip (bike laid over 38° and kicked 28° sideways) while he twists round and waves goodbye ("SO LONG, SUCKER!"), then tucked in. He's gone, **out of bounds**, with a twinkle (a spinning four-point star sized to read from any distance, gold sparks, a high ding) when the ridge rises within 19 m under him (checked from 1.3 s), when anything solid is in his way, off the end of the terrain, or after 3.2 s; he can't be caught once airborne. Then he heals phase 3 back to 30% and roars back into the lot for another go. (Before: he re-launched every frame within 2 m of the lip, teleported away mid-air when he got within 3 m of the gate, and flew through the COUNTY LINE banner.) After he gets away the fight's leash stays on you until you're back within the lot's 36 m arena (round two comes to you if you don't): before, his home snapped back to the lot the moment he vanished, and with you ~150 m off at the County Line the leash reset the whole fight to full health. Debug (git-ignored menu): Ctrl+Shift+Alt+7 / 6 start his getaway 45 m short of the ramp with you 18 m behind, framed from your camera (like F4) or a close camera following him (burst `clutch_escape`).
 - **Defeat:** the chopper stands on its nose and he sails over the bars, arms and legs everywhere, while the bike cartwheels off on its own and lands on its side (it stays as a wreck); he lands face down and slides through the mud, his aviators fly off (the trophy), one hand comes up out of the mud, trembles, and drops; the gang scatters. He drops the **Landing Gear**. (Killed any other way, the bike topples over and he spills off face down beside it.)
 
-### Silt the Mudbender (line 2, Still Water Dojo), 480 HP
+### Silt the Mudbender (line 2, Still Water Dojo), 1630 HP (480 until 12-07)
 
 A blindfolded otter martial artist in loose green robes with a cream sash and wide sleeves, barefoot, fighting from a low horse stance (an original design from Christian's idea and reference).
 
@@ -333,7 +335,7 @@ A blindfolded otter martial artist in loose green robes with a cream sash and wi
 - **Phase 3, Landslide (30%, 12-04):** "The mountain wakes." The earth rush splits into three lines in a fan, mud balls come five at a time, and the **tremor** (when you're within 14 m): arms up while a 13.5 m ring fills (1.1 s), then palms into the ground and three rings of rock spikes burst out from him 0.5 s apart (4.5, 9 and 13.5 m; 12 a spike). Jump each ring as it reaches you, or stand between them. Winded afterwards.
 - **Drops** the **Gyro Stabilizer** and **Silt's Mudstone Bead**, a camp trophy (12-06; it was the Shockwave Shocks key item).
 
-### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 420 HP
+### The Sloth Witch, Granny Drowse (line 3, Hag's Clearing), 1850 HP (420 until 12-07)
 
 A sloth in a crooked witch hat on a flying broom: everything she does is lazy and slow, except her magic. **She can only fly on her broom:** off it, she falls and walks.
 
