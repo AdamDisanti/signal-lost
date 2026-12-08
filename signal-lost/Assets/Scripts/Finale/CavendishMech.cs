@@ -1397,7 +1397,7 @@ namespace SignalLost.Finale
                 {
                     Vector3 pull = transform.position - player.transform.position;
                     pull.y = 0f;
-                    if (pull.magnitude < magnetRange && pull.magnitude > 5f) playerBody.Move(pull.normalized * magnetPull * Time.deltaTime);
+                    if (pull.magnitude < magnetRange && pull.magnitude > 5f) playerBody.MoveIfActive(pull.normalized * magnetPull * Time.deltaTime);
                     if (Random.value < 0.6f) ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, player.transform.position + Vector3.up, pull.normalized, 4, 0.12f, 9f);
                 }
                 if (Random.value < 0.5f)
@@ -1508,7 +1508,7 @@ namespace SignalLost.Finale
         {
             if (shoveRemaining <= 0f || playerBody == null || !playerBody.enabled) return;
             float step = Mathf.Min(shoveRemaining, 12f * dt);
-            playerBody.Move(shoveDirection * step);
+            playerBody.MoveIfActive(shoveDirection * step);
             shoveRemaining -= step;
         }
 

@@ -66,6 +66,7 @@ namespace SignalLost.Editor
             }
 
             entries.AddRange(MudlandsUpgradeIcons.Build()); // the Mudlands upgrades' icons
+            entries.AddRange(MeleeGearIcons.Build()); // the Moon Shoes
             var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(CatalogPath);
             if (catalog == null)
             {

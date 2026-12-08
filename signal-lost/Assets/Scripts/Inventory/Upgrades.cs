@@ -42,7 +42,14 @@ namespace SignalLost.Inventory
         // for the rest of the run (Progression.CampSave remembers it between islands).
         public bool PropellerHat;
 
-        /// <summary>Stocked by every island's shop until bought, not just its own region's (the propeller hat, 12-06).</summary>
+        // The Moon Shoes (docs/melee-rage.md): the tier this gives (1-3). Melee.KnuckleUnlock raises MeleeLoadout.ShoeTier
+        // to the highest one owned, so the shoes stay on for the rest of the run.
+        public int MoonShoeTier;
+
+        /// <summary>
+        /// Stocked by every island's shop until bought. Since 12-07 (Lawson) every shop stocks every upgrade it hasn't
+        /// sold you yet, so this no longer changes what a shop lists; <see cref="Region"/> is where the upgrade belongs.
+        /// </summary>
         public bool AnyShop;
 
         // Supplies: what one use does.
@@ -121,6 +128,7 @@ namespace SignalLost.Inventory
                 (0.10f, new[] { (ScrapType.ScrapMetal, 5), (ScrapType.Wiring, 2) }),
                 (0.10f, new[] { (ScrapType.ScrapMetal, 10), (ScrapType.Wiring, 4) }),
                 (0.10f, new[] { (ScrapType.ScrapMetal, 16), (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 1) })));
+            all.AddRange(MoonShoes());
 
             all.AddRange(new[]
             {
@@ -273,6 +281,45 @@ namespace SignalLost.Inventory
                 apply(upgrade, tiers[t].value);
                 yield return upgrade;
             }
+        }
+
+        /// <summary>
+        /// The Moon Shoes (12-07, Lawson: sold at Eugene's in every shop). Before this only the final boss level and the
+        /// melee arena handed them out. The numbers are <see cref="SignalLost.Melee.MeleeLoadout"/>'s, by tier, in all.
+        /// </summary>
+        private static IEnumerable<Upgrade> MoonShoes()
+        {
+            string[] numerals = { "I", "II", "III" };
+            string[] effects =
+            {
+                "Run 8% faster and jump 20% higher.",
+                "In all: run 16% faster and jump 40% higher.",
+                "In all: run 22% faster, jump 55% higher, and jump again in mid-air, launched the way the movement keys point."
+            };
+            var costs = new[]
+            {
+                new[] { (ScrapType.ScrapMetal, 10), (ScrapType.Wiring, 3) },
+                new[] { (ScrapType.ScrapMetal, 16), (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 2) },
+                new[] { (ScrapType.ScrapMetal, 24), (ScrapType.Wiring, 8), (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 2) }
+            };
+            for (int t = 0; t < 3; t++)
+                yield return new Upgrade
+                {
+                    Id = t == 0 ? "moon_shoes" : $"moon_shoes_{t + 1}", Line = "moon_shoes", Tier = t + 1, Tiers = 3,
+                    Requires = t == 0 ? null : t == 1 ? "moon_shoes" : $"moon_shoes_{t}",
+                    Name = $"Moon Shoes {numerals[t]}", Slot = UpgradeSlot.Suit, AnyShop = true, Cost = costs[t], MoonShoeTier = t + 1,
+                    Description = "Self-lacing silver high-tops with springs in the soles. " + effects[t]
+                };
+        }
+
+        /// <summary>The highest Moon Shoes tier among <paramref name="owned"/> (0: none).</summary>
+        public static int MoonShoeTier(IEnumerable<string> owned)
+        {
+            int tier = 0;
+            if (owned != null)
+                foreach (string id in owned)
+                    tier = Math.Max(tier, Find(id)?.MoonShoeTier ?? 0);
+            return tier;
         }
 
         /// <summary>The highest tier owned of each line, in the order the lines were started (what the pockets show).</summary>

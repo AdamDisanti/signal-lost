@@ -575,12 +575,12 @@ What changed (`CookingStation`, `FoodItem`, the new `EggJelly`):
   The old pan had a square floor and a ring of 16 walls leaning inwards, with gaps between them along the floor where the egg slipped out.
 - **Longer.**
 
-  | | Before | Now |
-  |---|---|---|
-  | A side sets after | about 7 s | about 20 s |
-  | Perfect for | - | about 7 s after setting |
-  | Then | - | browns for about 7 s, then burns |
-  | Serves itself at | 90 s | 150 s |
+  | | Before | 12-06 | Now (12-07, quicker) |
+  |---|---|---|---|
+  | A side sets after | about 7 s | about 20 s | about 10 s |
+  | Perfect for | - | about 7 s after setting | about 3.5 s after setting |
+  | Then | - | browns for about 7 s, then burns | browns for about 3.5 s, then burns |
+  | Serves itself at | 90 s | 150 s | 150 s |
 
   Cavendish calls "flip it" the first time the down side sets while the top is still raw.
 - **Obvious doneness:**

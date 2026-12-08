@@ -164,9 +164,9 @@ namespace SignalLost.Story
         private static readonly string[] WrapUp =
         {
             "You're alive! The ground swallowed you whole and I thought, well, there goes another mechanic.",
-            "Is that the Engine Core? Marvellous. Hand it over... for safe keeping.",
+            "Is that the Engine Core? Marvellous. Hang on to it for me... for safe keeping.",
             "And a fang on the stand! The Chop Shop and their big friend, all in one trip. I'm rather proud of you.",
-            "The boat's waiting at the north dock whenever you're ready. Next stop: the Fog Forest."
+            "I've popped off ahead, so don't wait up for me at camp. The boat's waiting at the north dock whenever you're ready."
         };
 
         private static readonly string[] VrennIntro =
@@ -386,6 +386,9 @@ namespace SignalLost.Story
                 if (onFoot) driving.Block(this);
                 else driving.Unblock(this);
             }
+            // The wrap-up after the Core Worm, over the radio (Cavendish has left camp, 12-07).
+            if (stage == Stage.Homecoming && wrapUpPending && !DialogueUi.Instance.PopupOpen && !SignalLost.Cutscenes.CutscenePlayer.Playing)
+                RadioWrapUp();
             Job current = CurrentJob;
             if (current == null || current.boss == null) return;
             if (stage == Stage.Hunt && current.boss.Engaged) EnterFight();
@@ -1574,24 +1577,106 @@ namespace SignalLost.Story
             if (stage != Stage.Climb && stage != Stage.Collapse) return;
             if (lair != null && lair.ExitPoint != null) Signal(lair.ExitPoint, false);
             SetStage(Stage.Homecoming);
-            Signal(cavendish, true);
             UpdateHomecoming();
         }
 
+        // Lawson, 12-07: "After you beat the boss in the desert have cavendish no longer be at the camp." From the Core
+        // Worm's defeat he is gone from camp (unseen, nothing to walk up to); his wrap-up comes over the radio once the
+        // fang is on its stand, and after it he has left the island altogether (so he doesn't board the boat either).
         private void UpdateHomecoming()
         {
             bool carrying = PlayerInventory.Current != null && PlayerInventory.Current.HasKeyItem(wormTrophyId);
             foreach (TrophyStand stand in rack) Signal(stand, carrying && !fangPlaced && stand.TrophyId == null); // the desert's own stands
+            if (fangPlaced)
+            {
+                Quest(HomeTitle, "Out in the open air again, in the Core Worm's old sand bowl. Cavendish is on the radio.");
+                wrapUpPending = true; // Update makes the call once no other conversation is open
+                return;
+            }
             Quest(HomeTitle, "Out in the open air again, in the Core Worm's old sand bowl. Head back to camp.\n" +
-                (fangPlaced ? "[x] Core Worm Fang on a stand" : "[  ] Set the Core Worm Fang on a trophy stand") + "\n" +
-                "[  ] Show Cavendish the Engine Core");
+                "[  ] Set the Core Worm Fang on a trophy stand");
+        }
+
+        private bool wrapUpPending;
+
+        private void RadioWrapUp()
+        {
+            wrapUpPending = false;
+            Radio("Safe Keeping", WrapUp, () => { if (stage == Stage.Homecoming) EnterDone(); });
         }
 
         private void EnterDone()
         {
-            SetStage(Stage.Done);
+            wrapUpPending = false;
             Signal(cavendish, false);
+            SetStage(Stage.Done);
             Quest(HomeTitle, "The desert is cleared! The boat at the north dock can take you on to the next island.", true);
+        }
+
+        private readonly System.Collections.Generic.List<Renderer> hiddenCavendish = new System.Collections.Generic.List<Renderer>();
+        private readonly System.Collections.Generic.List<Collider> shutCavendish = new System.Collections.Generic.List<Collider>();
+
+        // Cavendish's presence at camp follows the story: there until the Core Worm is beaten, then out of sight (still
+        // on the radio), then, once the desert is done, gone.
+        private void UpdateCavendishAtCamp(Stage next)
+        {
+            if (cavendish == null) return;
+            bool away = next >= Stage.WormLoot && next <= Stage.Done;
+            if (away && hiddenCavendish.Count == 0 && shutCavendish.Count == 0)
+            {
+                foreach (Renderer part in cavendish.GetComponentsInChildren<Renderer>(false))
+                    if (part.enabled) { part.enabled = false; hiddenCavendish.Add(part); }
+                foreach (Collider part in cavendish.GetComponentsInChildren<Collider>(false))
+                    if (part.enabled) { part.enabled = false; shutCavendish.Add(part); }
+            }
+            else if (!away)
+            {
+                foreach (Renderer part in hiddenCavendish) if (part != null) part.enabled = true;
+                foreach (Collider part in shutCavendish) if (part != null) part.enabled = true;
+                hiddenCavendish.Clear();
+                shutCavendish.Clear();
+            }
+            if (next == Stage.Done) cavendish.gameObject.SetActive(false);
+            else if (!cavendish.gameObject.activeSelf) cavendish.gameObject.SetActive(true);
+        }
+
+        // 12-07 (Lawson: "add smoke over the cindermaw area as the dialogue says there's smoke when there isnt any"): from
+        // Cavendish's Briarwing report ("did you see the smoke out east?") until Cindermaw is beaten, a column of smoke
+        // climbs out of Cindermaw's hill at the Causeway Ruins, where the player is told to follow it.
+        private SignalLost.Effects.SmokeColumn ruinsSmoke;
+
+        /// <summary>Is the smoke over the ruins rising (for tests)?</summary>
+        public bool RuinsSmokeShowing => ruinsSmoke != null && ruinsSmoke.Showing;
+
+        private bool RuinsSmokeWanted(Stage at)
+        {
+            switch (at)
+            {
+                case Stage.Report: return job == 0;
+                case Stage.Track:
+                case Stage.Salvage:
+                case Stage.Tryout:
+                case Stage.MainEvent:
+                case Stage.Arrival: return true;
+                case Stage.Tasks:
+                case Stage.Hunt:
+                case Stage.Fight: return job == SpeedwayJob;
+                default: return false;
+            }
+        }
+
+        private void UpdateRuinsSmoke(Stage next)
+        {
+            bool wanted = RuinsSmokeWanted(next);
+            if (ruinsSmoke == null)
+            {
+                if (!wanted) return;
+                // Out of Cindermaw's hill, above the tunnel mouth: off the track and clear of the Skimmer's build.
+                Transform site = tunnel != null ? tunnel : tryout != null ? tryout.transform : null;
+                if (site == null) return;
+                ruinsSmoke = SignalLost.Effects.SmokeColumn.Create(site.position + Vector3.up * 7f, 75f, transform);
+            }
+            ruinsSmoke.Show(wanted);
         }
 
         // ---------- Helpers ----------
@@ -1599,6 +1684,8 @@ namespace SignalLost.Story
         private void SetStage(Stage next)
         {
             stage = next;
+            UpdateCavendishAtCamp(next);
+            UpdateRuinsSmoke(next);
             StageChanged?.Invoke(next);
         }
 

@@ -754,9 +754,15 @@ public static class FinaleSmoke
             yield return WaitFor(() => ending.ReceiptWaiting, 40f, "The bar tab, waiting for a key (12-06)...");
             ending.ContinueFromReceipt();
             yield return WaitFor(() => ending.Current == FinaleEnding.Stage.Credits, 5f, "...a key: on to the credits.");
-            yield return 1.5f;
-            Check(ScreenFade.Instance.Alpha > 0.99f, "...and fade to black: [insert credits].");
+            yield return WaitFor(() => ending.CreditsRolling, 10f, "...fade to black, and the credits roll (12-07).");
+            yield return 4f;
+            Check(ScreenFade.Instance.Alpha > 0.99f && GameObject.Find("Credits") != null, "...over black, team first.");
             yield return CaptureUi("Ending_Credits", Cam());
+            ending.SkipCredits();
+            yield return WaitFor(() => !ending.CreditsRolling, 3f, "A key skips to the end of the credits...");
+            yield return 0.5f;
+            Check(ScreenFade.Instance.Alpha > 0.99f && GameObject.Find("Credits") == null, "...and \"Thanks for playing\" waits on black.");
+            yield return CaptureUi("Ending_Thanks", Cam());
             Check(errors.Count == 0, errors.Count == 0 ? "No errors in the ending." : "Errors in the ending:\n" + string.Join("\n---\n", errors.Take(5)));
             ScreenFade.Instance.Set(0f);
             ScreenFade.Instance.SetCaption("");

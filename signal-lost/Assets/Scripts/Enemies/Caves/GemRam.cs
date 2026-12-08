@@ -380,7 +380,7 @@ namespace SignalLost.Enemies.Caves
         {
             if (shoveRemaining <= 0f || TargetBody == null || !TargetBody.enabled) return;
             float step = Mathf.Min(shoveRemaining, 7f * dt);
-            TargetBody.Move(shoveDirection * step);
+            TargetBody.MoveIfActive(shoveDirection * step);
             shoveRemaining -= step;
         }
 

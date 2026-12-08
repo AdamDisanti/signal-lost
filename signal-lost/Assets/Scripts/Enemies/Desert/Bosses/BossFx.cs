@@ -358,7 +358,7 @@ namespace SignalLost.Enemies.Desert
             Vector3 away = BossFx.PlayerFeet - from;
             away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
-            BossFx.PlayerBody.Move(away.normalized * Mathf.Min(distance, 1.2f) + Vector3.up * 0.3f);
+            BossFx.PlayerBody.MoveIfActive(away.normalized * Mathf.Min(distance, 1.2f) + Vector3.up * 0.3f);
         }
     }
 

@@ -178,6 +178,15 @@ namespace SignalLost.NPC
             foreach (CrabCousin cousin in cousins) if (cousin != null && !cousin.IsDown) cousin.Crab.enabled = true;
         }
 
+        /// <summary>
+        /// For a cutscene copy of Eugene, whose scripts are stripped before they run (12-07): long after the tutorial,
+        /// the healing flask is no longer on his back.
+        /// </summary>
+        public void DropCarriedFlaskForPuppet()
+        {
+            if (carriedFlask != null) carriedFlask.SetActive(false);
+        }
+
         private void Start()
         {
             if (!startFriendly) return;

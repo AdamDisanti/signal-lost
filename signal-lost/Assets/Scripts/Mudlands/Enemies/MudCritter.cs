@@ -497,7 +497,7 @@ namespace SignalLost.Mudlands
             for (float moved = 0f; moved < distance && TargetBody != null && TargetBody.enabled;)
             {
                 float step = Mathf.Min(distance - moved, 12f * Time.deltaTime);
-                TargetBody.Move(direction * step);
+                TargetBody.MoveIfActive(direction * step);
                 moved += step;
                 yield return null;
             }

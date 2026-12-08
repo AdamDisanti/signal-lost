@@ -49,7 +49,9 @@ namespace SignalLost.Player
             if (!upgrade.OneOff) return;
             if (upgrade.PropellerHat) SignalLost.Progression.CampSave.KeepPropellerHat();
             Apply();
-            GameplayOverlay.Instance.ShowItemCard(upgrade.Name, upgrade.Description + "\nSee it on your gear in the pockets menu (Tab).",
+            // The Moon Shoes have no model on the pockets menu's mechanic, so no pointer there.
+            string seeIt = ItemCatalog.Model(upgrade.ArtId) != null ? "\nSee it on your gear in the pockets menu (Tab)." : "";
+            GameplayOverlay.Instance.ShowItemCard(upgrade.Name, upgrade.Description + seeIt,
                 UiTheme.Accent, "UPGRADE INSTALLED");
         }
 

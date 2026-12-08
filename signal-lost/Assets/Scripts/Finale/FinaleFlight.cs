@@ -208,18 +208,110 @@ namespace SignalLost.Finale
                 .Do(() => FlightBeat = "BarTab")
                 .Run(BarTab)
                 .Do(() => { Current = Stage.Credits; FlightBeat = "Credits"; })
-                .Card("[insert credits]", "", 4f)
                 .Add(p => { p.KeepBlackAtEnd(); return null; });
             bool done = false;
             flight.Play(() => done = true);
             yield return new WaitUntil(() => done);
-            // Stay on the card (credits to come). Any key goes back to the title screen.
+            // The credits roll up over black (12-07); any key skips to the end. Then "Thanks for playing", and any key goes
+            // back to the title screen.
             ScreenFade.Instance.Set(1f);
-            ScreenFade.Instance.SetCaption("[insert credits]", "Thanks for playing  -  press any key");
+            ScreenFade.Instance.SetCaption("");
+            yield return RollCredits();
+            ScreenFade.Instance.SetCaption("Thanks for playing", "Press any key");
             yield return new WaitForSecondsRealtime(1.5f);
-            while (UnityEngine.InputSystem.Keyboard.current == null || !UnityEngine.InputSystem.Keyboard.current.anyKey.wasPressedThisFrame) yield return null;
+            while (!AnyKeyDown()) yield return null;
             ScreenFade.Instance.SetCaption("");
             if (Application.CanStreamedLevelBeLoaded("MainMenu")) UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+
+        // ---------- The credits (12-07) ----------
+
+        /// <summary>The credits are rolling (for tests).</summary>
+        public bool CreditsRolling { get; private set; }
+
+        /// <summary>Testing: as if a key were pressed during the credits (skips to the end).</summary>
+        public void SkipCredits() => skipCredits = true;
+        private bool skipCredits;
+
+        // The team and roles are docs/team.md's; the asset notes are docs/assets.md's. Keep them in step with those files.
+        private static readonly string[] CreditLines =
+        {
+            "<size=96><b>SIGNAL LOST</b></size>",
+            "",
+            "",
+            Heading("The Team"),
+            Role("Project Lead, Architecture and Integration"), "Adam Disanti", "",
+            Role("Mechanics and Core Gameplay"), "Amanda Go", "Movement, scanner and healing", "",
+            Role("Mechanics and Core Gameplay"), "Christian Reyes", "Combat, enemy AI, quests and the merchant", "",
+            Role("Level Design"), "Lawson Gober", "",
+            Role("Art and UI Design"), "Nicole Langel",
+            "",
+            "",
+            Heading("Starring"),
+            "The Mechanic",
+            "Cavendish",
+            "Eugene, the merchant crab",
+            "The Bucket Brothers",
+            "Doris, Marshal Mo and Old Gus",
+            "Vrenn, the bounty hunter",
+            "and every boss who got knocked flat",
+            "",
+            "",
+            Heading("Made With"),
+            "Unity 6 and the Universal Render Pipeline",
+            "Blender",
+            "TextMesh Pro (Unity Technologies)",
+            "Liberation Sans, SIL Open Font License 1.1",
+            "",
+            "Models, textures, sound effects and code made for Signal Lost,",
+            "with AI assistance. No third-party asset packs.",
+            "",
+            "",
+            Heading("Thanks"),
+            "To everyone who playtested,",
+            "and to you, for playing.",
+            "",
+            "",
+            "<size=40><color=#BDC9E6>No capybaras were harmed. Cavendish's bar tab remains unpaid.</color></size>",
+        };
+
+        private static string Heading(string text) => "<size=46><color=#FF9E38><b>" + text.ToUpperInvariant() + "</b></color></size>";
+        private static string Role(string text) => "<size=30><color=#BDC9E6>" + text + "</color></size>";
+
+        private IEnumerator RollCredits()
+        {
+            CreditsRolling = true;
+            skipCredits = false;
+            Canvas canvas = UiTheme.CreateCanvas("Credits", 86);
+            canvas.GetComponent<GraphicRaycaster>().enabled = false;
+            Image black = UiTheme.Block("Black", canvas.transform, Color.black);
+            black.raycastTarget = false;
+            UiTheme.Stretch(black.rectTransform);
+            TextMeshProUGUI roll = UiTheme.Label("Roll", canvas.transform, 38f, UiTheme.Text, TextAlignmentOptions.Top);
+            roll.raycastTarget = false;
+            roll.richText = true;
+            roll.lineSpacing = 12f;
+            roll.text = string.Join("\n", CreditLines);
+            var rect = roll.rectTransform;
+            // Anchored to the bottom of the screen, it starts just below it and climbs until its last line has gone off the top.
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(1500f, 100f);
+            roll.ForceMeshUpdate();
+            float height = roll.preferredHeight;
+            rect.sizeDelta = new Vector2(1500f, height);
+            float screen = ((RectTransform)canvas.transform).rect.height;
+            float from = 0f, to = screen + height, speed = 70f; // canvas units a second
+            yield return new WaitForSecondsRealtime(0.5f);
+            for (float y = from; y < to && !skipCredits; y += speed * Time.unscaledDeltaTime)
+            {
+                rect.anchoredPosition = new Vector2(0f, y);
+                if (AnyKeyDown()) break;
+                yield return null;
+            }
+            Destroy(canvas.gameObject);
+            CreditsRolling = false;
+            yield return null; // so the key that skipped doesn't also leave the thanks card
         }
 
         private static IEnumerator Until(CutscenePlayer p, System.Func<bool> ready, float most)

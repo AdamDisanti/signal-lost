@@ -455,7 +455,7 @@ namespace SignalLost.Enemies.Desert
         {
             if (BossFx.PlayerBody == null) return;
             Vector3 held = at - BossFx.PlayerBody.transform.position;
-            BossFx.PlayerBody.Move(held * Mathf.Min(1f, 12f * Time.deltaTime));
+            BossFx.PlayerBody.MoveIfActive(held * Mathf.Min(1f, 12f * Time.deltaTime));
         }
 
         // ---------- Fuel ----------

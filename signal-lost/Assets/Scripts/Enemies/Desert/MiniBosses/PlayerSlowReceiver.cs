@@ -57,7 +57,7 @@ namespace SignalLost.Enemies.Desert
             {
                 Vector3 moved = now - last;
                 moved.y = 0f;
-                if (moved.sqrMagnitude < 4f) body.Move(-moved * slow);
+                if (moved.sqrMagnitude < 4f) body.MoveIfActive(-moved * slow);
             }
             last = transform.position;
             hasLast = true;
