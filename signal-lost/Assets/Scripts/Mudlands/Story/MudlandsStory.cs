@@ -23,7 +23,7 @@ namespace SignalLost.Mudlands
     /// four acts:
     /// <list type="number">
     /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the barricades on the road
-    /// past the DMV, then the moonshine distillery past them, with the car, against the clock), Kart Kong.</item>
+    /// past the DMV, then the moonshine still behind them, with the car, against the clock), Kart Kong.</item>
     /// <item><b>Sinkmire Bog:</b> Three Gongs (rung in order, each raising a third of the Spirit Road), Break the Dam
     /// (explosions only), Silt the Mudbender.</item>
     /// <item><b>Lantern Road:</b> Lights Out (five pole lanterns), Hex Lanterns (the curse jumps to three rooftops),
@@ -201,7 +201,7 @@ namespace SignalLost.Mudlands
         private static readonly string[] PracticalLines =
         {
             "A Learner's Permit! Look at that photo. Is that your thumb?",
-            "Now, the practical. Some oaf has barricaded the old haul road, the logging road that runs south-west out of Rotwood. Rude, frankly.",
+            "Now, the practical. Some oaf has barricaded the old haul road, the logging road that runs south-west out of Rotwood, past the DMV. Rude, frankly.",
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
             "Hold the drink button to chug your flask and call your ride. Speedy says he'll time you from the DMV. Don't ask me how. Try to beat par.",
             "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
@@ -619,7 +619,7 @@ namespace SignalLost.Mudlands
                     bool par = courseTime <= PracticalPar;
                     MudHud.Toast($"Course time {Clock(courseTime)}{(par ? ": under par!" : $" (par {PracticalPar:0} s)")}", par ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.75f, 0.5f), 4f);
                 }
-                else MudHud.Toast($"{(piece == still ? "Distillery destroyed" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
+                else MudHud.Toast($"{(piece == still ? "Moonshine still blown" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
                     new Color(1f, 0.85f, 0.5f), 2.2f);
             }
             Refresh();
@@ -876,9 +876,10 @@ namespace SignalLost.Mudlands
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
-                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing.
-                    string text = $"Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades. " +
-                                  $"Barricades {down} / {barricades.Length}, distillery {(still != null && still.IsBroken ? "destroyed" : "standing")}. Par {PracticalPar:0} s.";
+                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing; Christian, 12-07: keep "moonshine
+                    // still" (matches Cavendish's briefing) with Adam's "road past the DMV" directions.
+                    string text = $"Smash the barricades on the road past the DMV, then blow up the moonshine still behind them. " +
+                                  $"Barricades {down} / {barricades.Length}, moonshine still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north past Rotwood. Break his go-kart first.";
