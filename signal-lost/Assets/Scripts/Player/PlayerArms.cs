@@ -95,6 +95,19 @@ namespace SignalLost.Player
         /// <summary>Shows or hides the arms (and what they hold).</summary>
         public void Show(bool show) => Visible = show;
 
+        private string heldClip;
+        private float heldTime;
+
+        /// <summary>
+        /// Poses the right arm with <paramref name="clip"/> (a PlayerBody arm clip) this frame, over what the gear has
+        /// out: for a borrowed tool that isn't gear, such as the forge hammer. Call it every frame it's held.
+        /// </summary>
+        public void HoldRight(string clip, float t)
+        {
+            heldClip = clip;
+            heldTime = t;
+        }
+
         private void LateUpdate()
         {
             if (body == null) body = GetComponent<PlayerBody>();
@@ -148,8 +161,13 @@ namespace SignalLost.Player
             }
             TiltHead(swig * (chugging ? swigHeadTilt * 2.2f : swigHeadTilt));
 
-            // ---- Right arm: what PlayerGear has out.
-            if (fists != null)
+            // ---- Right arm: a borrowed tool, else what PlayerGear has out.
+            if (heldClip != null)
+            {
+                SetRight(heldClip, heldTime);
+                heldClip = null;
+            }
+            else if (fists != null)
             {
                 if (fists.ArmMove(1f, out string clip, out float t)) SetRight(clip, t);
                 else

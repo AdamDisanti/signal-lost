@@ -17,7 +17,7 @@ namespace SignalLost.UI
     /// land darkens while the campfire glows brighter. Continue and parts of Settings are placeholders until saving lands.
     /// Everything is drawn in code, so there are no art assets; tweak colours and shapes here.
     /// </summary>
-    public sealed class MainMenuScreen : MonoBehaviour
+    public sealed partial class MainMenuScreen : MonoBehaviour
     {
         private static readonly Color Title = new Color(1f, 0.6f, 0.18f);
 
@@ -290,6 +290,7 @@ namespace SignalLost.UI
             UiTheme.Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-UiTheme.Pad, -UiTheme.Pad), new Vector2(140f, 52f));
             close.onClick.AddListener(() => settingsRoot.SetActive(false));
             settingsRoot.SetActive(false);
+            AddSaveMenu(root); // save/load (SaveLoad/MainMenuScreen.Save.cs): save slots for New Game, Continue, Load Game
         }
 
         private static Vector2 V(float x, float y) => new Vector2(x, y);

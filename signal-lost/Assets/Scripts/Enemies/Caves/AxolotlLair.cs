@@ -19,7 +19,7 @@ namespace SignalLost.Enemies.Caves
     /// 3. Die, or run out of the chamber, and it resets and goes back under its crystal; walk in again to retry.
     /// 4. Beat it and pick up the Flight Control Module: the Crystal Caves is cleared (EngineCorePickup records it).
     /// </summary>
-    public sealed class AxolotlLair : MonoBehaviour
+    public sealed partial class AxolotlLair : MonoBehaviour
     {
         private enum Stage { Waiting, Cutscene, Fighting, Cleared }
 

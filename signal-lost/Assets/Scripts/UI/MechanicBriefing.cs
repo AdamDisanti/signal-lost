@@ -16,7 +16,7 @@ namespace SignalLost.UI
     /// for <see cref="LockSeconds"/>; after that the interact key closes it. It never closes by itself.
     /// Several briefings that come up together are shown one after another.
     /// </summary>
-    public sealed class MechanicBriefing : MonoBehaviour
+    public sealed partial class MechanicBriefing : MonoBehaviour
     {
         public const float LockSeconds = 12f;
         public const float SlowScale = 0.05f;

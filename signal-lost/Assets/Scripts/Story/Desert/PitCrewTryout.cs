@@ -30,7 +30,7 @@ namespace SignalLost.Story
     /// total time. The story arms it (<see cref="Ready"/>) and listens for <see cref="Finished"/> and <see cref="Heckle"/>.
     /// (The code keeps the go-kart's names: wheels are the bow pods and side thrusters, nuts their bolts, the wrench the bolt driver.)
     /// </summary>
-    public sealed class PitCrewTryout : MonoBehaviour, IInteractable
+    public sealed partial class PitCrewTryout : MonoBehaviour, IInteractable
     {
         public enum Phase { Idle, Countdown, Build, Torque, Done }
 

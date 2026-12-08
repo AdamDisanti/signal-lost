@@ -225,11 +225,14 @@ namespace SignalLost.Mudlands
             if (footR != null) footR.rotation = Visual.rotation;
         }
 
-        protected override Action<MeshKit> KeyItemModel() => k =>
+        // 12-06: his trophy (Progression.Trophy "mudstone_bead"), built into Resources by MudlandsBuilder too.
+        protected override Action<MeshKit> KeyItemModel() => BeadMesh;
+
+        public static void BeadMesh(MeshKit k)
         {
             k.Ball(Vector3.zero, 0.18f, new Color(0.45f, 0.36f, 0.28f), 1);
             k.Prism(new Vector3(0f, -0.2f, 0f), Quaternion.identity, 0.03f, 0.03f, 0.4f, 5, new Color(0.3f, 0.6f, 0.35f), 1f);
-        };
+        }
 
         // ---------- Entrance ----------
 

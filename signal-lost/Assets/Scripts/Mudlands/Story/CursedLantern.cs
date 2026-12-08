@@ -16,7 +16,7 @@ namespace SignalLost.Mudlands
     /// on); a hex lantern's guards turn up with it instead.
     /// </summary>
     [RequireComponent(typeof(Destructible))]
-    public sealed class CursedLantern : MonoBehaviour
+    public sealed partial class CursedLantern : MonoBehaviour
     {
         [SerializeField] private GameObject released;
         [Tooltip("A rooftop hex lantern: hidden until revealed, bigger beam.")]

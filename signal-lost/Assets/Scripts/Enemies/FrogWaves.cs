@@ -7,7 +7,9 @@ using UnityEngine.AI;
 namespace SignalLost.Enemies
 {
     /// <summary>
-    /// Mortar frogs at the pond, in waves that grow (meeting notes 10-23: 20 frogs in 3 waves, 5 then 7 then 8). Nothing
+    /// Mortar frogs at the pond, in waves (meeting notes 10-23: 20 frogs in 3 waves, 5 then 7 then 8; Adam's playtest
+    /// 12-07: 12 frogs, 3 waves of 4, from the open grass on the pond's north-east bank, and each drops
+    /// <see cref="LootScale"/> times the scrap so the quest still pays about what 20 did). Nothing
     /// spawns until <see cref="Begin"/>; each wave hops in from the bank once the last one is beaten. Every frog
     /// carries a quest signal, so the scanner points at the nearest one. The frogs share this object's
     /// <see cref="CombatZone"/>. Defeated frogs are removed once their death has played.
@@ -15,11 +17,13 @@ namespace SignalLost.Enemies
     /// frogs drop no scrap, so a boss fight cannot be farmed.
     /// </summary>
     [RequireComponent(typeof(CombatZone))]
-    public sealed class FrogWaves : MonoBehaviour
+    public sealed partial class FrogWaves : MonoBehaviour
     {
         [SerializeField] private MortarFrog frogPrefab;
         [Tooltip("Frogs in each wave.")]
-        [SerializeField] private int[] waves = { 5, 7, 8 };
+        [SerializeField] private int[] waves = { 4, 4, 4 };
+        [Tooltip("Scrap per frog, as a multiple of the frog's own drop (12-07: 20 frogs' worth from 12).")]
+        [SerializeField, Min(0f)] private float lootScale = 20f / 12f;
         [Tooltip("Where frogs appear, around the bank.")]
         [SerializeField] private Transform[] spawnPoints = Array.Empty<Transform>();
         [SerializeField, Min(0f)] private float delayBetweenWaves = 3f;
@@ -45,6 +49,7 @@ namespace SignalLost.Enemies
             }
         }
         public int Defeated { get; private set; }
+        public float LootScale => lootScale;
         public int Wave => wave + 1;
         public int WaveCount => waves.Length;
         public IReadOnlyList<MortarFrog> Alive => alive;
@@ -165,7 +170,11 @@ namespace SignalLost.Enemies
             inward.y = 0f;
             MortarFrog frog = Instantiate(frogPrefab, at, inward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(inward) : Quaternion.identity);
             frog.Territory.Zone = zone;
-            if (!dropsScrap && frog.TryGetComponent(out SignalLost.Inventory.ScrapDropper dropper)) dropper.enabled = false;
+            if (frog.TryGetComponent(out SignalLost.Inventory.ScrapDropper dropper))
+            {
+                dropper.enabled = dropsScrap;
+                dropper.Scale = lootScale;
+            }
             alive.Add(frog);
             return frog;
         }

@@ -57,6 +57,18 @@ namespace SignalLost.Progression
             new Trophy { Id = "cave_axolotl_gill", Name = "Cave Axolotl Gill Frond", Boss = "Cave Axolotl", Level = CampLevel.Caves,
                 From = "the Cave Axolotl, the deep chamber",
                 Line = "It smiled the whole fight. Still smiling, in a way. Keep it damp and don't make eye contact." },
+            // The Mudlands' three mini-bosses (12-06): four Mudlands trophies like every other island. These were
+            // Eugene's upgrade key items; the Ids are kept (the bosses drop them by these names), and the upgrades made
+            // from them now go on sale once each is on a stand (MudlandsStory).
+            new Trophy { Id = "kart_wheel", Name = "Kart Kong's Wheel", Boss = "Kart Kong", Level = CampLevel.Mudlands,
+                From = "Kart Kong, the Banana Speedway",
+                Line = "Off the go-kart he loved more than bananas. Nearly. He still honks the horn at night, just to feel something." },
+            new Trophy { Id = "mudstone_bead", Name = "Silt's Mudstone Bead", Boss = "Silt the Mudbender", Level = CampLevel.Mudlands,
+                From = "Silt the Mudbender, the Still Water Dojo",
+                Line = "He said it listens to the earth. It mostly listens to Eugene asking if he can borrow it." },
+            new Trophy { Id = "witch_ember", Name = "Granny Drowse's Ember", Boss = "Granny Drowse", Level = CampLevel.Mudlands,
+                From = "Granny Drowse, Hag's Clearing",
+                Line = "Still green, still warm, still cursed. Only a little. Don't toast marshmallows on it." },
             // The Wasteland (12-06): what Cavendish left behind, whichever way it went. Eugene hands it over after the
             // rebuild, for the stand the crabs add to the ending's camp.
             new Trophy { Id = "cavendish_white_flag", Name = "Cavendish's White Flag", Boss = "Cavendish", Level = CampLevel.Finale,
@@ -81,7 +93,7 @@ namespace SignalLost.Progression
     /// every level, so every level's camp shows them. Saved as a small JSON file in the player's data folder; New Game
     /// clears it. This is the first thing that is really saved; the rest of the game's save is still to come.
     /// </summary>
-    public static class CampSave
+    public static partial class CampSave
     {
         [Serializable]
         private sealed class Data
@@ -132,13 +144,14 @@ namespace SignalLost.Progression
 
         /// <summary>
         /// Which level's stand set a stand belongs to. Matches BaseCampBuilder.StandAngles: 1 tutorial, 4 desert, 4 caves,
-        /// 1 Mudlands. Slot 10 and up are the ending's (Cavendish's flag, on the stand added to the Wasteland's camp).
+        /// 4 Mudlands (9-12, since 12-06). <see cref="FinaleStand"/> and up are the ending's (Cavendish's flag, on the
+        /// stand added to the Wasteland's camp).
         /// </summary>
         public static CampLevel LevelOfStand(int stand) =>
-            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : stand == 9 ? CampLevel.Mudlands : CampLevel.Finale;
+            stand == 0 ? CampLevel.Tutorial : stand <= 4 ? CampLevel.Desert : stand <= 8 ? CampLevel.Caves : stand <= 12 ? CampLevel.Mudlands : CampLevel.Finale;
 
         /// <summary>The ending's stand (Cavendish's flag).</summary>
-        public const int FinaleStand = 10;
+        public const int FinaleStand = 13; // was 10 until the Mudlands got four stands (12-06)
 
         /// <summary>The first empty stand in a level's set, or -1 if they are all taken.</summary>
         public static int FreeStand(CampLevel level)

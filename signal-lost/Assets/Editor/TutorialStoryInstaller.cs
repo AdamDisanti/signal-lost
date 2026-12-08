@@ -104,7 +104,7 @@ namespace SignalLost.Editor
             return actor;
         }
 
-        // The pond's frog colony: nothing until Cavendish's quest, then 20 frogs in three waves from around the bank.
+        // The pond's frog colony: nothing until Cavendish's quest, then 12 frogs in three waves of four from the north-east bank (12-07).
         private static FrogWaves BuildPondFrogs(Transform story)
         {
             Vector2 pond = TutorialLevelBuilder.Pond, radii = TutorialLevelBuilder.PondRadii;
@@ -124,9 +124,11 @@ namespace SignalLost.Editor
             }
             var waves = new SerializedObject(colony.gameObject.AddComponent<FrogWaves>());
             waves.FindProperty("frogPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MortarFrog>(FrogPath);
+            // Only the open grass on the north-east bank (Banks 1-4, east round to north): frogs that hopped in by the
+            // wooded south and west banks got lost in the trees (Adam, 12-07).
             SerializedProperty list = waves.FindProperty("spawnPoints");
-            list.arraySize = points.Length;
-            for (int i = 0; i < points.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = points[i];
+            list.arraySize = 4;
+            for (int i = 0; i < 4; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = points[i];
             waves.ApplyModifiedPropertiesWithoutUndo();
             return colony.GetComponent<FrogWaves>();
         }

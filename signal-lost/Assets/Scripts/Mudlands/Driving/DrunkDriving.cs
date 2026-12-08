@@ -472,6 +472,8 @@ namespace SignalLost.Mudlands
                 chase = ChaseCamera.Create(view, car);
                 view.enabled = false;
             }
+            // The scanner rides along on the HUD, bottom right, without its beeps (Adam, 12-07).
+            SignalLost.Scanner.CarScannerHud.Show(GetComponentInChildren<SignalLost.Scanner.ScannerController>(true));
         }
 
         private void OnBlocked(Health _, float amount, GameObject source)
@@ -501,6 +503,7 @@ namespace SignalLost.Mudlands
         {
             if (ending != car) return;
             car = null;
+            SignalLost.Scanner.CarScannerHud.Hide();
             health.Blocked -= OnBlocked;
             transform.SetParent(null, true);
             ShowPlayer();

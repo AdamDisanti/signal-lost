@@ -43,7 +43,7 @@ namespace SignalLost.Story
     /// and the tracker shows the current objective. Progress is for the current Play session only (there is no save
     /// system yet), apart from the trophies, which the camp remembers.
     /// </summary>
-    public sealed class DesertStory : MonoBehaviour, INpcStory
+    public sealed partial class DesertStory : MonoBehaviour, INpcStory
     {
         public enum Stage { Welcome, Tasks, Hunt, Fight, Loot, Report, WormWaiting, WormFight, WormLoot, Collapse, Climb, Homecoming, Done,
             Eggs, ReportEggs, Cooking, Breakfast,
@@ -365,6 +365,7 @@ namespace SignalLost.Story
             SetStage(Stage.Welcome);
             Signal(cavendish, true);
             Quest("Breakfast", "Talk to Cavendish at his camp by the dock.");
+            AttachSave(); // save/load (SaveLoad/DesertStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void Update()
@@ -1416,6 +1417,13 @@ namespace SignalLost.Story
         private void UpdateLoot()
         {
             Job current = CurrentJob;
+            // Round 3 (12-07): picking the trophy up is enough to carry on; it goes on the rack whenever the player is
+            // back at camp (the boat won't sail with a trophy still in the pockets).
+            if (HasTrophy && !trophyPlaced)
+            {
+                OnTrophyHome();
+                return;
+            }
             Trophy trophy = Trophy.Find(current.trophyId);
             string name = trophy != null ? trophy.Name : "trophy";
             string trophyLine = trophyPlaced ? $"[x] {name} on the rack"
@@ -1439,7 +1447,7 @@ namespace SignalLost.Story
 
         private void OnTrophyPlaced(string id)
         {
-            if (stage == Stage.Loot && CurrentJob != null && id == CurrentJob.trophyId)
+            if ((stage == Stage.Loot || stage == Stage.Report) && CurrentJob != null && id == CurrentJob.trophyId)
             {
                 trophyPlaced = true;
                 OnTrophyHome();
@@ -1454,7 +1462,8 @@ namespace SignalLost.Story
 
         private void OnTrophyHome(bool force = false)
         {
-            // 12-07: the trophy goes onto the rack by itself when picked up; Cavendish radios once the part's in hand too.
+            // 12-07: the trophy goes onto the rack by itself when picked up (TrophyPickup); the job moves on once the
+            // part's in hand too. Merge 12-07: the report itself goes over main's R radio (CavendishRadio).
             if (stage != Stage.Loot || !trophyPlaced || (!PartRecovered && !force)) return;
             partHandled = true;
             foreach (TrophyStand stand in rack) Signal(stand, false);
@@ -1464,8 +1473,9 @@ namespace SignalLost.Story
                 return;
             }
             SetStage(Stage.Report);
-            Quest(CurrentJob.title, $"The {Trophy.Find(CurrentJob.trophyId)?.Name.ToLowerInvariant() ?? "trophy"} is on the rack at camp. Cavendish is on the radio.");
-            RadioReport();
+            Signal(cavendish, true);
+            string name = Trophy.Find(CurrentJob.trophyId)?.Name.ToLowerInvariant() ?? "trophy";
+            Quest(CurrentJob.title, $"The {name} is on the rack at camp. Report to Cavendish ({CavendishRadio.Hint}).");
         }
 
         // ---------- The Core Worm ----------
@@ -1479,7 +1489,9 @@ namespace SignalLost.Story
             if (wormAmbush != null) wormAmbush.Arm();
             foreach (TrophyStand stand in rack) Signal(stand, true);
             Quest(WormTitle, first
-                ? "All three trophies are on the rack, and something is shaking the ground under camp. Get back to the trophy rack."
+                ? (CampSave.IsPlaced(jobs[jobs.Length - 1].trophyId)
+                    ? "All three trophies are on the rack, and something is shaking the ground under camp. Get back to the trophy rack."
+                    : "The Chop Shop is beaten. Take the last trophy to the rack at camp.")
                 : "The Core Worm is lurking under the camp again. Go back to the trophy rack when you're ready.");
             if (first) Radio(WormTitle, WormCall, null);
         }

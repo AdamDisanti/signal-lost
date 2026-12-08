@@ -25,7 +25,7 @@ namespace SignalLost.Story
     /// </list>
     /// Progress is for the current Play session only, apart from the trophies, which the camp remembers.
     /// </summary>
-    public sealed class CavesStory : MonoBehaviour, INpcStory
+    public sealed partial class CavesStory : MonoBehaviour, INpcStory
     {
         /// <summary>The Cave Axolotl's trophy (dropped by this story, like the mini-bosses').</summary>
         public const string AxolotlTrophyId = "cave_axolotl_gill";
@@ -61,9 +61,11 @@ namespace SignalLost.Story
         [SerializeField] private Transform campRespawn;
 
         [Header("Knuckle Down (before the jobs)")]
-        [Tooltip("The gauss forge bench: E gives the Gaussian Brass Knuckles. Empty: the welcome goes straight to job 1.")]
-        [SerializeField] private QuestTask forge;
-        [Tooltip("Cracked stones half-blocking the cave mouth, broken only by punches.")]
+        [Tooltip("The gauss forge: its mini-game makes the Gaussian Brass Knuckles. Empty: the welcome goes straight to job 1.")]
+        [SerializeField] private ForgeBench forge;
+        [Tooltip("The gather nodes on the ledge whose parts the forge needs, worked with the forge hammer.")]
+        [SerializeField] private ForgeNode[] nodes = Array.Empty<ForgeNode>();
+        [Tooltip("The crystals sealing the cave mouth, broken only by punches.")]
         [SerializeField] private PunchPost[] posts = Array.Empty<PunchPost>();
 
         [Header("Jobs")]
@@ -85,39 +87,49 @@ namespace SignalLost.Story
         {
             "Ah, there you are! Mind your step. The rocks are slippery and I've already lost a biscuit to the sea.",
             "Splendid news: the Flight Control Module is in that cave. My whiskers are quite certain of it.",
-            "Less splendid news: something big is curled up in the deepest chamber, sitting on it like an egg.",
+            "Less splendid news: something big is curled up in a chamber at the end of the ledge, sitting on it like an egg.",
             "And three smaller bits of your ship have wandered off with the locals: a signal amplifier, an antenna array and a power cell.",
             "Bring them to me one at a time, and a little something from each thief for the trophy stands. I'll keep the parts safe.",
-            "Before anything else: you can't punch a rock with bare hands. I've set a gauss forge up on the flat bit below the camp, to the west. A bit of brass, a coil, a glowing bit.",
-            "Go and put something on those fists."
+            "Before anything else: crystal has grown right across the cave mouth, and you can't punch through that with bare hands.",
+            "I've set a gauss forge up on the flat bit below the camp, to the west. The makings are lying about the ledge: brass scrap, gauss ore, an old machine casing.",
+            "Take the forge hammer to them, then forge yourself something to put on those fists."
         };
         private static readonly string[] KnuckleReport =
         {
             "Look at you, all brass and sparks! And the cave mouth's clear. Those will do nicely on the cave's rougher residents.",
             "Here, a little scrap for the trouble. Don't spend it all on Eugene.",
-            "Now, the Beetles. A band, apparently, up on the ledge at the far west of the cave. They've dropped concert tickets all over the place. Follow the litter."
+            "Now, the Beetles. A band, apparently, rehearsing at the far end of the ledge, south-west of the way in. They've dropped concert tickets all over the place. Your scanner will find them."
         };
         private const int KnuckleScrapPay = 5;
+        // Telling Cavendish about the knuckles (in person or by radio) is what lets them at the crystals (Adam, 12-07:
+        // the sealing crystals had a health bar and could be punched before the quest got there).
+        private static readonly string[] KnucklesShown =
+        {
+            "Brass knuckles! Proper ones, coil and all. You look positively dangerous.",
+            "Now, those crystals sealing the cave mouth. Bolts bounce off them, but a good thump should do it.",
+            "Fists up, and punch your way in."
+        };
+        private bool postsArmed;
         private static readonly string[][] Reports =
         {
             new[]
             {
-                "The signal amplifier! And a wing case, up on the rack already. Very shiny. I'll log the amplifier; keep it safe for me.",
-                "Next: the Shard Mole. It's been tunnelling about down on the deep level and knocking the cave's crystals loose.",
-                "There's a ramp down just past where the Beetles were playing. Or you could simply jump. I wouldn't. But you could.",
-                "Put the loose crystals back in their sockets as you go. The digging should lead you right to it."
+                "The signal amplifier! And a wing case, up on the rack already. Very shiny. Hand the amplifier here; I'll keep it safe.",
+                "Next: the Shard Mole. It's been tunnelling under the south end of the ledge and knocking the cave's crystals loose.",
+                "Raise your scanner to find the red crystals, and put them back in their sockets. The digging should lead you right to it.",
+                "And don't go near the edge. That drop goes a long way down."
             },
             new[]
             {
                 "The antenna array! A bit muddy, but aren't we all. And a hide on the rack! I shall use it as a rug. Safe keeping, as ever.",
                 "Last of the three: the Geode Bear. Big, sleepy, made of rock and very grumpy about it.",
-                "It's sitting on your power cell by the east wall of the deep level, and it drained the old power nodes on the way.",
+                "It's curled up on your power cell at the north-east end of the ledge, just inside the way in, and it drained the old power nodes round about.",
                 "Get those nodes running again and it'll come stomping. And if it yawns, look away. Trust me."
             },
             new[]
             {
-                "The power cell! That's all three. Bring them by when you're passing. They'll be quite safe in my pockets. Mostly.",
-                "Now for the big one. At the very back of the cave is a chamber, and in it the Cave Axolotl, sitting on your Flight Control Module.",
+                "The power cell! That's all three. I'll hang on to them. They're quite safe in my pockets. Mostly.",
+                "Now for the big one. At the north-west end of the ledge is a chamber, and in it the Cave Axolotl, sitting on your Flight Control Module.",
                 "It hides as a crystal. A perfectly ordinary-looking crystal. Your scanner won't see through it without the Crystal Disruptor.",
                 "Eugene sells one, if you've the scrap. Then walk in, and go for the gills. That's where it's soft."
             }
@@ -167,14 +179,25 @@ namespace SignalLost.Story
             if (lair != null) lair.PartCount = () => partsHandedIn;
             if (chamberSignal != null) chamberSignal.enabled = false;
             if (forge != null) forge.Armed = false;
+            foreach (ForgeNode node in nodes) if (node != null) node.Armed = false;
             foreach (PunchPost post in posts) if (post != null) post.Armed = false;
             // The caves' Cavendish has no signal of his own; without it "head back to Cavendish" left the scanner on creatures.
             if (cavendish != null && !cavendish.TryGetComponent(out QuestSignalSource _)) cavendish.gameObject.AddComponent<QuestSignalSource>().enabled = false;
+            // Nor has the dock: without it the last quest ("board the boat") left the scanner on leftover chameleons.
+            dock = FindAnyObjectByType<SignalLost.World.IslandDock>(); // the caves' one dock
+            if (dock != null && !dock.TryGetComponent(out QuestSignalSource _)) dock.gameObject.AddComponent<QuestSignalSource>().enabled = false;
         }
+
+        private SignalLost.World.IslandDock dock;
 
         private void OnEnable()
         {
-            if (forge != null) forge.Done += OnForgeDone;
+            if (forge != null)
+            {
+                forge.Done += OnForgeDone;
+                forge.Changed += OnForgeChanged;
+            }
+            foreach (ForgeNode node in nodes) if (node != null) node.Broken += OnNodeBroken;
             foreach (PunchPost post in posts) if (post != null) post.Broken += OnPostBroken;
             foreach (Job item in jobs)
                 foreach (QuestTask task in item.tasks)
@@ -187,7 +210,12 @@ namespace SignalLost.Story
 
         private void OnDisable()
         {
-            if (forge != null) forge.Done -= OnForgeDone;
+            if (forge != null)
+            {
+                forge.Done -= OnForgeDone;
+                forge.Changed -= OnForgeChanged;
+            }
+            foreach (ForgeNode node in nodes) if (node != null) node.Broken -= OnNodeBroken;
             foreach (PunchPost post in posts) if (post != null) post.Broken -= OnPostBroken;
             foreach (Job item in jobs)
                 foreach (QuestTask task in item.tasks)
@@ -207,6 +235,7 @@ namespace SignalLost.Story
             SetStage(Stage.Welcome);
             Signal(cavendish, true);
             Quest(StoryTitle, "Talk to Cavendish at his camp by the dock.");
+            AttachSave(); // save/load (SaveLoad/CavesStory.Save.cs): autosaves, and a loaded save is put back
         }
 
         private void Update()
@@ -252,11 +281,20 @@ namespace SignalLost.Story
                 case Stage.Welcome:
                     Converse(StoryTitle, Welcome, HasKnuckleQuest ? BeginKnuckles : () => BeginJob(0));
                     return true;
+                case Stage.Knuckles when forge.IsDone && !postsArmed:
+                    Converse(KnuckleTitle, KnucklesShown, ArmPosts);
+                    return true;
                 case Stage.Knuckles:
-                    return Remind(bubble, !forge.IsDone
-                        ? new[] { "The forge is on the flat bit below the camp, to the west. Brass, coil, glowing bit. You can't miss it.", "Bare hands and rock don't mix. Go and see the forge." }
-                        : new[] { "Those cracked stones are half-blocking the cave mouth. Bolts won't shift them. Fists up and give them a good thump.",
-                                  "Swap to your fists and punch those stones. It's very therapeutic." });
+                    return Remind(bubble, !forge.Ready
+                        ? new[] { "Brass scrap, gauss ore, an old machine casing. They're lying about the ledge. Your scanner will find them. Take the forge hammer to them.",
+                                  "Three good knocks and it comes apart. Mind your fingers." }
+                        : forge.Forged && !forge.IsDone
+                            ? new[] { "Don't leave them lying on the bench! Go on, put them on." }
+                        : !forge.IsDone
+                            ? new[] { "You've got the makings. The forge is on the flat bit below the camp, to the west.",
+                                      "Wait for the ring to meet the dashed lines, then in you go. Timing is everything." }
+                            : new[] { "That crystal across the cave mouth won't mind bolts. Fists up and give it a good thump.",
+                                      "Swap to your fists and punch through those crystals. It's very therapeutic." });
                 case Stage.KnuckleReport:
                     Converse(KnuckleTitle, KnuckleReport, FinishKnuckles);
                     return true;
@@ -277,7 +315,7 @@ namespace SignalLost.Story
                 case Stage.Finale:
                 case Stage.FinaleFight:
                     return Remind(bubble, HasDisruptor
-                        ? new[] { "The chamber's right at the back of the cave. Go for the gills.", "If a crystal looks at you funny, raise your scanner." }
+                        ? new[] { "The chamber's at the north-west end of the ledge. Go for the gills.", "If a crystal looks at you funny, raise your scanner." }
                         : new[] { "Eugene sells the Crystal Disruptor. Without it, that axolotl is just another crystal.", "Scrap for Eugene, Disruptor for you, axolotl for nobody." });
                 case Stage.FinaleLoot:
                     return Remind(bubble, new[] { moduleTaken
@@ -326,10 +364,39 @@ namespace SignalLost.Story
                 PlayerSpawnPoint.Current.transform.SetPositionAndRotation(campRespawn.position, campRespawn.rotation);
             SetStage(Stage.Knuckles);
             forge.Armed = true;
-            Quest(KnuckleTitle, "Assemble the Gaussian Brass Knuckles at the gauss forge below the camp, to the west.");
+            foreach (ForgeNode node in nodes) if (node != null) node.Armed = true;
+            UpdateParts();
         }
 
-        private void OnForgeDone(QuestTask _)
+        // The forge mini-game (docs/caves-knuckle-quest.md): the parts first, then the forge.
+        private void UpdateParts()
+        {
+            var missing = new System.Collections.Generic.List<string>();
+            foreach (ForgeNode node in nodes) if (node != null && !node.IsBroken) missing.Add(node.PartName.ToLowerInvariant());
+            forge.MissingParts = string.Join(", ", missing);
+            forge.Ready = missing.Count == 0;
+            if (!forge.Ready)
+                Quest(KnuckleTitle, $"Raise your scanner ({SignalLost.Core.KeyBindings.Hint("swap")}) to find the mining spots around the ledge: it points at the nearest. " +
+                                    $"At each one, E takes up the forge hammer and left click swings: break it open for a part.\nParts: {nodes.Length - missing.Count} / {nodes.Length}");
+            else
+                Quest(KnuckleTitle, "Forge the Gaussian Brass Knuckles at the gauss forge below the camp, to the west.");
+        }
+
+        private void OnNodeBroken(ForgeNode _)
+        {
+            if (stage == Stage.Knuckles) UpdateParts();
+        }
+
+        private void OnForgeChanged(ForgeBench _)
+        {
+            if (stage != Stage.Knuckles || forge.IsDone) return;
+            Quest(KnuckleTitle, forge.Forged ? "The knuckles are ready on the forge's bench. Equip them (E)."
+                : forge.Working ?$"Push the dot in while the ring is between the dashed circles.\nHeat: {Mathf.Min(forge.Bar, 100)} / 100 %"
+                : forge.Heated ? "Forge the Gaussian Brass Knuckles at the gauss forge below the camp, to the west."
+                : "The blank's gone cold. Pump the bellows (E), then try the anvil again.");
+        }
+
+        private void OnForgeDone(ForgeBench _)
         {
             if (stage != Stage.Knuckles) return;
             var pockets = PlayerInventory.Current;
@@ -340,6 +407,14 @@ namespace SignalLost.Story
                 "Punch an enemy in your sights up to 9 m away and the coil flings you onto it.\n" +
                 $"<b>{SignalLost.Core.KeyBindings.Hint("attack")} + {SignalLost.Core.KeyBindings.Hint("charge")}</b>  ground smash: hits everything around you.",
                 new Color(0.45f, 0.9f, 1f), "NEW GEAR: KNUCKLES");
+            UpdatePosts();
+        }
+
+        // Cavendish has heard about the knuckles: the crystals can be punched now.
+        private void ArmPosts()
+        {
+            postsArmed = true;
+            Signal(cavendish, false);
             foreach (PunchPost post in posts) if (post != null) post.Armed = true;
             UpdatePosts();
         }
@@ -351,9 +426,15 @@ namespace SignalLost.Story
 
         private void UpdatePosts()
         {
+            if (!postsArmed)
+            {
+                Signal(cavendish, true);
+                Quest(KnuckleTitle, "Knuckles on! Tell Cavendish (talk to him, or radio him).");
+                return;
+            }
             if (PostsBroken < posts.Length)
             {
-                Quest(KnuckleTitle, $"Punch away the cracked stones half-blocking the cave mouth. Fists up ({SignalLost.Core.KeyBindings.Hint("fists")}).\nStones: {PostsBroken} / {posts.Length}");
+                Quest(KnuckleTitle, $"Punch through the crystals sealing the cave mouth. Fists up ({SignalLost.Core.KeyBindings.Hint("fists")}).\nCrystals: {PostsBroken} / {posts.Length}");
                 return;
             }
             SetStage(Stage.KnuckleReport);
@@ -457,14 +538,17 @@ namespace SignalLost.Story
         private void UpdateLoot()
         {
             Job current = CurrentJob;
-            if (trophyPlaced && partRecovered)
+            // Round 3 (12-07): picking the trophy up is enough to carry on; it goes on the rack whenever the player is
+            // back at camp (the boat won't sail with a trophy still in the pockets).
+            if ((trophyPlaced || HasTrophy) && partRecovered)
             {
-                foreach (TrophyStand stand in rack) Signal(stand, false);
-                // 12-07 (Lawson: quests over the radio unless they need the camp): the trophy is already on the rack, so
-                // Cavendish radios his report and the next job instead of a walk home.
+                // Merge 12-07: the trophy goes on the rack by itself (TrophyPickup), and the report goes over main's R radio
+                // (CavendishRadio) rather than a radio popup of its own.
+                foreach (TrophyStand stand in rack) Signal(stand, HasTrophy && !trophyPlaced && stand.TrophyId == null);
                 SetStage(Stage.Report);
-                Quest(current.title, "Cavendish is on the radio.");
-                RadioReport();
+                Signal(cavendish, true);
+                Quest(current.title, $"Tell Cavendish you have the {current.partName.ToLowerInvariant()} ({CavendishRadio.Hint})."
+                    + (trophyPlaced ? "" : $"\nPut the {(Trophy.Find(current.trophyId)?.Name ?? "trophy").ToLowerInvariant()} on the rack at camp any time."));
                 return;
             }
             string name = Trophy.Find(current.trophyId)?.Name ?? "trophy";
@@ -491,7 +575,7 @@ namespace SignalLost.Story
                 else if (stage == Stage.Homecoming) UpdateHomecoming();
                 return;
             }
-            if (stage != Stage.Loot || CurrentJob == null || id != CurrentJob.trophyId) return;
+            if ((stage != Stage.Loot && stage != Stage.Report) || CurrentJob == null || id != CurrentJob.trophyId) return;
             trophyPlaced = true;
             UpdateLoot();
         }
@@ -532,8 +616,8 @@ namespace SignalLost.Story
         {
             hadDisruptor = HasDisruptor;
             Quest(FinaleTitle, hadDisruptor
-                ? "Go to the deep chamber at the back of the cave and face the Cave Axolotl."
-                : "Buy the Crystal Disruptor from Eugene at camp, then go to the deep chamber at the back of the cave.");
+                ? "Go to the chamber at the north-west end of the ledge and face the Cave Axolotl."
+                : "Buy the Crystal Disruptor from Eugene at camp, then go to the chamber at the north-west end of the ledge.");
         }
 
         private void OnAxolotlDefeated(DesertMiniBoss boss)
@@ -584,6 +668,9 @@ namespace SignalLost.Story
             Signal(cavendish, false);
             foreach (TrophyStand stand in rack) Signal(stand, false);
             StageProgress.ClearStage(HomeStage, null);
+            // The scanner leads to the boat now, whatever chameleons are left hiding (Amanda, 12-07).
+            Signal(dock, true);
+            if (scanner != null) scanner.QuestOverrides = false;
             Quest(HomeTitle, "The Crystal Caves are cleared! Board the boat at the dock to keep searching for the rest of the ship.", true);
         }
 
@@ -645,7 +732,9 @@ namespace SignalLost.Story
         /// <summary>Skips Cavendish's welcome (and Knuckle Down) and starts the first job (tests and debugging).</summary>
         public void SkipWelcome()
         {
-            if (stage == Stage.Welcome) BeginJob(0);
+            if (stage != Stage.Welcome) return;
+            foreach (PunchPost post in posts) if (post != null) post.gameObject.SetActive(false); // the crystals would seal the cave
+            BeginJob(0);
         }
 
         /// <summary>Ends Cavendish's welcome as if it had been talked through: Knuckle Down starts (tests and debugging).</summary>
@@ -655,6 +744,12 @@ namespace SignalLost.Story
         }
 
         /// <summary>Talks the Knuckle Down report through: pay, then job 1 (tests and debugging).</summary>
+        /// <summary>Tells Cavendish about the knuckles as if talked to (tests): the sealing crystals can be punched.</summary>
+        public void TellCavendishForTests()
+        {
+            if (stage == Stage.Knuckles && forge.IsDone && !postsArmed) ArmPosts();
+        }
+
         public void SkipKnuckleReport()
         {
             if (stage == Stage.KnuckleReport) FinishKnuckles();
@@ -676,7 +771,8 @@ namespace SignalLost.Story
                     else BeginJob(0);
                     break;
                 case Stage.Knuckles:
-                    if (!forge.IsDone && (interactor == null || !forge.Interact(interactor))) forge.Complete();
+                    if (!forge.IsDone) { forge.Complete(); forge.Equip(); } // forged straight onto the bench, then picked up
+                    if (!postsArmed) ArmPosts(); // Cavendish told
                     foreach (PunchPost post in posts)
                         if (post != null && !post.IsBroken)
                             using (SignalLost.Melee.RageMeter.As(SignalLost.Melee.RageMeter.KillKind.Melee))

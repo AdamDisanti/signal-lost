@@ -121,6 +121,7 @@ The crystals glow brighter each phase. Each phase change shows a banner, and the
 
 - **`AxolotlLair.PartCount`:** when set (the level's `CavesStory` sets it), the gate counts the parts handed to Cavendish instead of the parts picked up. Unset, as in the test scene, it counts picked-up parts. Its refusal names what is missing (parts, the Disruptor, or both).
 - **Chamber Chameleons:** the lair's **Chamber Chameleons** list rises on its own once the Axolotl reaches phase 2, **Rise Per Wave** at a time (2), **Rise Every** seconds apart (4). All of them rise, however fast the fight moves on.
+- **Crystal pillars (12-06):** four giant crystals stand from the chamber's floor into its ceiling, 23 m from the axolotl's home at 25, 155, 205 and 335 degrees (clear of the way in from the south), so from phase 1 there is something to bait a roll into. They sit inside its roll reach (30 m) and outside the ring its phase-2 spires grow in, and each carries a carving NavMesh obstacle: a roll stops only where `NavMesh.Raycast` meets an edge, so without it a roll would pass straight through. Built by `CrystalCavesBuilder.BuildPillars` with the cave's structural-beam crystal, upright, in the area's colours, and with no light of their own (the cave's light budget is full). The validator checks their distance, collider, obstacle and floor-to-ceiling reach.
 
 ## Changes to shared code
 

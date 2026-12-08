@@ -125,7 +125,7 @@ Runtime code:
    - Beat the crab and all ten cousins; cousins vanish when beaten.
    - Pick up the flask and the scrap.
 6. Follow the crab to camp and hear its introduction; the shop opens. Buy an upgrade and check it in the pockets (Tab, Gear).
-7. Cavendish sends you to the pond: clear three waves of frogs (5, 7, 8) with the scanner's help, then report back for the Chief Toad quest.
+7. Cavendish sends you to the pond: clear three waves of frogs with the scanner's help, then report back for the Chief Toad quest. Since 12-07 (Adam's playtest) that's 12 frogs, three waves of four, hopping in on the open grass of the north-east bank (they used to come from all round the pond and got lost in the trees), and each drops 5/3 of a frog's scrap (`FrogWaves.lootScale`, `ScrapDropper.Scale`) so the quest pays about what the old 20 did.
 8. Take the Chief Toad quest, walk to the pond: the toad rises (cutscene), his bar appears, 3-5 frogs keep coming. Beat him, take the crown from the loot, set it on a trophy stand at camp, talk to Cavendish: the end card appears.
 9. Quit to the title screen and start a New Game: the trophy stands are empty again.
 10. Hit the friendly crab six times: the same ten cousins return around it, and drop nothing when beaten.

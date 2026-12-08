@@ -28819,8 +28819,8 @@ MonoBehaviour:
   requiredParts: 0
   assumePartsCollected: 0
   returnPoint: {fileID: 1233280955}
-  nextStageScene: 
-  nextStageName: NextStage
+  nextStageScene: Wasteland
+  nextStageName: the Wasteland
   waitForArming: 1
   returnAfterCore: 0
   ambushLine: Hold on... why is the ground shaking?

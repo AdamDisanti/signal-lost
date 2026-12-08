@@ -6,6 +6,7 @@ using SignalLost.Effects;
 using SignalLost.Enemies.Desert;
 using SignalLost.Inventory;
 using SignalLost.Player;
+using SignalLost.Progression;
 using SignalLost.UI;
 using UnityEngine;
 using UnityEngine.AI;
@@ -119,8 +120,16 @@ namespace SignalLost.Mudlands
         protected override void OnBossDeath()
         {
             Vector3 at = transform.position;
+            // 12-06: Kong's, Silt's and Granny's drops are trophies for the camp's stands (Trophy.All), like the other
+            // islands' bosses. One already on a stand (the camp save keeps them) isn't dropped again.
             if (!string.IsNullOrEmpty(keyItemDrop))
-                KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            {
+                if (Trophy.Find(keyItemDrop) != null)
+                {
+                    if (!CampSave.IsPlaced(keyItemDrop)) TrophyPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f));
+                }
+                else KeyItemPickup.Create(keyItemDrop, DropSpot(at + transform.right * 2f), KeyItemModel());
+            }
             for (int i = 0; i < scrapDrop; i++)
             {
                 ScrapType type = i % 4 == 0 ? ScrapType.Wiring : i % 5 == 0 ? ScrapType.CircuitBoards : i % 7 == 0 ? ScrapType.FuelCells : ScrapType.ScrapMetal;
@@ -412,8 +421,12 @@ namespace SignalLost.Mudlands
             if (pockets == null) return false;
             pockets.AddKeyItem(id);
             Sfx.Play("item_pickup", 0.9f);
+            // Which shop filter its upgrade is under (the Mudlands' are Car upgrades; the Toad Gland's is a Scanner one).
+            string filter = "Car";
+            foreach (Upgrade upgrade in UpgradeCatalog.All)
+                if (upgrade.KeyItem == id) { filter = upgrade.Slot == UpgradeSlot.Suit ? "Player" : upgrade.Slot.ToString(); break; }
             GameplayOverlay.Instance.ShowItemCard(KeyItems.Name(id),
-                "A rare part. Eugene can build it into an upgrade at Bucket & Barter (Car filter).", new Color(1f, 0.8f, 0.4f), "KEY ITEM");
+                $"A rare part. Eugene can build it into an upgrade at Bucket & Barter ({filter} filter).", new Color(1f, 0.8f, 0.4f), "KEY ITEM");
             PickedUp?.Invoke(id);
             Destroy(gameObject);
             return true;

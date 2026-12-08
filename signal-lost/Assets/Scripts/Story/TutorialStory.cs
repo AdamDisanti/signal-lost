@@ -24,7 +24,7 @@ namespace SignalLost.Story
     /// <item>With both found, Cavendish tells of a big crab that left the wreck hugging a massive bottle.</item>
     /// <item>The crab (the merchant) waits in a hidden hollow with its ten cousins. Once the crab surrenders and the
     /// cousins are down, it walks back to camp and introduces itself (Eugene) and its shop.</item>
-    /// <item>The shop opens; once an upgrade is bought, Cavendish sends the player to clear 20 frogs at the pond (three
+    /// <item>The shop opens; once an upgrade is bought, Cavendish sends the player to clear 12 frogs at the pond (three
     /// growing waves, <see cref="FrogWaves"/>), then warns of the Chief Toad.</item>
     /// <item>The toad rises from the pond (<see cref="ChiefToadEncounter"/>); beaten, he leaves his crown in the loot.
     /// The player sets it on a trophy stand at camp, Cavendish wraps up, and the demo's end card appears
@@ -33,7 +33,7 @@ namespace SignalLost.Story
     /// NPCs ask this story what to say (<see cref="INpcStory"/>); quest signals steer the scanner and the tracker
     /// shows the current objective. Space skips the opening.
     /// </summary>
-    public sealed class TutorialStory : MonoBehaviour, INpcStory
+    public sealed partial class TutorialStory : MonoBehaviour, INpcStory
     {
         public enum Stage { Opening, Greeting, SearchGear, Fight, MerchantComing, MerchantIntro, FirstUpgrade, ShowCavendish, Frogs, FrogsDone, ChiefToad,
             ToadFight, ToadBeaten, TrophyPlaced, DemoComplete }
@@ -98,13 +98,13 @@ namespace SignalLost.Story
         {
             "Ooh, look at that! Very shiny. Very... dangerous-looking.",
             "Now then. The frogs down at the pond have been lobbing goo at my tent all week.",
-            "There's a whole colony of them. Twenty at least, and they keep hopping in.",
+            "There's a whole colony of them. A dozen at least, and they keep hopping in.",
             "The pond's due north of camp. Thin them out, would you? Your scanner will find them.",
             "Mind the goo. It does not come out of fur."
         };
         private static readonly string[] ChiefToadLines =
         {
-            "Twenty frogs! You're a menace, mechanic. A useful menace.",
+            "A dozen frogs! You're a menace, mechanic. A useful menace.",
             "But listen... hear that? That deep, rumbling croak, under everything?",
             "I'm afraid we've rather annoyed the Chief Toad. Enormous fellow. Lives somewhere past the pond.",
             "He'll come looking for whoever did this. Best we find him first. Get yourself ready."
@@ -191,6 +191,7 @@ namespace SignalLost.Story
             Signal(merchant, false);
             Signal(laserPickup, false);
             Timer.Begin();
+            if (LoadSaveInstead()) return; // save/load (SaveLoad/TutorialStory.Save.cs): a loaded save skips the opening
             if (playOpening && droneOpening) DroneOpening();
             else if (playOpening) StartCoroutine(Opening());
             else BeginGreeting();

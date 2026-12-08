@@ -438,6 +438,47 @@ def _():
     return fade(reverb(mix(lp(x, 6000), clacks * 0.35), 0.6, 0.2), 0.01, 0.15)
 
 
+# ---------------------------------------------------------------- scanner upgrades (11-29)
+
+@sound('disruptor_lock', peak_db=-3)
+def _():
+    # The Crystal Disruptor picks up a creature hiding as a crystal: a bright two-note crystal ping and a digital blip.
+    dur = 0.7
+    f = 1975.5                                                             # B6, then up a fifth
+    p1 = fade(partials([f, f * 2.76, f * 5.4], [1.0, 0.35, 0.12], [0.25, 0.12, 0.06], 0.4), 0.0005, 0.15)
+    p2 = fade(partials([f * 1.5, f * 1.5 * 2.76, f * 1.5 * 5.4], [1.0, 0.35, 0.12], [0.35, 0.15, 0.07], 0.55), 0.0005, 0.2)
+    blip = osc(glide(900, 1400, 0.05), None, 'square') * env_ad(0.05, 0.001, 0.015) * 0.15
+    return fade(reverb(mix(at(blip, 0, dur), at(p1, 0.01, dur), at(p2 * 0.9, 0.11, dur)), 0.5, 0.2, 7000), 0.0005, 0.1)
+
+
+@sound('disruptor_zap', peak_db=-2)
+def _():
+    # It shakes the disguise loose: a tuning-fork hum swelling and wobbling faster, then a crystalline zap.
+    dur = 1.2
+    t = T(0.45)
+    wob = 1 + 0.02 * np.sin(2 * np.pi * (6 + 30 * t) * t)
+    fork = fade((osc(880 * wob, 0.45) + osc(1320 * wob, 0.45) * 0.5) * (t / 0.45) ** 1.5, 0.0, 0.03)
+    zap = osc(glide(3200, 300, 0.25), None, 'saw') * env_ad(0.25, 0.001, 0.06)
+    zap = lp(zap, 6000) * 0.5 + hp(noise(0.25), 3000) * env_ad(0.25, 0.0005, 0.03) * 0.5
+    shimmer = fade(glass(0.7, 2600, 6, (1.0, 3.0), (0.06, 0.3)), 0.0005, 0.25) * 0.5
+    return fade(reverb(mix(fork * 0.6, at(zap, 0.45, dur), at(shimmer, 0.46, dur)), 0.6, 0.25), 0.01, 0.15)
+
+
+@sound('croak_pulse', peak_db=-2)
+def _():
+    # Croak Pulse: a deep toad croak through the scanner, then a sonar ping that rings out across the sand.
+    dur = 2.0
+    cd = 0.32
+    f0 = glide(105, 82, cd) * (1 + 0.12 * np.sign(np.sin(2 * np.pi * 24 * T(cd))))    # the ribbit's rattle
+    croak = voice(f0, VOWELS['o'], 0.03) * env_bell(cd, 0.25, 1.2)
+    sub = osc(glide(70, 55, cd), None) * env_bell(cd, 0.3, 1.5) * 0.5
+    ping = osc(glide(1350, 1150, 0.9), None) * env_ad(0.9, 0.002, 0.3)
+    ping += osc(glide(2700, 2300, 0.9), None) * env_ad(0.9, 0.002, 0.15) * 0.2
+    ping = fade(ping, 0.002, 0.3)
+    x = mix(croak + sub, at(ping * 0.55, 0.3, dur))
+    return fade(reverb(x, 1.6, 0.35, 5000), 0.005, 0.3)
+
+
 # ---------------------------------------------------------------- write
 
 def main():

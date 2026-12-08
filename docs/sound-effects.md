@@ -26,6 +26,8 @@ Sounds only watch the existing systems and don't change how they behave. No exis
 
 **Distance:** world loops (fires, sizzle, pond) are loud only up close and drop off quickly. They're at half volume by 15% of their range, a quiet background from 40%, and silent at the edge (`Sfx.NearbyFalloff`). The wreck's fires carry about 32 m, so you hear it faintly as you approach. The campfire carries 20 m, and the small trench fires 18 m. Only the main ship fires fizz, so the cluster doesn't stack up.
 
+**Voices (12-07):** Unity plays up to 64 sounds at once (`ProjectSettings/AudioManager.asset`, Real Voices; it was Unity's default of 32). When more want to play, it drops the lowest-priority, quietest ones. So the music (title, camp, fight and boss tracks) has priority 0 (`MusicLayer.Priority`) and is never dropped. The player's own sounds and the scanner's beep have 16, 2D loops 64, and world sounds the default 128. With the music at 128 it used to cut in and out, taking turns with the scanner's beeps in busy scenes.
+
 **Volume:** gameplay sounds follow **Settings > Sound > Sound effects**, and the ambience loops follow the **Music** slider until the game has music. Master volume still controls everything. Menu sounds keep playing while the pause menu has the game's audio paused.
 
 The audio system doesn't run in batch mode, so the team's automated smoke tests are unaffected.
@@ -73,6 +75,8 @@ Picked row by row in "Signal Lost: Sound Effect Ideas". New clips come from `too
 | Finale | `electric_sizzle` hum on live shield conduits, `car_explode` + `hex_zap` when one breaks; every robot (boss copies and horde) clangs (`crab_block`) when hit and blows up (`car_explode` + `hex_zap`); `warp_in` for each horde creature and (deeper) each robot boss; `rev` + `fire_crackle` on Burn-Bot's dash (Burnout); `buzzard_screech` on Mecha-Buzzard's dive (Old Buzzard); `crab_cheer` + `kart_horn` on the crew call-in |
 
 Not done: the Tutorial's Mortar Frog sounds (left blank in the doc) and the rows marked No.
+
+**Scanner upgrades (11-29):** `disruptor_lock` (the Crystal Disruptor locking onto a disguised creature), `disruptor_zap` (shaking it loose) and `croak_pulse` (the Croak Pulse's croak and sonar ping), also from `polish_sfx.py`.
 
 ## Changing a sound
 

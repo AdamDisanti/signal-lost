@@ -1887,6 +1887,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SignalLost.Enemies.Caves.BeetleBand
   bandName: The Beetles
+  newMoves: 1
   members:
   - {fileID: 384647697}
   - {fileID: 809808481}
@@ -1926,6 +1927,10 @@ MonoBehaviour:
   - We're down a member! The show must go on!
   - Keep playing! Keep PLAYING!
   - No! The band's breaking up!
+  pyroLines:
+  - Hit the pyro, lads!
+  - Light 'em up! Big finish!
+  - Cue the pyrotechnics!
 --- !u!4 &1709093412
 Transform:
   m_ObjectHideFlags: 0

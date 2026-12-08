@@ -18,7 +18,7 @@ namespace SignalLost.Editor
         public const string Folder = "Assets/Prefabs/Items/Upgrades";
         public const string CatalogPath = "Assets/Resources/SignalLost/ItemCatalog.asset";
 
-        private enum Mat { Copper, Silver, Iron, Red, Pad, PadStitch, Rubber, PillOrange, PillCap, Label, Foil, FoilDark }
+        private enum Mat { Copper, Silver, Iron, Red, Pad, PadStitch, Rubber, PillOrange, PillCap, Label, Foil, FoilDark, Crystal, ToadGreen }
 
         private static readonly Dictionary<Mat, Material> Materials = new Dictionary<Mat, Material>();
 
@@ -28,6 +28,8 @@ namespace SignalLost.Editor
             ["quickcool_fins"] = Fins,
             ["heavy_slam"] = StrikePlate,
             ["longnose_antenna"] = Antenna,
+            ["crystal_disruptor"] = TuningFork,
+            ["croak_pulse"] = CroakSac,
             ["castiron_liver"] = FlaskBands,
             ["padded_overalls"] = Padding,
             ["slick_kneepads"] = Kneepad,
@@ -127,6 +129,26 @@ namespace SignalLost.Editor
             kit.Add(LowPolyMesh.Icosphere("Tip", 1), Matrix4x4.TRS(new Vector3(0f, y + 0.015f, 0f), Quaternion.identity, Vector3.one * 0.035f), Mat.Red);
         }
 
+        // Crystal Disruptor: a little tuning fork on a clamp, a cave crystal held between its prongs.
+        private static void TuningFork(FlatMeshKit<Mat> kit)
+        {
+            kit.Add(LowPolyMesh.Lathe("Clamp", new[] { new Vector2(0.001f, 0f), new Vector2(0.028f, 0f), new Vector2(0.024f, 0.025f), new Vector2(0.001f, 0.025f) }, 8), Matrix4x4.identity, Mat.Iron);
+            kit.Add(LowPolyMesh.Lathe("Stem", new[] { new Vector2(0.001f, 0.025f), new Vector2(0.008f, 0.025f), new Vector2(0.008f, 0.06f), new Vector2(0.001f, 0.06f) }, 6), Matrix4x4.identity, Mat.Silver);
+            kit.Add(LowPolyMesh.Tube("Bridge", new[] { new Vector3(-0.028f, 0.062f, 0f), new Vector3(0f, 0.058f, 0f), new Vector3(0.028f, 0.062f, 0f) }, 0.006f, 5), Matrix4x4.identity, Mat.Silver);
+            foreach (float x in new[] { -0.028f, 0.028f })
+                kit.Add(LowPolyMesh.Tube("Prong", new[] { new Vector3(x, 0.06f, 0f), new Vector3(x, 0.12f, 0f), new Vector3(x * 0.9f, 0.17f, 0f) }, 0.006f, 5), Matrix4x4.identity, Mat.Silver);
+            kit.Add(LowPolyMesh.Icosphere("Crystal", 0), Matrix4x4.TRS(new Vector3(0f, 0.125f, 0f), Quaternion.Euler(0f, 20f, 8f), new Vector3(0.032f, 0.06f, 0.032f)), Mat.Crystal);
+        }
+
+        // Croak Pulse: the Chief Toad's green throat sac in a copper band, on a mount with a wire down to the scanner.
+        private static void CroakSac(FlatMeshKit<Mat> kit)
+        {
+            kit.Add(LowPolyMesh.Lathe("Mount", new[] { new Vector2(0.001f, 0f), new Vector2(0.03f, 0f), new Vector2(0.026f, 0.02f), new Vector2(0.001f, 0.02f) }, 8), Matrix4x4.identity, Mat.Iron);
+            kit.Add(LowPolyMesh.Icosphere("Sac", 1), Matrix4x4.TRS(new Vector3(0f, 0.065f, 0f), Quaternion.identity, new Vector3(0.055f, 0.045f, 0.055f)), Mat.ToadGreen);
+            kit.Add(Ring(0.055f, 0.007f, 12), Matrix4x4.TRS(new Vector3(0f, 0.065f, 0f), Quaternion.identity, Vector3.one), Mat.Copper);
+            kit.Add(LowPolyMesh.Tube("Wire", new[] { new Vector3(0.03f, 0.005f, 0f), new Vector3(0.05f, 0.03f, 0f), new Vector3(0.045f, 0.06f, 0f) }, 0.004f, 4), Matrix4x4.identity, Mat.Copper);
+        }
+
         // Two riveted iron bands for a flask about 0.2 x 0.09 m.
         private static void FlaskBands(FlatMeshKit<Mat> kit)
         {
@@ -201,6 +223,8 @@ namespace SignalLost.Editor
             Lit(Mat.Label, new Color(0.96f, 0.94f, 0.85f), 0f, 0.2f);
             Lit(Mat.Foil, new Color(0.55f, 0.3f, 0.75f), 0.7f, 0.65f);
             Lit(Mat.FoilDark, new Color(0.35f, 0.18f, 0.5f), 0.7f, 0.5f);
+            Lit(Mat.Crystal, new Color(0.6f, 0.45f, 1f), 0f, 0.9f);
+            Lit(Mat.ToadGreen, new Color(0.45f, 0.8f, 0.35f), 0f, 0.6f);
         }
 
         private static void Lit(Mat key, Color color, float metallic, float smoothness)

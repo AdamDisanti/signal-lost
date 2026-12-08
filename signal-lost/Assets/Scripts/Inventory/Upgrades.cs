@@ -35,6 +35,8 @@ namespace SignalLost.Inventory
 
         // Crystal Caves: the raised scanner reveals camouflaged enemies (Scanner.IScannerDisruptable).
         public bool DisruptsCamouflage;
+        // The Chief Toad's reward: raising the scanner croaks and shows buried creatures (Scanner.CroakPulse).
+        public bool CroakPulse;
 
         // The propeller hat (docs/propeller-hat.md): owning this upgrade gives the player the hat, in place of the cap,
         // for the rest of the run (Progression.CampSave remembers it between islands).
@@ -157,8 +159,8 @@ namespace SignalLost.Inventory
             },
             new Upgrade
             {
-                Id = "bigger_boom", Name = "Bigger Boom", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "witch_ember",
-                Description = "The witch's ember in the fuel line. The car's explosion reaches 8.5 m instead of 6 m.",
+                Id = "bigger_boom", Name = "Bigger Boom", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Granny Drowse's Ember is on a stand (MudlandsStory)
+                Description = "A spark off the witch's ember, in the fuel line. The car's explosion reaches 8.5 m instead of 6 m.",
                 Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.FuelCells, 2) }, CarBlastRadius = 2.5f
             },
             new Upgrade
@@ -169,14 +171,14 @@ namespace SignalLost.Inventory
             },
             new Upgrade
             {
-                Id = "shockwave_shocks", Name = "Shockwave Shocks", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "mudstone_bead",
-                Description = "Springs packed with the otter's mudstone. The explosion stuns for 4 s instead of 2.5 s.",
+                Id = "shockwave_shocks", Name = "Shockwave Shocks", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Silt's Mudstone Bead is on a stand
+                Description = "Springs packed with mudstone, like the otter's bead. The explosion stuns for 4 s instead of 2.5 s.",
                 Cost = new[] { (ScrapType.CircuitBoards, 4), (ScrapType.FuelCells, 2) }, CarStun = 1.5f
             },
             new Upgrade
             {
-                Id = "mud_tires", Name = "Mud Tires", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, KeyItem = "kart_wheel",
-                Description = "Knobbly tyres off Kart Kong's go-kart, scaled up. No drag in mud, and 30% more grip everywhere.",
+                Id = "mud_tires", Name = "Mud Tires", Slot = UpgradeSlot.Car, Region = UpgradeRegion.Mudlands, // on sale once Kart Kong's Wheel is on a stand
+                Description = "Knobbly tyres copied off Kart Kong's go-kart wheel, scaled up. No drag in mud, and 30% more grip everywhere.",
                 Cost = new[] { (ScrapType.ScrapMetal, 10), (ScrapType.Wiring, 4) }, MudTires = true
             },
             new Upgrade
@@ -203,6 +205,17 @@ namespace SignalLost.Inventory
             // ---------- The propeller hat ----------
             // Not sold any more (12-07, Lawson): the player has it from the start (CampSave.HasPropellerHat). Old saves
             // that list "propeller_hat" in the pockets are fine: an unknown id is skipped.
+
+            // ---------- The Chief Toad's reward (docs/upgrades.md) ----------
+            // Sold with the tutorial's stock (which Eugene also carries in the desert, where it's most useful) once the
+            // Chief Toad's Toad Gland is in the pockets.
+            new Upgrade
+            {
+                Id = "croak_pulse", Name = "Croak Pulse", Slot = UpgradeSlot.Scanner, Region = UpgradeRegion.Tutorial, KeyItem = KeyItems.ToadGland,
+                Description = "The Chief Toad's gland, wired into the scanner. Raising it lets out a sonar croak that shows buried creatures through the sand.",
+                Cost = new[] { (ScrapType.Wiring, 6), (ScrapType.CircuitBoards, 3) }, CroakPulse = true
+            },
+
             // ---------- Supplies ----------
             new Upgrade
             {

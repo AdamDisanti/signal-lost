@@ -33,7 +33,7 @@ namespace SignalLost.Progression
             public int Knuckles;
             public (string part, string stage)[] Parts;
             public string[] Trophies;
-            /// <summary>Stands to prefer for the trophies (save slots: the tutorial's is 0, the desert's 1-4, the caves' 5-8, the Mudlands' 9).</summary>
+            /// <summary>Stands to prefer for the trophies (save slots: the tutorial's is 0, the desert's 1-4, the caves' 5-8, the Mudlands' 9-12).</summary>
             public int[] Stands;
         }
 
@@ -56,7 +56,7 @@ namespace SignalLost.Progression
             {
                 Id = StageProgress.Mudlands, Scene = "Mudlands", Name = "the Mudlands", Unlocks = StageProgress.Desert, MainPart = "Landing Gear",
                 Parts = new[] { ("Auxiliary Starter Motor", StageProgress.Mudlands), ("Gyro Stabilizer", StageProgress.Mudlands), ("Antigrav Coil", StageProgress.Mudlands) },
-                Trophies = new[] { "clutch_aviators" }, Stands = new[] { 9 }, Permit = true, Knuckles = 2
+                Trophies = new[] { "kart_wheel", "mudstone_bead", "witch_ember", "clutch_aviators" }, Stands = new[] { 10, 11, 12, 9 }, Permit = true, Knuckles = 2
             },
             new StageInfo
             {
@@ -86,6 +86,7 @@ namespace SignalLost.Progression
         /// </summary>
         public static void ResetTo(int target)
         {
+            SignalLost.SaveLoad.SaveRuntime.ForgetCarried(); // save/load: the pockets don't come along on a jump (DevLoadout fills them)
             StageProgress.ResetAll();
             ShipPartDrop.ForgetAll();
             SignalLost.Mudlands.MudlandsProgress.RestoreFlags(null);
@@ -188,7 +189,7 @@ namespace SignalLost.Progression
                 CampSave.Place(id, preferred);
                 return;
             }
-            for (int stand = 0; stand < 10; stand++)
+            for (int stand = 0; stand < 13; stand++) // every stand slot (BaseCampBuilder.StandAngles)
                 if (CampSave.TrophyOn(stand) == null && CampSave.LevelOfStand(stand) == Trophy.Find(id)?.Level)
                 {
                     CampSave.Place(id, stand);

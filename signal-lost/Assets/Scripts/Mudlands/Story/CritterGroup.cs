@@ -23,7 +23,7 @@ namespace SignalLost.Mudlands
     /// <item><b>Hidden:</b> not there until <see cref="Appear"/> (they spring out of the ground, awake).</item>
     /// </list>
     /// </summary>
-    public sealed class CritterGroup : MonoBehaviour
+    public sealed partial class CritterGroup : MonoBehaviour
     {
         public enum StartAs { Awake, Held, Hidden }
 

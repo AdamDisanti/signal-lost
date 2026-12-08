@@ -233,26 +233,35 @@ public static class TutorialStorySmoke
         Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("shiny"), "Cavendish admires the upgrade and asks about the pond frogs.");
         yield return ReadToEnd(ui);
         FrogWaves frogs = UnityEngine.Object.FindAnyObjectByType<FrogWaves>();
-        Check(story.Current == TutorialStory.Stage.Frogs && frogs.Started && frogs.Total == 20 && frogs.WaveCount == 3, "The frog quest begins: 20 frogs in three waves.");
+        Check(story.Current == TutorialStory.Stage.Frogs && frogs.Started && frogs.Total == 12 && frogs.WaveCount == 3, "The frog quest begins: 12 frogs in three waves (12-07).");
         yield return 1f;
-        Check(frogs.Alive.Count == 5, "Wave 1: five frogs at the pond.");
+        Check(frogs.Alive.Count == 4, "Wave 1: four frogs at the pond.");
+        Check(Mathf.Approximately(frogs.LootScale, 20f / 12f) && frogs.Alive.All(f => Mathf.Approximately(f.GetComponent<SignalLost.Inventory.ScrapDropper>().Scale, frogs.LootScale)),
+            "Each drops 5/3 the scrap, so 12 pay what 20 did.");
+        foreach (MortarFrog frog in frogs.Alive)
+        {
+            Vector3 off = frog.transform.position - frogs.transform.position;
+            bool byTree = Physics.OverlapSphere(frog.transform.position + Vector3.up, 2f, ~0, QueryTriggerInteraction.Ignore)
+                .Any(c => c.name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0 || (c.transform.parent != null && c.transform.parent.name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0));
+            Check(off.x > -6f && off.z > -6f && !byTree, $"{frog.name} hops in on the open north-east bank, not by the trees ({off.x:0}, {off.z:0}).");
+        }
         Check(QuestSignalSource.Nearest(life.transform.position).GetComponent<MortarFrog>() != null, "The scanner points at the nearest frog.");
         Teleport(life, frogs.transform.position + Vector3.forward * 20f);
         view.transform.LookAt(frogs.Alive[0].transform.position);
         yield return 1.5f;
         yield return Capture("PondFrogs");
-        int[] expected = { 5, 7, 8 };
+        int[] expected = { 4, 4, 4 };
         for (int w = 0; w < 3; w++)
         {
             Check(frogs.Wave == w + 1 && frogs.Alive.Count == expected[w], $"Wave {w + 1}: {expected[w]} frogs.");
             foreach (MortarFrog frog in frogs.Alive.ToArray()) frog.GetComponent<Health>().TakeDamage(10000f, life.gameObject);
             yield return w < 2 ? 4f : 1f;
         }
-        Check(frogs.Finished && frogs.Defeated == 20 && story.Current == TutorialStory.Stage.FrogsDone, "All 20 frogs cleared; report back to Cavendish.");
+        Check(frogs.Finished && frogs.Defeated == 12 && story.Current == TutorialStory.Stage.FrogsDone, "All 12 frogs cleared; report back to Cavendish.");
         Teleport(life, PlayerSpawnPoint.Current.transform.position);
         yield return 0.3f;
         ReadCardsThen(interactor);
-        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("Twenty frogs"), "Cavendish warns of the Chief Toad.");
+        Check(cavendish.Interact(interactor) && ui.PopupOpen && ui.CurrentLine.Contains("dozen frogs"), "Cavendish warns of the Chief Toad.");
         yield return ReadToEnd(ui);
         ChiefToadEncounter encounter = UnityEngine.Object.FindAnyObjectByType<ChiefToadEncounter>();
         Check(story.Current == TutorialStory.Stage.ChiefToad && encounter.Current == ChiefToadEncounter.State.Armed && !encounter.Toad.gameObject.activeSelf,

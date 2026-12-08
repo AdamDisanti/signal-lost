@@ -16,19 +16,24 @@ namespace SignalLost.Mudlands
     /// takes a few hits); the Drunk Driving car smashes straight through it at speed. Broken, its parts fly off as
     /// tumbling debris and fade. Explosive ones (barrels, the still) blow up when they break, and fire lights them.
     /// Quests listen to <see cref="Broken"/>. Quest pieces can be made tougher (<see cref="Toughness"/>): car-only (the
-    /// Practical's barricades: bolts bounce off, the car or its explosion goes through) or blast-only (the dam: only an
-    /// explosion hurts it, and driving into it crashes the car).
+    /// Practical's barricades: bolts bounce off, the car or its explosion goes through), blast-only (only an explosion
+    /// hurts it, and driving into it crashes the car) or spirit-car-only (12-07, the mud dam: only the blast of a car
+    /// charged on the Spirit Road breaks it, see <see cref="DrunkCar.SpiritCharged"/>; anything else makes it shudder
+    /// and spark spirit-green).
     /// </summary>
     [RequireComponent(typeof(Health))]
-    public sealed class Destructible : MonoBehaviour, IIgnitable
+    public sealed partial class Destructible : MonoBehaviour, IIgnitable
     {
         public enum Substance { Wood, Hay, Metal, Glass }
 
-        /// <summary>What can break it: anything, only the car (ramming it or the car's explosion), or only explosions.</summary>
-        public enum Toughness { Any, CarOnly, BlastOnly }
+        /// <summary>
+        /// What can break it: anything, only the car (ramming it or the car's explosion), only explosions, or only the
+        /// explosion of a car charged on the Spirit Road (the mud dam). New values go on the end (scenes store the number).
+        /// </summary>
+        public enum Toughness { Any, CarOnly, BlastOnly, SpiritCar }
 
-        // The explosion being applied right now (only explosions may hurt car-only and blast-only things).
-        private enum Blast { None, Car, Other }
+        // The explosion being applied right now (only explosions may hurt car-only, blast-only and spirit-car things).
+        private enum Blast { None, Car, Other, SpiritCar }
         private static Blast blasting;
 
         [SerializeField] private Substance kind = Substance.Wood;
@@ -70,8 +75,8 @@ namespace SignalLost.Mudlands
         public bool Explosive => explosive;
         public Health Health => health;
         public Toughness Tough => toughness;
-        /// <summary>Driving into it crashes the car (blast-only things): the explosion is what breaks it.</summary>
-        public bool CrashesCar => toughness == Toughness.BlastOnly;
+        /// <summary>Driving into it crashes the car (blast-only and spirit-car things): the explosion is what breaks it.</summary>
+        public bool CrashesCar => toughness == Toughness.BlastOnly || toughness == Toughness.SpiritCar;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -88,7 +93,9 @@ namespace SignalLost.Mudlands
         }
 
         /// <summary>Wraps an explosion's damage pass, so car-only and blast-only things know an explosion hit them.</summary>
-        public static void BeginBlast(bool fromCar) => blasting = fromCar ? Blast.Car : Blast.Other;
+        /// <param name="spirit">The car was charged on the Spirit Road (<see cref="DrunkCar.SpiritCharged"/>).</param>
+        public static void BeginBlast(bool fromCar, bool spirit = false) =>
+            blasting = fromCar ? (spirit ? Blast.SpiritCar : Blast.Car) : Blast.Other;
         public static void EndBlast() => blasting = Blast.None;
 
         private float nextHint;
@@ -97,12 +104,16 @@ namespace SignalLost.Mudlands
         private float Filter(float amount, GameObject source)
         {
             bool allowed = toughness == Toughness.Any || (toughness == Toughness.BlastOnly && blasting != Blast.None) ||
-                           (toughness == Toughness.CarOnly && blasting == Blast.Car);
+                           (toughness == Toughness.CarOnly && (blasting == Blast.Car || blasting == Blast.SpiritCar)) ||
+                           (toughness == Toughness.SpiritCar && blasting == Blast.SpiritCar);
             if (allowed) return amount;
             bool player = source != null && source.GetComponentInParent<SignalLost.Player.PlayerLife>() != null;
             if (player && !broken)
             {
                 Wobble(0.1f);
+                // The dam shrugs it off with a flicker of the Spirit Road's glow: a hint at what will break it.
+                if (toughness == Toughness.SpiritCar)
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, Centre, Vector3.up, 24, 0.08f, 3f, 80f, SpiritRoad.Spirit);
                 if (Time.time >= nextHint && !string.IsNullOrEmpty(toughHint))
                 {
                     nextHint = Time.time + 3f;

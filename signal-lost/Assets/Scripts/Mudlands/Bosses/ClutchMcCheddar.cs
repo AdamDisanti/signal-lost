@@ -1947,7 +1947,7 @@ namespace SignalLost.Mudlands
             ExhaustFlames(false, false);
             SetSlowMotion(1f);
             // His aviators fly off (they're the trophy).
-            TrophyPickup.Create(TrophyId, DropSpot(transform.position + transform.right * 2.5f));
+            if (!CampSave.IsPlaced(TrophyId)) TrophyPickup.Create(TrophyId, DropSpot(transform.position + transform.right * 2.5f));
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, glasses.position, Vector3.up, 6, 0.06f, 3f, 60f, Gold);
             glasses.gameObject.SetActive(false);
             toothpick.gameObject.SetActive(false);

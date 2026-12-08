@@ -7,11 +7,12 @@ using UnityEngine;
 namespace SignalLost.Melee
 {
     /// <summary>
-    /// Rage stacks (Adam, 11-10: a reason to clear the adds). Every enemy the player kills adds a stack, a melee kill
-    /// (punches, pounds and smashes) two, up to <see cref="MaxStacks"/>. Each stack makes every hit the player deals harder
-    /// (laser, bolts, fists, the car; bosses included) and adds run speed, and the knuckles' chain lightning and
-    /// shockwaves reach further and jump more with it. After <see cref="HoldSeconds"/> without a kill the stacks drain
-    /// one at a time. Shown by <see cref="RageHud"/>.
+    /// Rage stacks (Adam, 11-10: a reason to clear the adds). Since 12-07 (Adam's playtest: "2 hits = 1 stack") rage
+    /// builds from hitting enemies, not from killing them: every <see cref="HitsPerStack"/> hits the player lands on any
+    /// enemy (laser, bolts, fists, the car; bosses and their adds included) add a stack, up to <see cref="MaxStacks"/>.
+    /// Kills give nothing extra. Each stack makes every hit the player deals harder and adds run speed, and the knuckles'
+    /// chain lightning and shockwaves reach further and jump more with it. After <see cref="HoldSeconds"/> without a hit
+    /// the stacks drain one at a time. Shown by <see cref="RageHud"/>.
     ///
     /// Added to every player at runtime by <see cref="MeleeLoadout"/> (from the tutorial on since 12-05). Numbers are provisional (not agreed balance).
     /// </summary>
@@ -25,8 +26,15 @@ namespace SignalLost.Melee
         public const float DamagePerStack = 0.06f;
         /// <summary>Extra run speed per stack (10 stacks: +30%).</summary>
         public const float SpeedPerStack = 0.03f;
-        /// <summary>Seconds after the last kill before stacks start draining.</summary>
+        /// <summary>Seconds after the last hit before stacks start draining.</summary>
         public const float HoldSeconds = 6f;
+        /// <summary>Hits on enemies per stack (12-07).</summary>
+        public const int HitsPerStack = 2;
+        /// <summary>
+        /// The same enemy counts as hit again only after this long, so damage that ticks (a beam, burning ground, a
+        /// poison) doesn't count as a flurry of hits; separate enemies caught in one blast each count.
+        /// </summary>
+        public const float SameTargetSeconds = 0.25f;
         /// <summary>Seconds per stack lost while draining.</summary>
         public const float DrainSeconds = 1.2f;
 
@@ -35,6 +43,11 @@ namespace SignalLost.Melee
         private FirstPersonController movement;
         private PlayerLife life;
         private float lastKill = float.NegativeInfinity, nextDrain;
+        private int hits;
+        private readonly System.Collections.Generic.Dictionary<Health, float> lastHitOn = new System.Collections.Generic.Dictionary<Health, float>();
+
+        /// <summary>Hits counted toward the next stack (0 .. <see cref="HitsPerStack"/> - 1).</summary>
+        public int PendingHits => hits;
 
         public static RageMeter Instance { get; private set; }
 
@@ -46,7 +59,7 @@ namespace SignalLost.Melee
         /// <summary>Extra chain lightning jumps (one per three stacks).</summary>
         public int ExtraJumps => Stacks / 3;
         public bool Maxed => Stacks >= MaxStacks;
-        /// <summary>0-1: how long until the stacks start draining (1 just after a kill).</summary>
+        /// <summary>0-1: how long until the stacks start draining (1 just after a hit).</summary>
         public float HoldLeft => Stacks == 0 ? 0f : Mathf.Clamp01(1f - (Time.time - lastKill) / HoldSeconds);
         /// <summary>Time.time of the last gain, for HUD flashes.</summary>
         public float LastGain { get; private set; } = float.NegativeInfinity;
@@ -54,13 +67,13 @@ namespace SignalLost.Melee
         public event Action<int, int> Changed;
 
         /// <summary>
-        /// Marks the kills dealt inside a using block as melee kills (Health raises its kill event while the
-        /// damage is being dealt, so the kind is known when the kill is counted).
+        /// Marks the damage dealt inside a using block as melee (punches, pounds, smashes): <see cref="DealingMelee"/>.
+        /// Since 12-07 melee and other hits build rage alike.
         /// </summary>
         public static IDisposable As(KillKind kind) => new Scope(kind);
 
         /// <summary>
-        /// Kills inside this block give no rage (Adam, 12-06: the boss combo's landing slam used to refill the meter it had
+        /// Hits inside this block give no rage (Adam, 12-06: the boss combo's landing slam used to refill the meter it had
         /// just spent by flattening the adds below).
         /// </summary>
         public static IDisposable NoGain() => new Muted(true);
@@ -104,7 +117,7 @@ namespace SignalLost.Melee
         private void OnEnable()
         {
             Instance = this;
-            Health.AnyKilled += OnKilled;
+            Health.AnyDamaged += OnDamaged;
             Health.OutgoingModifier = Boost;
             if (life != null) life.RespawnStarted += ResetStacks;
             RageHud.Ensure(this);
@@ -112,7 +125,7 @@ namespace SignalLost.Melee
 
         private void OnDisable()
         {
-            Health.AnyKilled -= OnKilled;
+            Health.AnyDamaged -= OnDamaged;
             if (Health.OutgoingModifier == (Func<float, GameObject, Health, float>)Boost) Health.OutgoingModifier = null;
             if (life != null) life.RespawnStarted -= ResetStacks;
             if (movement != null) movement.SetSpeedBonus(this, 1f);
@@ -134,9 +147,13 @@ namespace SignalLost.Melee
             Set(Mathf.Min(MaxStacks, Stacks + stacks), stacks);
         }
 
-        public void ResetStacks() => Set(0, -Stacks);
+        public void ResetStacks()
+        {
+            hits = 0;
+            Set(0, -Stacks);
+        }
 
-        /// <summary>Holds the stacks where they are for now (no draining), as if something had just been killed: the boss combo keeps them up while the player climbs.</summary>
+        /// <summary>Holds the stacks where they are for now (no draining), as if something had just been hit: the boss combo keeps them up while the player climbs.</summary>
         public void KeepUp()
         {
             if (Stacks == 0) return;
@@ -146,11 +163,18 @@ namespace SignalLost.Melee
 
         private void ResetStacks(string _) => ResetStacks();
 
-        private void OnKilled(Health dead, GameObject killer)
+        // A hit the player landed on an enemy: every second one is a stack (12-07). Each hit also holds off the drain.
+        private void OnDamaged(Health target, float amount, GameObject source)
         {
-            if (muted > 0 || killer == null || !killer.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(dead)) return;
-            int gain = context == KillKind.Melee ? 2 : 1;
-            Add(gain);
+            if (muted > 0 || amount <= 0f || source == null || !source.transform.IsChildOf(transform) || target == null ||
+                target.transform.IsChildOf(transform) || !MeleeTargets.IsEnemy(target)) return;
+            if (lastHitOn.TryGetValue(target, out float at) && Time.time - at < SameTargetSeconds) return;
+            lastHitOn[target] = Time.time;
+            if (lastHitOn.Count > 64) lastHitOn.Clear();
+            KeepUp();
+            if (++hits < HitsPerStack) return;
+            hits = 0;
+            if (Stacks < MaxStacks) Add(1);
         }
 
         // Every hit the player deals, on anything but themselves.

@@ -21,7 +21,7 @@ namespace SignalLost.Mudlands
     /// fight, the boss leaves (it resets and vanishes) and the encounter waits again, so coming back plays the entrance
     /// again.
     /// </summary>
-    public sealed class MudBossEncounter : MonoBehaviour
+    public sealed partial class MudBossEncounter : MonoBehaviour
     {
         public enum State { Waiting, Armed, Cutscene, Fighting, Defeated }
 

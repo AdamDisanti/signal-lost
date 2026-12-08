@@ -711,6 +711,13 @@ Adam's request and answers; see [melee, rage and Moon Shoes](melee-rage.md).
 - Decisions: the crosshair readout is hidden through one new `Health.HideReadout` flag (set by Mudlands breakables and by every boss registered with the big bar), so other enemies are unchanged. The gongs moved into a line beside the Spirit Road so the stones run gong to gong without crossing it. The scanner now points at every unrung gong, not just the next one (the numerals tell the order). Road signs were deleted rather than redesigned; building names, the kiosk's TEST and the barricades' ROAD CLOSED stay. The Mudlands outfits are a new `IslandLook.Swamp`, applied by an `IslandOutfit` component on the two of them instead of a scene `StageTheme`, so the mechanic's hands and the car keep the Mudlands' current look. Details in [the Mudlands](mudlands.md), section 4, "Polish round (12-05)".
 - Teammate files touched (small): `Health.cs` (the flag), `GameHud.cs` (one condition), `MiniBossHud.cs` and `CorewormHud.cs` (set the flag when a boss bar goes up), `Outfits.cs` and `StageTheme.cs` (the swamp look).
 
+## Four Mudlands trophies (12-06-26)
+
+- Christian: the Mudlands gets four trophies like everyone else's; the upgrades Eugene made from the bosses' drops are simply on sale once that trophy is placed.
+- Kart Kong, Silt and Granny Drowse drop trophies (their old key items, same Ids) for four bog-plank stands at camp (slots 9-12, south-west of the fire). Mud Tires, Shockwave Shocks and Bigger Boom no longer take a key item; each appears on Eugene's Mudlands shelves when its trophy goes on a stand.
+- **My call:** each boss's loot job now ends only when its trophy is on a stand and its part is picked up (as on the desert and caves), so the trophy can't be forgotten; Clutch's aviators included. See [trophy stands](trophy-stands.md#four-mudlands-trophies-12-06).
+- **My call:** the stands moved from north-east (48°, behind Cavendish's safe-keeping pile) to south-west (214-247°): four stands with gaps round them didn't fit between the desert's and the tutorial's. Not yet looked at in the camps.
+
 ## Mudlands buildings in Blender (11-22-26)
 
 - Lawson: the Mudlands buildings had nonsensical designs (structure built in front of windows), disjointed pieces (see-through roof undersides, parts that don't meet) and z-fighting on a roof. Decision: rebuild every building as a closed low-poly Blender model in Christian's look and on his footprints, and fix z-fighting across the whole level. Details in [Mudlands](mudlands.md), Status.
@@ -1209,7 +1216,7 @@ Adam's ending fixes, built on the trophy pop-up branch. The scenes are described
 - **My calls (to confirm):**
   - **The Cavendish trophy is his white flag.** It is also what he leaves behind in both branches. Eugene hands it over after the timelapse.
   - **The flag gates the goodbyes.** Eugene's thanks only open once the flag is on its stand. That shows the new stand off and keeps the player from skipping it.
-  - **The finale stand is added at runtime** (slot 10, 100° and 7 m from the fire), not built into a scene, because the Wasteland camp only exists in the ending.
+  - **The finale stand is added at runtime** (slot 13 since the Mudlands got slots 9-12 on 12-06; it was 10. 100° and 7 m from the fire), not built into a scene, because the Wasteland camp only exists in the ending.
 - **Not changed here:** the repaired ship is still the existing clean model, and the take-off is still the old flight. Both are separate pieces of work.
 - **Checked** (Unity 6000.6.2f1, batch Play mode in a copy of the project): `tools/unity/EndingSmoke.cs` passes both branches, with no errors. It checks the parley at 103 m from the mech, 91-92 wreck pieces cleared and 11 stands, then the stills. `FinaleTrophyBuilder` was run in that copy, and its prefab and materials are committed.
 - **Not checked:** a hand play-through (timing, feel, how the timelapse reads at speed), and the dev menu's Wasteland "The ending" quest step against the new flag step (that is on another branch).
@@ -1278,6 +1285,33 @@ More of Adam's playtest feedback, on the same branch, one commit per item.
 - **The bar tab waits for a key.** The receipt at the end stays up until the player presses any key, with a faint "Press any key" under it, then the credits ([cutscenes](cutscenes.md)).
 - **My calls (to confirm):** the circle is centred on the mech where it stands at the warning, not following it. "Per run" means until New Game, like the trophies. The briefing camera sits 22 m back and 13 m up, behind the player and looking toward what the window is about.
 - **Checked** (batch Play mode in a copy of the project, the real camp save backed up and restored): `FinaleSmoke`, `HatShopSmoke` and `EndingSmoke` pass. FinaleSmoke's ending checks were out of date (the flag trophy step and the longer flight) and were brought up to date. **Not checked:** the combo hint boxes in a smoke test, a hand play-through, and how the circle and the briefing camera feel in play.
+
+### Playtest round 3 (12-07)
+
+Adam's third playtest, on `feature/playtest-round3`, one commit per item. Questions were asked first; the answers are in the items.
+
+- **Cavendish by radio, everywhere.** R (rebindable) talks to him from anywhere, as E does in person; a HUD hint says when he has news. He never hands over anything physical, so every talk works by radio; the boat still needs a visit. This reverses Christian's earlier choice to keep the walk back to Cavendish as the Mudlands' loop ([Cavendish's radio](cavendish-radio.md)).
+- **Trophies any time, before sailing.** In the caves, the desert and the Mudlands a job carries on once its trophy is picked up. The first return to camp with one prompts placing it, and the boat won't sail while one is still in the pockets. Ship parts are handed over in the next talk, radio included. The islands' closing talks still want the last trophy on the rack.
+- **Scanner:** the arrow is back on top of the in-hand scanner (the bar is unchanged), and in the car a scanner panel shows at the bottom right with no beeps ([scanner](scanner-prototype.md)).
+- **Propeller hat:** on sale in the tutorial's shop once the Chief Toad is beaten, still 5 scrap metal, with Eugene's pitch ([propeller hat](propeller-hat.md)).
+- **Rage** builds from hits on any enemy, game-wide: every 2 hits is a stack. Kills give nothing extra, and hits hold off the drain ([melee & rage](melee-rage.md)).
+- **Tutorial:** Pond Life is 12 frogs in three waves of four, from the open north-east bank, with the scrap scaled so the total stays the same ([tutorial](tutorial.md)).
+- **Crystal Caves:**
+  - The forge strikes on a left click (or the pad's A or right trigger), with on-screen cues.
+  - The quests say to raise the scanner to find the mining spots and the red crystals.
+  - The crystals sealing the mouth have no health bar and can't be broken until Cavendish has seen the knuckles ([Knuckle Down](caves-knuckle-quest.md)).
+  - **The cave is cut to its top ledge** (about 13% of the old floor, a third of its width and length; it can't be smaller and hold the Axolotl's arena). An invisible wall runs round the ledge's edge, and every fight and task is on the ledge ([crystal caves flow](crystal-caves-flow.md#the-map)).
+- **Mudlands:** the DMV quiz has no cheat sheet; it asks 5 random questions of the 12 and always passes. The Practical reads "Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades" ([Mudlands](mudlands.md)). Merged with main's quest-text fixes: main's drink key and directions, Adam's wording for the Practical. Later on 12-07 Christian chose "moonshine still" over "distillery" so the objective, toast and Cavendish's briefing use the same word; the objective now reads "Smash the barricades on the road past the DMV, then blow up the moonshine still behind them", and the briefing adds "past the DMV".
+- **Not changed (to confirm with Adam):** the flask. The one picked up in the tutorial, the one the crab carries and the one the mechanic drinks from are all the same `AlcoholFlask` prefab.
+- **My calls (to confirm):**
+  - The radio hint sits at the right of the HUD.
+  - The camp reminder triggers within 18 m of a stand, once per trophy per session.
+  - The cave's fodder is cut to one Quartz Bat by the way in, and the route Chameleons to one. The fights fill most of the ledge, and the gaps around them were cut to fit.
+- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored):
+  - Pass: `CavendishRadioSmoke`, `CavesLedgeSmoke` (the wall holds on 15 bearings, on the tunnel's sides and against a 12 m-high flight), `CrystalCavesStorySmoke` (the whole caves story on the new ledge), `DesertAct2Smoke`, `ScannerArrowSmoke`, `HatShopSmoke`, `TutorialStorySmoke` and `FinaleSmoke`.
+  - FinaleSmoke had been failing since the Croak Pulse started needing the Toad Gland. The final boss's test loadout now gives it.
+  - `MudStorySmoke` gets past the DMV, the Practical, Kart Kong and Silt, then sticks at Lights Out. It does the same on main (the lamplighters; see the save-and-load notes below).
+- **Not checked:** a hand play-through of any of it, and how the smaller cave feels to play.
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)
 
 Lawson's notes on the two reworked fights:
@@ -1418,3 +1452,17 @@ Lawson: "for the scorpion get rid of the random blue circles and for the wyvern 
 - **Speeder assembly.** The build stage of the Skimmer repair allows 110 s (it was 90 s). The bolt stage is unchanged at 40 s. Vrenn's grading still runs from the 60 s perfect time to both limits added together, so a pass is now graded over 60 to 150 s.
 - **Core Worm health.** 1300 (it was 825). The phase breaks stay at 75 %, 50 % and 25 %.
 - **Lair floor edges.** The falling tiles are 5 m squares, kept by whether their centre is within 34 m, and the solid ring round them started at 35 m. That left notches at the edge with no floor (about 190 m² in all), and tile corners overlapped the ring. The solid floor is now every cell of the same 5 m grid that is not a tile, trimmed to the cavern's edge, with a rock face down wherever it borders a tile. A batch check that ray-casts a 0.5 m grid over the lair found 764 holes and 231 overlaps before, and none after.
+- **Merged with main (12-07).** Main brought Adam's Cavendish radio (R talks to him from anywhere) and trophies that can be placed any time. This branch keeps trophies going on the rack by themselves when picked up, and the job reports now go through main's R radio instead of this branch's automatic radio popup. The Core Worm call home still comes over the radio by itself.
+
+## Save and load for the whole game (12-07, Christian)
+- **Choices (Christian):** loading puts you back **exactly where you were, mid-quest**, on every island; the **pockets go along on the boat** (gear, scrap, upgrades, supplies, key items); the old menu design stays (3 slots, autosaves, Save Game in the pause menu outside combat, Continue / Load Game on the title screen). Details: [save and load](save-load.md).
+- **Built on the 10-27 branch** (`partial` classes and one-line hooks, so teammates' scripts barely change), merged up to main and widened to the Crystal Caves, the Mudlands, the Desert Dunes and the Wasteland.
+- **My calls:** stretches that can't be stopped halfway can't be saved (a fight, a boss entrance, the timed Practical and Skimmer repair, flying the Skimmer, the Core Worm's lair, the final fight and the ending); an autosave due then waits until it's over. A ship part dropped but never picked up comes back in the pockets (its boss can't drop it again); trophies and scrap lying about come back where they lay. Health is topped up after a crossing; drinks wear off on the way. Fodder isn't remembered (it wanders back, as it does anyway), except the Mudlands' crowds: their beaten creatures stay beaten, so a lantern's lamplighters don't come back after a load. Saves are version 2; the old tutorial-only branch's saves aren't kept.
+- **Checked:** runtime and editor scripts compile against the real Unity 6000.6.2f1 DLLs. A self-test (Signal Lost > Debug > Save Load Self-Test) saves and loads at every quest on every island and checks the game comes back the same. The developer menu's fast-forward can't get past Lights Out while the lamplighters stand (12-06 crowds); the self-test beats them first.
+
+## The dam needs the Spirit Road (12-07, Christian)
+- **Ask:** "I want the player to have to take the spirit road to break the dam with the car", then option 3 (spirit charge) and "also remove the dam barrels".
+- **Built:** driving the car 25 m along the risen Spirit Road charges it (`DrunkCar.SpiritCharged`: a `magic_charge` chime, spirit-green sparks from the wheels) for 4 s after it leaves the slabs. Its crash blast carries the charge (`CarBlast.Explode(..., spirit)`), and the mud dam's new `Destructible.Toughness.SpiritCar` only lets that through; anything else wobbles it with a spirit-green spark burst, no text. The four Dam Barrels are no longer built. Cavendish's dam briefing, reminder and tracker say to drive the whole road into the dam ([Mudlands](mudlands.md)).
+- **Why charge, not a speed gate:** it follows the road itself, so no other run-up or a car called next to the dam can get round it, and the glow tells the player why. With Cavendish's radio, players take the job at the gongs, so the tracker says to start from the bog road end.
+- **Needs Build Mudlands Level** (Ctrl+Shift+Alt+F8): the saved scene still has the barrels and the old BlastOnly dam until it is rebuilt.
+- **Checked:** runtime and editor scripts compile against the real Unity 6000.6.2f1 DLLs (0 errors). Not play-tested yet.

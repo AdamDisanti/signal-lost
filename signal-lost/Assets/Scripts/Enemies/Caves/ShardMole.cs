@@ -65,10 +65,27 @@ namespace SignalLost.Enemies.Caves
         [SerializeField, Min(0.4f)] private float shardWarning = 1.3f;
         [SerializeField, Min(0f)] private float shardSpread = 6f;
 
+        [Header("New moves (12-07): Sonar Ping")]
+        [Tooltip("The new move. On in the test scene and Crystal Caves level.")]
+        [SerializeField] private bool newMoves;
+        [Tooltip("The warning: the dish turns to the player, its lights blink and it chirps.")]
+        [SerializeField, Min(0.2f)] private float pingWarning = 0.8f;
+        [Tooltip("How far the pulse ring spreads, and how fast.")]
+        [SerializeField, Min(2f)] private float pingRange = 18f;
+        [SerializeField, Min(1f)] private float pingSpeed = 12f;
+        [Tooltip("Tagged (heard as the pulse passed): seconds of deaf rage, when it never stops to listen and chains its attacks with no pause.")]
+        [SerializeField, Min(1f)] private float rageTime = 8f;
+
         /// <summary>True while it stands still listening for the player.</summary>
         public bool IsListening => CurrentMove == "Listen";
         /// <summary>True while it is underground (for tests).</summary>
         public bool IsBurrowed { get; private set; }
+        /// <summary>The sonar ping heard the player: its deaf rage is on.</summary>
+        public bool PlayerTagged => Time.time < rageUntil;
+        private float rageUntil;
+        private int pingedInPhase; // the ping happens once per phase at most
+
+        protected override float BreatherScale => PlayerTagged ? 0f : 1f;
         public float SilentFor => Time.time - lastNoise;
 
         private PlayerFists fists;
@@ -97,6 +114,9 @@ namespace SignalLost.Enemies.Caves
             Attacks.Add(new Attack { Name = "TailSwoop", Run = TailSwoop, MaxRange = 6f, Weight = 1.5f, Cooldown = 5f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "TailSwoopFlank", Run = TailSwoop, MaxRange = 6f, MinAngle = 70f, Weight = 5f, Cooldown = 5f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "Burrow", Run = Burrow, MinRange = 7f, Weight = 3f, Cooldown = 9f, HyperArmor = true });
+            // From phase 2, once per phase at most.
+            Attacks.Add(new Attack { Name = "SonarPing", Run = SonarPing, MinPhase = 2, Weight = 2f, Cooldown = 12f, HyperArmor = true,
+                When = () => newMoves && !PlayerTagged && pingedInPhase != DuelPhase });
             Attacks.Add(new Attack { Name = "ClawFlurry", Run = ClawFlurry, MaxRange = 5f, MaxAngle = 60f, MinPhase = 2, Weight = 3f, Cooldown = 6f });
             Attacks.Add(new Attack { Name = "CeilingShards", Run = CeilingShards, MaxRange = 16f, MinPhase = 3, Weight = 2.5f, Cooldown = 10f });
         }
@@ -140,7 +160,8 @@ namespace SignalLost.Enemies.Caves
         protected override void TickCombat(float dt)
         {
             if (PlayerMakingNoise()) Hear();
-            if (!Busy && TargetAlive && SilentFor > silenceBeforeListening) Run(Listen(), "Listen", null);
+            if (PlayerTagged && TargetAlive) heardAt = Target.position; // it knows exactly where you are
+            else if (!Busy && TargetAlive && SilentFor > silenceBeforeListening) Run(Listen(), "Listen", null);
             base.TickCombat(dt);
         }
 
@@ -160,6 +181,8 @@ namespace SignalLost.Enemies.Caves
 
         protected override void OnDuelReset()
         {
+            rageUntil = 0f;
+            pingedInPhase = 0;
             glowBoost = 1f;
             lastNoise = float.NegativeInfinity;
         }
@@ -185,7 +208,7 @@ namespace SignalLost.Enemies.Caves
         {
             base.AnimateBoss(dt);
             for (int i = 0; i < clawLights.Length; i++)
-                if (clawLights[i] != null) clawLights[i].intensity = lightBase[i] * glowBoost * (1f + 1.8f * flare);
+                if (clawLights[i] != null) clawLights[i].intensity = lightBase[i] * glowBoost * (1f + 1.8f * Mathf.Max(flare, PlayerTagged ? 1.5f : 0f));
         }
 
         private void SetLights(bool on)
@@ -308,6 +331,93 @@ namespace SignalLost.Enemies.Caves
             yield return Until("recovered", 0);
             DamageTakenMultiplier = 1f;
             yield return Finish();
+        }
+
+        // ---------- New move: Sonar Ping (phase 2+) ----------
+
+        /// <summary>
+        /// It turns its antenna dish on the player (red lights blinking, a rising chirp), then sends a cyan pulse ring
+        /// across the floor. Anyone making noise (moving, the laser, punching) as the ring passes is tagged: a red
+        /// marker over them and its deaf rage for Rage Time seconds (it never stops to listen, always knows where they
+        /// are, and chains its attacks with no pause between them). Quiet as it passes: nothing happens.
+        /// </summary>
+        private IEnumerator SonarPing()
+        {
+            pingedInPhase = DuelPhase;
+            // The warning: the listening pose (head cocked, dish sweeping) turned on the player.
+            Play("Listen", 0.2f, false);
+            Light beacon = Temp(NewLight("Sonar Beacon", BonePosition("Antenna") + Vector3.up * 0.8f, new Color(1f, 0.15f, 0.1f), 4f, 6f));
+            Sfx.PlayAt("magic_charge", transform.position, 0.8f, 1.6f, 50f);
+            yield return Seconds(pingWarning, () =>
+            {
+                Track(200f);
+                beacon.transform.position = BonePosition("Antenna") + Vector3.up * 0.8f;
+                beacon.enabled = Mathf.Repeat(Time.time * 8f, 1f) < 0.5f;
+                flare = Mathf.MoveTowards(flare, 1f, Time.deltaTime * 2f);
+            });
+            flare = 0f;
+            beacon.enabled = false;
+
+            // The pulse: a cyan ring spreading across the floor. Is the player making noise as it passes them?
+            Play("Startle", 0.08f);
+            Vector3 centre = GroundBelow(transform.position);
+            Sfx.PlayAt("laser_shot_weak", centre, 1f, 0.5f, 70f);
+            Transform holder = Temp(new GameObject("Sonar Pulse").transform);
+            holder.position = centre;
+            GroundMarker ring = GroundMarker.Spawn(markerMaterial, null, centre, 1f);
+            ring.transform.SetParent(holder, true);
+            ring.Progress = 1f;
+            float radius = 0.5f, before;
+            bool tagged = false;
+            while (radius < pingRange)
+            {
+                before = radius;
+                radius = Mathf.Min(pingRange, radius + pingSpeed * Time.deltaTime);
+                holder.localScale = Vector3.one * radius;
+                if (!tagged && TargetAlive)
+                {
+                    float d = BossFx.FlatDistanceToPlayer(centre);
+                    if (d > before && d <= radius && SilentFor < 0.15f) tagged = true; // heard as the ring went by
+                }
+                yield return null;
+            }
+            holder.gameObject.SetActive(false);
+            if (!tagged)
+            {
+                yield return Finish();
+                yield break;
+            }
+
+            // Tagged: a red marker over the player, and its deaf rage.
+            rageUntil = Time.time + rageTime;
+            Sfx.PlayAt("kong_roar", transform.position, 0.9f, 1.15f, 70f);
+            StartCoroutine(FollowTag(NewLight("Sonar Tag", BossFx.PlayerChest + Vector3.up * 1.2f, new Color(1f, 0.1f, 0.08f), 3f, 4f)));
+            yield return Finish();
+        }
+
+        // The tag rides over the player's head with red sparks while the rage lasts.
+        private IEnumerator FollowTag(Light mark)
+        {
+            while (PlayerTagged && TargetAlive && !IsDead)
+            {
+                mark.transform.position = BossFx.PlayerChest + Vector3.up * 1.2f;
+                if (Emit("tag", 20f) > 0)
+                    ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, mark.transform.position, Vector3.up, 3, 0.08f, 1.5f, 30f, new Color(1f, 0.15f, 0.1f));
+                yield return null;
+            }
+            Destroy(mark.gameObject);
+        }
+
+        private static Light NewLight(string name, Vector3 at, Color color, float intensity, float range)
+        {
+            var light = new GameObject(name).AddComponent<Light>();
+            light.transform.position = at;
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = LightShadows.None;
+            return light;
         }
 
         // ---------- Phase 2: claw flurry ----------

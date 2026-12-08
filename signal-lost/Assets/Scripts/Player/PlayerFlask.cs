@@ -18,7 +18,7 @@ namespace SignalLost.Player
     /// <see cref="DrinkProgress"/>.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(PlayerGear))]
-    public sealed class PlayerFlask : MonoBehaviour
+    public sealed partial class PlayerFlask : MonoBehaviour
     {
         [SerializeField] private InputActionAsset inputActions;
         [Tooltip("Post-processing volume with Lens Distortion and Chromatic Aberration for the drunk blur.")]

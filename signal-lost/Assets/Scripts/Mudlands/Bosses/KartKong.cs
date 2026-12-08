@@ -719,12 +719,15 @@ namespace SignalLost.Mudlands
         }
 
         // The Kart Wheel: the fat patched tyre off his kart, on its rusty rim.
-        protected override Action<MeshKit> KeyItemModel() => k =>
+        // 12-06: his trophy (Progression.Trophy "kart_wheel"), built into Resources by MudlandsBuilder too.
+        protected override Action<MeshKit> KeyItemModel() => WheelMesh;
+
+        public static void WheelMesh(MeshKit k)
         {
             TyreRing(k, 0.3f, 0.22f, MudPalette.Rubber, 6);
             k.Prism(new Vector3(-0.1f, 0f, 0f), Quaternion.Euler(0f, 0f, -90f), 0.15f, 0.15f, 0.2f, 10, Rust);
             k.Box(new Vector3(0f, 0.29f, 0f), new Vector3(0.23f, 0.03f, 0.1f), Tape);
-        };
+        }
 
         private static void Star(MeshKit k, float radius, float depth)
         {

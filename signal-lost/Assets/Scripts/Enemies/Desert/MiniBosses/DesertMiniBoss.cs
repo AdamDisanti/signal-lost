@@ -25,7 +25,7 @@ namespace SignalLost.Enemies.Desert
     /// It builds on <see cref="DesertFodder"/> for finding the player, line of sight, the meerkat "spotted" alert,
     /// the hit flash and the death animation. All numbers are placeholders to tune.
     /// </summary>
-    public abstract class DesertMiniBoss : DesertFodder, IBossBar
+    public abstract partial class DesertMiniBoss : DesertFodder, IBossBar
     {
         /// <summary>Hits at least this strong count as heavy: the overhead slam and charged shots past about a third.</summary>
         protected const float HeavyHit = 20f;

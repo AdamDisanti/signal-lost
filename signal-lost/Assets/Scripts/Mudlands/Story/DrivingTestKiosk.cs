@@ -15,11 +15,10 @@ namespace SignalLost.Mudlands
     /// <summary>
     /// Quest "The Written Test", at the Bayou DMV (12-06; it was a kiosk on its own). Speedy, the chimpanzee clerk, stands
     /// at the old test terminal outside the driving school, and the locals queue in front of him (<see cref="DmvLine"/>).
-    /// The line never moves: you get to the front by beating it. Then Speedy hands you the Bayou Driver's Handbook (twelve
-    /// swamp road rules, which double as Drunk Driving's rules), and next time you talk to him he gives the test: five
-    /// questions drawn from the handbook, answers shuffled, four right to pass. A pass stamps the Learner's Permit into the
-    /// pockets. A fail and he throws you to the back of the line, which comes running back to form up again, so it's
-    /// another fight, the handbook again, and a retake with new questions.
+    /// The line never moves: you get to the front by beating it. Then Speedy gives the test: five of the twelve questions
+    /// at random, answers shuffled. Everybody passes (Adam, 12-07: no handbook "cheat sheet" pop-up, and no failing):
+    /// a sensible answer gets his grudging approval, a silly one a deadpan quip, and after five the Learner's Permit is
+    /// stamped into the pockets.
     /// </summary>
     public sealed class DrivingTestKiosk : MonoBehaviour
     {
@@ -31,7 +30,7 @@ namespace SignalLost.Mudlands
             public string Cheer;
         }
 
-        // Each question is one handbook rule; a wrong answer shows the rule.
+        // Each question is one swamp road rule (they double as Drunk Driving's rules). Right is the sensible answer.
         private static readonly Question[] Pool =
         {
             new Question { Text = "A mudpuppy is crossing the road. You:", Answers = new[] { "Honk twice.", "Brake and wait for it.", "Get out and carry it across." }, Right = 0,
@@ -43,9 +42,9 @@ namespace SignalLost.Mudlands
             new Question { Text = "The road dips into bog water. You:", Answers = new[] { "Go round it.", "Floor it. The car can swim.", "Honk at the water." }, Right = 0,
                 Rule = "The car does not swim. Bog water stalls it.", Cheer = "Correct. The car does not swim." },
             new Question { Text = "How do you start the car?", Answers = new[] { "Chug your flask.", "Turn the key.", "Hot-wire it." }, Right = 0,
-                Rule = "Your flask is the ignition. Hold F, chug, and the car arrives.", Cheer = "Correct. Bottoms up." },
-            new Question { Text = "How do you get out of a moving car?", Answers = new[] { "Press F.", "Wait until it stops.", "Open the door politely." }, Right = 0,
-                Rule = "To leave a moving car, press F. The car won't survive. You will.", Cheer = "Correct. Tuck and roll." },
+                Rule = "Your flask is the ignition. Hold {drink}, chug, and the car arrives.", Cheer = "Correct. Bottoms up." },
+            new Question { Text = "How do you get out of a moving car?", Answers = new[] { "Press {drink}.", "Wait until it stops.", "Open the door politely." }, Right = 0,
+                Rule = "To leave a moving car, press {drink}. The car won't survive. You will.", Cheer = "Correct. Tuck and roll." },
             new Question { Text = "Where may you park at camp?", Answers = new[] { "Nowhere. Everyone's sleeping.", "By the fire.", "On Cavendish." }, Right = 0,
                 Rule = "No parking at camp. Everyone's sleeping.", Cheer = "Correct. Shh." },
             new Question { Text = "A red light means:", Answers = new[] { "Finish your drink first.", "Stop.", "The light is broken." }, Right = 0,
@@ -61,13 +60,18 @@ namespace SignalLost.Mudlands
                 Rule = "After a car blows, wait 30 seconds for the next one.", Cheer = "Correct. Patience." }
         };
 
-        private const int Asked = 5, PassMark = 4;
+        private const int Asked = 5;
 
-        private static readonly string[] HandbookLines =
+        private static readonly string[] IntroLines =
         {
             "...Next.",
-            "Name? Doesn't matter. Here. The Bayou Driver's Handbook. Read it. All of it.",
-            $"Five questions. Get four right. Talk to me when you're ready. I'll be here. I'm always here."
+            "Name? Doesn't matter. Written test. Five questions. Answer them. Any way you like, honestly.",
+        };
+        // Speedy's deadpan reply to an answer that isn't the sensible one. Still counts.
+        private static readonly string[] Quips =
+        {
+            "...Bold. I'll allow it.", "Sure. Why not.", "I've heard worse. Today.", "*writes something down*  ...Next question.",
+            "That's... technically an answer.", "The computer accepted it. Don't ask me."
         };
         private static readonly string[] CutLines = { "HEY! Back of the line!", "No cutting! Take a number!", "Line starts back there, pal." };
         private static readonly string[] Typing = { "Hold on. Computer's thinking.", "*clack*  ...  *clack*", "...Question one." };
@@ -79,14 +83,13 @@ namespace SignalLost.Mudlands
         private readonly List<int> picked = new List<int>();
         private int[] order = Array.Empty<int>();
         private int question = -1, right;
-        private bool passed, handbookRead, starting, failing;
+        private bool passed, introHeard, starting;
         private FirstPersonController lockedPlayer;
 
         /// <summary>The quest is on (the story sets it).</summary>
         public bool Ready { get; set; }
         public bool Passed => passed;
         public int Attempts { get; private set; }
-        public int Failures { get; private set; }
         public NpcActor Speedy => speedy;
         public DmvLine Line => line;
         /// <summary>Nobody's in line: the player can get to the window.</summary>
@@ -116,7 +119,7 @@ namespace SignalLost.Mudlands
             get
             {
                 var ui = DialogueUi.Current;
-                return starting || question >= 0 || failing ||
+                return starting || question >= 0 ||
                        (ui != null && ui.PopupOpen && speedy != null && ui.Owner == speedy.transform);
             }
         }
@@ -157,12 +160,12 @@ namespace SignalLost.Mudlands
                 if (line != null) line.TurnOnPlayer();
                 return true;
             }
-            if (!handbookRead)
+            if (!introHeard)
             {
-                DialogueUi.Instance.BeginConversation(speedy.transform, "Speedy", "The Bayou DMV", HandbookLines, () =>
+                DialogueUi.Instance.BeginConversation(speedy.transform, "Speedy", "The Bayou DMV", IntroLines, () =>
                 {
-                    handbookRead = true;
-                    ShowHandbook();
+                    introHeard = true;
+                    StartCoroutine(Begin());
                 });
                 return true;
             }
@@ -196,13 +199,8 @@ namespace SignalLost.Mudlands
             Ask();
         }
 
-        private static void ShowHandbook()
-        {
-            var text = new System.Text.StringBuilder();
-            for (int i = 0; i < Pool.Length; i++) text.Append(i + 1).Append(". ").AppendLine(Pool[i].Rule);
-            text.Append($"Test: {Asked} questions, {PassMark} right to pass. Ask Speedy when you're ready.");
-            GameplayOverlay.Instance.ShowItemCard("Driver's Handbook", text.ToString(), new Color(1f, 0.78f, 0.34f), "READ BEFORE THE TEST");
-        }
+        // "{drink}" in a question becomes the player's drink key (it also bails out of the car).
+        private static string Keys(string text) => text.Replace("{drink}", SignalLost.Core.KeyBindings.Display("drink"));
 
         // The answers in a random order (the right one isn't always first).
         private int[] shuffle = Array.Empty<int>();
@@ -213,7 +211,7 @@ namespace SignalLost.Mudlands
             shuffle = new[] { 0, 1, 2 };
             for (int i = 2; i > 0; i--) { int j = Random.Range(0, i + 1); (shuffle[i], shuffle[j]) = (shuffle[j], shuffle[i]); }
             var answers = new string[3];
-            for (int i = 0; i < 3; i++) answers[i] = q.Answers[shuffle[i]];
+            for (int i = 0; i < 3; i++) answers[i] = Keys(q.Answers[shuffle[i]]);
             MudHud.Ask($"BAYOU DMV  -  SPEEDY  -  QUESTION {question + 1} OF {Asked}", q.Text, answers, Answered);
         }
 
@@ -221,20 +219,13 @@ namespace SignalLost.Mudlands
         {
             Question q = Pool[order[question]];
             bool correct = shuffle[choice] == q.Right;
-            if (correct)
-            {
-                right++;
-                MudHud.Toast(q.Cheer, new Color(0.6f, 1f, 0.6f), 1.8f);
-                Sfx.Play("ui_click", 0.8f);
-            }
-            else
-            {
-                MudHud.Toast("Wrong! Rule: " + q.Rule, new Color(1f, 0.55f, 0.45f), 3.2f);
-                Sfx.PlayAt("electric_sizzle", transform.position + Vector3.up * 1.5f, 0.5f, 1.4f, 20f);
-            }
+            // Every answer counts: the sensible one gets his approval, anything else a deadpan quip.
+            if (correct) right++;
+            MudHud.Toast(correct ? q.Cheer : Quips[Random.Range(0, Quips.Length)], new Color(0.6f, 1f, 0.6f), 1.8f);
+            Sfx.Play("ui_click", 0.8f);
             question++;
-            // A beat to read the feedback (the next question's panel would cover it).
-            StartCoroutine(Next(correct ? 1.1f : 2.6f));
+            // A beat to read the reply (the next question's panel would cover it).
+            StartCoroutine(Next(1.4f));
         }
 
         private IEnumerator Next(float pause)
@@ -242,48 +233,27 @@ namespace SignalLost.Mudlands
             yield return new WaitForSeconds(pause);
             if (question < Asked) { Ask(); yield break; }
             question = -1;
-            if (right >= PassMark) Pass();
-            else StartCoroutine(Fail());
+            Pass();
         }
 
         private void Pass()
         {
             passed = true;
             Sfx.Play("quest_chime", 1f);
-            MudHud.Toast($"Passed, {right} / {Asked}!", new Color(0.6f, 1f, 0.6f), 3f);
-            Say($"{right} out of {Asked}. Fine. Hold still. *click*", "...That's your thumb again.");
+            MudHud.Toast("Passed!", new Color(0.6f, 1f, 0.6f), 3f);
+            Say(right == Asked ? "Five for five. Suspicious. Hold still. *click*" : "Passed. Everybody passes. Hold still. *click*", "...That's your thumb again.");
             var pockets = PlayerInventory.Current;
             if (pockets != null) pockets.AddKeyItem(KeyItems.LearnersPermit);
             ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, transform.position + Vector3.up * 1.5f, Vector3.up, 30, 0.08f, 3f, 70f, new Color(1f, 0.85f, 0.4f));
+            string drink = Keys("{drink}");
             GameplayOverlay.Instance.ShowItemCard("Learner's Permit",
                 "\"Everyone passes. Eventually.\" The photo is a thumb.\n" +
-                "<b>Hold F</b>  chug your scotch flask dry, and a car drops out of the sky. Drive it until it blows up.\n" +
-                "<b>WASD</b> drive, <b>Space</b> handbrake, <b>click</b> horn, <b>F</b> bail out.\n" +
+                $"<b>Hold {drink}</b>  chug from your scotch flask, and a car drops out of the sky. Drive it until it blows up.\n" +
+                $"<b>WASD</b> drive, <b>Space</b> handbrake, <b>click</b> horn, <b>{drink}</b> bail out.\n" +
                 "Run over small critters and smash through wood. Hit anything big or solid head-on and it explodes, stunning everything nearby.\n" +
                 "Costs 2 drinks (no healing), then 30 s before the next car.",
                 new Color(1f, 0.78f, 0.34f), "NEW ABILITY: DRUNK DRIVING");
             PassedTest?.Invoke();
-        }
-
-        private IEnumerator Fail()
-        {
-            failing = true;
-            Failures++;
-            handbookRead = false; // he hands the handbook over again before the retake
-            Sfx.PlayAt("electric_sizzle", transform.position + Vector3.up * 1.5f, 1f, 0.9f, 30f);
-            MudHud.Shout($"FAILED  {right} / {Asked}", new Color(1f, 0.45f, 0.35f), 2.4f);
-            Say("FAILED. BACK OF THE LINE!");
-            ParticleBurst.Spawn(ParticleBurst.Kind.Sparks, transform.position + Vector3.up * 1.6f, Vector3.up, 40, 0.08f, 5f, 80f, new Color(1f, 0.85f, 0.4f));
-            yield return new WaitForSeconds(1.2f);
-            var player = FindAnyObjectByType<FirstPersonController>();
-            if (line != null)
-            {
-                failing = false; // the throw takes over from here
-                if (player != null) line.ThrowToBack(player.transform);
-                yield return new WaitForSeconds(0.9f);
-                line.Form(true);
-            }
-            failing = false;
         }
     }
 }

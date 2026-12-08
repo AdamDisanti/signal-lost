@@ -172,7 +172,7 @@ namespace SignalLost.Editor
             MakeTemplateMaterials();
             Dictionary<Type, GameObject> creatures = BuildCreaturePrefabs();
             MudlandsNpcBuilder.Build(MudlandsNpcBuilder.Speedy); // the DMV clerk (12-06)
-            BuildTrophy();
+            BuildTrophies();
             MudlandsUpgradeIcons.MergeIntoCatalog();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1873,7 +1873,7 @@ namespace SignalLost.Editor
             foreach (Vector2 at in new[] { Rotwood + new Vector2(20f, 4f), Flats + new Vector2(-14f, -18f) })
                 Breakable(Prop(world, MudModels.Kind.Outhouse, at, 90f, "Outhouse", parent: gameplay).gameObject, Destructible.Substance.Wood, 30f, false, false);
 
-            // Line 2: gongs on the islands, stepping stones, the dam with its barrels, the flooded chapel road.
+            // Line 2: gongs on the islands, stepping stones, the dam, the flooded chapel road.
             var gongs = new List<SpiritGong>();
             for (int gi = 0; gi < GongSpots.Length; gi++)
             {
@@ -1920,10 +1920,9 @@ namespace SignalLost.Editor
             Vector2 damAt = new Vector2(Chapel.x - 2f, Chapel.y - 16f);
             MudProp dam = Prop(world, MudModels.Kind.Dam, damAt, 70f, "Mud Dam", parent: gameplay);
             world.Dam = Breakable(dam.gameObject, Destructible.Substance.Wood, 30f, false, true);
-            world.Dam.SetToughness(Destructible.Toughness.BlastOnly, "");
-            for (int i = 0; i < 4; i++)
-                Breakable(Prop(world, MudModels.Kind.MoonshineBarrel, damAt + new Vector2(-3f + i * 1.1f, -3.2f + (i % 2) * 0.6f), 0f, "Dam Barrel", parent: gameplay).gameObject,
-                    Destructible.Substance.Metal, 10f, true, false, 5f, 45f);
+            // 12-07 (Christian): only the car, charged by driving the Spirit Road, breaks the dam. The four barrels at
+            // its foot are gone (shooting them was the way round the road).
+            world.Dam.SetToughness(Destructible.Toughness.SpiritCar, "");
             var flood = new GameObject("Chapel Flood");
             flood.transform.SetParent(gameplay, false);
             flood.transform.position = new Vector3(Chapel.x, FloodLevel, Chapel.y);
@@ -2541,8 +2540,68 @@ namespace SignalLost.Editor
             return prefabs;
         }
 
-        // Clutch's aviators on a little stand, for the camp's trophy stands (Resources/SignalLost/Trophies).
-        private static void BuildTrophy()
+        // The Mudlands' four trophies, for the camp's trophy stands (Resources/SignalLost/Trophies): Clutch's aviators,
+        // and (12-06) the three mini-bosses' drops, which used to be Eugene's upgrade key items.
+        private static void BuildTrophies()
+        {
+            BuildAviators();
+            SaveTrophy(KeyItems.KartWheel, "Kart Kong's Wheel", "TrophyKartWheel", KartKong.WheelMesh);
+            SaveTrophy(KeyItems.MudstoneBead, "Silt's Mudstone Bead", "TrophyMudstoneBead", MudbenderOtter.BeadMesh);
+            SaveTrophy(KeyItems.WitchEmber, "Granny Drowse's Ember", "TrophyWitchEmber", SlothWitch.EmberMesh);
+        }
+
+        // A boss's drop as a trophy prefab: about 0.6 m across, centred, resting on y = 0 (like the other trophies),
+        // with its own glows kept.
+        private static void SaveTrophy(string id, string label, string meshName, Action<MeshKit> build)
+        {
+            var kit = new MeshKit();
+            build(kit);
+            Mesh mesh = SaveMesh(kit.Build(meshName), Folder + "/Meshes/" + meshName + ".asset");
+            mesh.RecalculateBounds();
+            var materials = new Material[kit.SubmeshCount];
+            for (int i = 0; i < materials.Length; i++) materials[i] = TrophyMaterial(kit.SubmeshLook(i));
+            Bounds bounds = mesh.bounds;
+            float scale = 0.6f / Mathf.Max(0.01f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z));
+            var holder = new GameObject(id);
+            var model = new GameObject(label);
+            model.transform.SetParent(holder.transform, false);
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z) * scale;
+            model.AddComponent<MeshFilter>().sharedMesh = mesh;
+            model.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            PrefabUtility.SaveAsPrefabAsset(holder, TrophyFolder + "/" + id + ".prefab");
+            Object.DestroyImmediate(holder);
+        }
+
+        // A trophy's material, like BuildingMaterial: matte flat colour, or a glow (the ember, the bead's cord).
+        private static Material TrophyMaterial((Color color, float glow) look)
+        {
+            string path = Folder + "/Materials/MudTrophy_" + ColorUtility.ToHtmlStringRGB(look.color) + (look.glow > 0f ? "_Glow" + Mathf.RoundToInt(look.glow * 10f) : "") + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                var template = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/SignalLost/" + (look.glow > 0f ? "MudlandsGlow" : "MudlandsLit") + ".mat");
+                material = new Material(template != null ? template : new Material(Shader.Find("Universal Render Pipeline/Lit")));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", look.color);
+            material.SetFloat("_Smoothness", look.glow > 0f ? 0f : 0.12f);
+            if (look.glow > 0f)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", look.color * look.glow);
+                material.SetFloat("_SpecularHighlights", 0f);
+                material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                material.SetFloat("_EnvironmentReflections", 0f);
+                material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // Clutch's aviators on a little stand.
+        private static void BuildAviators()
         {
             EnsureFolder(TrophyFolder);
             var kit = new MeshKit();

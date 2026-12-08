@@ -104,7 +104,7 @@ namespace SignalLost.Editor
                 foreach (IslandDock dock in Docks()) changed += Apply(dock, MudlandsBoat);
                 // The Mudlands' camp is the base camp placed in the scene, its later stands added by the builder.
                 Transform camp = SceneCamp();
-                if (camp != null) changed += SyncStands(camp, BaseCampBuilder.StandSet.Mudlands, null);
+                if (camp != null) changed += SyncStands(camp, BaseCampBuilder.StandSet.Mudlands, camp.GetComponent<IslandCamp>());
                 return changed;
             }));
             log.Add(LinkScene(CoreSceneSetup.DesertPath, () =>
@@ -248,6 +248,14 @@ namespace SignalLost.Editor
                 Transform group = camp.Find(BaseCampBuilder.StandGroupName(set));
                 if (wanted.Contains(set) && group == null)
                 {
+                    added.Add(BaseCampBuilder.AddStands(camp, set));
+                    changed++;
+                }
+                // A set whose size changed (12-06: the Mudlands went from 1 stand to 4): rebuilt at its new angles.
+                else if (wanted.Contains(set) && group.GetComponentsInChildren<TrophyStand>(true).Length != BaseCampBuilder.StandCount(set))
+                {
+                    removed.Add(group);
+                    group.name += " (old)";
                     added.Add(BaseCampBuilder.AddStands(camp, set));
                     changed++;
                 }

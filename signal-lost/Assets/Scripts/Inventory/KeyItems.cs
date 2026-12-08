@@ -9,6 +9,7 @@ namespace SignalLost.Inventory
     public static class KeyItems
     {
         public const string LearnersPermit = "learners_permit";
+        // 12-06: these three are Mudlands trophies now (Progression.Trophy, which also names them); the Ids stay.
         public const string KartWheel = "kart_wheel";
         public const string MudstoneBead = "mudstone_bead";
         public const string WitchEmber = "witch_ember";
@@ -19,17 +20,16 @@ namespace SignalLost.Inventory
         /// <summary>Desert, after Cindermaw: Vrenn signs his wrecked Skimmer over with its keycard; Eugene repairs it for this and scrap.</summary>
         public const string KartTitle = "kart_title";
         public const string GaussKnuckles = "gauss_knuckles";
+        public const string ToadGland = "toad_gland"; // the Chief Toad's drop: unlocks the Croak Pulse
 
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
         {
             [LearnersPermit] = "Learner's Permit",
-            [KartWheel] = "Kart Wheel",
-            [MudstoneBead] = "Mudstone Bead",
-            [WitchEmber] = "Witch Ember",
             [PitPass] = "Pit Pass",
             [TrackChampionCard] = "Cindermaw's Bounty Tag",
             [KartTitle] = "Skimmer Keycard",
-            [GaussKnuckles] = "Gaussian Brass Knuckles"
+            [GaussKnuckles] = "Gaussian Brass Knuckles",
+            [ToadGland] = "Toad Gland"
         };
 
         public static string Name(string id)
