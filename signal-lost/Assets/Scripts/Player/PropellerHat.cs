@@ -34,6 +34,35 @@ namespace SignalLost.Player
         /// </summary>
         public static bool OwnedForTesting = false;
 
+        private static readonly System.Collections.Generic.HashSet<object> noFly = new System.Collections.Generic.HashSet<object>();
+        private static string noFlyReason = "";
+
+        /// <summary>
+        /// Somewhere the hat must stay folded (Adam, 12-07: the Three Gongs stepping stones, so they can't be flown
+        /// over). While any owner forbids it the hat won't take off, and a flight or glide already going drops out of
+        /// the sky. <see cref="Allow"/> with the same owner lifts it.
+        /// </summary>
+        public static void Forbid(object owner, string reason)
+        {
+            if (owner == null) return;
+            noFly.Add(owner);
+            noFlyReason = reason ?? "";
+        }
+
+        public static void Allow(object owner)
+        {
+            if (owner != null) noFly.Remove(owner);
+        }
+
+        /// <summary>Flying is forbidden here and now.</summary>
+        public static bool Grounded => noFly.Count > 0;
+
+        /// <summary>Why (for the HUD).</summary>
+        public static string GroundedReason => noFlyReason;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => noFly.Clear();
+
         [Header("Timing")]
         [Tooltip("Seconds of powered flight before the hat runs out and the player glides down.")]
         [SerializeField, Min(0.5f)] private float flightSeconds = 8f; // Adam, 12-06 (was 10)
@@ -155,7 +184,11 @@ namespace SignalLost.Player
             switch (State)
             {
                 case Phase.Ready:
-                    if (Owned && usable && controller.HasControl && KeyBindings.WasPressed("propeller_hat")) TryActivate();
+                    if (Owned && usable && controller.HasControl && KeyBindings.WasPressed("propeller_hat"))
+                    {
+                        if (Grounded) Sfx.Play("ui_close", 0.5f, 0.7f);
+                        else TryActivate();
+                    }
                     break;
                 case Phase.Flying:
                     flightLeft -= dt;
@@ -168,13 +201,15 @@ namespace SignalLost.Player
             }
             // Something else took the player over (a car, a cutscene, death): drop out of the sky into the recharge.
             if (Airborne && (!usable || (life != null && life.IsDead))) Land();
+            // A no-fly spot (12-07): the hat folds and the player drops.
+            else if (Airborne && Grounded) Land();
             UpdateSpin(dt);
         }
 
         /// <summary>Starts flying if the hat is owned, ready and the player is free to move. Returns true if it did.</summary>
         public bool TryActivate()
         {
-            if (State != Phase.Ready || !Owned || controller == null || !controller.isActiveAndEnabled || !controller.CanStartHat) return false;
+            if (State != Phase.Ready || !Owned || Grounded || controller == null || !controller.isActiveAndEnabled || !controller.CanStartHat) return false;
             flightLeft = flightSeconds;
             controller.BeginHatFlight(liftOffSpeed, maxHeight);
             Set(Phase.Flying);

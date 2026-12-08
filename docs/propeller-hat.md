@@ -108,3 +108,7 @@ These were checked in a disposable copy of the project under %TEMP%, in batch mo
   - pictures of each step looked right.
 
 **Not checked:** how the flight camera feels in play, and the HUD's world-space markers in flight (they may still be placed for the eyes and not for the drawn view); steering and climbing with real keys (batch mode can't capture the mouse, so movement input is off), how the flight feels, how the HUD panel and icon look on screen, and the pockets menu and voyage cutscene themselves (the swap was checked on figures built the same way).
+
+## No-fly spots (12-07)
+
+`PropellerHat.Forbid(owner, reason)` / `Allow(owner)` keep the hat folded while any owner forbids it: it won't take off (a soft click instead), a flight or glide already going drops out of the sky, and the HUD line shows the reason. The Mudlands' Three Gongs job uses it within 55 m of the gongs (Adam: no flying over the stepping stones).

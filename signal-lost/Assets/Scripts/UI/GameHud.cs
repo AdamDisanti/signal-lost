@@ -363,9 +363,10 @@ namespace SignalLost.UI
                     if (Stale(hatInfo, Key(3, Mathf.CeilToInt(hat.CooldownLeft * 10f)))) text = $"Recharging  {hat.CooldownLeft:0.0}s";
                     break;
                 default:
-                    fill = 1f;
-                    color = UiTheme.Good;
-                    if (Stale(hatInfo, Key(4))) text = "Ready to fly";
+                    bool grounded = PropellerHat.Grounded;
+                    fill = grounded ? 0f : 1f;
+                    color = grounded ? new Color(0.6f, 0.6f, 0.65f) : UiTheme.Good;
+                    if (Stale(hatInfo, Key(grounded ? 5 : 4))) text = grounded ? PropellerHat.GroundedReason : "Ready to fly";
                     break;
             }
             if (text != null) hatInfo.text = text;
