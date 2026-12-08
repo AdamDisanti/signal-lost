@@ -176,14 +176,8 @@ namespace SignalLost.Editor
                 h = Mathf.Lerp(h, floor, 1f - SmoothStep01(WashHalf, WashHalf + WashBank, wash));
             }
 
-            // Mirage Springs: a hollow with a pond in its floor. Inland, so the sea mask leaves it alone.
-            float oasis = Vector2.Distance(p, OasisCentre);
-            if (oasis < OasisRadius + 6f)
-            {
-                float floor = OasisFloor;
-                h = Mathf.Lerp(h, floor, 1f - SmoothStep01(PondRadius + 2f, OasisRadius, oasis));
-                if (oasis < PondRadius) h -= 1.1f * (1f - (oasis / PondRadius) * (oasis / PondRadius));
-            }
+            // (Mirage Springs, the hollow with a pond, was taken out on 12-07: Lawson, "get rid of the pond part of the
+            // map". Its egg went with it; the dunes run on over where it was.)
 
             // Rattlesnake plateau, with the canyon cut through it.
             float plateau = PlateauInside(p, out float pb);
@@ -226,7 +220,6 @@ namespace SignalLost.Editor
             if (TableMesaInside(p, out _) > -margin - 6f) return true;
             if (LookoutInside(p, out _) > -margin - 4f) return true;
             if (SaltInside(p) > -margin) return true;
-            if (Vector2.Distance(p, OasisCentre) < OasisRadius + margin) return true;
             if (PathDistance(p, Wash) < WashHalf + WashBank + margin) return true;
             if (PathDistance(p, Canyon) < CanyonHalf + CanyonWallWidth + margin + 4f) return true;
             if (OnCircuit(p, margin)) return true;
@@ -434,7 +427,7 @@ namespace SignalLost.Editor
             BuildCanyon(Group("Rattlesnake Canyon", root), rng);
             BuildTableMesa(Group("Table Mesa", root), rng);
             BuildHoodoos(Group("The Hoodoos", root), rng);
-            BuildOasis(Group("Mirage Springs", root), rng);
+            SkipOasis(rng); // (12-07: Mirage Springs is gone)
             BuildWash(Group("Dry Wash", root), rng);
             BuildSaltFlat(Group("Salt Flat", root), rng);
             BuildTrees(Group("Desert Trees", root), rng);
@@ -513,6 +506,16 @@ namespace SignalLost.Editor
                 rim => false, 757);
         }
 
+        /// <summary>
+        /// Mirage Springs was removed on 12-07. Its palms and rim fins took 75 random draws; they are still drawn so
+        /// everything built after it (the wash, the salt flat, the trees) stays exactly where it was.
+        /// </summary>
+        private static void SkipOasis(Random rng)
+        {
+            for (int i = 0; i < 14 * 5 + 5; i++) rng.NextDouble();
+        }
+
+        /// <summary>The old Mirage Springs (pond, palms, rim fins): no longer built (12-07), kept for reference.</summary>
         private static void BuildOasis(Transform group, Random rng)
         {
             // The pond: the shared stylized water, clear and turquoise here.

@@ -314,6 +314,9 @@ namespace SignalLost.Editor
             material.SetFloat("_RippleScale", 1.6f);
             material.SetFloat("_Smoothness", 0.95f);
             material.SetFloat("_EdgeSoftness", 0.16f);
+            // 12-07: mirroring the whole sky, the pools read as pale blue discs ("random blue circles"). Black oil
+            // keeps its sun glint and rainbow sheen but takes only a little of the sky.
+            material.SetFloat("_Mirror", 0.15f);
         }
 
         private static void Import(string fbx, BossClipTable table, Dictionary<string, Material> mats)

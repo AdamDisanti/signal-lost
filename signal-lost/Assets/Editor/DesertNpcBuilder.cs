@@ -29,7 +29,7 @@ namespace SignalLost.Editor
         public static readonly Spec Doris = new Spec
         {
             Key = "Doris", Name = "Doris", Wings = true,
-            SmallTalk = new[] { "Welcome to Mirage Springs, dear. Towels are complimentary.", "Ninety years at this spring. Nothing ever happens. Nothing nice." }
+            SmallTalk = new[] { "Welcome to the Dry Wash, dear. A mud bath, minus the mud.", "Ninety years in this riverbed. Nothing ever happens. Nothing nice." }
         };
         public static readonly Spec Mo = new Spec
         {

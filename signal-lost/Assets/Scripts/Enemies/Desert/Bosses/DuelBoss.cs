@@ -66,7 +66,10 @@ namespace SignalLost.Enemies.Desert
         [SerializeField] protected Mesh puffMesh;
         [SerializeField] protected Mesh spikeMesh;
 
-        protected BossClipTable Table { get; private set; }
+        // Read on first use (12-07): a boss released from its gauntlet on the frame it's switched on engages before its
+        // Start has run, and its first move needs the table.
+        private BossClipTable table;
+        protected BossClipTable Table => table ??= BossClipTable.Parse(clipTable);
         public int DuelPhase { get; private set; } = 1;
         public override bool HasPhaseTwo => false;
         public override int DisplayPhase => DuelPhase;
@@ -121,7 +124,7 @@ namespace SignalLost.Enemies.Desert
 
         protected override void OnBossStarted()
         {
-            Table = BossClipTable.Parse(clipTable);
+            table ??= BossClipTable.Parse(clipTable);
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator != null) animator.applyRootMotion = false;
             Attacks.Clear();

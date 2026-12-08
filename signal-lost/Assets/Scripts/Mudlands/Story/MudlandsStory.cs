@@ -23,9 +23,9 @@ namespace SignalLost.Mudlands
     /// four acts:
     /// <list type="number">
     /// <item><b>Rotwood:</b> the Written Test (the permit: Drunk Driving), the Practical (smash the barricades on the road
-    /// past the DMV, then the moonshine distillery past them, with the car, against the clock), Kart Kong.</item>
+    /// past the DMV, then the moonshine still behind them, with the car, against the clock), Kart Kong.</item>
     /// <item><b>Sinkmire Bog:</b> Three Gongs (rung in order, each raising a third of the Spirit Road), Break the Dam
-    /// (explosions only), Silt the Mudbender.</item>
+    /// (only the car, charged by driving the Spirit Road), Silt the Mudbender.</item>
     /// <item><b>Lantern Road:</b> Lights Out (five pole lanterns), Hex Lanterns (the curse jumps to three rooftops),
     /// the Sloth Witch (then the road is lit again).</item>
     /// <item><b>The Greasy Spoon:</b> Clutch McCheddar, then his Landing Gear to Cavendish.</item>
@@ -201,7 +201,7 @@ namespace SignalLost.Mudlands
         private static readonly string[] PracticalLines =
         {
             "A Learner's Permit! Look at that photo. Is that your thumb?",
-            "Now, the practical. Some oaf has barricaded the old haul road, the logging road that runs south-west out of Rotwood. Rude, frankly.",
+            "Now, the practical. Some oaf has barricaded the old haul road, the logging road that runs south-west out of Rotwood, past the DMV. Rude, frankly.",
             "Four barricades and a moonshine still, all plated with ship scrap. Your laser will bounce right off them. The car won't.",
             "Hold the drink button to chug your flask and call your ride. Speedy says he'll time you from the DMV. Don't ask me how. Try to beat par.",
             "Mind the turtle on that road. Hit him from the side and he flips. Head-on, he wins. Every time.",
@@ -227,7 +227,8 @@ namespace SignalLost.Mudlands
             "All three gongs! I heard them from here. And a road came up out of the bog? Well I never.",
             "Handy, that. Straight across the water from our side to the far shore. Saves you the long way round.",
             "Now the fellow who wanted them rung has dammed the bog and flooded the old chapel. To 'still the waters', apparently.",
-            "The dam's at the far end of your new road. Mud doesn't mind bullets, but it hates explosions. Barrels, or the car. Your call."
+            "The dam's at the far end of your new road. Bullets won't touch it. But that road glows for a reason, and I'd wager the glow rubs off.",
+            "So take the car along the whole road, from our side, and drive straight into the dam. Don't dawdle once you're off it."
         };
         private static readonly string[] OtterLines =
         {
@@ -518,7 +519,7 @@ namespace SignalLost.Mudlands
                 Step.Practical => "The haul road runs south-west out of Rotwood. Drive through the barricades; it's what they're for. And hit the turtle from the side.",
                 Step.Kong => "Kart Kong's at the Banana Speedway, far north, past Rotwood. Break his go-kart and he gets careless.",
                 Step.Gongs => "The gongs in the bog, north-east. One, two, three. Don't stand on the wobbly stones for long.",
-                Step.Dam => "The dam's at the end of the Spirit Road. Barrels. Boom. I'm told this is how swamp engineering works.",
+                Step.Dam => "Drive the whole Spirit Road, from our side, and straight into the dam. Spirit mud wants a spirit car, apparently.",
                 Step.Silt => "Master Silt is at the Still Water Dojo, past the chapel. He fights by sound. Crouch, and keep quiet.",
                 Step.Lanterns => "Green lanterns on the road north. Beat each lamplighter first, then shoot the lantern or knock the pole over.",
                 Step.HexLanterns => "The rooftops: the windmill, the cabin on the Flats, the shack by the bridge. Aim high.",
@@ -655,7 +656,7 @@ namespace SignalLost.Mudlands
                     bool par = courseTime <= PracticalPar;
                     MudHud.Toast($"Course time {Clock(courseTime)}{(par ? ": under par!" : $" (par {PracticalPar:0} s)")}", par ? new Color(1f, 0.85f, 0.35f) : new Color(1f, 0.75f, 0.5f), 4f);
                 }
-                else MudHud.Toast($"{(piece == still ? "Distillery destroyed" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
+                else MudHud.Toast($"{(piece == still ? "Moonshine still blown" : $"Barricade {down} / {barricades.Length}")}   {Clock(time)}  (par {PracticalPar:0} s)",
                     new Color(1f, 0.85f, 0.5f), 2.2f);
             }
             Refresh();
@@ -912,9 +913,10 @@ namespace SignalLost.Mudlands
                 case Step.Practical:
                 {
                     int down = barricades.Count(b => b != null && b.IsBroken);
-                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing.
-                    string text = $"Smash the barricades on the road past the DMV. Destroy the moonshine distillery past the barricades. " +
-                                  $"Barricades {down} / {barricades.Length}, distillery {(still != null && still.IsBroken ? "destroyed" : "standing")}. Par {PracticalPar:0} s.";
+                    // Adam, 12-07: "smash the haul road's barricades and still" was confusing; Christian, 12-07: keep "moonshine
+                    // still" (matches Cavendish's briefing) with Adam's "road past the DMV" directions.
+                    string text = $"Smash the barricades on the road past the DMV, then blow up the moonshine still behind them. " +
+                                  $"Barricades {down} / {barricades.Length}, moonshine still {(still != null && still.IsBroken ? "blown" : "standing")}. Par {PracticalPar:0} s.";
                     return text;
                 }
                 case Step.Kong: return "Beat Kart Kong at the Banana Speedway, far north past Rotwood. Break his go-kart first.";
@@ -928,7 +930,7 @@ namespace SignalLost.Mudlands
                     return $"Ring the three spirit gongs in Sinkmire Bog, north-east of camp, in order. {rung} / {gongs.Length} rung.";
                 }
                 case Step.Dam:
-                    return "Break the mud dam at the far end of the Spirit Road.";
+                    return "Drive the car the whole length of the Spirit Road, from the bog road end, and crash into the mud dam at its far end. The road's glow is what breaks it.";
                 case Step.Lanterns:
                     return $"Put out the cursed lanterns on the Lantern Road, north of Gumbo Flats (the windmill farm up the camp road): beat each lamplighter, then shoot the lantern or ram the pole. " +
                            $"{lanterns.Count(l => l != null && l.Out)} / {lanterns.Length} out.";

@@ -160,7 +160,12 @@ namespace SignalLost.Finale
         private Transform shield;
         private Light reactorLight, laserLight, coolantLight, weldLight;
         private FireEffect jetL, jetR;
-        private Transform beam, beamShaft, beamFlare, beamSplash;
+        private Transform beam, beamFlare, beamSplash;
+        // The laser's three layers (12-07, the Core Worm's core beam in the reactor's colour): glow, beam, white-hot core.
+        private LineRenderer beamHalo, beamBody, beamCore;
+        private const int BeamPoints = 14;
+        // Widths at scale 1, as the old solid laser: its shaft was 1.9 m across with a 0.8 m core.
+        private const float BeamWidth = 1.9f, BeamCoreWidth = 0.8f, BeamHaloWidth = 5.2f;
         private Coroutine attack;
         private readonly List<Telegraph> telegraphs = new List<Telegraph>();
         private readonly List<FireZone> fires = new List<FireZone>();
@@ -694,7 +699,6 @@ namespace SignalLost.Finale
             StopAllCoroutines();
             attack = null;
             LastStanding = false;
-            if (beamShaft != null) beamShaft.localScale = Vector3.one;
             AttackName = "";
             foreach (Telegraph t in telegraphs)
                 if (t != null) t.Clear();
@@ -872,9 +876,7 @@ namespace SignalLost.Finale
             for (float t = 0f; t < lastStandFire; t += Time.deltaTime)
             {
                 Vector3 muzzle = Rig.ChestMuzzle.position;
-                PlaceBeam(muzzle, end);
-                float width = 5f * (1f + Mathf.Sin(Time.time * 50f) * 0.08f);
-                beamShaft.localScale = new Vector3(width, width, (end - muzzle).magnitude);
+                PlaceBeam(muzzle, end, 5f);
                 laserLight.intensity = 30f + Random.Range(-4f, 4f);
                 float reach = lastStandRadius * Mathf.Clamp01(t / (lastStandFire * 0.6f));
                 if (Time.time >= nextBlast)
@@ -895,7 +897,6 @@ namespace SignalLost.Finale
                 yield return null;
             }
             beamTransform.gameObject.SetActive(false);
-            beamShaft.localScale = Vector3.one;
             laserLight.intensity = 0f;
             reactorBoost = 0f;
             yield return new WaitForSeconds(0.6f);
@@ -969,32 +970,78 @@ namespace SignalLost.Finale
             return blocked;
         }
 
-        // The laser: a thick reactor-green shaft with a white-hot core, a flare at the chest and a splash where it lands.
+        // The laser (12-07, Lawson: "more similar in style to the core worms laser but with the current color ... and
+        // size"): the Core Worm's beam of three crackling additive layers (a wide glow, the reactor-green beam, a white-hot
+        // core) that flicker and writhe along their length, with a flare at the chest and a splash where it lands.
         private Transform Beam()
         {
             if (beam != null) return beam;
             beam = new GameObject("Chest Laser").transform;
-            beamShaft = new GameObject("Shaft").transform;
-            beamShaft.SetParent(beam, false);
-            MudArt.Part(beamShaft, "Beam", Vector3.zero, Quaternion.identity, "finale_laser", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.95f, 12, FinalePalette.Reactor, 1.6f, 0.6f); }, false);
-            MudArt.Part(beamShaft, "Core", Vector3.zero, Quaternion.identity, "finale_lasercore", k => { k.Smooth = true; k.Rod(Vector3.zero, Vector3.forward, 0.4f, 10, new Color(0.92f, 1f, 0.8f), 2.6f, 0.3f); }, false);
+            Color reactor = FinalePalette.Reactor;
+            beamHalo = BeamLayer("Laser Glow", new Color(reactor.r, reactor.g, reactor.b, 0.35f), new Color(reactor.r * 0.8f, reactor.g, reactor.b * 0.6f, 0.2f), 2);
+            beamBody = BeamLayer("Laser Beam", Color.Lerp(reactor, Color.white, 0.3f), new Color(reactor.r, reactor.g, reactor.b, 0.95f), 3);
+            beamCore = BeamLayer("Laser Heart", new Color(0.96f, 1f, 0.92f, 1f), new Color(0.92f, 1f, 0.8f, 1f), 4);
             beamFlare = MudArt.Part(beam, "Flare", Vector3.zero, Quaternion.identity, "finale_laserflare", k => { k.Smooth = true; k.Ball(Vector3.zero, 1.5f, FinalePalette.Reactor, 2, 2.4f); }, false);
             beamSplash = MudArt.Part(beam, "Splash", Vector3.zero, Quaternion.identity, "finale_lasersplash", k => { k.Smooth = true; k.Ball(Vector3.zero, new Vector3(2.2f, 0.9f, 2.2f), Quaternion.identity, new Color(0.95f, 1f, 0.7f), 2, 2.2f); }, false);
             foreach (Renderer r in beam.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return beam;
         }
 
-        private void PlaceBeam(Vector3 from, Vector3 to)
+        private LineRenderer BeamLayer(string name, Color start, Color end, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(beam, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.sharedMaterial = EffectMaterials.Additive(EffectMaterials.Look.Beam);
+            line.positionCount = BeamPoints;
+            line.useWorldSpace = true;
+            line.numCapVertices = 6;
+            line.textureMode = LineTextureMode.Stretch;
+            line.startColor = start;
+            line.endColor = end;
+            line.sortingOrder = order;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            return line;
+        }
+
+        /// <param name="scale">How many times the chest laser's width (the last stand beam is five).</param>
+        private void PlaceBeam(Vector3 from, Vector3 to, float scale = 1f)
         {
             Vector3 along = to - from;
-            float flicker = 1f + Mathf.Sin(Time.time * 45f) * 0.1f;
             beam.position = from;
             beam.rotation = Quaternion.LookRotation(along.sqrMagnitude > 0.001f ? along : Vector3.forward);
-            beamShaft.localScale = new Vector3(flicker, flicker, along.magnitude);
-            beamFlare.localScale = Vector3.one * (0.9f + Random.Range(0f, 0.25f));
+            DrawBeamLayer(beamHalo, from, to, BeamHaloWidth * scale, 0.2f * scale);
+            DrawBeamLayer(beamBody, from, to, BeamWidth * scale, 0.32f * scale);
+            DrawBeamLayer(beamCore, from, to, BeamCoreWidth * scale, 0.1f * scale);
+            beamFlare.localScale = Vector3.one * (0.9f + Random.Range(0f, 0.25f)) * Mathf.Sqrt(scale);
             beamSplash.position = to;
             beamSplash.rotation = Quaternion.identity;
             beamSplash.localScale = Vector3.one * (0.8f + Random.Range(0f, 0.4f));
+        }
+
+        // As the Core Worm's: from the chest to its end, crackling sideways (most in the middle) by up to crackle m, and
+        // flickering in width, flaring a little where it lands.
+        private static void DrawBeamLayer(LineRenderer line, Vector3 from, Vector3 to, float width, float crackle)
+        {
+            if (line == null) return;
+            Vector3 along = to - from;
+            Vector3 side = Vector3.Cross(along, Vector3.up);
+            if (side.sqrMagnitude < 0.0001f) side = Vector3.right;
+            side.Normalize();
+            Vector3 lift = Vector3.Cross(side, along).normalized;
+            line.positionCount = BeamPoints;
+            for (int i = 0; i < BeamPoints; i++)
+            {
+                float k = i / (float)(BeamPoints - 1);
+                float envelope = Mathf.Sin(k * Mathf.PI);
+                float n = Time.time * 30f + i * 1.7f;
+                Vector3 jitter = (side * (Mathf.PerlinNoise(n, 0.3f) - 0.5f) + lift * (Mathf.PerlinNoise(0.7f, n) - 0.5f)) * 2f * crackle * envelope;
+                line.SetPosition(i, from + along * k + jitter);
+            }
+            float flicker = 1f + 0.18f * Mathf.Sin(Time.time * 47f) + 0.12f * Mathf.Sin(Time.time * 73f);
+            line.startWidth = width * flicker;
+            line.endWidth = width * flicker * 1.15f;
         }
 
         // ---------- Engine Core: the thruster charge ----------

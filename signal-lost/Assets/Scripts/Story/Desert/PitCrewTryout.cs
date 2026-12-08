@@ -19,15 +19,16 @@ namespace SignalLost.Story
     /// scanner signal. Picking one up (E) sends it to its spot on the tarp by the hull.</item>
     /// <item><b>Build</b> (timed). The hull lies bare on two ruin slabs; the parts are on the tarp. The player picks a part
     /// up (E), carries it to the hull and fits it (E, aiming at the hull; a ghost shows where it goes when it fits now).
-    /// Order matters: the thrust manifold before the thruster and the stern pods, the thruster before the saddle, the
-    /// control yoke before the bow pods; and a bow pod only fits a bow mount. A refused part costs time and a heckle.</item>
-    /// <item><b>Bolts</b> (timed). The player is frozen and the view goes round the four lift pods. The mouse aims the bolt
+    /// Order matters: the thrust manifold before the ion drive and the side thrusters (they hang off its ends), the drive
+    /// before the saddle, the control yoke before the bow pods; and a bow pod only fits a bow mount, a side thruster only
+    /// the manifold's ends (12-07 restyle). A refused part costs time and a heckle.</item>
+    /// <item><b>Bolts</b> (timed). The player is frozen and the view goes round the two bow pods and the two side thrusters. The mouse aims the bolt
     /// driver at a bolt; each shows a key (W, A, S or D). Hold it and the torque gauge climbs: release in the green.
     /// Under is loose (do it again), over strips the bolt (a penalty). Any order.</item>
     /// </list>
     /// Over either timed stage's limit, the repair is failed and can be retried. Vrenn grades a pass out of ten by the
     /// total time. The story arms it (<see cref="Ready"/>) and listens for <see cref="Finished"/> and <see cref="Heckle"/>.
-    /// (The code keeps the go-kart's names: wheels are the lift pods, nuts their bolts, the wrench the bolt driver.)
+    /// (The code keeps the go-kart's names: wheels are the bow pods and side thrusters, nuts their bolts, the wrench the bolt driver.)
     /// </summary>
     public sealed partial class PitCrewTryout : MonoBehaviour, IInteractable
     {
@@ -53,7 +54,7 @@ namespace SignalLost.Story
         [SerializeField] private Transform focus;
         [Tooltip("The Skimmer as a vehicle, once it's rebuilt: getting on goes through here.")]
         [SerializeField] private KartVehicle vehicle;
-        [SerializeField, Min(10f)] private float buildLimit = 90f;
+        [SerializeField, Min(10f)] private float buildLimit = 110f; // 90 until 12-07 (Lawson: 20 s more to assemble the speeder)
         [SerializeField, Min(5f)] private float torqueLimit = 40f;
         [Tooltip("A total this fast or faster scores ten; the two limits together score one.")]
         [SerializeField, Min(1f)] private float perfectTime = 60f;
@@ -161,7 +162,7 @@ namespace SignalLost.Story
             for (countdown = 3f; countdown > 0f; countdown -= Time.deltaTime) yield return null;
             Sfx.Play("scanner_ping", 0.9f, 1.3f);
             phase = Phase.Build;
-            Say("Go! Manifold, thruster, saddle... you know the drill.", Good);
+            Say("Go! Manifold, drive, saddle... you know the drill.", Good);
 
             while (phase == Phase.Build && !failed)
             {
@@ -176,7 +177,7 @@ namespace SignalLost.Story
             HideGhost();
             if (!failed)
             {
-                Heckle?.Invoke("It's together. Now bolt the pods down. Every bolt in the green, or it shakes apart at speed.");
+                Heckle?.Invoke("It's together. Now bolt the pods and the thrusters down. Every bolt in the green, or it shakes apart at speed.");
                 yield return Torque();
             }
             yield return End();
@@ -315,6 +316,13 @@ namespace SignalLost.Story
         }
 
         /// <summary>Whether a part could go in right now, and why not if not.</summary>
+        // What the bolt stage is on now, for its panel ("BOW POD", "SIDE THRUSTER").
+        private string BoltingLabel()
+        {
+            KartPart part = wheelIndex >= 0 && wheelIndex < sockets.Length ? sockets[wheelIndex]?.part : null;
+            return part == null ? "PARTS" : part.PartKind == KartPart.Kind.RearWheel ? "SIDE THRUSTER" : "BOW POD";
+        }
+
         public bool Allowed(KartPart part, Socket socket, out string why)
         {
             why = "";
@@ -322,8 +330,8 @@ namespace SignalLost.Story
             if (socket.part != null) { why = "Something's already there, genius."; return false; }
             if (socket.kind != part.PartKind)
             {
-                why = part.PartKind == KartPart.Kind.FrontWheel && socket.kind == KartPart.Kind.RearWheel ? "That's a BOW pod, rookie. Little one. Front."
-                    : part.PartKind == KartPart.Kind.RearWheel && socket.kind == KartPart.Kind.FrontWheel ? "Big pods go at the stern. Two out of ten."
+                why = part.PartKind == KartPart.Kind.FrontWheel && socket.kind == KartPart.Kind.RearWheel ? "That's a BOW pod, rookie. Little one. Under the nose."
+                    : part.PartKind == KartPart.Kind.RearWheel && socket.kind == KartPart.Kind.FrontWheel ? "A thruster on the nose? It'd fly backwards. Ends of the manifold. Two out of ten."
                     : "That doesn't go there.";
                 return false;
             }
@@ -332,9 +340,9 @@ namespace SignalLost.Story
                 case KartPart.Kind.Engine when !Has(KartPart.Kind.RearAxle):
                     why = "No manifold, no thrust. The manifold goes in first!"; return false;
                 case KartPart.Kind.Seat when !Has(KartPart.Kind.Engine):
-                    why = "The saddle goes on after the thruster. It covers the coupling."; return false;
+                    why = "The saddle goes on after the drive. It covers the coupling."; return false;
                 case KartPart.Kind.RearWheel when !Has(KartPart.Kind.RearAxle):
-                    why = "The stern pods hang off the manifold. Manifold first."; return false;
+                    why = "The side thrusters hang off the manifold. Manifold first."; return false;
                 case KartPart.Kind.FrontWheel when !Has(KartPart.Kind.Steering):
                     why = "Yoke first, or the bow pods won't trim. I've seen what happens."; return false;
             }
@@ -492,7 +500,7 @@ namespace SignalLost.Story
                 }
                 if (!failed)
                 {
-                    Say(wheelNumber < wheels ? "Pod down! Next!" : "All four! She's whole!", Good);
+                    Say(wheelNumber < wheels ? (s.part.PartKind == KartPart.Kind.RearWheel ? "Thruster's down! Next!" : "Pod down! Next!") : "All four! She's whole!", Good);
                     Sfx.Play("quest_chime", 0.4f, 1.4f);
                 }
             }
@@ -855,7 +863,7 @@ namespace SignalLost.Story
             var panel = new Rect(Screen.width * 0.5f - 420f * s, Screen.height - 250f * s, 840f * s, 220f * s);
             Fill(panel, new Color(0.08f, 0.08f, 0.1f, 0.88f));
             Stripe(panel, s);
-            GUI.Label(new Rect(panel.x, panel.y + 12f * s, panel.width, 40f * s), $"SKIMMER REPAIR  -  BOLT DOWN POD {Mathf.Clamp(wheelNumber, 1, 4)} / 4", title);
+            GUI.Label(new Rect(panel.x, panel.y + 12f * s, panel.width, 40f * s), $"SKIMMER REPAIR  -  BOLT DOWN THE {BoltingLabel()}  ({Mathf.Clamp(wheelNumber, 1, 4)} / 4)", title);
             GUI.Label(new Rect(panel.x + 20f * s, panel.y + 52f * s, panel.width - 40f * s, 40f * s),
                 $"Aim at a bolt, hold its key, let go in the <color=#7f7>green</color>. Any order.   {torqueClock:0.0} s (limit {torqueLimit:0} s)", body);
             var gaugeRect = new Rect(panel.x + 60f * s, panel.y + 108f * s, panel.width - 120f * s, 36f * s);

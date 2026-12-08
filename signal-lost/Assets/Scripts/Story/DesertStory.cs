@@ -13,8 +13,8 @@ namespace SignalLost.Story
 {
     /// <summary>
     /// The Desert Dunes' story. Being revamped act by act (docs/desert-revamp.md, 11-22); built so far: <b>Act 1,
-    /// Breakfast</b> and <b>Act 2, the Speedway</b>. Cavendish is starving and sends the player round the desert's nests for four big speckled eggs
-    /// ("abandoned, I'm sure"); Doris at Mirage Springs knows exactly whose they are. Back at camp they cook a fry-up
+    /// Breakfast</b> and <b>Act 2, the Speedway</b>. Cavendish is starving and sends the player round the desert's nests for three big speckled eggs
+    /// ("abandoned, I'm sure"); Doris down in the Dry Wash knows exactly whose they are. Back at camp they cook a fry-up
     /// together (<see cref="CookingStation"/>), and mid-breakfast Briarwing snatches the player off their seat and carries
     /// them to its Roost (<see cref="WyvernSnatch"/>): the fight.
     /// Act 2 (11-23; reworked 12-05 from a go-kart speedway into space): Cavendish sends the player east to the smoke over
@@ -76,7 +76,7 @@ namespace SignalLost.Story
         [SerializeField] private PlayerLife player;
 
         [Header("Act 1: Breakfast")]
-        [Tooltip("The four nests' eggs (E to take one).")]
+        [Tooltip("The three nests' eggs (E to take one).")]
         [SerializeField] private QuestTask[] eggs = Array.Empty<QuestTask>();
         [SerializeField] private NpcActor doris;
         [SerializeField] private CookingStation stove;
@@ -114,12 +114,12 @@ namespace SignalLost.Story
             "The Engine Core's out here somewhere, and bits of the ship with it. The local wildlife has been... collecting them.",
             "But first things first. I am STARVING. A capybara cannot think on an empty stomach. Science.",
             "I've seen nests all over the place. Big ones. With big speckled eggs in them. Abandoned, I'm sure.",
-            "Bring me four and I'll make us a fry-up. There's one up on the hoodoos out west, one by the springs, one on that great stone arch...",
+            "Bring me three and I'll make us a fry-up. There's one up on the hoodoos out west, one on that great stone arch over the canyon...",
             "...and one in a dead tree along the dry riverbed. Your scanner will find them. Chop chop!"
         };
         private static readonly string[] EggReport =
         {
-            "Four eggs! Look at the size of them. Whatever laid these must be enormous. And very far away. Abandoned, as I said.",
+            "Three eggs! Look at the size of them. Whatever laid these must be enormous. And very far away. Abandoned, as I said.",
             "Right. I'll do the talking, you do the cooking. I've got a pan on the fire.",
             "Crack, whisk, flip. How hard can it be? Come on, over to the fire."
         };
@@ -131,8 +131,8 @@ namespace SignalLost.Story
         };
         private static readonly string[] DorisLines =
         {
-            "Welcome to Mirage Springs, dear. Towels are complimentary. The water is not drinkable. The view is.",
-            "I've lived by this spring for ninety years. Nothing ever happens. Nothing nice, anyway.",
+            "Welcome to the Dry Wash, dear. A mud bath, minus the mud. And the bath. The view is lovely, though.",
+            "I've lived down this riverbed for ninety years. Nothing ever happens. Nothing nice, anyway.",
             "Don't mind the hoodoos. They creak at night. It's the wind. Mostly."
         };
         private static readonly string[] DorisAfterLines =
@@ -147,14 +147,14 @@ namespace SignalLost.Story
             {
                 "You're alive! I saw the whole thing. Well, the first bit. Then you were a dot.",
                 "Its eggs? Briarwing's? I'd never have guessed. Ostrich, I'd have said. Doris did look at me funny.",
-                "The tail feathers! And a wing panel off your ship. It had woven it into its wing. Hand that here; I'll keep it safe.",
+                "The crabs just hung the tail feathers on the rack. And a wing panel off your ship, woven into its wing! Bring it by the camp; I'll keep it safe.",
                 "Now. While you were up there, did you see the smoke out east? Something came down hard, over by the old ruins.",
                 "Great stone causeway on the salt flat, older than anything. Something burning in the middle of it.",
                 "Go and have a look. Take the car. If something crashed, there might be parts. If there's parts, there might be OUR parts."
             },
             new[]
             {
-                "That crest! It goes beautifully with the feathers. And your thruster, only slightly singed. Safe keeping.",
+                "That crest just went up on the rack! It goes beautifully with the feathers. And your thruster, only slightly singed. Bring it by; safe keeping.",
                 "A bounty tag? From a bounty hunter? He just... gave it to you? Remarkable. Nobody gives me anything.",
                 "Last of the Chop Shop: Pitchclaw. A scorpion of living rock with your fuel tank sunk in its back.",
                 "It's been draining a buried hull north-west of here into a filthy great sump, and the pipes are leaking everywhere.",
@@ -187,14 +187,14 @@ namespace SignalLost.Story
         private static readonly string[] VrennRepairBrief =
         {
             "That's all of it. Right. Now put her back together, and quick: he gets restless at dusk, and I want him out in daylight.",
-            "Manifold first, then the thruster and the stern pods hang off it. Saddle goes on after the thruster. Yoke before the bow pods. Little pods front, big pods back.",
-            "Then bolt the pods down with my driver. Hold the key on a bolt and let go in the green. Any order, but every one of them.",
+            "Manifold first, then the drive and the two side thrusters hang off it. Saddle goes on after the drive. Yoke before the bow pods. Little pods under the nose, thrusters on the manifold's ends.",
+            "Then bolt the pods and the thrusters down with my driver. Hold the key on a bolt and let go in the green. Any order, but every one of them.",
             "Ninety seconds for the build, forty for the bolts. I timed my old crew. They were rubbish. Beat them."
         };
         private static readonly string[] VrennTryoutLines =
         {
             "The hull won't fix itself, rookie. Start at the tarp.",
-            "Manifold, thruster, saddle. Yoke, then the little pods. Big pods hang off the manifold. It's not rocket science. Well. It is a bit.",
+            "Manifold, drive, saddle. Yoke, then the little pods. Thrusters hang off the manifold, intakes forward. It's not rocket science. Well. It is a bit.",
             "Hold the key, let go in the green. Too soon, it's loose. Too late, you strip it. Don't strip my bolts.",
             "I once fixed this thing in the middle of a firefight. With one arm. The other one. Long story."
         };
@@ -394,7 +394,37 @@ namespace SignalLost.Story
             {
                 partHandled = PartRecovered; // the part is picked up by walking over it
                 UpdateLoot();
+                if (trophyPlaced && partHandled) OnTrophyHome();
             }
+            // A radio report that got cut off (another conversation opened over it) calls back a little later.
+            else if (stage == Stage.Report && radioPending && !DialogueUi.Instance.PopupOpen && Time.time >= nextRadio)
+                RadioReport();
+        }
+
+        // ---------- Cavendish on the radio (12-07) ----------
+
+        // Lawson, 12-07: "have cavendish do quests over the radio unless they need to be actually at the camp to perform
+        // the quest like for the egg". The job reports (and the call home before the Core Worm) come over the radio, so
+        // a job's loot no longer means a walk back to camp. The eggs, the fry-up and the Engine Core stay at camp.
+        private bool radioPending;
+        private float nextRadio;
+
+        private void Radio(string title, string[] lines, Action done)
+        {
+            SignalLost.Audio.Sfx.Play("scanner_ping", 0.5f, 0.7f);
+            DialogueUi.Instance.BeginConversation(null, "Cavendish", "Radio: " + title, lines, done, "Over and out");
+        }
+
+        private void RadioReport()
+        {
+            radioPending = true;
+            nextRadio = Time.time + 6f;
+            Job current = CurrentJob;
+            Radio(current.title, Reports[Mathf.Min(job, Reports.Length - 1)], () =>
+            {
+                radioPending = false;
+                if (stage == Stage.Report) AfterReport();
+            });
         }
 
         // ---------- NPC conversations (INpcStory) ----------
@@ -414,8 +444,8 @@ namespace SignalLost.Story
                 case Stage.Eggs:
                     return Remind(bubble, new[]
                     {
-                        "Four eggs, mechanic. My stomach is making noises a capybara should never make.",
-                        "Hoodoos out west, the springs, the big stone arch over the canyon, and a dead tree in the dry riverbed.",
+                        "Three eggs, mechanic. My stomach is making noises a capybara should never make.",
+                        "Hoodoos out west, the big stone arch over the canyon, and a dead tree in the dry riverbed.",
                         "Use your scanner. It's very good at eggs. I assume."
                     });
                 case Stage.ReportEggs:
@@ -447,10 +477,8 @@ namespace SignalLost.Story
                     return Remind(bubble, new[] { $"{current.boss.DisplayName} is out there in {current.where}. Off you go!" });
                 case Stage.Loot:
                     return Remind(bubble, trophyPlaced
-                        ? new[] { "Lovely. Now, what have you got for me?" }
-                        : HasTrophy
-                            ? new[] { "Put it on the new rack by the fire, go on. Pride of place." }
-                            : new[] { $"Did {current.boss.DisplayName} leave anything behind? Bring me something to remember it by." });
+                        ? new[] { $"It's on the rack already, pride of place. Now grab the {current.boss.PartName.ToLowerInvariant()} it dropped, and I'll radio you." }
+                        : new[] { $"Did {current.boss.DisplayName} leave anything behind? Pick it up and the crabs will have it on the rack before you're home." });
                 case Stage.Report:
                     Converse(current.title, Reports[Mathf.Min(job, Reports.Length - 1)], AfterReport);
                     return true;
@@ -508,7 +536,7 @@ namespace SignalLost.Story
         }
 
         private void UpdateEggs() =>
-            Quest("Breakfast Run", "Cavendish wants four big speckled eggs from the nests he's seen. \"Abandoned, I'm sure.\"\n" +
+            Quest("Breakfast Run", "Cavendish wants three big speckled eggs from the nests he's seen. \"Abandoned, I'm sure.\"\n" +
                 $"Eggs: {EggsTaken} / {eggs.Length}");
 
         private void OnEggTaken(QuestTask egg)
@@ -516,13 +544,13 @@ namespace SignalLost.Story
             Signal(egg, false);
             if (stage != Stage.Eggs) return;
             MiniBossHud.Message($"EGG {EggsTaken} / {eggs.Length}", new Color(1f, 0.92f, 0.7f), 2f);
-            // Doris sees you take one near the springs.
+            // Doris sees you take the one in the Wash.
             if (doris != null && doris.Dialogue != null && Vector3.Distance(doris.transform.position, egg.transform.position) < 40f)
                 doris.Dialogue.Speak(DorisEggLines[0]);
             if (EggsTaken < eggs.Length) { UpdateEggs(); return; }
             SetStage(Stage.ReportEggs);
             Signal(cavendish, true);
-            Quest("Breakfast Run", "Four eggs! Take them back to Cavendish at camp.");
+            Quest("Breakfast Run", "Three eggs! Take them back to Cavendish at camp.");
         }
 
         private void BeginCooking()
@@ -534,7 +562,7 @@ namespace SignalLost.Story
                 stove.Ready = true;
                 Signal(stove, true);
             }
-            Quest("Fry-Up du Jour", "Cook Cavendish's fry-up at the camp fire: one huge egg, golden on both sides. Space flips it; watch the doneness bars, then serve (E).");
+            Quest("Fry-Up du Jour", "Cook Cavendish's fry-up at the camp fire: all three eggs at once, golden on both sides. Flick the mouse up to flip them, keep them in the pan, then serve (E). The better they're cooked, the better he pays.");
         }
 
         private void OnCooked(int score)
@@ -548,11 +576,14 @@ namespace SignalLost.Story
         // Cavendish rates it, you eat... and Briarwing comes for its eggs.
         private System.Collections.IEnumerator Breakfast(int score)
         {
+            int dropped = stove != null ? stove.Dropped : 0;
             string verdict = score >= 9 ? $"A {score}. Magnificent. I may weep." :
                 score >= 6 ? $"A {score}. The shell is a bold choice, but it works." :
                 score >= 3 ? $"A {score}. It's... rustic. Like a campfire. Literally, some of it is campfire." :
                 $"A {score}. I've eaten worse. Not recently. Not willingly.";
+            if (dropped > 0) verdict += dropped == 1 ? " The one off the floor was crunchy. I ate it anyway." : $" {dropped} off the floor. Crunchy. I ate them anyway.";
             Quest("Fry-Up du Jour", $"Breakfast is served. Cavendish gives it {score} / 10.");
+            PayForBreakfast(score);
             NpcDialogue bubble = cavendish != null ? cavendish.Dialogue : null;
             if (bubble != null) bubble.Speak(4f, verdict, "Mmf. Mmmf. Eat up, mechanic. Big day.", "...Mechanic. Don't look up.");
             // Space (Jump) skips ahead to the snatch (which can be skipped in turn).
@@ -590,15 +621,23 @@ namespace SignalLost.Story
             EnterHunt(false);
         }
 
-        private void AfterEggReport()
+        // 12-07 (Lawson: "the better the eggs are cooked the more currency he gives you"): the egg run pays after the
+        // fry-up, by its score, rather than when the eggs are handed over.
+        private void AfterEggReport() => BeginCooking();
+
+        private static void PayForBreakfast(int score)
         {
-            Pay("Breakfast Run", (ScrapType.ScrapMetal, 6), (ScrapType.Wiring, 1));
-            BeginCooking();
+            int metal = 2 + score;                                  // 3 to 12
+            int wiring = score >= 9 ? 3 : score >= 6 ? 2 : score >= 3 ? 1 : 0;
+            if (score >= 9) Pay("Fry-Up du Jour", (ScrapType.ScrapMetal, metal), (ScrapType.Wiring, wiring), (ScrapType.FuelCells, 1));
+            else if (wiring > 0) Pay("Fry-Up du Jour", (ScrapType.ScrapMetal, metal), (ScrapType.Wiring, wiring));
+            else Pay("Fry-Up du Jour", (ScrapType.ScrapMetal, metal));
         }
 
         // Each report pays (Lawson, 11-23: scrap now, the desert upgrades later), then gives the next job.
         private void AfterReport()
         {
+            radioPending = false;
             if (job == 0)
             {
                 Pay("Briarwing", (ScrapType.ScrapMetal, 12), (ScrapType.Wiring, 4), (ScrapType.FuelCells, 2));
@@ -714,7 +753,7 @@ namespace SignalLost.Story
                 Signal(tryout, true);
             }
             Quest(TrackTitle, "Rebuild Vrenn's Skimmer against the clock (E at the hull to start).\n" +
-                "Fit the parts from the tarp in the right order, then bolt down every lift pod with the bolt driver.");
+                "Fit the parts from the tarp in the right order, then bolt down the bow pods and side thrusters with the bolt driver.");
         }
 
         // Vrenn shouts during the salvage and the repair (a refused part, a stripped bolt).
@@ -1140,8 +1179,10 @@ namespace SignalLost.Story
                 {
                     // An earlier boss: brought down for real, so its defeat runs the usual way (trophy, part, loot).
                     Job earlier = CurrentJob;
-                    if (earlier.gauntlet != null && !earlier.gauntlet.Cleared) earlier.gauntlet.ClearForTests();
+                    // Switched on and started before its gauntlet lets it go: released first, it would engage unstarted.
                     if (!earlier.boss.gameObject.activeSelf) earlier.boss.gameObject.SetActive(true);
+                    yield return null;
+                    if (earlier.gauntlet != null && !earlier.gauntlet.Cleared) earlier.gauntlet.ClearForTests();
                     yield return new WaitForSeconds(1f); // let it wake up properly first
                     var health = earlier.boss.GetComponent<SignalLost.Combat.Health>();
                     for (int i = 0; i < 200 && health != null && !health.IsDead; i++)
@@ -1173,7 +1214,7 @@ namespace SignalLost.Story
                 yellow, 3f);
         }
 
-        /// <summary>Off the Skimmer and, if the boss is far off, stood on the ground 22 m from it, facing it.</summary>
+        /// <summary>Off the Skimmer and, if the boss is far off, stood on the ground 12 m from it, facing it.</summary>
         private void PlaceNear(DesertMiniBoss boss)
         {
             if (player == null || boss == null) return;
@@ -1184,7 +1225,7 @@ namespace SignalLost.Story
             away.y = 0f;
             if (away.magnitude < 60f) return; // already there (the snatch drops you at the Roost)
             if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
-            Vector3 spot = GroundBelow(new Vector3(at.x, Mathf.Max(at.y, player.transform.position.y), at.z) + away.normalized * 22f) + Vector3.up * 0.1f;
+            Vector3 spot = GroundBelow(new Vector3(at.x, Mathf.Max(at.y, player.transform.position.y), at.z) + away.normalized * 12f) + Vector3.up * 0.1f; // well inside its 24 m arena, even if it has wandered off home
             var body = player.GetComponent<CharacterController>();
             if (body != null) body.enabled = false;
             Vector3 look = at - spot;
@@ -1411,17 +1452,21 @@ namespace SignalLost.Story
                 trophyPlaced = true;
                 OnTrophyHome();
             }
-            else if (stage == Stage.Homecoming && id == wormTrophyId)
+            else if (id == wormTrophyId)
             {
+                // 12-07: the fang goes onto its stand by itself, straight from the lair.
                 fangPlaced = true;
-                UpdateHomecoming();
+                if (stage == Stage.Homecoming) UpdateHomecoming();
             }
         }
 
-        private void OnTrophyHome()
+        private void OnTrophyHome(bool force = false)
         {
-            bool carrying = HasTrophy && !trophyPlaced;
-            foreach (TrophyStand stand in rack) Signal(stand, carrying && stand.TrophyId == null);
+            // 12-07: the trophy goes onto the rack by itself when picked up (TrophyPickup); the job moves on once the
+            // part's in hand too. Merge 12-07: the report itself goes over main's R radio (CavendishRadio).
+            if (stage != Stage.Loot || !trophyPlaced || (!PartRecovered && !force)) return;
+            partHandled = true;
+            foreach (TrophyStand stand in rack) Signal(stand, false);
             if (job >= jobs.Length - 1)
             {
                 EnterWormWaiting(true);
@@ -1430,27 +1475,37 @@ namespace SignalLost.Story
             SetStage(Stage.Report);
             Signal(cavendish, true);
             string name = Trophy.Find(CurrentJob.trophyId)?.Name.ToLowerInvariant() ?? "trophy";
-            Quest(CurrentJob.title, carrying
-                ? $"You have the {name}. Report to Cavendish ({CavendishRadio.Hint}).\nPut the {name} on the rack at camp any time."
-                : $"The {name} is on the rack. Report to Cavendish ({CavendishRadio.Hint}).");
+            Quest(CurrentJob.title, $"The {name} is on the rack at camp. Report to Cavendish ({CavendishRadio.Hint}).");
         }
 
         // ---------- The Core Worm ----------
 
         // The last trophy is on the rack: the worm bursts out beside it (the player is standing right there).
+        // 12-07: the trophies go on the rack by themselves, so Cavendish radios the player home for this one (the worm
+        // still bursts out beside the rack, where the player has to stand).
         private void EnterWormWaiting(bool first)
         {
             SetStage(Stage.WormWaiting);
             if (wormAmbush != null) wormAmbush.Arm();
+            foreach (TrophyStand stand in rack) Signal(stand, true);
             Quest(WormTitle, first
                 ? (CampSave.IsPlaced(jobs[jobs.Length - 1].trophyId)
-                    ? "The Chop Shop's trophies are all on the rack. Wait... the ground is shaking."
+                    ? "All three trophies are on the rack, and something is shaking the ground under camp. Get back to the trophy rack."
                     : "The Chop Shop is beaten. Take the last trophy to the rack at camp.")
                 : "The Core Worm is lurking under the camp again. Go back to the trophy rack when you're ready.");
+            if (first) Radio(WormTitle, WormCall, null);
         }
+
+        private static readonly string[] WormCall =
+        {
+            "Mechanic? Cavendish. That's all three on the rack. Lovely. Very shiny. Hand me that part when you're back... for safe keeping.",
+            "Only, the rack's rattling. And the tent. And me. Something big is moving under the camp.",
+            "Come home, would you? Carefully. I'll be... over here. Supervising."
+        };
 
         private void OnWormFight()
         {
+            foreach (TrophyStand stand in rack) Signal(stand, false);
             SetStage(Stage.WormFight);
             Quest(WormTitle, "Defeat the Core Worm. Hit the glowing blisters and its open mouth; hide behind a pillar when the core overloads.");
         }
@@ -1635,7 +1690,7 @@ namespace SignalLost.Story
                     break;
                 case Stage.Loot:
                     trophyPlaced = true;
-                    OnTrophyHome();
+                    OnTrophyHome(true);
                     break;
                 case Stage.Tasks when CurrentJob != null:
                     foreach (QuestTask task in CurrentJob.tasks) if (task != null && !task.IsDone) task.Complete();

@@ -14,7 +14,11 @@ namespace SignalLost.Editor
     /// eight parts are thrown round the crash site among bits of debris. Collected, each goes to its spot on the tarp by
     /// the hull, ready for the timed build and the bolt stage (the tryout's two stages, unchanged in how they play).
     /// The models come from tools/blender/desert_skimmer.py; the sockets below are that script's SOCKETS, in Unity's axes
-    /// (x, z, y of Blender's). The four lift pods take the wheels' places: two small at the bow, two big at the stern.
+    /// (x, z, y of Blender's). Four bolt-on parts take the wheels' places: two small lift pods under the bow and, since the
+    /// 12-07 restyle (Lawson: "styled more in line with the destiny 2 sparrow ... the side thrusters currently look like
+    /// pencils"), two side thrusters on the ends of the manifold at the stern (they were big lift pods, and the long prongs
+    /// that looked like pencils are gone). The thrusters shove it along and hold the stern up, so they are still bolted
+    /// down in the bolt stage and still float their corners in <see cref="KartVehicle"/>.
     /// </summary>
     public static partial class DesertDunesBuilder
     {
@@ -36,19 +40,21 @@ namespace SignalLost.Editor
             public string name;
             public Vector3 at;
             public float yaw;
+            /// <summary>Degrees about the forward axis: the left side thruster is the right one rolled over (its intake must face forward).</summary>
+            public float roll;
         }
 
-        // Pods first: the bolt stage goes round them in this order (bow right, stern right, stern left, bow left).
-        // (The part kinds keep the go-kart's names in code: FrontWheel is a bow pod, RearWheel a stern pod, RearAxle the
-        // thrust manifold, Engine the ion thruster, Seat the saddle, Steering the control yoke.)
+        // Bolted parts first: the bolt stage goes round them in this order (bow right, stern right, stern left, bow left).
+        // (The part kinds keep the go-kart's names in code: FrontWheel is a bow pod, RearWheel a side thruster, RearAxle the
+        // thrust manifold, Engine the ion drive, Seat the saddle, Steering the control yoke.)
         private static readonly KartSlot[] KartSlots =
         {
-            new KartSlot { kind = KartPart.Kind.FrontWheel, name = "Bow Right Pod Mount", at = new Vector3(0.5f, 0.2f, 1.05f), yaw = 0f },
-            new KartSlot { kind = KartPart.Kind.RearWheel, name = "Stern Right Pod Mount", at = new Vector3(0.62f, 0.22f, -0.75f), yaw = 0f },
-            new KartSlot { kind = KartPart.Kind.RearWheel, name = "Stern Left Pod Mount", at = new Vector3(-0.62f, 0.22f, -0.75f), yaw = 180f },
-            new KartSlot { kind = KartPart.Kind.FrontWheel, name = "Bow Left Pod Mount", at = new Vector3(-0.5f, 0.2f, 1.05f), yaw = 180f },
+            new KartSlot { kind = KartPart.Kind.FrontWheel, name = "Bow Right Pod Mount", at = new Vector3(0.26f, 0.2f, 0.78f), yaw = 0f },
+            new KartSlot { kind = KartPart.Kind.RearWheel, name = "Right Thruster Mount", at = new Vector3(0.62f, 0.26f, -0.75f), yaw = 0f },
+            new KartSlot { kind = KartPart.Kind.RearWheel, name = "Left Thruster Mount", at = new Vector3(-0.62f, 0.26f, -0.75f), roll = 180f },
+            new KartSlot { kind = KartPart.Kind.FrontWheel, name = "Bow Left Pod Mount", at = new Vector3(-0.26f, 0.2f, 0.78f), yaw = 180f },
             new KartSlot { kind = KartPart.Kind.RearAxle, name = "Manifold Clamps", at = new Vector3(0f, 0.36f, -0.75f), yaw = 0f },
-            new KartSlot { kind = KartPart.Kind.Engine, name = "Thruster Ring", at = new Vector3(0f, 0.46f, -1.02f), yaw = 0f },
+            new KartSlot { kind = KartPart.Kind.Engine, name = "Drive Ring", at = new Vector3(0f, 0.46f, -1.02f), yaw = 0f },
             new KartSlot { kind = KartPart.Kind.Seat, name = "Saddle Rail", at = new Vector3(0f, 0.62f, -0.32f), yaw = 0f },
             new KartSlot { kind = KartPart.Kind.Steering, name = "Yoke Bushing", at = new Vector3(0f, 0.62f, 0.28f), yaw = 0f },
         };
@@ -110,7 +116,7 @@ namespace SignalLost.Editor
                 var socket = new GameObject(KartSlots[i].name).transform;
                 socket.SetParent(body, false);
                 socket.localPosition = KartSlots[i].at;
-                socket.localRotation = Quaternion.Euler(0f, KartSlots[i].yaw, 0f);
+                socket.localRotation = Quaternion.Euler(0f, KartSlots[i].yaw, KartSlots[i].roll);
                 sockets[i] = socket;
             }
 
@@ -154,12 +160,12 @@ namespace SignalLost.Editor
             Quaternion lay = rot;
             (KartPart.Kind kind, string label, Vector3 rest, Quaternion restRot)[] layout =
             {
-                (KartPart.Kind.Engine, "ion thruster", Spot(-1.05f, 0.45f), lay),
+                (KartPart.Kind.Engine, "ion drive", Spot(-1.05f, 0.45f), lay),
                 (KartPart.Kind.Seat, "saddle", Spot(-0.3f, 0.45f), lay),
                 (KartPart.Kind.FrontWheel, "bow lift pod", Spot(0.4f, 0.45f), lay),
                 (KartPart.Kind.FrontWheel, "bow lift pod", Spot(1.1f, 0.45f), lay),
-                (KartPart.Kind.RearWheel, "stern lift pod", Spot(-1.05f, -0.3f), lay),
-                (KartPart.Kind.RearWheel, "stern lift pod", Spot(-0.3f, -0.3f), lay),
+                (KartPart.Kind.RearWheel, "side thruster", Spot(-1.05f, -0.3f), lay),
+                (KartPart.Kind.RearWheel, "side thruster", Spot(-0.3f, -0.3f), lay),
                 (KartPart.Kind.Steering, "control yoke", Spot(0.75f, -0.3f), lay),
                 (KartPart.Kind.RearAxle, "thrust manifold", Spot(0.1f, -0.8f), lay * Quaternion.Euler(0f, 90f, 0f)),
             };
@@ -241,7 +247,7 @@ namespace SignalLost.Editor
                 var socket = new GameObject(slot.name).transform;
                 socket.SetParent(body, false);
                 socket.localPosition = slot.at;
-                socket.localRotation = Quaternion.Euler(0f, slot.yaw, 0f);
+                socket.localRotation = Quaternion.Euler(0f, slot.yaw, slot.roll);
                 sockets[i] = socket;
                 Transform part = Prop(PartModel(slot.kind), slot.kind.ToString(), socket, socket.position, socket.rotation, Collision.None, moves: true);
                 if (slot.kind == KartPart.Kind.FrontWheel || slot.kind == KartPart.Kind.RearWheel) AddBolts(part, slot.kind == KartPart.Kind.FrontWheel);
@@ -277,7 +283,7 @@ namespace SignalLost.Editor
             return body;
         }
 
-        // A pod's five bolts, standing on its outer side plate (+X), named "Nut" (the bolt stage finds them by name).
+        // A pod's or side thruster's five bolts, standing on its outer side plate (+X), named "Nut" (the bolt stage finds them by name).
         private static void AddBolts(Transform pod, bool bow)
         {
             float face = (bow ? FrontPodWidth : RearPodWidth) / 2f + 0.0075f, pcd = bow ? FrontPcd : RearPcd;

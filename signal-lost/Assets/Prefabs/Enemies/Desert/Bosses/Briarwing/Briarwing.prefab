@@ -252,6 +252,37 @@ Transform:
   - {fileID: 4801944697547018189}
   m_Father: {fileID: 4305789248425769868}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &641866994935595360
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 183716314922218606}
+  m_Layer: 0
+  m_Name: ThrusterR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &183716314922218606
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 641866994935595360}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.51710415, y: -1.3480675, z: 0.07030031}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3009848645959471892}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &746009027341284666
 GameObject:
   m_ObjectHideFlags: 0
@@ -1215,6 +1246,37 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.95
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &4160804605950950367
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5042528789715943644}
+  m_Layer: 0
+  m_Name: ThrusterNoseR
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5042528789715943644
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4160804605950950367}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.03661728, y: -0.41702342, z: -1.5147196}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3009848645959471892}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4191816993572642615
 GameObject:
   m_ObjectHideFlags: 0
@@ -1297,9 +1359,42 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 8899591010442511546}
+  - {fileID: 4836975001919927721}
   - {fileID: 3946137719358210989}
   - {fileID: 3925130080964885276}
   m_Father: {fileID: 4491749373715571763}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &4292317424486787086
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4836975001919927721}
+  m_Layer: 0
+  m_Name: ThrusterNoseL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4836975001919927721
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4292317424486787086}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.03661728, y: -0.41702342, z: -1.5147196}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7860779875600416715}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4314946621590696892
 GameObject:
@@ -1625,6 +1720,8 @@ SkinnedMeshRenderer:
   - {fileID: 2100000, guid: 8ca56e0a79f534647b5e6110de619472, type: 2}
   - {fileID: 2100000, guid: 59db7a4d685e19c46948a5664620fa7f, type: 2}
   - {fileID: 2100000, guid: cd5289ad59a9eea40ab5c719357f06a3, type: 2}
+  - {fileID: 2100000, guid: ed9c651bb1b3d5a479588589692249b2, type: 2}
+  - {fileID: 2100000, guid: a0b4a3c83b73eb148ba02b13ec677e95, type: 2}
   - {fileID: 2100000, guid: bb3d00dd9d0719c49ad4f3f22969b8aa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -1677,6 +1774,8 @@ SkinnedMeshRenderer:
   - {fileID: 7037840444767958879}
   - {fileID: 1617768677785372886}
   - {fileID: 2505150574099974554}
+  - {fileID: 4836975001919927721}
+  - {fileID: 8899591010442511546}
   - {fileID: 3801279238110354370}
   - {fileID: 3009848645959471892}
   - {fileID: 8217906767579128204}
@@ -1689,6 +1788,8 @@ SkinnedMeshRenderer:
   - {fileID: 8373898473474928933}
   - {fileID: 8533715086301412829}
   - {fileID: 6788999109982166390}
+  - {fileID: 5042528789715943644}
+  - {fileID: 183716314922218606}
   - {fileID: 173106278583891455}
   - {fileID: 2741985867484609197}
   - {fileID: 5279899301806893351}
@@ -1770,6 +1871,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 5042528789715943644}
+  - {fileID: 183716314922218606}
   - {fileID: 8217906767579128204}
   - {fileID: 3966059920412309537}
   m_Father: {fileID: 3801279238110354370}
@@ -2454,6 +2557,37 @@ Transform:
   m_Children:
   - {fileID: 2741985867484609197}
   m_Father: {fileID: 4342980375340964540}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7695754374087937718
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8899591010442511546}
+  m_Layer: 0
+  m_Name: ThrusterL
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8899591010442511546
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7695754374087937718}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.51710415, y: -1.3480675, z: 0.07030031}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7860779875600416715}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8038077416657731596
 GameObject:

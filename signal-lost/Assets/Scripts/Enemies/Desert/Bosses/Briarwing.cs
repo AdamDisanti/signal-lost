@@ -138,6 +138,7 @@ namespace SignalLost.Enemies.Desert
                 made.Add(trail);
             }
             trails = made.ToArray();
+            MakeThrusters();
             arena = BriarwingArena.Near(Home);
             if (arena != null) arena.Wake(gameObject);
             SetNeon(Neon);
@@ -147,7 +148,7 @@ namespace SignalLost.Enemies.Desert
         {
             Attacks.Add(new Attack { Name = "Swipes", Run = Swipes, MaxRange = 7f, MaxAngle = 65f, Weight = 3f, Cooldown = 2.5f });
             Attacks.Add(new Attack { Name = "TailLash", Run = TailLash, MaxRange = 9f, MinAngle = 75f, Weight = 5f, Cooldown = 4f });
-            Attacks.Add(new Attack { Name = "Lunge", Run = Lunge, MinRange = 5f, MaxRange = 13f, MaxAngle = 45f, Weight = 2.5f, Cooldown = 4f });
+            Attacks.Add(new Attack { Name = "Lunge", Run = Lunge, MinRange = 5f, MaxRange = 15f, MaxAngle = 45f, Weight = 2.5f, Cooldown = 4f });
             Attacks.Add(new Attack { Name = "Barrage", Run = Barrage, MinRange = 9f, MaxRange = 32f, Weight = 2f, Cooldown = 10f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "SpinDive", Run = SpinDive, MinRange = 7f, MaxRange = 26f, MinPhase = 2, Weight = 2.2f, Cooldown = 9f, HyperArmor = true });
             Attacks.Add(new Attack { Name = "DiveBomb", Run = DiveBomb, MinRange = 0f, MinPhase = 3, Weight = 2.5f, Cooldown = 15f, HyperArmor = true });
@@ -182,6 +183,7 @@ namespace SignalLost.Enemies.Desert
             SetNeon(Color.black);
             foreach (TrailRenderer t in trails)
                 if (t != null) t.emitting = false;
+            KillThrusters();
         }
 
         // ---------- Neon ----------
@@ -197,6 +199,11 @@ namespace SignalLost.Enemies.Desert
             Material line = neonLine != null ? StormFx.Tint(neonLine, colour) : null;
             foreach (TrailRenderer t in trails)
                 if (t != null && line != null) t.sharedMaterial = line;
+            for (int i = 0; i < 2; i++)
+            {
+                if (plumes[i] != null && line != null) plumes[i].sharedMaterial = line;
+                if (plumeLights[i] != null) plumeLights[i].color = colour;
+            }
         }
 
         protected override void AnimateBoss(float dt)
@@ -210,6 +217,101 @@ namespace SignalLost.Enemies.Desert
             bool flying = Airborne || CurrentMove == "Circling" || CurrentMove == "Strafe";
             foreach (TrailRenderer t in trails)
                 if (t != null) t.emitting = flying;
+            AnimateThrusters(dt, flying);
+        }
+
+        // ---------- Wing thrusters (12-07) ----------
+
+        // The salvaged ship parts on its wings are working thrusters now (Lawson, 12-07: "side thrusters on the wing that
+        // offer improved mobility"). The model has a socket at each nacelle's nose and nozzle (ThrusterNose / Thruster,
+        // riding the forearm bones), so the plume always comes out of the nozzle whatever the wing is doing. They idle in
+        // the air, the outer one fires to whip it round a turn, both fire for the strafe pass and the lunge, and one
+        // flares to throw it sideways (a juke) while it circles. The payoff: it turns harder, picks up speed faster and
+        // reaches further than it did when the parts were only plating.
+        private const int PlumePoints = 6;
+        private const float ThrusterTurn = 1.35f, ThrusterAccel = 1.3f;
+        private const float JukeDistance = 6f, JukeTime = 0.45f;
+        private readonly Transform[] thrusterExit = new Transform[2], thrusterNose = new Transform[2];
+        private readonly LineRenderer[] plumes = new LineRenderer[2];
+        private readonly Light[] plumeLights = new Light[2];
+        private readonly float[] throttle = new float[2], boost = new float[2];
+        private float jukeBank;
+
+        private void MakeThrusters()
+        {
+            string[] sides = { "L", "R" };
+            for (int i = 0; i < 2; i++)
+            {
+                thrusterExit[i] = Bone("Thruster" + sides[i]);
+                thrusterNose[i] = Bone("ThrusterNose" + sides[i]);
+                // Builds from before 12-07 have plating there, not thrusters: no plumes.
+                if (thrusterExit[i] == null || thrusterNose[i] == null || neonLine == null) continue;
+                var go = new GameObject("Thruster Plume " + sides[i]);
+                go.transform.SetParent(thrusterExit[i], false);
+                var line = go.AddComponent<LineRenderer>();
+                line.useWorldSpace = true;
+                line.positionCount = PlumePoints;
+                line.widthCurve = new AnimationCurve(new Keyframe(0f, 0.75f), new Keyframe(0.2f, 1f), new Keyframe(1f, 0f));
+                line.numCapVertices = 3;
+                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                line.receiveShadows = false;
+                line.enabled = false;
+                plumes[i] = line;
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 5f;
+                light.intensity = 0f;
+                light.shadows = LightShadows.None;
+                plumeLights[i] = light;
+            }
+        }
+
+        /// <summary>Fires the thrusters (0 to 1 each, left then right) for a moment; they ease back down after.</summary>
+        private void Thrust(float left, float right)
+        {
+            boost[0] = Mathf.Max(boost[0], left);
+            boost[1] = Mathf.Max(boost[1], right);
+        }
+
+        private void AnimateThrusters(float dt, bool flying)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                float want = Mathf.Max(flying ? 0.25f : 0f, boost[i]);
+                throttle[i] = Mathf.MoveTowards(throttle[i], want, dt * (want > throttle[i] ? 9f : 3f));
+                boost[i] = Mathf.MoveTowards(boost[i], 0f, dt * 4f);
+                LineRenderer line = plumes[i];
+                if (line == null) continue;
+                bool on = throttle[i] > 0.03f;
+                line.enabled = on;
+                float flicker = Random.Range(0.82f, 1.18f);
+                if (plumeLights[i] != null) plumeLights[i].intensity = on ? throttle[i] * 4f * flicker : 0f;
+                if (!on) continue;
+                Vector3 exit = thrusterExit[i].position, nose = thrusterNose[i].position;
+                // The nacelle is 1.9 m long in the model: size the plume to it, whatever the prefab's scale.
+                float size = Vector3.Distance(exit, nose) / 1.9f;
+                Vector3 dir = (exit - nose).normalized;
+                float length = (0.5f + 3.4f * throttle[i]) * size * flicker;
+                for (int k = 0; k < PlumePoints; k++)
+                {
+                    float u = k / (float)(PlumePoints - 1);
+                    Vector3 p = exit + dir * (length * u);
+                    if (k > 0) p += Random.insideUnitSphere * (0.07f * u * length);
+                    line.SetPosition(k, p);
+                }
+                line.widthMultiplier = (0.38f + 0.3f * throttle[i]) * size * flicker;
+            }
+        }
+
+        private void KillThrusters()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                throttle[i] = boost[i] = 0f;
+                if (plumes[i] != null) plumes[i].enabled = false;
+                if (plumeLights[i] != null) plumeLights[i].intensity = 0f;
+            }
+            jukeBank = 0f;
         }
 
         protected override void OnMoveEnded()
@@ -222,6 +324,7 @@ namespace SignalLost.Enemies.Desert
                 SetAirborne(false);
             }
             barraging = false;
+            jukeBank = 0f;
             SetGlow(glow);
             Level();
         }
@@ -267,23 +370,52 @@ namespace SignalLost.Enemies.Desert
             string flight = "Flap";
             float radius = Mathf.Max(6f, Mathf.Min(14f, ArenaRadius - 4f));
             Vector3 from = transform.position - Home;
-            float angle = Mathf.Atan2(from.z, from.x), speed = 2f, sinceSwitch = 0f;
+            float angle = Mathf.Atan2(from.z, from.x), speed = 2f, sinceSwitch = 0f, glideFor = 2.5f;
             float nextVolley = Time.time + Random.Range(6f, 9f);
+            float nextJuke = Time.time + Random.Range(5f, 8f), juke = 0f, jukeSide = 1f;
             while (true)
             {
                 float high = GroundBelow(Home).y + circleHeight;
                 angle += flySpeed * 0.6f / radius * Time.deltaTime;
                 Vector3 aim = Home + new Vector3(Mathf.Cos(angle + 0.6f), 0f, Mathf.Sin(angle + 0.6f)) * radius;
                 sinceSwitch += Time.deltaTime;
-                string want = transform.position.y < high - 1.5f ? "Flap" : "Glide";
+                // 12-07 (Lawson: "he no longer flaps his wings"): at height it used to glide for the whole circle, wings
+                // locked. Now a glide lasts a few seconds, sinking a little, and then it beats back up for a few strokes.
+                string want;
+                if (transform.position.y < high - 1.5f) want = "Flap";
+                else if (flight == "Glide") want = sinceSwitch > glideFor ? "Flap" : "Glide";
+                else want = sinceSwitch > 2.2f ? "Glide" : "Flap";
                 if (want != flight && sinceSwitch > 1.2f)
                 {
                     Play(want, 0.35f);
                     flight = want;
                     sinceSwitch = 0f;
+                    glideFor = Random.Range(2f, 3.5f);
                 }
                 float climb = (high - transform.position.y) * 1.2f;
-                climb = flight == "Glide" ? Mathf.Min(climb, 0.5f) : (climb + 0.3f) * BeatLift();
+                // Gliding it sinks; flapping it rises (a little, if it's already up there), so the beats look like work.
+                if (flight == "Glide") climb = Mathf.Min(climb, -0.6f);
+                else climb = ((transform.position.y < high + 1f ? Mathf.Max(climb, 0.4f) : climb) + 0.3f) * BeatLift();
+                // Now and then one thruster flares and throws it sideways off its line: hard to keep a bead on.
+                if (Time.time >= nextJuke)
+                {
+                    nextJuke = Time.time + Random.Range(5f, 8f);
+                    jukeSide = Random.value < 0.5f ? -1f : 1f;
+                    juke = JukeTime;
+                    Sfx.PlayAt("chain_swish", transform.position, 1.3f, 0.4f, 70f);
+                }
+                float jukeBell = 0f;
+                if (juke > 0f)
+                {
+                    juke -= Time.deltaTime;
+                    jukeBell = Mathf.Sin(Mathf.PI * Mathf.Clamp01(1f - juke / JukeTime));
+                    // The bell's average is 2/pi of its peak: this peak covers JukeDistance in JukeTime.
+                    transform.position += transform.right * (jukeSide * jukeBell * JukeDistance / (JukeTime * 0.637f) * Time.deltaTime);
+                    // Thrown right by the left thruster, left by the right one.
+                    if (jukeSide > 0f) Thrust(1f, 0f);
+                    else Thrust(0f, 1f);
+                }
+                jukeBank = jukeSide * 160f * jukeBell;
                 speed = Fly(aim, flySpeed * 0.6f, 4f, 70f, climb, speed);
                 if (Time.time >= nextVolley)
                 {
@@ -451,11 +583,13 @@ namespace SignalLost.Enemies.Desert
             yield return UntilTime(start, () => Track(220f));
             LookDuringMove(false);
             Sfx.PlayAt("crab_snip", transform.position, 1f, 0.5f, 40f);
-            float reach = Target != null ? Mathf.Clamp(FlatDistance(Target.position) - 3.6f, 1.5f, 9f) : 6f;
+            // The wing thrusters fire for it (12-07): it reaches further than it could on its legs alone.
+            float reach = Target != null ? Mathf.Clamp(FlatDistance(Target.position) - 3.6f, 1.5f, 11f) : 7f;
             var landed = new Ref<bool>();
             IEnumerator travel = Travel(transform.forward, reach, (end - start) * 1.1f);
             while (travel.MoveNext())
             {
+                Thrust(1f, 1f);
                 if (!landed.Value && ClipTime >= hit - 0.08f && Strike(BonePosition("Mouth"), 2.0f, lungeDamage, 3f)) landed.Value = true;
                 yield return travel.Current;
             }
@@ -694,9 +828,12 @@ namespace SignalLost.Enemies.Desert
                 Vector3 end = ClampToArena(p + along * 12f, 2f);
                 LineRenderer line = Temp(new GameObject("Strafe Line").AddComponent<LineRenderer>());
                 line.sharedMaterial = neonLine != null ? StormFx.Tint(neonLine, Neon) : markerMaterial;
-                line.positionCount = 2;
-                line.SetPosition(0, GroundBelow(transform.position) + Vector3.up * 0.15f);
-                line.SetPosition(1, end + Vector3.up * 0.15f);
+                // A line of live current along the sand (12-07: it crackles like an arc instead of standing as a beam).
+                Vector3 lineFrom = GroundBelow(transform.position) + Vector3.up * 0.15f, lineTo = end + Vector3.up * 0.15f;
+                var strafePath = new Vector3[Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(lineFrom, lineTo) / 1.2f), 3, 24) + 1];
+                for (int k = 0; k < strafePath.Length; k++) strafePath[k] = Vector3.Lerp(lineFrom, lineTo, k / (float)(strafePath.Length - 1));
+                float nextCrackle = 0f;
+                StormFx.Crackle(line, strafePath, 0.45f, true);
                 line.widthMultiplier = 0.5f;
                 line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 Play("Hover", 0.25f);
@@ -704,7 +841,12 @@ namespace SignalLost.Enemies.Desert
                 yield return Seconds(0.6f / Tempo, () =>
                 {
                     speed = Fly(transform.position + along, 0f, 10f, 200f, (high - transform.position.y) * 1.5f * BeatLift(), speed);
-                    line.widthMultiplier = 0.3f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 20f));
+                    if (Time.time >= nextCrackle)
+                    {
+                        nextCrackle = Time.time + Random.Range(0.03f, 0.055f);
+                        StormFx.Crackle(line, strafePath, 0.45f, true);
+                        line.widthMultiplier = Random.Range(0.22f, 0.6f);
+                    }
                 });
                 Play("Strafe", 0.1f);
                 Sfx.PlayAt("kong_roar", transform.position, 0.8f, 1.3f, 80f);
@@ -714,7 +856,9 @@ namespace SignalLost.Enemies.Desert
                 bool hit = false;
                 while (travelled < length)
                 {
-                    pace = Mathf.Min(26f * Tempo, pace + 50f * Time.deltaTime);
+                    // Both thrusters at full: a faster pass than its wings alone could make (12-07).
+                    pace = Mathf.Min(30f * Tempo, pace + 60f * Time.deltaTime);
+                    Thrust(1f, 1f);
                     travelled = Mathf.Min(length, travelled + pace * Time.deltaTime);
                     transform.position = Vector3.Lerp(from, to, travelled / length);
                     Lean(0f, -3f);
@@ -834,11 +978,19 @@ namespace SignalLost.Enemies.Desert
         {
             Vector3 to = toward - transform.position;
             to.y = 0f;
+            // The wing thrusters (12-07) turn it harder and get it up to speed faster than wings alone.
+            turnRate *= ThrusterTurn;
+            accel *= ThrusterAccel;
             float before = transform.eulerAngles.y;
             if (to.sqrMagnitude > 0.25f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to), turnRate * Time.deltaTime);
             float yawRate = Mathf.DeltaAngle(before, transform.eulerAngles.y) / Mathf.Max(Time.deltaTime, 1e-4f);
             float want = Mathf.Min(speed, to.magnitude * 1.2f);
+            // The outer wing's thruster fires to swing it round a turn (yawing right, the left one); both fire to speed up.
+            float turning = Mathf.Clamp01((Mathf.Abs(yawRate) - 8f) / 80f);
+            if (yawRate > 0f) Thrust(turning, 0f);
+            else Thrust(0f, turning);
+            if (want > currentSpeed + 0.5f) Thrust(0.6f, 0.6f);
             currentSpeed = Mathf.MoveTowards(currentSpeed, want, accel * Time.deltaTime);
             Vector3 step = transform.forward * (currentSpeed * Time.deltaTime) + Vector3.up * (climb * Time.deltaTime);
             Vector3 next = transform.position + step;
@@ -846,7 +998,7 @@ namespace SignalLost.Enemies.Desert
             fromHome.y = 0f;
             if (fromHome.magnitude > ArenaRadius) next -= fromHome.normalized * (fromHome.magnitude - ArenaRadius);
             transform.position = next;
-            Lean(yawRate, climb);
+            Lean(yawRate + jukeBank, climb);
             return currentSpeed;
         }
 

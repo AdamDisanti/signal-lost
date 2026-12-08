@@ -112,3 +112,5 @@ These were checked in a disposable copy of the project under %TEMP%, in batch mo
 ## No-fly spots (12-07)
 
 `PropellerHat.Forbid(owner, reason)` / `Allow(owner)` keep the hat folded while any owner forbids it: it won't take off (a soft click instead), a flight or glide already going drops out of the sky, and the HUD line shows the reason. The Mudlands' Three Gongs job uses it within 55 m of the gongs (Adam: no flying over the stepping stones).
+
+**Removed (12-07):** `tools/unity/HatShopSmoke.cs` is deleted. The hat is owned from the start and is no longer sold, so the shop test it ran no longer applies.

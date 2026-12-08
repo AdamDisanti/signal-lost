@@ -1873,7 +1873,7 @@ namespace SignalLost.Editor
             foreach (Vector2 at in new[] { Rotwood + new Vector2(20f, 4f), Flats + new Vector2(-14f, -18f) })
                 Breakable(Prop(world, MudModels.Kind.Outhouse, at, 90f, "Outhouse", parent: gameplay).gameObject, Destructible.Substance.Wood, 30f, false, false);
 
-            // Line 2: gongs on the islands, stepping stones, the dam with its barrels, the flooded chapel road.
+            // Line 2: gongs on the islands, stepping stones, the dam, the flooded chapel road.
             var gongs = new List<SpiritGong>();
             for (int gi = 0; gi < GongSpots.Length; gi++)
             {
@@ -1920,10 +1920,9 @@ namespace SignalLost.Editor
             Vector2 damAt = new Vector2(Chapel.x - 2f, Chapel.y - 16f);
             MudProp dam = Prop(world, MudModels.Kind.Dam, damAt, 70f, "Mud Dam", parent: gameplay);
             world.Dam = Breakable(dam.gameObject, Destructible.Substance.Wood, 30f, false, true);
-            world.Dam.SetToughness(Destructible.Toughness.BlastOnly, "");
-            for (int i = 0; i < 4; i++)
-                Breakable(Prop(world, MudModels.Kind.MoonshineBarrel, damAt + new Vector2(-3f + i * 1.1f, -3.2f + (i % 2) * 0.6f), 0f, "Dam Barrel", parent: gameplay).gameObject,
-                    Destructible.Substance.Metal, 10f, true, false, 5f, 45f);
+            // 12-07 (Christian): only the car, charged by driving the Spirit Road, breaks the dam. The four barrels at
+            // its foot are gone (shooting them was the way round the road).
+            world.Dam.SetToughness(Destructible.Toughness.SpiritCar, "");
             var flood = new GameObject("Chapel Flood");
             flood.transform.SetParent(gameplay, false);
             flood.transform.position = new Vector3(Chapel.x, FloodLevel, Chapel.y);
