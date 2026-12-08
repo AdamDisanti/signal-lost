@@ -262,6 +262,49 @@ namespace SignalLost.Editor
             var look = new SerializedObject(theme.AddComponent<SignalLost.World.StageTheme>());
             look.FindProperty("look").enumValueIndex = (int)SignalLost.World.IslandLook.Desert;
             look.ApplyModifiedPropertiesWithoutUndo();
+            SettleStands(camp.transform);
+        }
+
+        /// <summary>
+        /// Stands each trophy stand in the camp on the sand (Lawson, 12-07: the caves' and Mudlands' stands, south of the
+        /// fire, were up to half a metre under the dune, because the camp prefab builds every stand on its flat floor). Each
+        /// stand goes to the highest ground under its base, so no side of it is buried. Saved as overrides on the camp in the scene.
+        /// </summary>
+        private static int SettleStands(Transform camp)
+        {
+            int moved = 0;
+            foreach (SignalLost.Progression.TrophyStand stand in camp.GetComponentsInChildren<SignalLost.Progression.TrophyStand>(true))
+            {
+                Vector3 p = stand.transform.position;
+                float high = Ground(p.x, p.z);
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = k * Mathf.PI / 4f;
+                    high = Mathf.Max(high, Ground(p.x + Mathf.Cos(a) * 0.4f, p.z + Mathf.Sin(a) * 0.4f));
+                }
+                if (Mathf.Abs(high - p.y) < 0.005f) continue;
+                stand.transform.position = new Vector3(p.x, high, p.z);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(stand.transform);
+                moved++;
+            }
+            return moved;
+        }
+
+        /// <summary>Settles the installed camp's trophy stands on the sand (see SettleStands) without reinstalling the camp.</summary>
+        [MenuItem("Signal Lost/Desert/Settle Camp Trophy Stands")]
+        public static void SettleCampStands()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            var camp = Object.FindAnyObjectByType<SignalLost.World.IslandCamp>();
+            EnemyTestBuilder.Require(camp != null, "Expected the desert camp in the scene.");
+            int moved = SettleStands(camp.transform);
+            if (moved > 0)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            Debug.Log("DESERT_STANDS_SETTLED " + moved);
         }
 
         private static void ValidateCamp()

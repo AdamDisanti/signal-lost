@@ -76,3 +76,6 @@ MonoBehaviour:
   - id: spare_keys
     model: {fileID: 2999751159897393525, guid: 697e4c13ccdcc9d488235e28ec5e4d9a, type: 3}
     icon: {fileID: 959672062103217499, guid: f33bfc82d9d76144095beb769974ddb7, type: 3}
+  - id: moon_shoes
+    model: {fileID: 237023074424696015, guid: 4e4f29d25fdfcdd41ad8164eccb14343, type: 3}
+    icon: {fileID: 1005312853628145832, guid: 00bffe2f25efe304e818b5bb0818f99e, type: 3}

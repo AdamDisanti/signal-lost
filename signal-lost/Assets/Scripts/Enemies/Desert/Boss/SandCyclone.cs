@@ -113,7 +113,7 @@ namespace SignalLost.Enemies.Desert
             float distance = toEye.magnitude;
             if (distance > pullRadius) return;
             float strength = pull * (1f - distance / pullRadius) * fade;
-            if (distance > 0.3f) playerBody.Move(toEye.normalized * strength * Time.deltaTime);
+            if (distance > 0.3f) playerBody.MoveIfActive(toEye.normalized * strength * Time.deltaTime);
             if (distance <= eyeRadius && Time.time >= nextTick && playerHealth != null && !playerHealth.IsDead)
             {
                 nextTick = Time.time + 0.5f;

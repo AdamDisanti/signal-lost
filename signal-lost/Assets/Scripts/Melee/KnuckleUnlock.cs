@@ -93,6 +93,10 @@ namespace SignalLost.Melee
                 loadout = gameObject.AddComponent<MeleeLoadout>(); // bare fists, no shoes
             }
             if (loadout.KnuckleTier < EarnedTier) loadout.KnuckleTier = EarnedTier;
+            // The Moon Shoes bought at Eugene's (12-07): the pockets keep the purchase for the rest of the run, and this
+            // puts the best pair owned on every stage's player. Only ever raises, like the knuckles.
+            int shoes = pockets != null ? UpgradeCatalog.MoonShoeTier(pockets.Upgrades) : 0;
+            if (loadout.ShoeTier < shoes) loadout.ShoeTier = shoes;
         }
 
         // Clutch (the Mudlands) and Briarwing (the desert) hand over the next tier.

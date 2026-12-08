@@ -1582,7 +1582,7 @@ namespace SignalLost.Enemies.Desert
         {
             if (shoveRemaining <= 0f || playerBody == null || !playerBody.enabled) return;
             float step = Mathf.Min(shoveRemaining, 10f * dt);
-            playerBody.Move(shoveDirection * step);
+            playerBody.MoveIfActive(shoveDirection * step);
             shoveRemaining -= step;
         }
 

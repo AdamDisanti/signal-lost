@@ -156,7 +156,7 @@ Adam's playtest (12-07): rage built from kills only, so it came slowly; now it b
 
 ## Moon Shoes
 
-Back to the Future style self-lacing high-tops: silver uppers, a strap over the instep, glowing laces and soles, a light-up heel and copper springs. The model is built (`MeleeGearModels.MoonShoe`), ready for a shop icon and the pockets figure once the shoes are sold; you don't see your own feet in first person.
+Puffy moon boots (12-07 rework of the high-tops): a dark outsole, a gunmetal piston in one big copper spring, a white midsole with a glowing band, a silver upper with a white rand, an ankle strap and a glowing seam, and a padded rim round the opening (`MeleeGearModels.MoonShoe`). Each part is a closed shell that only meets its neighbours, and the shoe is sized round the pockets figure's leg, so the leg goes into the opening without poking through, and the two shoes don't touch. The shop icon and the pockets figure use it (`Editor/MeleeGearIcons.cs`, `GearFigure`); you don't see your own feet in first person. Since 12-07 they're sold at Eugene's in every shop, one tier at a time ([upgrades](upgrades.md)); the finale and the melee arena still hand out III.
 
 | Tier | Run speed | Jump height | Extra |
 | --- | --- | --- | --- |

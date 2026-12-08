@@ -200,7 +200,7 @@ namespace SignalLost.Mudlands
                     Vector3 undo = -moved * Mathf.Clamp01(slow);
                     bool grounded = body.isGrounded; // from the player's own Move this frame
                     if (grounded) undo += Vector3.down * 0.02f;
-                    if (undo.sqrMagnitude > 1e-8f) body.Move(undo);
+                    if (undo.sqrMagnitude > 1e-8f) body.MoveIfActive(undo);
                 }
             }
             last = transform.position;

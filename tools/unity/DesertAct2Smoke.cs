@@ -744,10 +744,12 @@ public sealed class DesertAct2SmokeRunner : MonoBehaviour
         Require(slid > 0.02f, $"tilting the pan didn't move the egg ({slid:0.000} m)");
         Require(!egg.Dropped && egg.OnPan, "the egg fell out on a full tilt (it should only leave over the rim)");
         Note($"tilted to the limit both ways: the egg slid {slid * 100f:0} cm and stayed in");
-        // The underside cooks: about 20 s to set (12-06: a longer cook). Not done at 12 s, done by 24 s.
-        yield return new WaitForSeconds(6f);
-        Require(egg.StageOf(0) == FoodItem.SideStage.Raw, $"the underside set too fast ({egg.Sides[0]:0.00} after ~12 s)");
-        float until = Time.time + 16f;
+        // The underside cooks: about 10 s to set (12-07: quicker; 20 s before). Two seconds on the pan add about 0.2.
+        float heatBefore = egg.Sides[0];
+        yield return new WaitForSeconds(2f);
+        float gained = egg.Sides[0] - heatBefore;
+        Require(egg.OnPan && gained > 0.14f && gained < 0.26f, $"the underside should gain about 0.2 heat in 2 s, not {gained:0.00}");
+        float until = Time.time + 12f;
         while (Time.time < until && egg.Current != FoodItem.Stage.Half) yield return null;
         Require(egg.Current == FoodItem.Stage.Half && egg.StageOf(0) == FoodItem.SideStage.Done && egg.StageOf(1) == FoodItem.SideStage.Raw && Shown(egg) == "Half",
             $"the egg's underside didn't cook to Half: {egg.Current}/{Shown(egg)} ({egg.Sides[0]:0.00})");

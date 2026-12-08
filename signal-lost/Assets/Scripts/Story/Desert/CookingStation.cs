@@ -26,7 +26,7 @@ namespace SignalLost.Story
     /// flick, the higher they go, and a toss goes the way the pan is tipped.</item>
     /// <item><b>Serve</b>: E, whenever you like. It serves itself after <see cref="servesItselfAfter"/> seconds.</item>
     /// </list>
-    /// The side on the pan cooks, about 20 s to set (<see cref="FoodItem"/>): each egg shades as it cooks, and a pair of
+    /// The side on the pan cooks, about 10 s to set (<see cref="FoodItem"/>): each egg shades as it cooks, and a pair of
     /// bars per egg on the HUD shows each side's doneness against the perfect band. Scored out of ten from all three eggs'
     /// doneness; a dropped egg stops cooking and Cavendish still eats it, sand and all, for a third of its worth. The story
     /// arms it (<see cref="Ready"/>), listens for <see cref="Cooked"/> and pays by the score.

@@ -372,7 +372,7 @@ namespace SignalLost.Enemies.Desert
         private void Update()
         {
             if (player == null || playerBody == null || !playerBody.enabled) return;
-            if (storm) playerBody.Move(wind * windSpeed * Time.deltaTime);
+            if (storm) playerBody.MoveIfActive(wind * windSpeed * Time.deltaTime);
 
             // Fell into the lava: burned, and hauled back up onto the nearest solid floor.
             if (Active && Flat(player.position - Centre) < radius + 6f && player.position.y < GroundY - lavaDepth + 1.2f)

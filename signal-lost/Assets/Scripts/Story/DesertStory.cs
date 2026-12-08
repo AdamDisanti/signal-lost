@@ -1640,12 +1640,52 @@ namespace SignalLost.Story
             else if (!cavendish.gameObject.activeSelf) cavendish.gameObject.SetActive(true);
         }
 
+        // 12-07 (Lawson: "add smoke over the cindermaw area as the dialogue says there's smoke when there isnt any"): from
+        // Cavendish's Briarwing report ("did you see the smoke out east?") until Cindermaw is beaten, a column of smoke
+        // climbs out of Cindermaw's hill at the Causeway Ruins, where the player is told to follow it.
+        private SignalLost.Effects.SmokeColumn ruinsSmoke;
+
+        /// <summary>Is the smoke over the ruins rising (for tests)?</summary>
+        public bool RuinsSmokeShowing => ruinsSmoke != null && ruinsSmoke.Showing;
+
+        private bool RuinsSmokeWanted(Stage at)
+        {
+            switch (at)
+            {
+                case Stage.Report: return job == 0;
+                case Stage.Track:
+                case Stage.Salvage:
+                case Stage.Tryout:
+                case Stage.MainEvent:
+                case Stage.Arrival: return true;
+                case Stage.Tasks:
+                case Stage.Hunt:
+                case Stage.Fight: return job == SpeedwayJob;
+                default: return false;
+            }
+        }
+
+        private void UpdateRuinsSmoke(Stage next)
+        {
+            bool wanted = RuinsSmokeWanted(next);
+            if (ruinsSmoke == null)
+            {
+                if (!wanted) return;
+                // Out of Cindermaw's hill, above the tunnel mouth: off the track and clear of the Skimmer's build.
+                Transform site = tunnel != null ? tunnel : tryout != null ? tryout.transform : null;
+                if (site == null) return;
+                ruinsSmoke = SignalLost.Effects.SmokeColumn.Create(site.position + Vector3.up * 7f, 75f, transform);
+            }
+            ruinsSmoke.Show(wanted);
+        }
+
         // ---------- Helpers ----------
 
         private void SetStage(Stage next)
         {
             stage = next;
             UpdateCavendishAtCamp(next);
+            UpdateRuinsSmoke(next);
             StageChanged?.Invoke(next);
         }
 

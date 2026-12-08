@@ -30,7 +30,7 @@ namespace SignalLost.UI
             ("Player", UpgradeSlot.Suit), ("Car", UpgradeSlot.Car), ("Supplies", UpgradeSlot.Supply), ("Trades", UpgradeSlot.Trade)
         };
 
-        /// <summary>The area whose stock is on the shelves (only the tutorial's so far).</summary>
+        /// <summary>The island the shop is on. Since 12-07 every shop stocks every upgrade not yet bought, whatever its region.</summary>
         public UpgradeRegion Region { get; set; } = UpgradeRegion.Tutorial;
 
         /// <summary>Optional, set by a level whose story restocks the shelves (the Mudlands): false hides an upgrade for now.</summary>
@@ -214,8 +214,10 @@ namespace SignalLost.UI
             if (showPurchased)
                 return inventory == null ? Enumerable.Empty<Upgrade>() : UpgradeCatalog.Installed(inventory.Upgrades).OrderBy(u => u.Slot);
             UpgradeSlot type = Filters[tab].slot;
-            // Only the next tier of each upgrade: the first one not owned yet.
-            return UpgradeCatalog.All.Where(u => u.Slot == type && (u.Region == Region || !u.OneOff || u.AnyShop) &&
+            // Only the next tier of each upgrade: the first one not owned yet. Every shop stocks every upgrade until it's
+            // bought, whichever island it belongs to (12-07, Lawson); a level's own gates (Stocked) still hold back its
+            // story rewards there.
+            return UpgradeCatalog.All.Where(u => u.Slot == type &&
                 !(u.PropellerHat && (SignalLost.Progression.CampSave.HasPropellerHat || !HatOnSale)) &&
                 !(u.OneOff && inventory != null && (inventory.Owns(u.Id) || (u.Requires != null && !inventory.Owns(u.Requires)))) &&
                 (!stockedOnly || Stocked == null || Stocked(u)));
