@@ -1,6 +1,6 @@
 # Signal Lost
 
-A low-poly first-person action-adventure game for a Unity course, built by a six-person team. A stranded space mechanic scans an alien planet, fights creatures with a mining laser, and recovers four ship components.
+A low-poly first-person action-adventure game for a Unity course, built by a five-person team. A stranded space mechanic scans an alien planet, fights creatures with a mining laser, and recovers four ship components.
 
 ## Open the project
 
