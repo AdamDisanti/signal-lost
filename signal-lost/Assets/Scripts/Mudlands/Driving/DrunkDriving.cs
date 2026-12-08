@@ -305,6 +305,7 @@ namespace SignalLost.Mudlands
                 Refuse(reason);
                 return;
             }
+            if (flask != null && flask.SnackPending) flask.CancelSip(); // the tap that began this hold queued a snack: keep it
             if (flask != null && flask.IsDrinking && !flask.CancelSip()) { Refuse("Finish your sip first."); return; }
             BeginChug();
         }

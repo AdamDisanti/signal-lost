@@ -1326,8 +1326,11 @@ Adam's fourth playtest, on `feature/playtest-round4`, one commit per item. Quest
 - **Car, game-wide:** the ride lasts 24 s (10 s longer). Getting in raises health to 60% and never lowers it.
 - **Respawning near bosses, game-wide:** dying in a boss fight brings the player back just outside its arena, and the boss resets to full ([boss respawn](boss-respawn.md)). The Axolotl's lair and the worm's exit no longer start their fight while the player is dead.
 - **Final boss:** the first repair sends Witch-Bot alone (Burn-Bot went with Burnout). The second repair is unchanged ([final boss](final-boss.md)).
-- **Credits:** cards on black: "Signal Lost"; "Developed by" Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober and Nicole Langel (no roles); "University of Central Florida / AI For Game Programming"; then "Thanks for playing". The sixth team member is still pending ([cutscenes](cutscenes.md)).
-- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored): `MudRound4Smoke`, `MudRadioPassSmoke`, `AxolotlLedgeSmoke` and `PossumRockSmoke`, plus the regression runs listed in the PR.
+- **Credits:** at first, cards on black. After merging main, Lawson's scrolling credits roll is kept with Adam's rules: "Developed by" with Adam Disanti, Amanda Go, Christian Reyes, Lawson Gober and Nicole Langel (no roles), then "University of Central Florida / AI For Game Programming". The cast, tools and thanks follow, then "Thanks for playing". The sixth team member is still pending ([cutscenes](cutscenes.md)).
+- **Trophies:** Lawson's automatic placing on the stands is the mechanic now. `TutorialStorySmoke` and `CrystalCavesStorySmoke` expect it.
+- **Supplies on keys:** F eats a Mystery Snack before it sips, when you're hurt and have one. Snacks heal 50 (was 15). Hangover Pills get their own rebindable key, 4 by default. No animations ([upgrades](upgrades.md)).
+- **Core Worm grab:** the camera cuts straight to the drone view. It used to glide up from the player's eye, already under the sand.
+- **Checked** (batch Play mode in a copy of the project, the save folder backed up and restored): `MudRound4Smoke`, `MudRadioPassSmoke`, `AxolotlLedgeSmoke`, `PossumRockSmoke` and `SupplyKeysSmoke`, plus the regression runs listed in the PR.
 - **Not checked:** a hand play-through of any of it.
 
 #### Arenas that change, fire that spreads, a smoother Briarwing (12-06, evening)

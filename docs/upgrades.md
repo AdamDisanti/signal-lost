@@ -31,7 +31,12 @@ Upgrades come in **tiers** (11-07). Each tier is a small step that adds to the o
 
 Tier I keeps the old Id (`slick_kneepads`); later tiers are `slick_kneepads_2`, `slick_kneepads_3`. Every tier shares the line's model and icon (`Upgrade.Line`, `ArtId`). The pockets and the shop's Purchased filter show only the highest tier owned of each line (`UpgradeCatalog.Installed`). Costs are placeholders until play-testing.
 
-**Supplies** (stack, used from the pockets' Gear tab): Hangover Pills (sober up one drink; 3 wiring), Mystery Snack (heal 15 without getting drunker; 1 fuel cell).
+**Supplies** (stack, used from the pockets' Gear tab): Hangover Pills (sober up one drink; 3 wiring), Mystery Snack (heal 50 without getting drunker; 1 fuel cell).
+
+Supplies on keys (Adam, 12-07):
+- **Mystery Snack:** the drink key (F) eats one before it sips, when one is in the pockets and the player is missing health. Once they run out, F drinks again. There is no animation; the snack heals 0.4 s after the key, just as a sip lands partway through. In the Mudlands, holding F to chug the car takes back a snack still on its way, so it isn't wasted. The HUD's flask line reads "Snack next +50 HP" while snacks are left.
+- **Hangover Pills:** their own key, **4** by default ("Take a Hangover Pill" in Settings > Controls, rebindable). A pill is only taken when there's a drink to wear off.
+- `PlayerFlask.TrySnack` / `TakePills`. Checked by `tools/unity/SupplyKeysSmoke.cs`.
 **Trades:** 5 metal for 1 wiring, 4 wiring for 1 board, 3 boards for 1 fuel cell.
 
 Each upgrade has a generated part (`Prefabs/Items/Upgrades/`, `Editor/UpgradeAssetBuilder.cs`) that the pockets menu's mechanic wears: a copper coil, fins and a striking plate on the laser, an antenna on the scanner, iron bands on the flask, padding and kneepads on the suit.

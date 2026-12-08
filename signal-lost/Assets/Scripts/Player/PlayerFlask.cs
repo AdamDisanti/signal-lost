@@ -78,12 +78,34 @@ namespace SignalLost.Player
         /// <summary>Raised when a sip lands. Argument: health restored.</summary>
         public event Action<float> Sipped;
 
+        // ---------- Supplies on keys (Adam, 12-07) ----------
+        // Mystery Snacks come first on the drink key: if one is in the pockets and the player is hurt, F eats it
+        // (no animation) instead of a sip; once they run out, F drinks again. Hangover Pills have their own key
+        // ("hangover_pills", 4 by default). The effects are PlayerUpgrades.UseSupply's, as from the pockets.
+        public const string SnackId = "mystery_snack", PillsId = "hangover_pills";
+        /// <summary>
+        /// A snack lands this long after the key, like a sip landing as the flask reaches the mouth. In the Mudlands
+        /// holding the same key 0.3 s starts the car's chug, which takes the snack back (<see cref="CancelSip"/>) so it
+        /// isn't wasted.
+        /// </summary>
+        public const float SnackDelay = 0.4f;
+        private float snackAt = -1f;
+        public bool SnackPending => snackAt >= 0f;
+        /// <summary>Raised when a snack is eaten (the health it gave).</summary>
+        public event Action<float> SnackEaten;
+        public int Snacks => pockets != null ? pockets.SupplyCount(SnackId) : 0;
+        public int Pills => pockets != null ? pockets.SupplyCount(PillsId) : 0;
+        private PlayerInventory pockets;
+        private PlayerUpgrades upgrades;
+
         private void Awake()
         {
             health = GetComponent<Health>();
             gear = GetComponent<PlayerGear>();
             life = GetComponent<PlayerLife>();
             movement = GetComponent<FirstPersonController>();
+            pockets = GetComponent<PlayerInventory>();
+            upgrades = GetComponent<PlayerUpgrades>();
             if (inputActions != null)
             {
                 runtimeActions = Instantiate(inputActions); SignalLost.Core.KeyBindings.Register(runtimeActions);
@@ -132,7 +154,14 @@ namespace SignalLost.Player
         private void Update()
         {
             bool controllable = Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
-            if (controllable && drink != null && drink.WasPressedThisFrame()) TryDrink();
+            if (controllable && drink != null && drink.WasPressedThisFrame() && !TrySnack()) TryDrink();
+            if (controllable && !SignalLost.Core.KeyBindings.Listening && SignalLost.Core.KeyBindings.WasPressed("hangover_pills")) TakePills();
+            if (SnackPending && Time.time >= snackAt)
+            {
+                snackAt = -1f;
+                float before = health.Current;
+                if (!health.IsDead && upgrades != null && upgrades.UseSupply(SnackId)) SnackEaten?.Invoke(health.Current - before);
+            }
 
             if (IsDrinking)
             {
@@ -166,6 +195,7 @@ namespace SignalLost.Player
         /// </summary>
         public bool CancelSip()
         {
+            if (SnackPending) { snackAt = -1f; nextDrink = Time.time; return true; }
             if (!IsDrinking || sipApplied) return false;
             IsDrinking = false;
             nextDrink = Time.time + drinkCooldown;
@@ -187,8 +217,29 @@ namespace SignalLost.Player
             nextSober = Time.time + secondsPerStack;
         }
 
+        /// <summary>
+        /// The drink key with a Mystery Snack in the pockets and health to gain: queues the snack instead of a sip.
+        /// False (so the key sips as usual) with no snacks, at full health, or while something else stops it.
+        /// </summary>
+        public bool TrySnack()
+        {
+            if (Snacks <= 0 || upgrades == null || SnackPending || IsDrinking || Time.time < nextDrink || health.IsDead ||
+                health.Current >= health.Max || (life != null && life.IsRespawning) || UiMenus.AnyOpen) return false;
+            snackAt = Time.time + SnackDelay;
+            nextDrink = Time.time + SnackDelay + 0.3f;
+            return true;
+        }
+
+        /// <summary>The pills key: takes a Hangover Pill if there is one and a drink to wear off. True if one was taken.</summary>
+        public bool TakePills()
+        {
+            if (upgrades == null || health.IsDead || (life != null && life.IsRespawning) || UiMenus.AnyOpen) return false;
+            return upgrades.UseSupply(PillsId);
+        }
+
         private void SoberUp()
         {
+            snackAt = -1f;
             DrunkStacks = 0;
             IsDrinking = false;
             nextDrink = Time.time;

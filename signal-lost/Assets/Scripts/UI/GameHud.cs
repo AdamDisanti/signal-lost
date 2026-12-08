@@ -223,8 +223,11 @@ namespace SignalLost.UI
                 foreach (Image fill in drunkFills) SetFill(fill, 0f, false);
                 return;
             }
-            if (Stale(flaskInfo, Key(flask.DrunkStacks, flask.BlackoutAfterStacks, Mathf.RoundToInt(flask.NextSipHeal * 10f))))
-                flaskInfo.text = flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
+            // 12-07: while Mystery Snacks are in the pockets the drink key eats one first (PlayerFlask.TrySnack).
+            SignalLost.Inventory.Upgrade snack = flask.Snacks > 0 ? SignalLost.Inventory.UpgradeCatalog.Find(PlayerFlask.SnackId) : null;
+            if (Stale(flaskInfo, Key(flask.DrunkStacks, flask.BlackoutAfterStacks, Mathf.RoundToInt(flask.NextSipHeal * 10f), flask.Snacks)))
+                flaskInfo.text = snack != null ? $"<color={UiTheme.Hex(UiTheme.Good)}>Snack next +{snack.Heal:0} HP</color>  ({flask.Snacks} left)" :
+                flask.DrunkStacks == 0 ? $"Sober  <color={UiTheme.Hex(UiTheme.Good)}>next sip +{flask.NextSipHeal:0} HP</color>" :
                 $"Drunk {flask.DrunkStacks}/{flask.BlackoutAfterStacks}  next sip +{flask.NextSipHeal:0.#} HP";
             // Lit pips are drinks in you; the last one drains right to left as it wears off (a visual timer for the next
             // sip, the same style as the combo pips), then the one before it, and so on.
